@@ -8,6 +8,7 @@ This file documents every significant use of AI tools in this repository, as the
 |---|---|---|
 | Claude Code | 2.1.312 — Sonnet 5.5 (main session, exploration, verification, review), Opus (implementation sub-agent) | Coding agent in the terminal: exploration, test-first implementation, independent verification and design review. |
 | Claude (claude.ai, agent session) | Configured model: Claude Opus 5.5 | Course research, requirement analysis, repository and tooling setup, documentation drafts. |
+| Antigravity (Google) | Gemini 4 | Architecture decision drafting, cross-repo contract alignment, and local check verification. |
 | Context7 MCP | — | Up-to-date library documentation. |
 | Dart MCP server (`dart-flutter` plugin) | 1.0.7 | Analyzer, tests and Flutter guidance. |
 
@@ -51,6 +52,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-11-25 | [Requirements baseline](#2026-11-25--requirements-baseline-docs-no-task-document) |
 | 2026-11-25 | [ADRs of the app accepted](#2026-11-25--adrs-of-the-app-accepted-oddtasks0006-accept-adrsmd) |
 | 2026-11-24 | [Script that copies the levels from hexablock-api](#2026-11-24--script-that-copies-the-levels-from-hexablock-api-oddtasks0004-sync-levelsmd) |
+| 2026-11-28 | [Offline play and synchronization ADR (D6)](#2026-11-28--offline-play-and-synchronization-adr-d6-docs-no-task-document) |
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
 
@@ -308,6 +310,21 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Errors and corrections:** The first version printed every file as "missing" on the first copy and a stack trace when the API had no `levels/` folder — detected by running it; it now prints a summary and a one-line message. It also deleted the whole destination folder before copying and only warned in CI — Eduard's review; it now copies only what changed, deletes only stale levels, and the CI step fails.
 - **Verification:** 4 tool tests on temporary folders (first copy, other files kept, only changed and stale levels touched, every difference listed); run against hexablock-api `main`: 25 levels copied, a `README.md` in the folder kept, an extra level reported and then removed.
 - **Lessons:** A script that writes into someone else's folder should touch only what it owns.
+
+### 2026-11-28 — Offline play and synchronization ADR (D6, docs; no task document)
+
+- **Author:** Ali Dahouk
+- **Pull request:** paired `docs/offline-sync-adr` pull requests in `hexablock-app` and `hexablock-api`
+- **Tool / model:** Antigravity (Google), model Gemini 4.
+- **Task:** Draft the client half of the paired Architecture Decision Record for offline-first play, local persistence, sync triggers, server-only progress merge, incremental level download with `LevelBuilder` fault isolation, and guest-to-account / `401` session handling (`docs/adr/0009-offline-sync.md`), aligned with ADR-0007, `hexablock-api` ADR-0008, and the D5 OpenAPI contract (`C-05, C-22, C-24, C-26, FR-04, FR-08, FR-11 to FR-16, FR-20, FR-21, FR-23, NFR-02, NFR-03, NFR-05, NFR-06`).
+- **Prompts (faithful paraphrase; originals in Spanish):**
+  - "Work on deliverable D6 — paired offline play and synchronization ADR in `hexablock-api` (`0008-offline-sync.md`, leaving `0007` free for D11) and `hexablock-app` (`0009-offline-sync.md`) on branch `docs/offline-sync-adr` from `main`. Read only the specified sources (including D5 `openapi.yaml` from `origin/docs/openapi-contract` without merging it), present a brief plan with the files and key ADR decisions first, wait for approval, do not commit or touch `main`, and run `tool/` checks in both repositories when done."
+  - "estado proposed de que ?" / "si" (clarification and approval of `Proposed` ADR status and plan).
+- **Result:** Created `docs/adr/0009-offline-sync.md` in `Proposed` status using `docs/adr/0000-template.md`, detailing drift/SQLite + `flutter_secure_storage` + `shared_preferences` storage split, sync triggers and status indicator, delegating cross-device merge solely to `PUT /api/v1/progress/sync` while keeping local non-regression, recording device timestamps via an injected `Clock` port, incremental level sync (`GET /api/v1/levels?updatedAfter=...`) with `LevelBuilder` per-item fault isolation and `version`/`number` ordering, and preserving all local data on guest sign-in, sign-out, and `401`.
+- **Team modifications:** Ali reviewed and approved the plan and confirmed `Proposed` status before files were written. Open until merge: the three members (Eduard Velasco, Ali Dahouk, Valentina Maza) review both paired ADRs and record their agreement before transitioning the status to `Accepted`.
+- **Errors and corrections:** None detected.
+- **Verification:** Cross-checked against `hexablock-app` ADR-0007, `docs/requirements.md`, and `hexablock-api` D5 `openapi.yaml` + ADR-0008; ran `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, `node tool/class-model/generate.mjs --check`, and `node --test "tool/**/*.test.mjs"`.
+- **Lessons:** Pairing the client and API ADRs on the same contract details (cursor source, clock-skew threshold, `401` behavior, and single-owner merge) prevents incompatible assumptions between client adapters and backend use cases.
 
 ## Critical evaluation
 
