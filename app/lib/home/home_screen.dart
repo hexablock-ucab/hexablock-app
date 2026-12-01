@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../screen_keys.dart';
 
 /// Placeholder home screen until the game selection screen exists.
 class HomeScreen extends StatelessWidget {
@@ -6,6 +8,9 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(body: Center(child: Text('HexaBlock Suite')));
+    return const Scaffold(
+      key: ScreenKeys.home,
+      body: Center(child: Text('HexaBlock Suite')),
+    );
   }
 }

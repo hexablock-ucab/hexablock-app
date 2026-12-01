@@ -14,6 +14,11 @@ The assignment leaves the technology open (Flutter, React Native, Unity, Godot, 
 
 Use Flutter (stable channel) and Dart 3 for the client.
 
+Amended on 2026-12-01 (task 0001, PR #25):
+
+- Flutter is pinned to 3.47.8 (Dart 3.13.7) until the defense: in CI, in the README and in the `environment` of `app/pubspec.yaml`. A version change in the last weeks could break the build the professor tests.
+- Material widgets come from the `material_ui` package, not from `package:flutter/material.dart`. The SDK copy is frozen since Flutter 3.44 and deprecated in 3.50; `material_ui` is maintained by the Flutter team and works with 3.47.8. Migrating while the app has two screens costs minutes; every screen added on the old import would have to migrate later.
+
 ## Alternatives considered
 
 | Option | Why not |

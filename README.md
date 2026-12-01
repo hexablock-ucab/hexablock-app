@@ -94,7 +94,14 @@ The game is fully playable without a network connection. Levels ship inside the 
 
 ## Levels
 
-> TODO (level format): where the bundled levels live, the format they follow and how new levels arrive from the API.
+The levels have one source: the `levels/` folder of [hexablock-api](https://github.com/hexablock-ucab/hexablock-api), one JSON file per level in `<gameId>/`, following the level schema published there. The app bundles a copy in `app/assets/levels/` so it plays offline:
+
+```bash
+node tool/sync-levels.mjs            # copy the levels of hexablock-api main into app/assets/levels
+node tool/sync-levels.mjs --check    # compare only; exit 1 and list every difference
+```
+
+The script writes only level files and records the commit it copied in `source.json`; once the copy exists, CI fails when it differs from the API. A level file is read by an adapter that drives the domain's `LevelBuilder` ([ADR-0006](docs/adr/0006-board-and-level-builder-in-the-domain.md)), which rejects an invalid level.
 
 Hexa Fit has at least 15 levels and Hexa Sort at least 10, designed by hand with progressive difficulty. Every bundled level is checked by an automated test that fails the build if the level is invalid or cannot be completed.
 
@@ -104,11 +111,11 @@ Prerequisites, with the versions the team uses (CI pins the same Flutter version
 
 | Tool | Version |
 |---|---|
-| Flutter (stable channel) | 3.47.8 |
+| Flutter (stable channel) | 3.47.8, pinned until the defense ([ADR-0002](docs/adr/0002-flutter-and-dart.md)) |
 | Dart (bundled with Flutter) | 3.13.7 |
 | Node.js (git hooks and quality gates only) | 22 or newer |
 | Android Studio or the Android SDK | for Android builds |
-| Xcode on a Mac, and CocoaPods | for iOS builds ([ADR-0008](docs/adr/0008-ios-install-from-a-mac.md)) |
+| A Mac with macOS 14 or newer, Xcode and CocoaPods | for iOS builds ([ADR-0008](docs/adr/0008-ios-install-from-a-mac.md)) |
 
 The repository is a Dart pub workspace with one package per Clean Architecture layer ([ADR-0003](docs/adr/0003-clean-architecture-as-dart-packages.md)):
 
@@ -118,6 +125,8 @@ The repository is a Dart pub workspace with one package per Clean Architecture l
 | `packages/hexablock_application` | 2. Use cases and ports (pure Dart) |
 | `packages/hexablock_adapters` | 3. Interface adapters (plain Dart) |
 | `app/` | 4. Flutter app and composition root |
+
+Material widgets come from the `material_ui` package (`import 'package:material_ui/material_ui.dart'`), not from `package:flutter/material.dart`, which Flutter deprecates ([ADR-0002](docs/adr/0002-flutter-and-dart.md)).
 
 ```bash
 npm install          # once after cloning: git hooks (commit message and pre-push checks)
@@ -129,7 +138,10 @@ flutter run          # on a connected device or emulator
 ### Install on a phone
 
 - **Android:** download the APK from the latest [GitHub Release](https://github.com/hexablock-ucab/hexablock-app/releases/latest).
-- **iOS:** installed directly from a Mac with Xcode, without TestFlight ([ADR-0008](docs/adr/0008-ios-install-from-a-mac.md)).
+- **iOS:** installed directly from a Mac with Xcode, without TestFlight ([ADR-0008](docs/adr/0008-ios-install-from-a-mac.md)). Open `app/ios/Runner.xcworkspace`, choose your own Apple ID as the signing team, connect the iPhone and run. With a free account:
+  - A bundle identifier can be registered by one Apple ID only. If `ve.edu.ucab.hexablock.hexablockApp` is taken by a teammate's account, change it locally to a unique one and do not commit that change.
+  - Never commit `DEVELOPMENT_TEAM`: the signing team is personal, so `project.pbxproj` keeps none.
+  - The installation expires after a few days; repeat it just before the professor tests the app.
 
 ## Running Tests
 

@@ -6,6 +6,8 @@ resolution: workspace
 
 environment:
   sdk: ^3.13.0
+  # Pinned until the defense (ADR-0002); CI uses the same version.
+  flutter: ">=3.47.8 <3.48.0"
 
 dependencies:
   flutter:
@@ -18,6 +20,9 @@ dependencies:
     path: ../packages/hexablock_application
   hexablock_engine:
     path: ../packages/hexablock_engine
+  # Material widgets from the package maintained by the Flutter team: the SDK copy
+  # is frozen since Flutter 3.44 and deprecated in 3.50 (ADR-0002).
+  material_ui: ^1.12.0
   # Player preferences: sound, language, theme and tile symbols (ADR-0007).
   shared_preferences: ^2.5.6
 
