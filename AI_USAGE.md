@@ -4,13 +4,13 @@ This file documents every significant use of AI tools in this repository, as the
 
 ## Tools
 
-| Tool                                    | Version / model                                                                                         | Role in the workflow                                                                                              |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Claude Code                             | 2.1.312 — Sonnet 5.5 (main session, exploration, verification, review), Opus (implementation sub-agent) | Coding agent in the terminal: exploration, test-first implementation, independent verification and design review. |
-| Claude (claude.ai, agent session)       | Configured model: Claude Opus 5.5                                                                       | Course research, requirement analysis, repository and tooling setup, documentation drafts.                        |
-| Antigravity (Google)                    | Gemini 4                                                                                                | Architecture decision drafting, cross-repo contract alignment, and local check verification.                      |
-| Context7 MCP                            | —                                                                                                       | Up-to-date library documentation.                                                                                 |
-| Dart MCP server (`dart-flutter` plugin) | 1.0.7                                                                                                   | Analyzer, tests and Flutter guidance.                                                                             |
+| Tool | Version / model | Role in the workflow |
+|---|---|---|
+| Claude Code | 2.1.312 — Sonnet 5.5 (main session, exploration, verification, review), Opus (implementation sub-agent) | Coding agent in the terminal: exploration, test-first implementation, independent verification and design review. |
+| Claude (claude.ai, agent session) | Configured model: Claude Opus 5.5 | Course research, requirement analysis, repository and tooling setup, documentation drafts. |
+| Antigravity (Google) | Gemini 4 | Architecture decision drafting, cross-repo contract alignment, and local check verification. |
+| Context7 MCP | — | Up-to-date library documentation. |
+| Dart MCP server (`dart-flutter` plugin) | 1.0.7 | Analyzer, tests and Flutter guidance. |
 
 ## Workflow
 
@@ -37,22 +37,22 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 
 <!-- Entries are added with the log-ai-usage skill. Newest last. -->
 
-| Date                     | Entry                                                                                                                                                                                                       |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Date | Entry |
+|---|---|
 | 2026-10-27 to 2026-10-28 | [Project foundation: course analysis, repositories, tooling and documentation](#2026-10-27-to-2026-10-28--project-foundation-course-analysis-repositories-tooling-and-documentation-setup-no-task-document) |
-| 2026-11-08               | [Professor's answers of 2026-11-05 applied to the requirements](#2026-11-08--professors-answers-of-2026-11-05-applied-to-the-requirements-docs-no-task-document)                                            |
-| 2026-11-08               | [Document the game rules the assignment leaves open](#2026-11-08--document-the-game-rules-the-assignment-leaves-open-oddtasks0002-game-rulesmd-pr-13)                                                       |
-| 2026-11-09               | [README and AI usage log adjusted after reviewing reference repositories](#2026-11-09--readme-and-ai-usage-log-adjusted-after-reviewing-reference-repositories-docs-no-task-document)                       |
-| 2026-11-09               | [Domain modeling rules for DDD tactical patterns](#2026-11-09--domain-modeling-rules-for-ddd-tactical-patterns-docs-no-task-document)                                                                       |
-| 2026-11-09               | [UI mockups of the app screens (D12)](#2026-11-09--ui-mockups-of-the-app-screens-d12-odd-tasks-0003-ui-mockupsmd-pr-14)                                                                                     |
-| 2026-11-24 to 2026-11-25 | [Domain model (D1) and class diagram (D7)](#2026-11-24-to-2026-11-25--domain-model-d1-and-class-diagram-d7-oddtasks0005-domain-modelmd)                                                                     |
-| 2026-11-25               | [Class-model generator moved to `tool/`](#2026-11-25--class-model-generator-moved-to-tool-oddtasks0005-domain-modelmd)                                                                                      |
-| 2026-11-25               | [Domain model rules without DDD](#2026-11-25--domain-model-rules-without-ddd-docs-no-task-document)                                                                                                         |
-| 2026-11-25               | [Game rules completed with the team decisions of 2026-11-24](#2026-11-25--game-rules-completed-with-the-team-decisions-of-2026-11-24-oddtasks0002-game-rulesmd-pr-13)                                       |
-| 2026-11-25               | [Requirements baseline](#2026-11-25--requirements-baseline-docs-no-task-document)                                                                                                                           |
-| 2026-11-25               | [ADRs of the app accepted](#2026-11-25--adrs-of-the-app-accepted-oddtasks0006-accept-adrsmd)                                                                                                                |
-| 2026-11-24               | [Script that copies the levels from hexablock-api](#2026-11-24--script-that-copies-the-levels-from-hexablock-api-oddtasks0004-sync-levelsmd)                                                                |
-| 2026-11-28               | [Offline play and synchronization ADR (D6)](#2026-11-28--offline-play-and-synchronization-adr-d6-docs-no-task-document)                                                                                     |
+| 2026-11-08 | [Professor's answers of 2026-11-05 applied to the requirements](#2026-11-08--professors-answers-of-2026-11-05-applied-to-the-requirements-docs-no-task-document) |
+| 2026-11-08 | [Document the game rules the assignment leaves open](#2026-11-08--document-the-game-rules-the-assignment-leaves-open-oddtasks0002-game-rulesmd-pr-13) |
+| 2026-11-09 | [README and AI usage log adjusted after reviewing reference repositories](#2026-11-09--readme-and-ai-usage-log-adjusted-after-reviewing-reference-repositories-docs-no-task-document) |
+| 2026-11-09 | [Domain modeling rules for DDD tactical patterns](#2026-11-09--domain-modeling-rules-for-ddd-tactical-patterns-docs-no-task-document) |
+| 2026-11-09 | [UI mockups of the app screens (D12)](#2026-11-09--ui-mockups-of-the-app-screens-d12-odd-tasks-0003-ui-mockupsmd-pr-14) |
+| 2026-11-24 to 2026-11-25 | [Domain model (D1) and class diagram (D7)](#2026-11-24-to-2026-11-25--domain-model-d1-and-class-diagram-d7-oddtasks0005-domain-modelmd) |
+| 2026-11-25 | [Class-model generator moved to `tool/`](#2026-11-25--class-model-generator-moved-to-tool-oddtasks0005-domain-modelmd) |
+| 2026-11-25 | [Domain model rules without DDD](#2026-11-25--domain-model-rules-without-ddd-docs-no-task-document) |
+| 2026-11-25 | [Game rules completed with the team decisions of 2026-11-24](#2026-11-25--game-rules-completed-with-the-team-decisions-of-2026-11-24-oddtasks0002-game-rulesmd-pr-13) |
+| 2026-11-25 | [Requirements baseline](#2026-11-25--requirements-baseline-docs-no-task-document) |
+| 2026-11-25 | [ADRs of the app accepted](#2026-11-25--adrs-of-the-app-accepted-oddtasks0006-accept-adrsmd) |
+| 2026-11-24 | [Script that copies the levels from hexablock-api](#2026-11-24--script-that-copies-the-levels-from-hexablock-api-oddtasks0004-sync-levelsmd) |
+| 2026-11-28 | [Offline play and synchronization ADR (D6)](#2026-11-28--offline-play-and-synchronization-adr-d6-docs-no-task-document) |
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
 
@@ -66,11 +66,11 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
   - "Shouldn't the requirements, architecture, diagrams and use cases be decided by us, step by step? Redo it properly, ask me everything, assume nothing."
   - "Are you sure you classified functional, non-functional and constraints correctly, with the right wording and the required level of detail?"
   - "Keep a list of questions for the professor at all times: only real ambiguities he can settle, not team decisions."
-- **Result:** The course material in Markdown, split by chapter; three repositories (client, API, private team workspace) with CI, commit and architecture checks, protected `main` and Dependabot; agent rules, ODD sub-agents, skills and hooks in both project repositories; a requirement catalog traced to the assignment; ADR-0000 to ADR-0005 as _Proposed_; ODD template and first task; README and documentation skeletons; questions for the professor as issues of the team workspace.
-- **Team modifications:** Eduard stopped the first version and required that every architecture choice stay _Proposed_ until the team decides; that the repositories be recreated so the history starts clean with team authorship; that the work be split into small pull requests reviewed one by one; that the three repositories sit side by side in one project folder; that the agent kit be written in the team's own words; and that the requirement catalog be reclassified and rewritten.
+- **Result:** The course material in Markdown, split by chapter; three repositories (client, API, private team workspace) with CI, commit and architecture checks, protected `main` and Dependabot; agent rules, ODD sub-agents, skills and hooks in both project repositories; a requirement catalog traced to the assignment; ADR-0000 to ADR-0005 as *Proposed*; ODD template and first task; README and documentation skeletons; questions for the professor as issues of the team workspace.
+- **Team modifications:** Eduard stopped the first version and required that every architecture choice stay *Proposed* until the team decides; that the repositories be recreated so the history starts clean with team authorship; that the work be split into small pull requests reviewed one by one; that the three repositories sit side by side in one project folder; that the agent kit be written in the team's own words; and that the requirement catalog be reclassified and rewritten.
 - **Errors and corrections:**
   - The first commits were authored as the AI and had the attribution line glued to the subject — detected by Eduard; the repositories were recreated.
-  - Proposed architecture was written as binding rules — detected by Eduard; marked _Proposed_.
+  - Proposed architecture was written as binding rules — detected by Eduard; marked *Proposed*.
   - The first folder layouts put the repositories inside the course folder and later nested them — detected by Eduard; replaced by three sibling repositories.
   - Nine requirements were labelled non-functional although they were design or verification constraints, and several rows bundled many requirements — detected after Eduard questioned the classification; the catalog was rewritten (one requirement per row, `shall` and EARS wording, ISO/IEC 25010 tags).
   - Commit bodies longer than 100 characters failed commitlint in CI — detected by the `commits` check; the pull request was recreated with wrapped messages instead of force-pushing.
@@ -85,7 +85,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Prompts (faithful paraphrase; original in Spanish):**
   - "Here are the transcription and the audio of everything the professor told us in the meeting; the transcription has errors. Make every change needed, record those decisions and arrange the next steps, very professionally, without inventing anything."
 - **Result:** A revised transcription with the doubtful passages marked for the team to check against the audio; seventeen answered questions closed with the professor's words; new constraints C-28 to C-33 and FR-15; updated C-05, C-06, C-08, C-11, C-17, C-18, C-27, FR-04, FR-12, FR-14 and NFR-02.
-- **Team modifications:** Pending: the team reviews the catalog before it becomes _Baseline_.
+- **Team modifications:** Pending: the team reviews the catalog before it becomes *Baseline*.
 - **Errors and corrections:** The AI could not run speech recognition on the audio in its environment, so it corrected the existing transcription from context instead of producing a new one, and listed the passages a person must check by listening (for example, whether the AOP answer refers only to the aspect).
 - **Lessons:** Quote the professor's exact words next to each decision, and keep the AI's interpretation in a separate column, so the team can tell what was said from what was inferred.
 
@@ -120,7 +120,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Prompts (faithful paraphrase; originals in Spanish):**
   - "Analyze in depth the reference repositories the professor sent and compare them with what the team has or plans. Describe each topic with evidence, classify each finding, and list proposed changes for the README and AI_USAGE.md and points for the team to review. Do not copy text or code from those repositories, do not invent, and do not assume something is right because they did it."
   - "I approve everything in the first list; make the pull requests."
-- **Result:** An internal comparison kept in the team workspace (not in this repository) and, in this pull request: a "Must not depend on" column in the architecture table, the _Offline play and sync_, _Levels_, _Install on a phone_ and _Team_ sections of the README; the "What each entry records" rules, the entry index and the running error table in this file; the _Verification_ field and the completion rule in the `log-ai-usage` skill, the pull request template and `CONTRIBUTING.md`.
+- **Result:** An internal comparison kept in the team workspace (not in this repository) and, in this pull request: a "Must not depend on" column in the architecture table, the *Offline play and sync*, *Levels*, *Install on a phone* and *Team* sections of the README; the "What each entry records" rules, the entry index and the running error table in this file; the *Verification* field and the completion rule in the `log-ai-usage` skill, the pull request template and `CONTRIBUTING.md`.
 - **Team modifications:** Eduard reviewed the proposed changes and approved them; the design points the comparison raised were left for the team to decide in the ADRs and design tasks.
 - **Errors and corrections:** None detected in this change.
 - **Verification:** Each edit was applied by exact text replacement that fails if the original text is not found once; the diff was reviewed in the pull request, and commitlint and CI run on it.
@@ -135,7 +135,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Prompts (faithful paraphrase; originals in Spanish):**
   - "Are we using value objects, entities, aggregate roots, domain services, repositories and factories where they are needed? No plain getters and setters: rich names in the ubiquitous language that say the business intent. Distinguish clearly when something is a DDD tactical pattern and when it is not."
   - "Make the linked pull requests, and review carefully that there is no anemic code or other anti-patterns."
-- **Result:** A _Domain model (DDD tactical patterns)_ subsection in `AGENTS.md` §4 (rich model, tell-don't-ask, value objects, aggregates, domain services, domain events, and a table that tells DDD roles apart from GoF patterns and Clean Architecture parts), and a _Domain model_ question in the `architecture-reviewer` agent.
+- **Result:** A *Domain model (DDD tactical patterns)* subsection in `AGENTS.md` §4 (rich model, tell-don't-ask, value objects, aggregates, domain services, domain events, and a table that tells DDD roles apart from GoF patterns and Clean Architecture parts), and a *Domain model* question in the `architecture-reviewer` agent.
 - **Team modifications:** Eduard asked for the rules and approved the plan; the team reviews the wording in this pull request.
 - **Errors and corrections:** A first draft used examples (an email value object, a registration command) that no requirement backs; the AI replaced them with examples taken from the requirements before committing.
 - **Verification:** The rules were checked against Esposito (2024), chapter 6 (aggregates, methods over properties, anemic model) and the course's Clean Architecture class; the diff was reviewed in the pull request, and commitlint and CI run on it.
@@ -248,7 +248,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Task:** Replace the DDD tactical patterns of `AGENTS.md` §4 with the modeling rules the team keeps, before the domain model (D1) is written (C-05, C-32, NFR-03, FR-45, FR-66).
 - **Prompts (faithful paraphrase; originals in Spanish):**
   - "Apply the team's change plan of 2026-11-24: the app half of the `docs/domain-model-without-ddd` pair, following AGENTS.md, without asking me between steps; stop only if something contradicts the assignment."
-- **Result:** The _Domain model_ subsection of `AGENTS.md` §4 (one name per concept, behavior with its data, immutable game state, read-only getters, value objects, classes with identity, Memento, an injected pure random generator, Observer for game events, and a table of roles without DDD); two stereotypes in `docs/diagrams/README.md` and read-only values drawn as `{readOnly}` attributes; the _Domain model_ question of the `architecture-reviewer` agent.
+- **Result:** The *Domain model* subsection of `AGENTS.md` §4 (one name per concept, behavior with its data, immutable game state, read-only getters, value objects, classes with identity, Memento, an injected pure random generator, Observer for game events, and a table of roles without DDD); two stereotypes in `docs/diagrams/README.md` and read-only values drawn as `{readOnly}` attributes; the *Domain model* question of the `architecture-reviewer` agent.
 - **Team modifications:** The team decided on 2026-11-13 to leave DDD out and on 2026-11-24 to allow read-only getters; the AI wrote the text from that decision and the change plan. The team reviews the wording in this pull request.
 - **Errors and corrections:** None detected in this change.
 - **Verification:** The cited chapters were checked in the team's library before citing them (Martin 2017, ch. 20; Esposito 2024, ch. 6; the Memento and Observer chapters of the course's pattern book). Every edit replaced text found exactly once; the diff was reviewed, and commitlint and CI run on it.
@@ -262,7 +262,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Task:** Add to `docs/game-rules.md` the rules the team decided on 2026-11-24 (LINES-4 to LINES-6, MERGE-2 to MERGE-4, FIT-6, LEVEL-1, LEVEL-2, RANK-3) and three more the domain model needs (FIT-7, SORT-8, LINES-7), each with its reason and an example a test can reuse (C-23b, C-33).
 - **Prompts (original in Spanish, verbatim in the task log):**
   - "app #13 (2.4): rebase y las reglas nuevas, más estas tres que necesita el modelo de dominio, cada una con su razón y un ejemplo que sirva de prueba: (a) en Hexa Fit una pieza solo se rota mientras está fuera del tablero (como muestra el ejemplo de FIT-4); (b) en Hexa Sort cada pila de la bandeja sortea su tamaño dentro de stackSize del nivel y el color de cada ficha entre los colores del nivel, con la semilla del nivel; (c) en Hexa Lines cada entrada del catálogo de piezas trae su color."
-- **Result:** Thirteen new rules and changes to SORT-6 (the level stores the seed), SORT-7 (why Hexa Sort has stars), FIT-2, FIT-5, RANK-1 (the date comes from the phone), the level file sections and _Out of scope_; specs S17 to S29 and decisions 25 to 39 in the task document.
+- **Result:** Thirteen new rules and changes to SORT-6 (the level stores the seed), SORT-7 (why Hexa Sort has stars), FIT-2, FIT-5, RANK-1 (the date comes from the phone), the level file sections and *Out of scope*; specs S17 to S29 and decisions 25 to 39 in the task document.
 - **Team modifications:** The team took every decision (2026-11-24 change plan; FIT-7, SORT-8 and LINES-7 from Eduard on 2026-11-25). The AI wrote the reasons and the examples; a teammate reviews them in this pull request.
 - **Errors and corrections:** None detected. One deviation from the request: it asked for a rebase, and the AI merged `main` instead, because a rebase needs a force push, which `AGENTS.md` §6 forbids.
 - **Verification:** Every cited requirement ID was checked against `docs/requirements.md`; the MERGE-2 rows and the RANK-3 example were recomputed by hand; the rules were read against assignment §1.1 to §1.5 for contradictions (none found). A teammate's full review is still required before merging.
@@ -273,7 +273,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Author:** Eduard Velasco
 - **Pull request:** this pull request, paired with hexablock-api #21
 - **Tool / model:** Claude Code (VS Code extension), model Claude Opus 5.5. The requirements for the optional account (FR-11, FR-12, FR-20, FR-21) and usability (NFR-07) originate in the team's requirements specification, which a teammate drafted with Gemini (Google); the team reviewed that draft critically on 2026-11-24 before anything entered this catalog.
-- **Task:** Turn the catalog into the _Baseline_ with the decisions the team took on 2026-11-10, 2026-11-11 and 2026-11-24 (C-05, C-09, C-17, C-19, C-25, FR-11, FR-12, FR-16 to FR-21, FR-23, FR-25, FR-53, NFR-06, NFR-07), and trace FIT-6 of `docs/game-rules.md` to the new FR-17.
+- **Task:** Turn the catalog into the *Baseline* with the decisions the team took on 2026-11-10, 2026-11-11 and 2026-11-24 (C-05, C-09, C-17, C-19, C-25, FR-11, FR-12, FR-16 to FR-21, FR-23, FR-25, FR-53, NFR-06, NFR-07), and trace FIT-6 of `docs/game-rules.md` to the new FR-17.
 - **Prompts (faithful paraphrase; original in Spanish):**
   - "The app half of `docs/requirements-baseline` (change plan 2.8, the same as api #21), with the pull request open and linked to the API one. `docs/requirements.md` must stay identical in both repositories. Follow AGENTS.md. Do not merge anything."
 - **Result:** `docs/requirements.md` is a byte-for-byte copy of the file in hexablock-api #21; the FIT-6 row of `docs/game-rules.md` cites FR-17.
@@ -287,7 +287,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Author:** Eduard Velasco
 - **Pull request:** this pull request, paired with hexablock-api #22
 - **Tool / model:** Claude Code (VS Code extension), model Claude Opus 5.5.
-- **Task:** Accept ADR-0001 to ADR-0006 with the team's decisions of 2026-11-24, add ADR-0007 (local data and view models) and ADR-0008 (iOS from a Mac), and remove every _Proposed_ condition from the repository (C-05, C-24a, C-30, C-32, NFR-03, NFR-05).
+- **Task:** Accept ADR-0001 to ADR-0006 with the team's decisions of 2026-11-24, add ADR-0007 (local data and view models) and ADR-0008 (iOS from a Mac), and remove every *Proposed* condition from the repository (C-05, C-24a, C-30, C-32, NFR-03, NFR-05).
 - **Prompts (faithful paraphrase; original in Spanish, verbatim in the task log):**
   - "The app half of `docs/accept-adrs` (change plan 2.9, app part), with the pull request open and linked to the API one. Follow AGENTS.md. Do not merge anything."
 - **Result:** The changes listed in `odd/tasks/0006-accept-adrs.md`: the interfaces the domain calls live in the domain (ADR-0003); the coordinate is a list of integers checked by the topology and the board is `Board<TCell>` (ADR-0004); two new ADRs; `AGENTS.md` §3, the README, `docs/EXTENSIBILITY.md`, the game rules and task 0001 no longer wait for the ADRs; the domain and the use cases may not import drift or `flutter_secure_storage`.
@@ -320,35 +320,36 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Prompts (faithful paraphrase; originals in Spanish):**
   - "Work on deliverable D6 — paired offline play and synchronization ADR in `hexablock-api` (`0008-offline-sync.md`, leaving `0007` free for D11) and `hexablock-app` (`0009-offline-sync.md`) on branch `docs/offline-sync-adr` from `main`. Read only the specified sources (including D5 `openapi.yaml` from `origin/docs/openapi-contract` without merging it), present a brief plan with the files and key ADR decisions first, wait for approval, do not commit or touch `main`, and run `tool/` checks in both repositories when done."
   - "estado proposed de que ?" / "si" (clarification and approval of `Proposed` ADR status and plan).
-- **Result:** Created `docs/adr/0009-offline-sync.md` in `Proposed` status using `docs/adr/0000-template.md`, detailing drift/SQLite + `flutter_secure_storage` + `shared_preferences` storage split, sync triggers and status indicator, delegating cross-device merge solely to `PUT /api/v1/progress/sync` while keeping local non-regression, recording device timestamps via an injected `Clock` port, incremental level sync (`GET /api/v1/levels?updatedAfter=...`) with `LevelBuilder` per-item fault isolation and `version`/`number` ordering, and preserving all local data on guest sign-in, sign-out, and `401`.
-- **Team modifications:** Ali reviewed and approved the plan and confirmed `Proposed` status before files were written. Open until merge: the three members (Eduard Velasco, Ali Dahouk, Valentina Maza) review both paired ADRs and record their agreement before transitioning the status to `Accepted`.
-- **Errors and corrections:** None detected.
+  - "Apply Eduard's review of D6 PRs (`hexablock-api` #26 and `hexablock-app` #28) on `docs/offline-sync-adr` keeping both ADRs `Proposed`: prevent in-flight `200 OK` race condition via `IProgressModel`, scope local progress by `userId` (`null` = guest) so accounts never mix, handle permanent `404`/`400` entries without blocking the `gameId`, add Render cold-start timeout/retry (30–50 s, `hexablock-api` ADR-0007), update *Team modifications* in `AI_USAGE.md` without reformatting old tables, run `tool/` checks, commit, and push."
+- **Result:** Created `docs/adr/0009-offline-sync.md` in `Proposed` status using `docs/adr/0000-template.md`, detailing drift/SQLite (scoped by `userId`, `null` = guest) + `flutter_secure_storage` + `shared_preferences` storage split, sync triggers, Render cold-start timeout/retry, status indicator, delegating cross-device merge solely to `PUT /api/v1/progress/sync` (`PlayerProgress.mergeWith`) while reconciling `200 OK` responses through `IProgressModel` to prevent in-flight regressions, recording device timestamps via an injected `Clock` port, handling permanent `404`/`400` errors without losing local data, incremental level sync (`GET /api/v1/levels?updatedAfter=...`) with `LevelBuilder` per-item fault isolation and `version`/`number` ordering, and preserving per-account local data on guest sign-in, sign-out, and `401`.
+- **Team modifications:** Ali reviewed and approved the plan and confirmed `Proposed` status before files were written. On 2026-12-01, Eduard Velasco reviewed PR #28 and requested: reconciling `200 OK` responses through `IProgressModel` and keeping the pending flag when newer in-flight local progress exists; scoping local drift progress by `userId` (`null` = guest) to prevent mixing accounts on sign-out/sign-in; dropping rejected `404`/`400` entries named in `error.details` from the outbound payload while keeping local data intact; documenting a timeout/retry above Render's 30–50 s cold start (`hexablock-api` ADR-0007); and avoiding reformatting old tables in `AI_USAGE.md`. All changes were applied on `docs/offline-sync-adr`. Open until merge: final team agreement (Eduard Velasco, Ali Dahouk, Valentina Maza) before transitioning the status to `Accepted`.
+- **Errors and corrections:**
+  - The first draft replaced local progress blindly on `200 OK` (race condition with in-flight play) and kept local progress unscoped by `userId` (risk of mixing accounts on shared devices), omitted permanent `404`/`400` recovery and Render cold-start timeout guidance, and a follow-up commit reformatted old tables in `AI_USAGE.md` — caught by Eduard's review of PR #28; all fixed in `docs/adr/0009-offline-sync.md` and `AI_USAGE.md` restored from commit `81aa7e2` before updating.
 - **Verification:** Cross-checked against `hexablock-app` ADR-0007, `docs/requirements.md`, and `hexablock-api` D5 `openapi.yaml` + ADR-0008; ran `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, `node tool/class-model/generate.mjs --check`, and `node --test "tool/**/*.test.mjs"`.
 - **Lessons:** Pairing the client and API ADRs on the same contract details (cursor source, clock-skew threshold, `401` behavior, and single-owner merge) prevents incompatible assumptions between client adapters and backend use cases.
 
 ## Critical evaluation
 
 - **Approximate share of code with AI assistance:** TODO (updated at the end of the project).
-- **Cases where the AI was wrong or suboptimal, and how we detected them:** the _Errors and corrections_ field of each entry has the details. The table below collects them and is updated at every milestone, not only at the end.
+- **Cases where the AI was wrong or suboptimal, and how we detected them:** the *Errors and corrections* field of each entry has the details. The table below collects them and is updated at every milestone, not only at the end.
 
-| Date       | What the AI got wrong                                                                                                                               | How it was detected                                                             | Category     |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------ |
-| 2026-10-28 | First commits authored as the AI, with the attribution line glued to the subject                                                                    | Eduard reviewed the commit metadata                                             | Process      |
-| 2026-10-28 | Proposed architecture written as binding rules                                                                                                      | Eduard's review                                                                 | Design       |
-| 2026-10-28 | Repository folders placed inside the course folder, then nested                                                                                     | Eduard's review                                                                 | Process      |
-| 2026-10-28 | Nine requirements misclassified as non-functional; rows bundling several requirements                                                               | Eduard questioned the classification                                            | Requirements |
-| 2026-10-28 | Commit bodies over 100 characters                                                                                                                   | The `commits` check in CI                                                       | Tooling      |
-| 2026-10-28 | Dependabot commits rejected by commitlint                                                                                                           | CI                                                                              | Tooling      |
-| 2026-11-08 | Could not run speech recognition on the meeting audio; corrected the existing transcription from context instead                                    | The AI reported the limitation itself and listed the passages to check by ear   | Tooling      |
-| 2026-11-09 | Scope `ui` not allowed by commitlint; push rejected for an old GitHub account                                                                       | commitlint hook; the 403 error                                                  | Tooling      |
-| 2026-11-09 | Merge swipe arrows pointing sideways; Sort and Lines example boards impossible under the rules                                                      | Valentina's review of each render; checking boards against `docs/game-rules.md` | Design       |
-| 2026-11-16 | Game selector on its own screen, missing result and pause screens, color-only cues, low contrast, small targets                                     | Eduard's review of PR #14                                                       | Design       |
-| 2026-11-16 | Shared `.chip` class broke the style guide; light-theme exports drew dark iframes                                                                   | Looking at the rendered PNGs                                                    | Design       |
-| 2026-11-25 | Domain model with seven blocking design defects (anemic states, event type checks, uncheckable invariants, a fifth variant touching shared classes) | `architecture-reviewer` agent                                                   | Design       |
-| 2026-11-25 | State transitions that needed the points before the scoring policy could compute them                                                               | The AI noticed it while applying the review fixes                               | Design       |
-| 2026-11-25 | PlantUML files that did not parse, and PNGs cut at 4096 px                                                                                          | `plantuml -checkonly` and inspection of the PNGs                                | Tooling      |
-| 2026-11-24 | `sync-levels.mjs` deleted the whole destination folder and the CI only warned                                                                       | Eduard's review of #20                                                          | Tooling      |
-
+| Date | What the AI got wrong | How it was detected | Category |
+|---|---|---|---|
+| 2026-10-28 | First commits authored as the AI, with the attribution line glued to the subject | Eduard reviewed the commit metadata | Process |
+| 2026-10-28 | Proposed architecture written as binding rules | Eduard's review | Design |
+| 2026-10-28 | Repository folders placed inside the course folder, then nested | Eduard's review | Process |
+| 2026-10-28 | Nine requirements misclassified as non-functional; rows bundling several requirements | Eduard questioned the classification | Requirements |
+| 2026-10-28 | Commit bodies over 100 characters | The `commits` check in CI | Tooling |
+| 2026-10-28 | Dependabot commits rejected by commitlint | CI | Tooling |
+| 2026-11-08 | Could not run speech recognition on the meeting audio; corrected the existing transcription from context instead | The AI reported the limitation itself and listed the passages to check by ear | Tooling |
+| 2026-11-09 | Scope `ui` not allowed by commitlint; push rejected for an old GitHub account | commitlint hook; the 403 error | Tooling |
+| 2026-11-09 | Merge swipe arrows pointing sideways; Sort and Lines example boards impossible under the rules | Valentina's review of each render; checking boards against `docs/game-rules.md` | Design |
+| 2026-11-16 | Game selector on its own screen, missing result and pause screens, color-only cues, low contrast, small targets | Eduard's review of PR #14 | Design |
+| 2026-11-16 | Shared `.chip` class broke the style guide; light-theme exports drew dark iframes | Looking at the rendered PNGs | Design |
+| 2026-11-25 | Domain model with seven blocking design defects (anemic states, event type checks, uncheckable invariants, a fifth variant touching shared classes) | `architecture-reviewer` agent | Design |
+| 2026-11-25 | State transitions that needed the points before the scoring policy could compute them | The AI noticed it while applying the review fixes | Design |
+| 2026-11-25 | PlantUML files that did not parse, and PNGs cut at 4096 px | `plantuml -checkonly` and inspection of the PNGs | Tooling |
+| 2026-11-24 | `sync-levels.mjs` deleted the whole destination folder and the CI only warned | Eduard's review of #20 | Tooling |
 - **Impact on productivity and quality:** TODO.
 
 ## Effective prompts

@@ -27,8 +27,8 @@ This ADR defines the client-side offline and sync architecture, paired with `hex
 Building on ADR-0007, all local persistence stays behind layer-2 ports in `packages/hexablock_application` implemented by adapters in `packages/hexablock_adapters`:
 
 - **Drift (SQLite):**
-  - Per-`gameId` player progress: `highScore` and `highScoreAt` for endless variants (`hexa-lines`, `hexa-merge`); completed levels with best `stars`, `moves`, `seconds` (`hexa-fit`) or informative `score` (`hexa-sort`), and `achievedAt` for level-based variants.
-  - A per-`gameId` **pending-sync flag** set whenever local progress improves offline or a previous sync did not finish.
+  - Per-`gameId` player progress, scoped by `userId` (`null` for guest): `highScore` and `highScoreAt` for endless variants (`hexa-lines`, `hexa-merge`); completed levels with best `stars`, `moves`, `seconds` (`hexa-fit`) or informative `score` (`hexa-sort`), and `achievedAt` for level-based variants.
+  - A per-(`userId`, `gameId`) **pending-sync flag** set whenever local progress improves offline or a previous sync did not finish.
   - Downloaded level definitions stored as the same JSON document format as bundled assets (`docs/schemas/level.schema.json`), keyed by `levelId` and `version`.
   - The level sync cursor (`updatedAfter`), storing the last server-issued `data.syncedAt` UTC timestamp returned by `GET /api/v1/levels`.
   - Saved in-progress game snapshot (Memento) for Hexa Lines and Hexa Merge (FR-16). Saved games are strictly device-local and are never synced to the API.
@@ -43,22 +43,23 @@ Building on ADR-0007, all local persistence stays behind layer-2 ports in `packa
   3. In the background right after completing a level or finishing a game (victory/defeat), never blocking navigation or showing errors when offline.
   4. On demand when the player triggers a manual sync from the account/settings UI.
 - **Level sync (`SyncLevelsUseCase` -> `GET /api/v1/levels?updatedAfter=...`):** public endpoint (no token required). Runs in the background on app startup (without delaying home screen rendering), on sign-in, on connectivity recovery, or on demand.
+- **Cold-start resilience:** because the deployed backend runs on Render's free tier with a 30–50 s cold start (`hexablock-api` ADR-0007), the HTTP gateway adapter configures a request timeout greater than the cold-start window (for example 60 s) or applies bounded retry on timeout, while keeping all sync traffic asynchronous so gameplay never blocks.
 - **UI feedback:** the app displays a non-intrusive sync status indicator (`synced`, `pending`, `offline`) driven by view models; network timeouts or offline states leave the pending flag intact and never interrupt play.
 
 ### 2. Server-only merge (`PUT /api/v1/progress/sync`) with local non-regression
 
 - While offline, the app's local progress model (`IProgressModel`) enforces **local non-regression**: a worse run never overwrites a better local high score or better local level result.
-- **Cross-session and cross-device merge lives exclusively in the API** (FR-12, FR-21, `hexablock-api` ADR-0004 and ADR-0008). The client does not re-implement `ProgressMerger`.
+- **Cross-session and cross-device merge lives exclusively in the API** (FR-12, FR-21, `hexablock-api` ADR-0004 and ADR-0008). The client does not re-implement `PlayerProgress.mergeWith`.
 - For each pending `gameId` (or all variants on initial sign-in), `SyncProgressUseCase` sends the local progress snapshot to `PUT /api/v1/progress/sync` through an HTTP gateway port:
   - **Endless variants (`hexa-lines`, `hexa-merge`):** sends `{ gameId, highScore, highScoreAt }` (or `{ gameId }` alone when local progress is empty to pull remote progress). The API keeps the higher `highScore`, breaking ties by the earlier `highScoreAt` (`RANK-1`).
-  - **Level-based variants (`hexa-fit`, `hexa-sort`):** sends `{ gameId, levels }` containing completed levels only. The API returns the union of completed levels, keeping the better result per level under **`RANK-1`** (`stars` DESC, `moves` ASC, `seconds` ASC for `hexa-fit`, `achievedAt` ASC).
-- Because the API merge is **commutative and idempotent**, retrying after a dropped connection is always safe. Upon `200 OK`, the app replaces its local stored progress for that `gameId` with the API's merged response and clears the pending-sync flag.
+  - **Level-based variants (`hexa-fit`, `hexa-sort`):** sends `{ gameId, levels }` containing completed levels only. The API returns the union of completed levels, keeping the better result per level under **`RANK-1`** (`stars` DESC, `moves` ASC, `seconds` ASC for `hexa-fit`, `achievedAt` ASC, with `score` as final tie-breaker in `LevelResult.isBetterThan`).
+- Because the API merge is **commutative and idempotent**, retrying after a dropped connection is always safe. Upon `200 OK`, the app must not blindly overwrite local storage or clear the pending flag, because the player may have achieved a better record while the request was in flight. Instead, the app passes the API response through `IProgressModel` (which prevents regressing any better local record) and clears the pending-sync flag **only if** local progress holds nothing strictly better than the response; if local progress has a better record, the pending flag remains set for the next sync.
 
-### 3. Device timestamps and server future-date validation
+### 3. Device timestamps, future-date validation, and permanent sync errors
 
 - Whenever a player achieves a new high score or best level result, the app records the device's current UTC timestamp (`highScoreAt`, `achievedAt`) via an injected `Clock` port (pure Dart interface in `hexablock_application`, keeping tests deterministic per NFR-03/NFR-05).
 - The API rejects timestamps more than **5 minutes (300 seconds)** ahead of server UTC time with `400 VALIDATION_ERROR` (`hexablock-api` ADR-0008).
-- If `PUT /api/v1/progress/sync` fails with `400 VALIDATION_ERROR`, the app logs the error, preserves local progress and the pending flag, and never crashes or discards the player's local records.
+- If `PUT /api/v1/progress/sync` fails with a permanent client error such as `404 LEVEL_NOT_FOUND` or `400 VALIDATION_ERROR` (for example a future timestamp or a level unknown to the server), the app logs the error, never crashes, and keeps all local records intact. To prevent a single rejected item from permanently blocking the rest of the `gameId`, the client omits the offending entry named in `error.details` from the outbound sync payload while retaining the local record on the device, allowing the remaining valid entries to sync.
 
 ### 4. Incremental level download, versioning, ordering, and fault isolation
 
@@ -70,14 +71,14 @@ Building on ADR-0007, all local persistence stays behind layer-2 ports in `packa
   - Newly downloaded levels are ordered by `number` ASC and appear at the end of the variant's progression list (`LEVEL-1`), preserving sequential unlocking (level 1 unlocked; completing level `n` unlocks `n + 1`).
 - **Per-level fault isolation:** every downloaded level document is validated through the domain's `LevelBuilder` (ADR-0006; checking schema, registered topology, and geometric/variant rules) **before** saving to drift. If a remote level is invalid or references an unknown topology, the app discards only that level, logs the failure, persists all valid levels from the same response, and finishes sync without error.
 
-### 5. Guest play, account transition, and `401` handling without data loss
+### 5. Guest play, account isolation, and `401` handling without data loss
 
-- **Guest mode (FR-11, FR-15):** players can play every variant offline indefinitely without an account. Progress is saved in drift and marked pending.
-- **Guest -> signed-in transition:** when a guest registers (`POST /api/v1/auth/register`) or signs in (`POST /api/v1/auth/login`), the API immediately returns a Bearer JWT (FR-20; default 7-day lifetime, no refresh tokens). The app saves the token in `flutter_secure_storage` and immediately runs `SyncProgressUseCase` (across all variants) and `SyncLevelsUseCase`. Because the server merges local progress with the account's stored progress, all guest records are preserved and uploaded.
+- **Guest mode (FR-11, FR-15):** players can play every variant offline indefinitely without an account. Progress is saved in drift under `userId = null` and marked pending.
+- **Per-account scoping and guest -> signed-in transition:** local progress in drift is associated with a `userId` (`null` = guest) so accounts sharing a device never mix. When a player registers (`POST /api/v1/auth/register`) or signs in (`POST /api/v1/auth/login`) as account `X`, the API immediately returns a Bearer JWT (FR-20; default 7-day lifetime, no refresh tokens). The app saves the token in `flutter_secure_storage` and runs `SyncProgressUseCase` (across all variants) and `SyncLevelsUseCase`, merging guest progress (`userId = null`) together with `X`'s local progress and storing the reconciled result under `X`. Progress stored locally for any other account `Y` remains on the device untouched, is never uploaded under `X`, and is shown again if `Y` signs in later.
 - **Manual sign-out and `401 UNAUTHORIZED`:**
   - On manual sign-out, or whenever any protected API call returns `401 UNAUTHORIZED` (expired or invalid JWT), the client deletes **only** the token from `flutter_secure_storage`.
-  - Local progress in drift, pending-sync flags, downloaded levels, saved games, and `shared_preferences` remain completely untouched.
-  - On `401`, the app drops back to offline/guest mode seamlessly, shows a non-blocking prompt inviting the player to sign in again, and reconciles all pending progress once re-authenticated.
+  - Local progress in drift (still scoped to its `userId`), pending-sync flags, downloaded levels, saved games, and `shared_preferences` remain completely untouched. New offline play while signed out is recorded under `userId = null` (guest).
+  - On `401`, the app drops back to offline/guest mode seamlessly, shows a non-blocking prompt inviting the player to sign in again, and reconciles guest (`null`) plus the account's pending progress once re-authenticated.
 
 ## Alternatives considered
 
@@ -94,12 +95,13 @@ Building on ADR-0007, all local persistence stays behind layer-2 ports in `packa
 
 - `packages/hexablock_application` defines pure-Dart output ports (`ProgressSyncGateway`, `LevelSyncGateway`, `SessionTokenStore`, `ConnectivityStatus`, `Clock`) with zero imports of `http`, `drift`, or `flutter_secure_storage` (C-05, NFR-03).
 - Replacing the backend HTTP client or switching away from drift before the defense (C-31, NFR-02) stays confined to `packages/hexablock_adapters` and the composition root in `app/`.
-- Integration tests with drift's in-memory database and stubbed HTTP/clock ports (C-24a, C-24c) must cover: offline play followed by sync, guest-to-login merge without data loss, `401` keeping local progress and pending flags intact, and discarding an invalid remote level while saving valid ones in the same batch.
+- Integration tests with drift's in-memory database and stubbed HTTP/clock ports (C-24a, C-24c) must cover: offline play followed by sync, in-flight local improvement preserved via `IProgressModel` without clearing the pending flag, guest-to-login merge without mixing another account's local progress, `401` keeping local progress and pending flags intact, omitting a rejected entry on `404`/`400` without losing local data, and discarding an invalid remote level while saving valid ones in the same batch.
 - Contract tests on the client side validate DTO serialization/deserialization against `hexablock-api/docs/openapi.yaml` (C-26).
 
 ## References
 
-- `hexablock-api` `docs/adr/0008-offline-sync.md` — paired backend ADR (server-side `ProgressMerger`, future-date rejection, `syncedAt` cursor, JWT lifetime).
+- `hexablock-api` `docs/adr/0008-offline-sync.md` — paired backend ADR (server-side `PlayerProgress.mergeWith`, `PlayerProgress.fromSubmission` with `ClockSkewTolerance`, `syncedAt` cursor, JWT lifetime).
+- `hexablock-api` ADR-0007 — deployment on Render (30–50 s free-tier cold start).
 - `hexablock-api` `docs/openapi.yaml` — REST API contract (D5).
 - `docs/adr/0006-board-and-level-builder-in-the-domain.md` — `LevelBuilder` validation for both bundled and downloaded levels.
 - `docs/adr/0007-local-data-and-view-models.md` — local persistence stack (drift, `shared_preferences`, `flutter_secure_storage`) and plain-Dart view models.
