@@ -1,6 +1,6 @@
 # ADR-0003: Clean Architecture enforced with Dart workspace packages
 
-- **Status:** Accepted
+- **Status:** Accepted. In part superseded by ADR-0010: the generator state is an integer, not a value object.
 - **Date:** 2026-11-25 (proposed 2026-10-28)
 - **Proposed by:** Eduard Velasco
 - **Deciders:** Eduard Velasco, Ali Dahouk, Valentina Maza
