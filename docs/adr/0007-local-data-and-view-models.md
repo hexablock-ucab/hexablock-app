@@ -20,6 +20,7 @@ The screens also need a way to hold their state and talk to the use cases. A sta
 - **Preferences:** `shared_preferences`.
 - **Session token:** `flutter_secure_storage`, so the token is stored with the operating system's protection.
 - Each of the three sits behind a port of layer 2 (ADR-0003) and is used only by its adapter. The domain and the use cases never import them; `tool/architecture-rules.json` forbids those imports.
+- **Where each piece lives** (amended on 2026-12-01, task 0001): `hexablock_adapters` stays a plain Dart package, so its view models and repositories test without Flutter. The drift repositories live there and receive a `QueryExecutor`; tests pass `NativeDatabase.memory()`. Everything that needs a Flutter plugin lives in `app/` as a driver (ADR-0003 puts storage drivers in layer 4): the native SQLite opener (`drift_flutter`), and the adapters over `shared_preferences` and `flutter_secure_storage`, which still implement the ports of layer 2.
 - **View models:** plain Dart classes in layer 3, one per screen, which call the use cases and expose what the screen shows. The Flutter widgets listen to them. Dependencies are wired by hand in the composition root of `app/`, with no state management or dependency injection library.
 
 ## Alternatives considered
