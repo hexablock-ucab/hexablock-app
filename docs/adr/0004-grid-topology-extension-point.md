@@ -1,6 +1,6 @@
 # ADR-0004: Grid geometry is an extension point (topology strategy)
 
-- **Status:** Accepted
+- **Status:** Accepted. In part superseded by ADR-0010: the coordinate is an immutable class compared by content, not a value object.
 - **Date:** 2026-11-25 (proposed 2026-10-28)
 - **Proposed by:** Eduard Velasco
 - **Deciders:** Eduard Velasco, Ali Dahouk, Valentina Maza
