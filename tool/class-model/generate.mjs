@@ -8,9 +8,10 @@
  *
  * Usage: node tool/class-model/generate.mjs [--check] [--root <repo>]
  *   --check  writes nothing. It exits 1 and lists every generated file that differs from the
- *            repository, and every error in the model: an unknown relation target, a «bind» with
- *            the wrong number of arguments, a class not shown in full in exactly one view, or a
- *            computed warning (an outward dependency, an interface nothing implements, …).
+ *            repository and every error in the model: a «bind» with the wrong number of
+ *            arguments, a class not shown in full in exactly one view, a computed warning (an
+ *            interface nothing implements, a class without a trace, …) and every break of the
+ *            rules of modelViolations (a public attribute, a dependency, an empty class, …).
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -39,11 +40,104 @@ export function typeArgs(type) {
 }
 
 /**
+ * The stereotypes that explain why a class holds data and no behavior (decision 17): boundary
+ * data (Martin, *Clean Architecture*, ch. 22), the engine's events, Memento's snapshots and errors.
+ */
+export const DATA_STEREOTYPES = ['DTO', 'Request Model', 'Response Model', 'Event', 'Memento', 'Error'];
+
+const LAYER_ORDER = { domain: 0, application: 1, adapters: 2, frameworks: 3 };
+const RELATION_TYPES = ['generalization', 'realization', 'association', 'aggregation', 'composition', 'bind'];
+const isConstructor = (o) => o.kind === 'constructor' || o.kind === 'factory';
+
+/**
+ * Every break of the notation and design rules that a program can see (decision 20 of the
+ * diagram corrections of 2026-12-01). Returns [{ rule, cls, text }]; an empty list means the
+ * model follows them. Design errors a program cannot see (a pattern claimed without its
+ * structure, a use case that does too much, a name) are left to the reviews.
+ */
+export function modelViolations(json) {
+  const out = [];
+  const add = (rule, cls, text) => out.push({ rule, cls, text });
+  const classes = json.classes;
+  const byName = new Map(classes.map((c) => [c.name, c]));
+  const incoming = new Map();
+  for (const c of classes) for (const r of c.relations) incoming.set(r.target, (incoming.get(r.target) || 0) + 1);
+  const subclassed = new Set();
+  for (const c of classes) for (const r of c.relations) if (r.type === 'generalization') subclassed.add(r.target);
+
+  // Every type the model writes: attributes, parameters, return types, relation targets.
+  const typesOf = (c) => [
+    ...c.attributes.map((a) => a.type),
+    ...c.operations.flatMap((o) => [...o.parameters.map((p) => p.type), isConstructor(o) && o.kind === 'constructor' ? '' : o.returns || '']),
+    ...c.relations.map((r) => r.targetType || ''),
+  ];
+  const ops = (c) => c.operations.filter((o) => !isConstructor(o));
+  const inherited = (c, seen = new Set()) => {
+    if (seen.has(c.name)) return [];
+    seen.add(c.name);
+    const parents = c.relations.filter((r) => r.type === 'generalization' || r.type === 'realization').map((r) => byName.get(r.target)).filter(Boolean);
+    return [...ops(c), ...parents.flatMap((p) => inherited(p, seen))];
+  };
+
+  for (const c of classes) {
+    // Decisions 1, 2: every attribute private, no {readOnly}, no derived attribute.
+    for (const a of c.attributes) {
+      if (a.visibility !== 'private') add('public-attribute', c.name, `attribute ${a.name} is ${a.visibility}, not private`);
+      if ('readOnly' in a) add('read-only', c.name, `attribute ${a.name} carries readOnly`);
+      if (a.derived || a.name.startsWith('/')) add('derived-attribute', c.name, `attribute ${a.name} is derived; make it a query`);
+    }
+    // Decision 14: no ? and no [0..1].
+    for (const t of typesOf(c)) if (t.includes('?')) add('optional-type', c.name, `type ${t} carries ?`);
+    for (const r of c.relations) if ((r.multiplicity || '').includes('0..1')) add('optional-type', c.name, `relation to ${r.target} has multiplicity 0..1`);
+    // Decision 18: interfaces only have operations.
+    if (c.kind === 'interface' && c.attributes.length) add('interface-attribute', c.name, `interface with attributes: ${c.attributes.map((a) => a.name).join(', ')}`);
+    // Decision 13: no dependency; and every relation is a known kind to a known class.
+    for (const r of c.relations) {
+      if (r.type === 'dependency') add('dependency', c.name, `dependency to ${r.target}; draw it as an association`);
+      else if (!RELATION_TYPES.includes(r.type)) add('relation-type', c.name, `unknown relation type ${r.type}`);
+      const t = byName.get(r.target);
+      if (!t) add('unknown-target', c.name, `relation to ${r.target}, which is not a class of the model`);
+      else if (LAYER_ORDER[c.layer] < LAYER_ORDER[t.layer]) add('outward-relation', c.name, `${c.layer} → ${t.layer}: ${r.type} to ${t.name}`);
+    }
+    // Decision 7: no empty class. A bound class («bind») takes its members from its template.
+    const binds = c.relations.some((r) => r.type === 'bind');
+    if (c.kind === 'enum' ? !c.literals.length : !c.attributes.length && !ops(c).length && !binds) add('empty-class', c.name, 'class without attributes or operations (a constructor alone does not count)');
+    // Decision 17: data without behavior carries the stereotype that explains it.
+    const attrNames = new Set(c.attributes.map((a) => a.name));
+    const reader = (o) => o.kind !== 'command' && !o.parameters.length && attrNames.has(o.name);
+    if (c.kind !== 'interface' && c.kind !== 'enum' && c.attributes.length && ops(c).every(reader) && !c.stereotypes.some((s) => DATA_STEREOTYPES.includes(s))) {
+      add('data-only', c.name, `only data: give it its behavior, make it a record, or mark it ${DATA_STEREOTYPES.join(', ')}`);
+    }
+    // Decision 17: a Command executes and undoes.
+    const isCommand = /Command$/.test(c.name) || c.stereotypes.includes('Command') || c.patterns.some((p) => p.pattern === 'Command');
+    if (isCommand && c.kind !== 'interface') {
+      const names = new Set(inherited(c).map((o) => o.name));
+      if (!names.has('execute') || !names.has('undo')) add('command-without-execute-or-undo', c.name, 'a Command needs execute and undo');
+    }
+    // Decision 15: no «create»; decision 6: every operation has a return type.
+    if (c.stereotypes.some((s) => /create/i.test(s)) || c.relations.some((r) => /create/i.test(r.label || '') && r.type === 'dependency') || c.operations.some((o) => /«create»/.test(o.name))) {
+      add('create', c.name, '«create» is not used; a constructor is an operation named like the class');
+    }
+    for (const o of ops(c)) if (!o.returns || !String(o.returns).trim()) add('no-return-type', c.name, `operation ${o.name} has no return type`);
+    // Decision 16: no mechanical getX/setX.
+    for (const o of c.operations) if (/^(get|set)[A-Z]/.test(o.name)) add('mechanical-accessor', c.name, `operation ${o.name}: name the query after what the reader needs`);
+    // Decision 19 and C-32: no «Entity», no «Value Object».
+    for (const s of c.stereotypes) if (s === 'Entity' || s === 'Value Object') add('stereotype', c.name, `stereotype «${s}» is not used`);
+    // A type parameter no member uses; an abstract class nothing extends; a class without relations.
+    const used = typesOf(c).join(' ') + ' ' + c.typeParameters.map((p) => p.bound || '').join(' ');
+    for (const p of c.typeParameters) if (!new RegExp(`\\b${p.name}\\b`).test(used)) add('unused-type-parameter', c.name, `type parameter ${p.name} is not used`);
+    if ((c.kind === 'abstract' || c.kind === 'sealed') && !subclassed.has(c.name)) add('abstract-without-subclass', c.name, 'abstract class that no class extends');
+    if (!c.relations.length && !incoming.get(c.name)) add('no-relations', c.name, 'class without relations');
+  }
+  for (const r of json.records || []) if (r.fields.includes('?')) add('optional-type', r.name, `record field type ${r.fields} carries ?`);
+  return out;
+}
+
+/**
  * Generates every derived file from a parsed class model.
  * Returns { files: Map<path relative to the repository, text>, errors: string[], warnings: object[] }.
  */
-export function generate(source, { domainModel, template, cytoscape } = {}) {
-  const json = withConstructors(source);
+export function generate(json, { domainModel, template, cytoscape } = {}) {
   const classes = json.classes;
   const byName = new Map();
   const errors = [];
@@ -64,11 +158,14 @@ export function generate(source, { domainModel, template, cytoscape } = {}) {
       }
     }
   }
+  const violations = modelViolations(json);
   // A broken model cannot be drawn; report what is wrong instead of generating half of it.
-  if (errors.length) return { files: new Map(), errors, warnings: [] };
+  const undrawable = violations.filter((v) => ['dependency', 'relation-type'].includes(v.rule));
+  if (errors.length || undrawable.length) {
+    return { files: new Map(), errors: [...errors, ...violations.map((v) => `[${v.rule}] ${v.cls}: ${v.text}`)], warnings: [] };
+  }
 
   // ---------------------------------------------------------------- warnings (same rules as the explorer)
-  const LAYER_ORDER = { domain: 0, application: 1, adapters: 2, frameworks: 3 };
   const SPANISH = /(tablero|celda|pieza|ficha|jugada|movimiento|partida|juego|nivel|puntaje|puntuacion|estrella|color(es)?$|pila|bandeja|linea|ficha|reloj|semilla|estado|evento|regla|fabrica|constructor$|usuario|progreso|tiempo|deshacer|rehacer|pausa|ganad|perdid|[áéíóúñ])/i;
   function warningsOf(cs) {
     const out = [];
@@ -77,15 +174,6 @@ export function generate(source, { domainModel, template, cytoscape } = {}) {
     const scopesWithBind = new Set(cs.filter((c) => c.relations.some((r) => r.type === 'bind')).map((c) => c.scope));
     for (const c of cs) {
       if (!c.traces.length) out.push({ rule: 'no-trace', cls: c.name, text: 'class without a requirement or rule' });
-      if (c.stereotypes.includes('Value Object')) {
-        const bad = c.attributes.filter((a) => a.visibility === 'public' && !a.readOnly).map((a) => a.name)
-          .concat(c.operations.filter((o) => /^set[A-Z]/.test(o.name) || (o.returns === 'void' && !o.static)).map((o) => o.name + '()'));
-        if (bad.length) out.push({ rule: 'vo-setter', cls: c.name, text: `value object with setter-like members: ${bad.join(', ')}` });
-      }
-      for (const r of c.relations) {
-        const t = byName.get(r.target);
-        if (t && LAYER_ORDER[c.layer] < LAYER_ORDER[t.layer]) out.push({ rule: 'outward-dependency', cls: c.name, text: `${c.layer} → ${t.layer}: ${r.type} to ${t.name}` });
-      }
       if (c.kind === 'interface' && !realized.has(c.name)) out.push({ rule: 'interface-unrealized', cls: c.name, text: 'interface without implementation' });
       const words = [c.name, ...c.attributes.map((a) => a.name), ...c.operations.map((o) => o.name)];
       const es = words.filter((w) => SPANISH.test(w) && !/^(color|ColorId|ColorStack|ColorToken|constructor)$/i.test(w) && !/Color/.test(w));
@@ -110,7 +198,6 @@ export function generate(source, { domainModel, template, cytoscape } = {}) {
     if (c.layer === 'application') return STYLE.application;
     return STYLE.infra;
   }
-  const umlType = (t) => t.replace(/^(.*)\?$/, '$1 [0..1]');
   const ROLE = (r) => (r || '').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
 
   function head(c) {
@@ -121,14 +208,14 @@ export function generate(source, { domainModel, template, cytoscape } = {}) {
     return `${kw} ${c.name}${tp} << (${st.mark},${st.spot})${stereo} >> ${st.fill}`;
   }
   function attrLine(a) {
-    return `  ${a.static ? '{static} ' : ''}${{ public: '+', private: '-', protected: '#', package: '~' }[a.visibility]}${a.derived ? '/' : ''}${a.name} : ${umlType(a.type)}${a.readOnly ? ' {readOnly}' : ''}`;
+    return `  ${a.static ? '{static} ' : ''}${{ public: '+', private: '-', protected: '#', package: '~' }[a.visibility]}${a.name} : ${a.type}`;
   }
   function opLine(o, c) {
     const abs = o.abstract && c.kind !== 'interface' ? '{abstract} ' : '';
-    const ps = o.parameters.map((p) => `${p.name} : ${umlType(p.type)}`).join(', ');
-    const ret = o.kind === 'constructor' || o.returns === 'void' ? '' : ` : ${umlType(o.returns)}`;
-    const create = CREATES.has(o.kind) ? '«create» ' : '';
-    return `  ${o.static ? '{static} ' : ''}${abs}${{ public: '+', private: '-', protected: '#', package: '~' }[o.visibility]}${create}${o.name}(${ps})${ret}`;
+    const ps = o.parameters.map((p) => `${p.name} : ${p.type}`).join(', ');
+    // A constructor has no return type; every other operation shows it, void included (decision 6).
+    const ret = o.kind === 'constructor' ? '' : ` : ${o.returns}`;
+    return `  ${o.static ? '{static} ' : ''}${abs}${{ public: '+', private: '-', protected: '#', package: '~' }[o.visibility]}${o.name}(${ps})${ret}`;
   }
   function classBlock(c, full) {
     if (!full) return `${head(c)}`;
@@ -151,10 +238,9 @@ export function generate(source, { domainModel, template, cytoscape } = {}) {
     switch (r.type) {
       case 'generalization': return `${c.name} --|> ${t}${bind ? ' : ' + bind : ''}`;
       case 'realization': return `${c.name} ..|> ${t}${bind ? ' : ' + bind : ''}`;
-      case 'association': return `${c.name} -->${mult} ${t}${role}`;
+      case 'association': return `${c.name} -->${mult} ${t}${role}${r.label ? ` : ${r.label} >` : ''}`;
       case 'aggregation': return `${c.name} o-->${mult} ${t}${role}`;
       case 'composition': return `${c.name} *-->${mult} ${t}${role}`;
-      case 'dependency': return `${c.name} ..> ${t} : <<${r.label}>>`;
       case 'bind': return `${c.name} ..> ${t} : <<bind>>\\n${bind}`;
       default: throw new Error(r.type);
     }
@@ -297,8 +383,7 @@ export function generate(source, { domainModel, template, cytoscape } = {}) {
     if (c.operations.length) L.push(`- **Operations:** ${c.operations.map((o) => '`' + opLine(o, c).trim().replace(/\{static\} /, 'static ').replace(/\{abstract\} /, 'abstract ') + '`').join(', ')}`);
     const rels = c.relations.map((r) => {
       if (r.type === 'bind' || (r.bindings && r.bindings.some((b) => b.parameter !== b.argument))) return `${r.type} \`${r.targetType}\``;
-      if (r.type === 'dependency') return `«${r.label}» \`${r.target}\``;
-      return `${r.type} \`${r.target}\`${r.multiplicity ? ' [' + r.multiplicity + ']' : ''}${r.role ? ' ' + r.role : ''}`;
+      return `${r.type} \`${r.target}\`${r.multiplicity ? ' [' + r.multiplicity + ']' : ''}${r.role ? ' ' + r.role : ''}${r.label ? ' (' + r.label + ')' : ''}`;
     });
     if (rels.length) L.push(`- **Relations:** ${rels.join('; ')}`);
     L.push('');
@@ -327,9 +412,9 @@ export function generate(source, { domainModel, template, cytoscape } = {}) {
     }
     return out.join('\n');
   }
-  function voTable() {
-    const L = ['| Value object | Layer · scope | Invariant (checked when created) | Traces |', '|---|---|---|---|'];
-    classes.filter((c) => c.stereotypes.includes('Value Object')).forEach((c) => L.push(`| \`${c.name}\` | ${c.layer} · ${c.scope} | ${mdType(c.invariant || '—')} | ${c.traces.join(', ')} |`));
+  function recordsTable() {
+    const L = ['| Record | Fields | Layer · folder | Checked by | What it is | Traces |', '|---|---|---|---|---|---|'];
+    (json.records || []).forEach((r) => L.push(`| \`${r.name}\` | \`${mdType(r.fields)}\` | ${r.layer} · \`${r.folder}\` | ${mdType(r.checkedBy)} | ${mdType(r.summary)} | ${r.traces.join(', ')} |`));
     return L.join('\n');
   }
   function boundsTable() {
@@ -366,11 +451,12 @@ export function generate(source, { domainModel, template, cytoscape } = {}) {
 
   const files = new Map();
   const warnings = warningsOf(classes);
+  for (const v of violations) errors.push(`[${v.rule}] ${v.cls}: ${v.text}`);
   for (const v of views) files.set(`docs/diagrams/${v.file}`, v.text);
   if (domainModel !== undefined) {
     let md = domainModel;
     md = splice(md, 'CLASS-REFERENCE', reference());
-    md = splice(md, 'VALUE-OBJECTS', voTable());
+    md = splice(md, 'RECORDS', recordsTable());
     md = splice(md, 'BOUNDS', boundsTable());
     md = splice(md, 'TYPE-PARAMETERS', paramsTable());
     md = splice(md, 'PATTERNS', patternTable());
@@ -385,31 +471,6 @@ export function generate(source, { domainModel, template, cytoscape } = {}) {
     .filter((c) => fullCount.get(c.name) !== 1)
     .forEach((c) => errors.push(`${c.name} is shown in full in ${fullCount.get(c.name) || 0} views, not 1`));
   return { files, errors, warnings };
-}
-
-/** Operation kinds drawn with UML 2.5.1's «create»: the unnamed and the named constructors. */
-const CREATES = new Set(['constructor', 'factory']);
-
-/**
- * The model with the unnamed constructor of every value object, derived from its attributes:
- * one parameter per attribute that is neither static nor derived, in the order of the model.
- * A class may set `constructorVisibility` (for example "package" for a library-private one).
- */
-export function withConstructors(json) {
-  const classes = json.classes.map((c) => {
-    if (!c.stereotypes.includes('Value Object') || c.operations.some((o) => o.kind === 'constructor')) return c;
-    const ctor = {
-      name: c.name,
-      parameters: c.attributes.filter((a) => !a.static && !a.derived).map((a) => ({ name: a.name, type: a.type })),
-      returns: c.name,
-      visibility: c.constructorVisibility || 'public',
-      static: false,
-      abstract: false,
-      kind: 'constructor',
-    };
-    return { ...c, operations: [ctor, ...c.operations] };
-  });
-  return { ...json, classes };
 }
 
 /** The explorer: the template with Cytoscape and the model inlined, one file that opens offline. */

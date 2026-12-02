@@ -108,7 +108,7 @@ a.cls:hover{text-decoration:underline}
   </aside>
 </main>
 <div class="legend" aria-label="Legend">
-  <span><i class="sw"></i>association, aggregation, composition, generalization</span><span><i class="sw d"></i>realization, dependency</span><span><i class="sw b"></i>«bind»</span>
+  <span><i class="sw"></i>association, aggregation, composition, generalization</span><span><i class="sw d"></i>realization</span><span><i class="sw b"></i>«bind»</span>
   <span>▲ domain · ■ application · ◄ input port · ► output port · ● adapters and frameworks · dashed border: interface or abstract</span>
 </div>
 
@@ -120,10 +120,10 @@ a.cls:hover{text-decoration:underline}
 const LAYERS=[['domain','▲','Domain'],['application','■','Application'],['adapters','●','Adapters'],['frameworks','●','Frameworks']];
 const LORDER={domain:0,application:1,adapters:2,frameworks:3};
 const SCOPES=['generic','hexa-lines','hexa-fit','hexa-sort','hexa-merge'];
-const RELS=['generalization','realization','association','aggregation','composition','dependency','bind'];
+const RELS=['generalization','realization','association','aggregation','composition','bind'];
 const SPANISH=/(tablero|celda|pieza|ficha|jugada|movimiento|partida|juego|nivel|puntaje|estrella|pila|bandeja|linea|reloj|semilla|estado|evento|regla|fabrica|usuario|progreso|tiempo|deshacer|rehacer|pausa|ganad|perdid|[áéíóúñ])/i;
 const START={layers:['domain'],scopes:['generic']};
-const st={view:'graph',layers:new Set(START.layers),scopes:new Set(START.scopes),rels:new Set(RELS.filter(r=>r!=='dependency')),pattern:'',q:'',sel:null,expanded:new Set(),sort:['layer',1]};
+const st={view:'graph',layers:new Set(START.layers),scopes:new Set(START.scopes),rels:new Set(RELS),pattern:'',q:'',sel:null,expanded:new Set(),sort:['layer',1]};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const tok=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -141,7 +141,7 @@ function warnings(){
   model.classes.forEach(c=>{
     if(!c.traces.length)out.push(['class without requirement',c.name,'No requirement or rule traces this class.']);
     if(c.stereotypes.includes('Value Object')){const bad=c.operations.filter(o=>/^set[A-Z]/.test(o.name)).map(o=>o.name+'()');if(bad.length)out.push(['value object with setter',c.name,bad.join(', ')])}
-    c.relations.forEach(r=>{const t=byName.get(r.target);if(t&&LORDER[c.layer]<LORDER[t.layer])out.push(['inner → outer dependency',c.name,c.layer+' depends on '+t.layer+': '+r.type+' to '+t.name])});
+    c.relations.forEach(r=>{const t=byName.get(r.target);if(t&&LORDER[c.layer]<LORDER[t.layer])out.push(['inner → outer relation',c.name,c.layer+' depends on '+t.layer+': '+r.type+' to '+t.name])});
     if(c.kind==='interface'&&!realized.has(c.name))out.push(['interface without implementation',c.name,'Nothing realizes it.']);
     const es=[c.name,...c.attributes.map(a=>a.name),...c.operations.map(o=>o.name)].filter(w=>SPANISH.test(w)&&!/Color/i.test(w));
     if(es.length)out.push(['Spanish name',c.name,es.join(', ')]);
@@ -300,7 +300,7 @@ function typeHtml(t){return esc(t).replace(/\b([A-Z][A-Za-z0-9]+)\b/g,m=>byName.
 function show(name){
   const c=byName.get(name);if(!c)return;st.sel=name;
   const incoming=[];model.classes.forEach(o=>o.relations.forEach(r=>{if(r.target===name)incoming.push([o.name,r])}));
-  const rel=r=>`${esc(r.type==='dependency'?'«'+r.label+'»':r.type)} ${r.bindings&&r.bindings.some(b=>b.parameter!==b.argument)?typeHtml(r.targetType):link(r.target)}${r.multiplicity?' <span class="ro">['+esc(r.multiplicity)+']</span>':''}${r.role?' <span class="ro">'+esc(r.role)+'</span>':''}`;
+  const rel=r=>`${esc(r.label?r.type+' ('+r.label+')':r.type)} ${r.bindings&&r.bindings.some(b=>b.parameter!==b.argument)?typeHtml(r.targetType):link(r.target)}${r.multiplicity?' <span class="ro">['+esc(r.multiplicity)+']</span>':''}${r.role?' <span class="ro">'+esc(r.role)+'</span>':''}`;
   $('detail').innerHTML=`
     <h2 class="mono">${esc(sig(c))}</h2>
     <div style="margin-top:6px"><span class="tag ${c.layer}">${mark(c)} ${esc(c.layer)}${c.port?' · '+c.port+' port':''}</span><span class="tag">${esc(c.kind)}</span>${c.stereotypes.filter(s=>s!=='interface').map(s=>`<span class="tag">«${esc(s)}»</span>`).join('')}<span class="tag">${esc(c.scope)}</span><span class="tag mono">${esc(folderKey(c))}</span></div>
@@ -311,10 +311,10 @@ function show(name){
     <div class="sec"><h3>Traces</h3>${c.traces.map(t=>`<span class="tag mono">${esc(t)}</span>`).join('')||'<span class="empty">None</span>'}</div>
     ${c.typeParameters.length?`<div class="sec"><h3>Type parameters</h3><ul>${c.typeParameters.map(p=>`<li class="mono">${esc(p.name)}${p.bound?' extends '+typeHtml(p.bound):''}${p.boundReason?`<div class="ro">${esc(p.boundReason)}</div>`:''}</li>`).join('')}</ul></div>`:''}
     ${c.literals.length?`<div class="sec"><h3>Literals</h3><ul>${c.literals.map(l=>`<li class="mono">${esc(l)}</li>`).join('')}</ul></div>`:''}
-    <div class="sec"><h3>Attributes</h3>${c.attributes.length?`<ul>${c.attributes.map(a=>`<li class="mono">${vis(a.visibility)}${a.derived?'/':''}${esc(a.name)}: ${typeHtml(a.type)} ${a.readOnly?'<span class="ro">{readOnly}</span>':''}</li>`).join('')}</ul>`:'<span class="empty">None</span>'}</div>
-    <div class="sec"><h3>Operations</h3>${c.operations.length?`<ul>${c.operations.map(o=>`<li class="mono">${o.abstract?'<i>':''}${vis(o.visibility)}${o.kind==='constructor'||o.kind==='factory'?'«create» ':''}${esc(o.name)}(${o.parameters.map(p=>esc(p.name)+': '+typeHtml(p.type)).join(', ')})${o.kind!=='constructor'&&o.returns!=='void'?': '+typeHtml(o.returns):''}${o.abstract?'</i>':''}</li>`).join('')}</ul>`:'<span class="empty">None</span>'}</div>
+    <div class="sec"><h3>Attributes</h3>${c.attributes.length?`<ul>${c.attributes.map(a=>`<li class="mono">${vis(a.visibility)}${esc(a.name)}: ${typeHtml(a.type)}</li>`).join('')}</ul>`:'<span class="empty">None</span>'}</div>
+    <div class="sec"><h3>Operations</h3>${c.operations.length?`<ul>${c.operations.map(o=>`<li class="mono">${o.abstract?'<i>':''}${vis(o.visibility)}${esc(o.name)}(${o.parameters.map(p=>esc(p.name)+': '+typeHtml(p.type)).join(', ')})${o.kind!=='constructor'?': '+typeHtml(o.returns):''}${o.abstract?'</i>':''}</li>`).join('')}</ul>`:'<span class="empty">None</span>'}</div>
     <div class="sec"><h3>Relations out</h3>${c.relations.length?`<ul>${c.relations.map(r=>`<li>${rel(r)}</li>`).join('')}</ul>`:'<span class="empty">None</span>'}</div>
-    <div class="sec"><h3>Relations in</h3>${incoming.length?`<ul>${incoming.map(([n,r])=>`<li>${link(n)} <span class="ro">${esc(r.type==='dependency'?'«'+r.label+'»':r.type)}</span></li>`).join('')}</ul>`:'<span class="empty">None</span>'}</div>`;
+    <div class="sec"><h3>Relations in</h3>${incoming.length?`<ul>${incoming.map(([n,r])=>`<li>${link(n)} <span class="ro">${esc(r.label?r.type+' ('+r.label+')':r.type)}</span></li>`).join('')}</ul>`:'<span class="empty">None</span>'}</div>`;
   if(st.view==='list'){renderList();const b=$('toGraph');if(b)b.onclick=()=>{st.view='graph';reveal(c);render()};return}
   if(!visible(c)){reveal(c);render();return}
   if(st.view==='packages'&&!st.expanded.has(pkgKey(c))){st.expanded.add(pkgKey(c));render();return}
