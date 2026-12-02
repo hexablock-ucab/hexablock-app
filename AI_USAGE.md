@@ -52,6 +52,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-11-25 | [ADRs of the app accepted](#2026-11-25--adrs-of-the-app-accepted-oddtasks0006-accept-adrsmd) |
 | 2026-11-24 | [Script that copies the levels from hexablock-api](#2026-11-24--script-that-copies-the-levels-from-hexablock-api-oddtasks0004-sync-levelsmd) |
 | 2026-12-01 | [Client without value objects (requirements and ADR-0010)](#2026-12-01--client-without-value-objects-requirements-and-adr-0010-oddtasks0009-domain-model-reviewmd) |
+| 2026-12-01 | [Domain model review: 198 classes, session in layer 2, generator as adapter](#2026-12-01--domain-model-review-198-classes-session-in-layer-2-generator-as-adapter-oddtasks0009-domain-model-reviewmd) |
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
 
@@ -322,6 +323,23 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Errors and corrections:** None detected in this change.
 - **Verification:** Each requirement row was replaced by a script that fails when the text to replace is not found exactly once; the rows were compared with the decisions file; `grep` over the repository finds no rule that still asks for a value object outside the class model, which pull request 2 of the task changes. The Dart behavior the ADR relies on (an extension type may only implement its representation type, a supertype of it or another extension type) was checked in the Dart language guide through Context7.
 - **Lessons:** An accepted ADR changes through a new ADR; writing the superseding note in the old ADR's status line keeps both readable without editing the old decision.
+
+### 2026-12-01 — Domain model review: 198 classes, session in layer 2, generator as adapter (odd/tasks/0009-domain-model-review.md)
+
+- **Author:** Eduard Velasco
+- **Pull request:** `feat/domain-model-review`, stacked on #29
+- **Tool / model:** Claude Code (VS Code extension), model Claude Opus 5.5 for the main session; sub-agents `architecture-reviewer` and `odd-verify` with the models their agent files pin.
+- **Task:** Apply to the class model every decision of 2026-12-01 and every finding MD-01 to MD-22 of the domain-model review: no value objects, the game session and the full use cases in layer 2, constructors on every class, the missing use cases, the ports aligned with the API contract, the generator implementation in layer 3 with a shared test vector, and fewer than 200 classes (C-05, C-11, C-12, C-19 to C-22, C-27, C-32, FR-06, FR-07, FR-12, FR-14, FR-16, FR-18, FR-19, NFR-01, NFR-05).
+- **Prompts:** The full request is quoted verbatim in the task document's log. The parts that fixed this pull request: "aplica al modelo … TODAS las decisiones y TODOS los hallazgos MD-01 a MD-22", "Revisa cada caso de uso con las tres preguntas del archivo de decisiones y corrige los que hagan de más o de menos", "poda a menos de 200 clases sin perder nada que pida el enunciado", "Regenera los diagramas con el generador actual", "Si encuentras algo que contradice las decisiones, para y explícalo".
+- **Result:** `class-model.json` rebuilt from a definition script kept outside the repository (299 → 198 classes, 109 → 0 value objects, a «create» constructor on every concrete class); the 13 views, the generated sections of `docs/domain-model.md` and the explorer regenerated with the current generator; the hand sections of `docs/domain-model.md` rewritten (extension point per dimension of §1.5, the use cases with their three questions, the invariants table, the generator and its test vector); `docs/EXTENSIBILITY.md` rewritten; ADR-0011 (Proposed); the generator rules of `AGENTS.md`; two new checks in `tool/architecture-rules.json`; one generator test updated for the new model.
+- **Team modifications:** The decisions are the team's (decisions file of 2026-12-01). The AI took the design choices the file left to the design, all logged in the task document: `TileColor` as an enum from the API palette, one `IVariantPresenter` port, Prototype instead of a generator factory, the seed from the clock, one renderer per topology instead of per-variant painters, records for data without behavior. Changes the teammates make in review are added here before merge.
+- **Errors and corrections:**
+  - The AI's model build script mis-parsed the 21 operations that return a Dart record (their return type went into the last parameter) and read `GameAssembler.newGame` as a constructor. `architecture-reviewer` found it in the JSON; the parser was fixed and the model regenerated.
+  - The first design left three application rules and one game rule in the wrong place: use cases returned the running session (so the screen could skip `ApplyMoveUseCase`), a lost Sort level would have been saved and unlocked the next level, FIT-6 was decided in layer 2 from "has a timer", and the screen listener made the service's construction circular. `architecture-reviewer` found all four; all were fixed as its report suggested.
+  - The first model had 200 classes, one over the target; a data-only class became a record.
+  - A generator test still asserted the removed `Score` value object; `odd-verify` found it. The test now checks stored constructors on the real model and keeps the value-object derivation on a fixture.
+- **Verification:** `node tool/class-model/generate.mjs --check` (15 files match, no model error or warning); `node --test "tool/class-model/generate.test.mjs"` 7 of 7; `node tool/check-architecture.mjs` OK; a script over the JSON: 198 classes, 0 value objects, no concrete class without a constructor, no broken operation; the Mulberry32 test vector reproduced independently by `odd-verify`; `architecture-reviewer` (request changes, six blockers, all fixed) and `odd-verify` (one blocker, fixed). Not done: the PNG and SVG images, because downloading PlantUML was not allowed in the session.
+- **Lessons:** An independent reviewer read the generated JSON, not only the documents, and found a parser error that every document check had passed. Returning views instead of the running session is what keeps an application rule from leaking to the screen.
 
 ## Critical evaluation
 
