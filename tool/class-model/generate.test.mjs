@@ -55,7 +55,7 @@ test('should_draw_every_constructor_without_create_or_return_type_when_generated
   const { files } = generate(model, {});
 
   const board = files.get('docs/diagrams/class-diagram-engine-board.puml');
-  assert.match(board, /~Board\(topology : ITopology, coordinates : List<Coordinate>, contents : Map<Coordinate, TCell>\)\n/);
+  assert.match(board, /~Board\(topology : ITopology, coordinates : List<Coordinate>, contents : Map<Coordinate, TCell>\) \{exception InvalidValueError\}\n/);
   const cycle = files.get('docs/diagrams/class-diagram-engine-cycle.puml');
   assert.match(cycle, /\+GameEngine\(rules : IGameRules<TCell, TMove, TState>, initial : TState\)\n/);
   const lines = files.get('docs/diagrams/class-diagram-hexa-lines.puml');

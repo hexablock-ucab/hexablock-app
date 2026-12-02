@@ -45,39 +45,79 @@ export function typeArgs(type) {
  */
 export const DATA_STEREOTYPES = ['DTO', 'Request Model', 'Response Model', 'Event', 'Memento', 'Error'];
 
+/** The boundary types that carry data across a layer boundary (Martin, ch. 22) and the view models that hand it to a screen. */
+export const BOUNDARY_STEREOTYPES = ['DTO', 'Request Model', 'Response Model', 'ViewModel'];
+
+/** The Dart core types a model may name without declaring them. */
+export const CORE_TYPES = ['int', 'double', 'num', 'bool', 'String', 'DateTime', 'Duration', 'List', 'Set', 'Map', 'Iterable', 'Future', 'Stream', 'Object', 'Uri', 'void', 'Function'];
+
 const LAYER_ORDER = { domain: 0, application: 1, adapters: 2, frameworks: 3 };
 const RELATION_TYPES = ['generalization', 'realization', 'association', 'aggregation', 'composition', 'bind'];
+const LINE_TYPES = ['association', 'aggregation', 'composition'];
 const isConstructor = (o) => o.kind === 'constructor' || o.kind === 'factory';
+/** The identifiers a type names: `Map<Coordinate, List<int>>` → Map, Coordinate, List, int. */
+const typeNames = (t) => String(t || '').match(/[A-Za-z_][A-Za-z0-9_]*/g) || [];
+/** A type variable: T alone, or T followed by a capital (TCell, TState). */
+const isTypeVariable = (n) => /^T([A-Z][A-Za-z0-9]*)?$/.test(n);
+const recordBase = (name) => name.split('<')[0];
+const recordParams = (name) => (name.includes('<') ? typeArgs(name) : []);
 
 /**
- * Every break of the notation and design rules that a program can see (decision 20 of the
- * diagram corrections of 2026-12-01). Returns [{ rule, cls, text }]; an empty list means the
- * model follows them. Design errors a program cannot see (a pattern claimed without its
- * structure, a use case that does too much, a name) are left to the reviews.
+ * Every break of the notation and design rules that a program can see. Returns
+ * [{ rule, cls, text }]; an empty list means the model follows them. The rules come from
+ * decision 20 of the diagram corrections of 2026-12-01 and from Eduard's decisions of
+ * 2026-12-02 on the model audit (D-1 to D-8), each named in a comment below. Design errors a
+ * program cannot see (a pattern claimed without its structure, a use case that does too much,
+ * a name) are left to the reviews.
  */
 export function modelViolations(json) {
   const out = [];
   const add = (rule, cls, text) => out.push({ rule, cls, text });
   const classes = json.classes;
+  const records = json.records || [];
   const byName = new Map(classes.map((c) => [c.name, c]));
+  const recordByBase = new Map(records.map((r) => [recordBase(r.name), r]));
+  const externals = new Set((json.externalTypes || []).map((e) => e.name));
+  const known = (n) => byName.has(n) || recordByBase.has(n) || externals.has(n) || CORE_TYPES.includes(n);
   const incoming = new Map();
   for (const c of classes) for (const r of c.relations) incoming.set(r.target, (incoming.get(r.target) || 0) + 1);
   const subclassed = new Set();
   for (const c of classes) for (const r of c.relations) if (r.type === 'generalization') subclassed.add(r.target);
+  const isError = (c) => c && c.stereotypes.includes('Error');
 
-  // Every type the model writes: attributes, parameters, return types, relation targets.
+  // Every type a class writes: attributes, parameters, return types, relation targets.
+  const opTypes = (o) => [...o.parameters.map((p) => p.type), o.kind === 'constructor' ? '' : o.returns || ''];
   const typesOf = (c) => [
     ...c.attributes.map((a) => a.type),
-    ...c.operations.flatMap((o) => [...o.parameters.map((p) => p.type), isConstructor(o) && o.kind === 'constructor' ? '' : o.returns || '']),
+    ...c.operations.flatMap(opTypes),
     ...c.relations.map((r) => r.targetType || ''),
   ];
+  // The class names a type mentions, through named records too (a record is a type, not a class).
+  const classesIn = (t, seen = new Set()) => typeNames(t).flatMap((n) => {
+    if (byName.has(n)) return [n];
+    const rec = recordByBase.get(n);
+    if (!rec || seen.has(n)) return [];
+    seen.add(n);
+    return classesIn(rec.fields, seen);
+  });
+  // Who names a class as a type: other classes and the named records. D-1 (c): a type seen
+  // only in a signature gets no line, so being named there is not being isolated.
+  const namedBy = new Map();
+  const nameIn = (who, t) => typeNames(t).forEach((n) => { if (!namedBy.has(n)) namedBy.set(n, new Set()); namedBy.get(n).add(who); });
+  for (const c of classes) for (const t of typesOf(c)) nameIn(c.name, t);
+  for (const r of records) nameIn(r.name, r.fields);
+  const namedByOthers = (c) => [...(namedBy.get(c.name) || [])].some((w) => w !== c.name);
+  const raised = new Set();
+  for (const c of classes) for (const o of c.operations) (o.exceptions || []).forEach((e) => raised.add(e));
+
   const ops = (c) => c.operations.filter((o) => !isConstructor(o));
+  const parentsOf = (c) => c.relations.filter((r) => r.type === 'generalization' || r.type === 'realization').map((r) => byName.get(r.target)).filter(Boolean);
   const inherited = (c, seen = new Set()) => {
     if (seen.has(c.name)) return [];
     seen.add(c.name);
-    const parents = c.relations.filter((r) => r.type === 'generalization' || r.type === 'realization').map((r) => byName.get(r.target)).filter(Boolean);
-    return [...ops(c), ...parents.flatMap((p) => inherited(p, seen))];
+    return [...ops(c), ...parentsOf(c).flatMap((p) => inherited(p, seen))];
   };
+  const signature = (o) => `${o.parameters.map((p) => p.type).join(', ')} → ${o.returns}`;
 
   for (const c of classes) {
     // Decisions 1, 2: every attribute private, no {readOnly}, no derived attribute.
@@ -89,47 +129,137 @@ export function modelViolations(json) {
     // Decision 14: no ? and no [0..1].
     for (const t of typesOf(c)) if (t.includes('?')) add('optional-type', c.name, `type ${t} carries ?`);
     for (const r of c.relations) if ((r.multiplicity || '').includes('0..1')) add('optional-type', c.name, `relation to ${r.target} has multiplicity 0..1`);
-    // Decision 18: interfaces only have operations.
+    // AM-11: a group of values in a signature is a named record (the records list), never written inline.
+    for (const t of typesOf(c)) if (t.includes('({')) add('inline-record', c.name, `type ${t} writes a record inline; name it in records`);
+    // Decision 18: interfaces only have operations, so they draw no association either (an association end is an attribute, Larman 7.4).
     if (c.kind === 'interface' && c.attributes.length) add('interface-attribute', c.name, `interface with attributes: ${c.attributes.map((a) => a.name).join(', ')}`);
+    if (c.kind === 'interface') for (const r of c.relations) if (LINE_TYPES.includes(r.type)) add('interface-association', c.name, `${r.type} to ${r.target}: an interface shows its types in its operations`);
+    // AM-18: an interface is named I + a capital, like the assignment's (IGameRules, IPieceSource).
+    if (c.kind === 'interface' && !/^I[A-Z]/.test(c.name)) add('interface-name', c.name, 'an interface name starts with I and a capital letter');
     // Decision 13: no dependency; and every relation is a known kind to a known class.
     for (const r of c.relations) {
       if (r.type === 'dependency') add('dependency', c.name, `dependency to ${r.target}; draw it as an association`);
       else if (!RELATION_TYPES.includes(r.type)) add('relation-type', c.name, `unknown relation type ${r.type}`);
       const t = byName.get(r.target);
       if (!t) add('unknown-target', c.name, `relation to ${r.target}, which is not a class of the model`);
-      else if (LAYER_ORDER[c.layer] < LAYER_ORDER[t.layer]) add('outward-relation', c.name, `${c.layer} → ${t.layer}: ${r.type} to ${t.name}`);
+      else {
+        if (LAYER_ORDER[c.layer] < LAYER_ORDER[t.layer]) add('outward-relation', c.name, `${c.layer} → ${t.layer}: ${r.type} to ${t.name}`);
+        // D-1: an exception is declared on the operation that raises it, never drawn as a line.
+        if (isError(t)) add('relation-to-error', c.name, `${r.type} to ${t.name}; declare {exception ${t.name}} on the operation instead`);
+        // Larman 7.4: an enum is a data type, shown as the type of an attribute, not as a line.
+        if (t.kind === 'enum' && LINE_TYPES.includes(r.type)) add('relation-to-enum', c.name, `${r.type} to the enum ${t.name}; show it as an attribute type`);
+      }
     }
-    // Decision 7: no empty class. A bound class («bind») takes its members from its template.
-    const binds = c.relations.some((r) => r.type === 'bind');
-    if (c.kind === 'enum' ? !c.literals.length : !c.attributes.length && !ops(c).length && !binds) add('empty-class', c.name, 'class without attributes or operations (a constructor alone does not count)');
+    // D-1: {exception X} names an error class of the model.
+    for (const o of c.operations) for (const e of o.exceptions || []) if (!isError(byName.get(e))) add('exception-target', c.name, `${o.name} raises ${e}, which is not an «Error» class`);
+    // Decision 7 and D-6: no empty class. The only exemption is a class bound with «bind» and
+    // nothing else, which shows the constructor of the bound type (a Dart typedef).
+    const onlyBinds = c.relations.length === 1 && c.relations[0].type === 'bind' && c.operations.some((o) => o.kind === 'constructor');
+    if (c.kind === 'enum' ? !c.literals.length : !c.attributes.length && !ops(c).length && !onlyBinds) add('empty-class', c.name, 'class without attributes or operations (a constructor alone does not count)');
     // Decision 17: data without behavior carries the stereotype that explains it.
     const attrNames = new Set(c.attributes.map((a) => a.name));
     const reader = (o) => o.kind !== 'command' && !o.parameters.length && attrNames.has(o.name);
     if (c.kind !== 'interface' && c.kind !== 'enum' && c.attributes.length && ops(c).every(reader) && !c.stereotypes.some((s) => DATA_STEREOTYPES.includes(s))) {
       add('data-only', c.name, `only data: give it its behavior, make it a record, or mark it ${DATA_STEREOTYPES.join(', ')}`);
     }
+    // AM-47: only the originator reads a snapshot, through package (~) queries.
+    if (c.stereotypes.includes('Memento')) for (const o of ops(c)) if (o.visibility !== 'package') add('memento-query', c.name, `${o.name} is ${o.visibility}; a memento answers only its originator (~)`);
     // Decision 17: a Command executes and undoes.
     const isCommand = /Command$/.test(c.name) || c.stereotypes.includes('Command') || c.patterns.some((p) => p.pattern === 'Command');
     if (isCommand && c.kind !== 'interface') {
       const names = new Set(inherited(c).map((o) => o.name));
       if (!names.has('execute') || !names.has('undo')) add('command-without-execute-or-undo', c.name, 'a Command needs execute and undo');
     }
-    // Decision 15: no «create»; decision 6: every operation has a return type.
+    // Decision 15: no «create»; decision 6: every operation has a return type, and a constructor none (AM-07).
     if (c.stereotypes.some((s) => /create/i.test(s)) || c.relations.some((r) => /create/i.test(r.label || '') && r.type === 'dependency') || c.operations.some((o) => /«create»/.test(o.name))) {
       add('create', c.name, '«create» is not used; a constructor is an operation named like the class');
     }
     for (const o of ops(c)) if (!o.returns || !String(o.returns).trim()) add('no-return-type', c.name, `operation ${o.name} has no return type`);
+    for (const o of c.operations) if (o.kind === 'constructor' && o.returns) add('constructor-return-type', c.name, `constructor ${o.name} has the return type ${o.returns}`);
     // Decision 16: no mechanical getX/setX.
     for (const o of c.operations) if (/^(get|set)[A-Z]/.test(o.name)) add('mechanical-accessor', c.name, `operation ${o.name}: name the query after what the reader needs`);
     // Decision 19 and C-32: no «Entity», no «Value Object».
     for (const s of c.stereotypes) if (s === 'Entity' || s === 'Value Object') add('stereotype', c.name, `stereotype «${s}» is not used`);
+    // C-32: a class that names an invariant checks it when the object is created, and raises.
+    if (c.invariant && !c.operations.some((o) => (o.exceptions || []).length)) add('invariant-without-exception', c.name, 'the class states an invariant but no operation declares the exception it raises');
     // A type parameter no member uses; an abstract class nothing extends; a class without relations.
     const used = typesOf(c).join(' ') + ' ' + c.typeParameters.map((p) => p.bound || '').join(' ');
     for (const p of c.typeParameters) if (!new RegExp(`\\b${p.name}\\b`).test(used)) add('unused-type-parameter', c.name, `type parameter ${p.name} is not used`);
     if ((c.kind === 'abstract' || c.kind === 'sealed') && !subclassed.has(c.name)) add('abstract-without-subclass', c.name, 'abstract class that no class extends');
-    if (!c.relations.length && !incoming.get(c.name)) add('no-relations', c.name, 'class without relations');
+    // An error is reached through {exception}; any other class through the signatures that name it (D-1, Larman 7.4).
+    const reachedOtherwise = (isError(c) && raised.has(c.name)) || namedByOthers(c);
+    if (!c.relations.length && !incoming.get(c.name) && !reachedOtherwise) add('no-relations', c.name, 'class without relations');
+    // AM-13 and the type names: every type is a class, a record, a Dart core type, a listed external type or a declared type variable.
+    const classVars = new Set(c.typeParameters.map((p) => p.name));
+    const checkType = (t, vars, where) => {
+      // A lowercase name that is not a core type is a record field name, not a type.
+      for (const n of typeNames(t).filter((x) => /^[A-Z]/.test(x) || CORE_TYPES.includes(x))) {
+        if (isTypeVariable(n) && !known(n)) {
+          if (!vars.has(n)) add('undeclared-type-variable', c.name, `${where} uses ${n}, which neither the class nor the operation declares`);
+        } else if (!known(n)) add('unknown-type', c.name, `${where} names ${n}, which is not a class, record, core or external type`);
+      }
+    };
+    for (const a of c.attributes) checkType(a.type, classVars, `attribute ${a.name}`);
+    for (const o of c.operations) {
+      const vars = new Set([...classVars, ...(o.typeParameters || [])]);
+      for (const t of opTypes(o)) checkType(t, vars, `operation ${o.name}`);
+    }
+    for (const r of c.relations) checkType(r.targetType || '', classVars, `relation to ${r.target}`);
+    // AM-56: the data that crosses a boundary outward holds no domain class, except an enum (a data type).
+    if (c.stereotypes.some((s) => BOUNDARY_STEREOTYPES.includes(s))) {
+      const crossing = [...c.attributes.map((a) => a.type), ...ops(c).flatMap(opTypes)];
+      const domain = new Set(crossing.flatMap((t) => classesIn(t)).filter((n) => byName.get(n).layer === 'domain' && byName.get(n).kind !== 'enum'));
+      for (const n of domain) add('boundary-domain-type', c.name, `boundary data holds the domain class ${n}; give it primitives, enums or other boundary data`);
+    }
+    // AM-15: an interface that a class of an outer layer implements is a port.
+    if (c.kind === 'interface' && !c.port) {
+      const outer = classes.filter((k) => k.relations.some((r) => r.type === 'realization' && r.target === c.name) && LAYER_ORDER[k.layer] > LAYER_ORDER[c.layer]);
+      if (outer.length) add('unmarked-port', c.name, `${outer.map((k) => k.name).join(', ')} implement it from an outer layer; mark it as a port`);
+    }
+    // AM-12: a concrete class shows every abstract operation it implements.
+    if (c.kind === 'class' && !onlyBinds) {
+      const provided = new Set();
+      const required = new Map();
+      const walk = (k, seen) => {
+        if (seen.has(k.name)) return;
+        seen.add(k.name);
+        const concrete = k.kind === 'class';
+        for (const o of ops(k)) {
+          const abstract = k.kind === 'interface' || o.abstract;
+          if (abstract && !required.has(o.name)) required.set(o.name, k.name);
+          if (!abstract && (k === c || concrete || k.kind === 'abstract' || k.kind === 'sealed')) provided.add(o.name);
+        }
+        parentsOf(k).forEach((p) => walk(p, seen));
+      };
+      walk(c, new Set());
+      for (const [name, from] of required) if (!provided.has(name)) add('unimplemented-operation', c.name, `does not show ${name}, which ${from} declares`);
+    }
+    // D-5: one class per use case. The input port I<Name>UseCase has one operation, execute; the
+    // class <Name>UseCase («Use Case») implements that port and offers execute with the same signature.
+    if (c.kind === 'interface' && c.port === 'input') {
+      if (!/^I[A-Z]\w*UseCase$/.test(c.name)) add('use-case-port', c.name, 'an input port is named I<Name>UseCase');
+      if (ops(c).length !== 1 || ops(c)[0].name !== 'execute') add('use-case-port', c.name, 'an input port has exactly one operation, execute');
+      const impl = classes.filter((k) => k.kind === 'class' && k.relations.some((r) => r.type === 'realization' && r.target === c.name));
+      if (impl.length !== 1) add('use-case-port', c.name, `implemented by ${impl.length} classes, not exactly one use case`);
+    }
+    if (c.kind === 'class' && (/UseCase$/.test(c.name) || c.stereotypes.includes('Use Case'))) {
+      const port = byName.get(`I${c.name}`);
+      const realizes = c.relations.filter((r) => r.type === 'realization');
+      const pub = ops(c).filter((o) => o.visibility === 'public');
+      if (!c.stereotypes.includes('Use Case') || !/UseCase$/.test(c.name)) add('use-case-class', c.name, 'a use case class is named <Name>UseCase and carries «Use Case»');
+      if (!port || port.port !== 'input' || realizes.length !== 1 || realizes[0].target !== port.name) add('use-case-class', c.name, `implements exactly its input port I${c.name}`);
+      if (pub.length !== 1 || pub[0].name !== 'execute') add('use-case-class', c.name, `offers only execute, not ${pub.map((o) => o.name).join(', ')}`);
+      else if (port && ops(port)[0] && signature(pub[0]) !== signature(ops(port)[0])) add('use-case-class', c.name, `execute ${signature(pub[0])} differs from its port's ${signature(ops(port)[0])}`);
+    }
   }
-  for (const r of json.records || []) if (r.fields.includes('?')) add('optional-type', r.name, `record field type ${r.fields} carries ?`);
+  for (const r of records) {
+    if (r.fields.includes('?')) add('optional-type', r.name, `record field type ${r.fields} carries ?`);
+    const vars = new Set(recordParams(r.name));
+    for (const n of typeNames(r.fields).filter((x) => /^[A-Z]/.test(x) || CORE_TYPES.includes(x))) {
+      if (vars.has(n)) continue;
+      if (!known(n)) add(isTypeVariable(n) ? 'undeclared-type-variable' : 'unknown-type', r.name, `record field names ${n}`);
+    }
+  }
   return out;
 }
 
@@ -185,18 +315,18 @@ export function generate(json, { domainModel, template, cytoscape } = {}) {
 
 
   // ---------------------------------------------------------------- PlantUML
+  // One color per layer, the same four as the Clean layers diagram (AM-17); a port keeps the
+  // color of its layer and adds its own mark, so both the layer and the port show.
   const STYLE = {
     domain: { mark: '▲', spot: '#D4A300', fill: '#FFF4C2' },
     application: { mark: '■', spot: '#7E57C2', fill: '#ECE2F7' },
-    input: { mark: '◄', spot: '#2E8B57', fill: '#DDF2E1' },
-    output: { mark: '►', spot: '#2E8B57', fill: '#DDF2E1' },
-    infra: { mark: '●', spot: '#2F6DB5', fill: '#DCEBFA' },
+    adapters: { mark: '●', spot: '#2F6DB5', fill: '#DCEBFA' },
+    frameworks: { mark: '◆', spot: '#5F6B7A', fill: '#E6E9ED' },
   };
+  const PORT_MARK = { input: '◄', output: '►' };
   function styleOf(c) {
-    if (c.port) return STYLE[c.port];
-    if (c.layer === 'domain') return STYLE.domain;
-    if (c.layer === 'application') return STYLE.application;
-    return STYLE.infra;
+    const st = STYLE[c.layer];
+    return c.port ? { ...st, mark: PORT_MARK[c.port] } : st;
   }
   const ROLE = (r) => (r || '').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
 
@@ -207,6 +337,9 @@ export function generate(json, { domainModel, template, cytoscape } = {}) {
     const stereo = c.stereotypes.length ? ' ' + c.stereotypes.join(' ') : '';
     return `${kw} ${c.name}${tp} << (${st.mark},${st.spot})${stereo} >> ${st.fill}`;
   }
+  /** An operation's own type parameters (AM-13) and the exceptions it declares (D-1, Larman 7.6). */
+  const opTypeParams = (o) => (o.typeParameters && o.typeParameters.length ? `<${o.typeParameters.join(', ')}>` : '');
+  const opExceptions = (o) => (o.exceptions && o.exceptions.length ? ` {exception ${o.exceptions.join(', ')}}` : '');
   function attrLine(a) {
     return `  ${a.static ? '{static} ' : ''}${{ public: '+', private: '-', protected: '#', package: '~' }[a.visibility]}${a.name} : ${a.type}`;
   }
@@ -215,14 +348,16 @@ export function generate(json, { domainModel, template, cytoscape } = {}) {
     const ps = o.parameters.map((p) => `${p.name} : ${p.type}`).join(', ');
     // A constructor has no return type; every other operation shows it, void included (decision 6).
     const ret = o.kind === 'constructor' ? '' : ` : ${o.returns}`;
-    return `  ${o.static ? '{static} ' : ''}${abs}${{ public: '+', private: '-', protected: '#', package: '~' }[o.visibility]}${o.name}(${ps})${ret}`;
+    return `  ${o.static ? '{static} ' : ''}${abs}${{ public: '+', private: '-', protected: '#', package: '~' }[o.visibility]}${o.name}${opTypeParams(o)}(${ps})${ret}${opExceptions(o)}`;
   }
   function classBlock(c, full) {
     if (!full) return `${head(c)}`;
     const lines = [head(c) + ' {'];
     if (c.kind === 'enum') c.literals.forEach((l) => lines.push('  ' + l));
     else {
-      c.attributes.forEach((a) => lines.push(attrLine(a)));
+      // Larman 7.4: a reference drawn as an association line is not repeated as an attribute (AM-08).
+      const drawn = new Set(c.relations.filter((r) => r.role).map((r) => r.role));
+      c.attributes.filter((a) => !drawn.has(a.name)).forEach((a) => lines.push(attrLine(a)));
       lines.push('  --');
       c.operations.forEach((o) => lines.push(opLine(o, c)));
     }
@@ -262,8 +397,9 @@ export function generate(json, { domainModel, template, cytoscape } = {}) {
     'legend right',
     '  <b>Layer</b> (docs/diagrams/README.md)',
     '  <color:#D4A300>▲</color> domain   <color:#7E57C2>■</color> application',
-    '  <color:#2E8B57>◄</color> input port   <color:#2E8B57>►</color> output port',
-    '  <color:#2F6DB5>●</color> interface adapters and frameworks',
+    '  <color:#2F6DB5>●</color> interface adapters   <color:#5F6B7A>◆</color> frameworks and drivers',
+    '  ◄ input port   ► output port (in the color of its layer)',
+    '  {exception E}: the operation raises E. An attribute drawn as a line is not repeated.',
     '  A class without members belongs to another view.',
     '  Generated from class-model.json; do not edit by hand.',
     'endlegend',
@@ -323,7 +459,7 @@ export function generate(json, { domainModel, template, cytoscape } = {}) {
     const SC = ['generic', 'hexa-lines', 'hexa-fit', 'hexa-sort', 'hexa-merge'];
     // The composition root is the one class allowed to name every variant, so it gets its own box.
     const pid = (c) => (c.folder === 'composition' ? 'app_composition' : (c.package + '_' + c.scope).replace(/[^A-Za-z0-9]/g, '_'));
-    const fill = { domain: '#FFF4C2', application: '#EFE6FA', adapters: '#E3EEFB', frameworks: '#E3EEFB' };
+    const fill = { domain: '#FFF4C2', application: '#EFE6FA', adapters: '#E3EEFB', frameworks: '#E6E9ED' };
     for (const [layer, pkg] of layers) {
       const cs = classes.filter((c) => c.layer === layer);
       if (!cs.length) continue;
@@ -334,7 +470,7 @@ export function generate(json, { domainModel, template, cytoscape } = {}) {
         const label = sc === 'generic' ? (layer === 'domain' ? 'core (generic engine)' : 'generic') : sc;
         out.push(`  package "${label}\\n${n.length} class${n.length === 1 ? "" : "es"}" as ${pid(n[0])} ${fill[layer]} {`, '  }');
       }
-      if (layer === 'frameworks') out.push('  package "composition root\\n1 class" as app_composition #E3EEFB {', '  }');
+      if (layer === 'frameworks') out.push(`  package "composition root\\n1 class" as app_composition ${fill.frameworks} {`, '  }');
       out.push('}');
     }
     const deps = new Map();
@@ -361,8 +497,9 @@ export function generate(json, { domainModel, template, cytoscape } = {}) {
     view('class-diagram-engine-cycle.puml', 'Generic engine — game cycle, reusable rules, phases (State) and events (Observer)', (c) => c.scope === 'generic' && ['core/engine', 'core/rules', 'core/phases', 'core/events'].includes(c.folder)),
     view('class-diagram-engine-capabilities.puml', 'Generic engine — capabilities, undo history (Memento), randomness, pieces and time', (c) => c.scope === 'generic' && ['core/capabilities', 'core/memento', 'core/random', 'core/pieces', 'core/time'].includes(c.folder)),
     view('class-diagram-engine-progress.puml', 'Generic engine — scoring, progress and levels', (c) => c.scope === 'generic' && ['core/progress', 'core/levels'].includes(c.folder)),
-    view('class-diagram-application.puml', 'Use cases — input ports, services and output ports (hexablock_application)', (c) => c.layer === 'application' && ['ports/input', 'services', 'ports/output'].includes(c.folder)),
-    view('class-diagram-application-session.puml', 'Use cases — variant contract and neutral session data (hexablock_application)', (c) => c.layer === 'application' && !['ports/input', 'services', 'ports/output'].includes(c.folder)),
+    view('class-diagram-application.puml', 'Use cases — input ports, use cases and shared services (hexablock_application)', (c) => c.layer === 'application' && ['ports/input', 'use_cases', 'services'].includes(c.folder)),
+    view('class-diagram-application-ports.puml', 'Use cases — output ports (hexablock_application)', (c) => c.layer === 'application' && c.folder === 'ports/output'),
+    view('class-diagram-application-session.puml', 'Use cases — variant contract, request and response models (hexablock_application)', (c) => c.layer === 'application' && !['ports/input', 'use_cases', 'services', 'ports/output'].includes(c.folder)),
     view('class-diagram-adapters.puml', 'Interface adapters — generic (hexablock_adapters)', (c) => c.layer === 'adapters' && c.scope === 'generic'),
     view('class-diagram-frameworks.puml', 'Frameworks and drivers — generic (app)', (c) => c.layer === 'frameworks' && c.scope === 'generic'),
     ...['hexa-lines', 'hexa-fit', 'hexa-sort', 'hexa-merge'].map((v) => view(`class-diagram-${v}.puml`, `Variant ${v} — every layer, with its «bind» to the generic engine`, (c) => c.scope === v)),
@@ -412,6 +549,11 @@ export function generate(json, { domainModel, template, cytoscape } = {}) {
     }
     return out.join('\n');
   }
+  function externalTable() {
+    const L = ['| Type | From | Used by |', '|---|---|---|'];
+    (json.externalTypes || []).forEach((e) => L.push(`| \`${e.name}\` | ${mdType(e.from)} | ${mdType(e.usedBy || '')} |`));
+    return L.join('\n');
+  }
   function recordsTable() {
     const L = ['| Record | Fields | Layer · folder | Checked by | What it is | Traces |', '|---|---|---|---|---|---|'];
     (json.records || []).forEach((r) => L.push(`| \`${r.name}\` | \`${mdType(r.fields)}\` | ${r.layer} · \`${r.folder}\` | ${mdType(r.checkedBy)} | ${mdType(r.summary)} | ${r.traces.join(', ')} |`));
@@ -457,6 +599,7 @@ export function generate(json, { domainModel, template, cytoscape } = {}) {
     let md = domainModel;
     md = splice(md, 'CLASS-REFERENCE', reference());
     md = splice(md, 'RECORDS', recordsTable());
+    md = splice(md, 'EXTERNAL-TYPES', externalTable());
     md = splice(md, 'BOUNDS', boundsTable());
     md = splice(md, 'TYPE-PARAMETERS', paramsTable());
     md = splice(md, 'PATTERNS', patternTable());

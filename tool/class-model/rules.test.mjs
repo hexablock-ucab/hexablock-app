@@ -9,7 +9,7 @@ const param = (name, type) => ({ name, type });
 const op = (name, returns, parameters = [], extra = {}) => ({
   name, parameters, returns, visibility: 'public', static: false, abstract: false, kind: 'query', ...extra,
 });
-const ctor = (name, parameters = []) => op(name, name, parameters, { kind: 'constructor' });
+const ctor = (name, parameters = []) => op(name, null, parameters, { kind: 'constructor' });
 const attr = (name, type, extra = {}) => ({ name, type, visibility: 'private', static: false, ...extra });
 const cls = (name, fields = {}) => ({
   name, kind: 'class', stereotypes: [], layer: 'domain', port: null, package: 'hexablock_engine',
@@ -254,4 +254,308 @@ test('should_report_an_optional_type_when_a_record_field_carries_a_question_mark
   const rules = rulesOf(model);
 
   assert.ok(rules.includes('optional-type'), rules.join(', '));
+});
+
+// Rules added by the second model pass (task 0009, decisions of 2026-12-02 and the model audit).
+
+const errorClass = () => cls('InvalidValueError', {
+  stereotypes: ['Error'], folder: 'core/errors',
+  attributes: [attr('check', 'String')],
+  operations: [ctor('InvalidValueError', [param('check', 'String')]), op('check', 'String')],
+});
+const raises = (o) => ({ ...o, exceptions: ['InvalidValueError'] });
+const inputPort = (name, execute) => cls(name, {
+  kind: 'interface', stereotypes: ['interface'], layer: 'application', port: 'input', package: 'hexablock_application', folder: 'ports/input',
+  operations: [{ ...execute, abstract: true }],
+});
+const useCase = (name, execute, extra = {}) => cls(name, {
+  stereotypes: ['Use Case'], layer: 'application', package: 'hexablock_application', folder: 'use_cases',
+  operations: [ctor(name), execute],
+  relations: [{ type: 'realization', target: `I${name}`, targetType: `I${name}` }],
+  ...extra,
+});
+const enumClass = (name, literals) => cls(name, { kind: 'enum', literals });
+
+test('should_report_an_exception_target_when_an_operation_raises_a_class_that_is_not_an_error', () => {
+  const model = validModel();
+  find(model, 'Coordinate').operations[0].exceptions = ['Board'];
+
+  const rules = rulesOf(model);
+
+  assert.ok(rules.includes('exception-target'), rules.join(', '));
+});
+
+test('should_report_a_relation_to_an_error_when_a_class_draws_a_line_to_it', () => {
+  const model = validModel();
+  model.classes.push(errorClass());
+  find(model, 'Coordinate').relations.push({ type: 'association', target: 'InvalidValueError', targetType: 'InvalidValueError', label: 'raises' });
+
+  const rules = rulesOf(model);
+
+  assert.ok(rules.includes('relation-to-error'), rules.join(', '));
+});
+
+test('should_accept_an_error_without_relations_when_an_operation_declares_it', () => {
+  const model = validModel();
+  model.classes.push(errorClass());
+  find(model, 'Coordinate').operations[0] = raises(find(model, 'Coordinate').operations[0]);
+
+  const rules = rulesOf(model);
+
+  assert.deepEqual(rules, []);
+});
+
+test('should_report_a_relation_to_an_enum_when_a_class_draws_a_line_to_it', () => {
+  const model = validModel();
+  model.classes.push(enumClass('TileColor', ['red', 'blue']));
+  find(model, 'CellPlaced').attributes.push(attr('color', 'TileColor'));
+  find(model, 'CellPlaced').relations.push({ type: 'association', target: 'TileColor', targetType: 'TileColor', multiplicity: '1', role: 'color' });
+
+  const rules = rulesOf(model);
+
+  assert.ok(rules.includes('relation-to-enum'), rules.join(', '));
+});
+
+test('should_accept_an_enum_without_relations_when_a_member_uses_it_as_a_type', () => {
+  const model = validModel();
+  model.classes.push(enumClass('TileColor', ['red', 'blue']));
+  find(model, 'CellPlaced').attributes.push(attr('color', 'TileColor'));
+
+  const rules = rulesOf(model);
+
+  assert.deepEqual(rules, []);
+});
+
+test('should_report_an_interface_association_when_an_interface_links_to_a_class', () => {
+  const model = validModel();
+  find(model, 'IRules').relations.push({ type: 'association', target: 'Board', targetType: 'Board<int>', label: 'creates' });
+
+  const rules = rulesOf(model);
+
+  assert.ok(rules.includes('interface-association'), rules.join(', '));
+});
+
+test('should_report_an_empty_class_when_a_bound_class_shows_no_constructor', () => {
+  const model = validModel();
+  model.classes.push(cls('IntBoard', {
+    relations: [{ type: 'bind', target: 'Board', targetType: 'Board<int>', bindings: [{ parameter: 'TCell', argument: 'int' }] }],
+  }));
+
+  const rules = rulesOf(model);
+
+  assert.ok(rules.includes('empty-class'), rules.join(', '));
+});
+
+test('should_report_an_empty_class_when_a_bound_class_has_another_relation', () => {
+  const model = validModel();
+  model.classes.push(cls('IntBoard', {
+    operations: [ctor('IntBoard', [param('contents', 'Map<Coordinate, int>')])],
+    relations: [
+      { type: 'bind', target: 'Board', targetType: 'Board<int>', bindings: [{ parameter: 'TCell', argument: 'int' }] },
+      { type: 'association', target: 'Coordinate', targetType: 'Coordinate', label: 'uses' },
+    ],
+  }));
+
+  const rules = rulesOf(model);
+
+  assert.ok(rules.includes('empty-class'), rules.join(', '));
+});
+
+test('should_accept_a_use_case_when_its_class_implements_its_port_with_execute', () => {
+  const model = validModel();
+  const execute = op('execute', 'bool', [param('at', 'Coordinate')], { kind: 'command' });
+  model.classes.push(inputPort('IPlaceCellUseCase', execute), useCase('PlaceCellUseCase', execute));
+
+  const rules = rulesOf(model);
+
+  assert.deepEqual(rules, []);
+});
+
+test('should_report_a_use_case_port_when_an_input_port_has_an_operation_other_than_execute', () => {
+  const model = validModel();
+  const execute = op('execute', 'bool', [], { kind: 'command' });
+  model.classes.push(inputPort('IPlaceCellUseCase', op('place', 'bool', [], { kind: 'command' })), useCase('PlaceCellUseCase', execute));
+
+  const rules = rulesOf(model);
+
+  assert.ok(rules.includes('use-case-port'), rules.join(', '));
+});
+
+test('should_report_a_use_case_class_when_it_offers_an_operation_besides_execute', () => {
+  const model = validModel();
+  const execute = op('execute', 'bool', [], { kind: 'command' });
+  const extra = useCase('PlaceCellUseCase', execute);
+  extra.operations.push(op('undo', 'bool', [], { kind: 'command' }));
+  model.classes.push(inputPort('IPlaceCellUseCase', execute), extra);
+
+  const rules = rulesOf(model);
+
+  assert.ok(rules.includes('use-case-class'), rules.join(', '));
+});
+
+test('should_report_a_use_case_class_when_its_execute_differs_from_its_port', () => {
+  const model = validModel();
+  model.classes.push(
+    inputPort('IPlaceCellUseCase', op('execute', 'bool', [], { kind: 'command' })),
+    useCase('PlaceCellUseCase', op('execute', 'void', [], { kind: 'command' })),
+  );
+
+  const rules = rulesOf(model);
+
+  assert.ok(rules.includes('use-case-class'), rules.join(', '));
+});
+
+test('should_report_a_use_case_port_when_no_class_implements_it', () => {
+  const model = validModel();
+  model.classes.push(inputPort('IPlaceCellUseCase', op('execute', 'bool', [], { kind: 'command' })));
+
+  const rules = rulesOf(model);
+
+  assert.ok(rules.includes('use-case-port'), rules.join(', '));
+});
+
+test('should_report_a_domain_type_in_a_boundary_model_when_a_response_model_holds_a_domain_class', () => {
+  const model = validModel();
+  model.classes.push(cls('CellView', {
+    stereotypes: ['Response Model'], layer: 'application', package: 'hexablock_application', folder: 'session',
+    attributes: [attr('at', 'Coordinate')],
+    operations: [ctor('CellView', [param('at', 'Coordinate')]), op('at', 'Coordinate')],
+    relations: [{ type: 'association', target: 'Coordinate', targetType: 'Coordinate', multiplicity: '1', role: 'at' }],
+  }));
+
+  const rules = rulesOf(model);
+
+  assert.ok(rules.includes('boundary-domain-type'), rules.join(', '));
+});
+
+test('should_report_a_domain_type_in_a_boundary_model_when_a_named_record_of_it_holds_a_domain_class', () => {
+  const model = validModel();
+  model.records = [{ name: 'Mark', fields: '({String kind, Coordinate at})', layer: 'application', package: 'hexablock_application', folder: 'session', scope: 'generic', checkedBy: '—', summary: 'A mark.', traces: ['C-20'] }];
+  model.classes.push(cls('CellView', {
+    stereotypes: ['Response Model'], layer: 'application', package: 'hexablock_application', folder: 'session',
+    attributes: [attr('marks', 'List<Mark>')],
+    operations: [ctor('CellView', [param('marks', 'List<Mark>')]), op('marks', 'List<Mark>')],
+    relations: [{ type: 'association', target: 'CellPlaced', targetType: 'CellPlaced', label: 'shows' }],
+  }));
+
+  const rules = rulesOf(model);
+
+  assert.ok(rules.includes('boundary-domain-type'), rules.join(', '));
+});
+
+test('should_accept_a_domain_enum_in_a_boundary_model_when_a_response_model_holds_one', () => {
+  const model = validModel();
+  model.classes.push(enumClass('GameEnd', ['won', 'lost']), cls('ResultView', {
+    stereotypes: ['Response Model'], layer: 'application', package: 'hexablock_application', folder: 'session',
+    attributes: [attr('end', 'GameEnd'), attr('position', 'List<int>')],
+    operations: [ctor('ResultView', [param('end', 'GameEnd')]), op('end', 'GameEnd'), op('position', 'List<int>')],
+    relations: [{ type: 'association', target: 'CellPlaced', targetType: 'CellPlaced', label: 'reports' }],
+  }));
+
+  const rules = rulesOf(model);
+
+  assert.deepEqual(rules, []);
+});
+
+test('should_report_an_inline_record_when_a_signature_writes_one', () => {
+  const model = validModel();
+  find(model, 'Board').operations[1].returns = '({TCell cell, bool empty})';
+
+  const rules = rulesOf(model);
+
+  assert.ok(rules.includes('inline-record'), rules.join(', '));
+});
+
+test('should_report_a_constructor_return_type_when_a_constructor_has_one', () => {
+  const model = validModel();
+  find(model, 'Rules').operations[0].returns = 'Rules';
+
+  const rules = rulesOf(model);
+
+  assert.ok(rules.includes('constructor-return-type'), rules.join(', '));
+});
+
+test('should_report_an_undeclared_type_variable_when_an_operation_uses_one_nobody_declares', () => {
+  const model = validModel();
+  find(model, 'Rules').operations.push(op('first', 'TPiece', [param('pieces', 'List<TPiece>')]));
+
+  const rules = rulesOf(model);
+
+  assert.ok(rules.includes('undeclared-type-variable'), rules.join(', '));
+});
+
+test('should_accept_a_type_variable_when_the_operation_declares_it', () => {
+  const model = validModel();
+  find(model, 'Rules').operations.push(op('first', 'TPiece', [param('pieces', 'List<TPiece>')], { typeParameters: ['TPiece'] }));
+
+  const rules = rulesOf(model);
+
+  assert.deepEqual(rules, []);
+});
+
+test('should_report_an_unimplemented_operation_when_a_concrete_class_omits_one_of_its_interface', () => {
+  const model = validModel();
+  find(model, 'Rules').operations.splice(1, 1);
+
+  const rules = rulesOf(model);
+
+  assert.ok(rules.includes('unimplemented-operation'), rules.join(', '));
+});
+
+test('should_report_an_unmarked_port_when_an_outer_layer_implements_an_inner_interface', () => {
+  const model = validModel();
+  find(model, 'Rules').layer = 'adapters';
+
+  const rules = rulesOf(model);
+
+  assert.ok(rules.includes('unmarked-port'), rules.join(', '));
+});
+
+test('should_report_an_interface_name_when_an_interface_lacks_the_i_prefix', () => {
+  const model = validModel();
+  model.classes.push(cls('Clock', { kind: 'interface', stereotypes: ['interface'], operations: [op('now', 'DateTime', [], { abstract: true })] }));
+  model.classes.push(cls('SystemClock', { operations: [ctor('SystemClock'), op('now', 'DateTime')], relations: [{ type: 'realization', target: 'Clock', targetType: 'Clock' }] }));
+
+  const rules = rulesOf(model);
+
+  assert.ok(rules.includes('interface-name'), rules.join(', '));
+});
+
+test('should_report_a_memento_query_when_a_memento_answers_outside_its_package', () => {
+  const model = validModel();
+  find(model, 'CellPlaced').stereotypes = ['Memento'];
+
+  const rules = rulesOf(model);
+
+  assert.ok(rules.includes('memento-query'), rules.join(', '));
+});
+
+test('should_report_an_invariant_without_exception_when_no_operation_of_the_class_raises', () => {
+  const model = validModel();
+  model.classes.push(errorClass());
+  find(model, 'Coordinate').operations[0] = raises(find(model, 'Coordinate').operations[0]);
+  find(model, 'Board').invariant = 'contents only on board coordinates.';
+
+  const rules = rulesOf(model);
+
+  assert.ok(rules.includes('invariant-without-exception'), rules.join(', '));
+});
+
+test('should_report_an_unknown_type_when_a_type_names_no_class_record_or_external_type', () => {
+  const model = validModel();
+  find(model, 'Rules').attributes.push(attr('database', 'AppDatabase'));
+
+  const rules = rulesOf(model);
+
+  assert.ok(rules.includes('unknown-type'), rules.join(', '));
+});
+
+test('should_accept_an_external_type_when_the_model_lists_it', () => {
+  const model = validModel();
+  model.externalTypes = [{ name: 'QueryExecutor', from: 'package:drift' }];
+  find(model, 'Rules').operations[0].parameters.push(param('executor', 'QueryExecutor'));
+
+  const rules = rulesOf(model);
+
+  assert.deepEqual(rules, []);
 });
