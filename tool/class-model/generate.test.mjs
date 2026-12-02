@@ -49,16 +49,28 @@ test('should_report_an_error_when_a_relation_targets_an_unknown_class', () => {
   assert.ok(errors.some((e) => e.includes('unknown relation target NoSuchClass')), errors.join('\n'));
 });
 
-test('should_draw_a_create_constructor_from_the_attributes_when_the_class_is_a_value_object', () => {
+test('should_draw_every_stored_constructor_with_create_when_generated_from_the_model', () => {
   const model = loadModel();
 
   const { files } = generate(model, {});
 
-  const view = files.get('docs/diagrams/class-diagram-engine-progress.puml');
-  assert.match(view, /\+«create» Score\(points : int\)\n/);
-  assert.match(view, /\{static\} \+«create» zero\(\) : Score\n/);
   const board = files.get('docs/diagrams/class-diagram-engine-board.puml');
   assert.match(board, /~«create» Board\(topology : ITopology, coordinates : List<Coordinate>, contents : Map<Coordinate, TCell>\)\n/);
+  const cycle = files.get('docs/diagrams/class-diagram-engine-cycle.puml');
+  assert.match(cycle, /\+«create» GameEngine\(rules : IGameRules<TCell, TMove, TState>, initial : TState\)\n/);
+  const lines = files.get('docs/diagrams/class-diagram-hexa-lines.puml');
+  assert.match(lines, /\{static\} \+«create» start\(board : Board<TileColor>, source : IPieceSource<LinesPiece>\) : LinesState\n/);
+});
+
+test('should_derive_a_create_constructor_from_the_attributes_when_the_class_is_a_value_object', () => {
+  const model = loadModel();
+  const progress = model.classes.find((c) => c.name === 'GameResult');
+  model.classes.push({ ...progress, name: 'Points', stereotypes: ['Value Object'], operations: [], relations: [], patterns: [], attributes: [{ name: 'points', type: 'int', visibility: 'public', readOnly: true, static: false, derived: false }] });
+
+  const { files } = generate(model, {});
+
+  const view = files.get('docs/diagrams/class-diagram-engine-progress.puml');
+  assert.match(view, /\+«create» Points\(points : int\)\n/);
 });
 
 test('should_add_a_note_with_the_uml_bound_when_a_type_parameter_has_one', () => {

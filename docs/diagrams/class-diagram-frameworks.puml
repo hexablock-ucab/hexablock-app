@@ -22,64 +22,67 @@ package "app / game" {
   class GameScreen << (●,#2F6DB5) >> #DCEBFA {
     -viewModel : GameViewModel {readOnly}
     -renderer : IBoardRenderer {readOnly}
-    -painters : CellPainterRegistry {readOnly}
     --
+    +«create» GameScreen(viewModel : GameViewModel, renderer : IBoardRenderer)
     +build(context : BuildContext) : Widget
   }
 }
 package "app / rendering" {
   interface IBoardRenderer << (●,#2F6DB5) interface >> #DCEBFA {
     --
-    +paint(canvas : Canvas, board : BoardView, painter : ICellPainter)
+    +paint(canvas : Canvas, board : BoardView, palette : Map<String, Color>, symbols : bool)
+    +paintPiece(canvas : Canvas, piece : PieceView, at : Offset, palette : Map<String, Color>)
     +cellAt(position : Offset, board : BoardView) : Coordinate [0..1]
-    +directionOf(gesture : Offset) : Direction [0..1]
+    +directionOf(gesture : Offset) : int [0..1]
   }
   class HexBoardRenderer << (●,#2F6DB5) >> #DCEBFA {
-    -layout : HexLayout {readOnly}
+    -cellSize : double {readOnly}
+    -origin : Offset {readOnly}
     --
-    +paint(canvas : Canvas, board : BoardView, painter : ICellPainter)
+    +«create» HexBoardRenderer(cellSize : double, origin : Offset)
+    +paint(canvas : Canvas, board : BoardView, palette : Map<String, Color>, symbols : bool)
+    +paintPiece(canvas : Canvas, piece : PieceView, at : Offset, palette : Map<String, Color>)
     +cellAt(position : Offset, board : BoardView) : Coordinate [0..1]
-    +directionOf(gesture : Offset) : Direction [0..1]
-  }
-  class HexLayout << (●,#2F6DB5) >> #DCEBFA {
-    +cellSize : double {readOnly}
-    +origin : Offset {readOnly}
-    --
-    +toPixel(at : Coordinate) : Offset
-    +toCoordinate(point : Offset) : Coordinate
-    +corners(at : Coordinate) : List<Offset>
-  }
-  interface ICellPainter << (●,#2F6DB5) interface >> #DCEBFA {
-    --
-    +paint(canvas : Canvas, cell : CellView, outline : Path)
-  }
-  class CellPainterRegistry << (●,#2F6DB5) >> #DCEBFA {
-    -painters : Map<GameId, ICellPainter>
-    --
-    +register(gameId : GameId, painter : ICellPainter)
-    +painterFor(gameId : GameId) : ICellPainter
+    +directionOf(gesture : Offset) : int [0..1]
   }
 }
 package "app / platform" {
   class AudioManager << (●,#2F6DB5) >> #DCEBFA {
-    -cues : SoundCueMap {readOnly}
+    -cues : Map<String, String> {readOnly}
     -effects : AudioPlayer {readOnly}
     -music : AudioPlayer {readOnly}
-    -preferences : Preferences
+    -preferences : Preferences [0..1] {readOnly}
     --
-    +play(cue : EventKind)
+    +«create» AudioManager(cues : Map<String, String>, effects : AudioPlayer, music : AudioPlayer)
+    +onSessionUpdated(update : SessionUpdate)
     +applyPreferences(preferences : Preferences)
   }
   class FlutterAssetReader << (●,#2F6DB5) >> #DCEBFA {
     --
+    +«create» FlutterAssetReader()
     +readText(path : String) : Future<String>
+  }
+  class SharedPreferencesRepository << (●,#2F6DB5) >> #DCEBFA {
+    -store : SharedPreferencesAsync {readOnly}
+    --
+    +«create» SharedPreferencesRepository(store : SharedPreferencesAsync)
+    +load() : Future<Preferences>
+    +save(preferences : Preferences) : Future<void>
+  }
+  class SecureSessionStore << (●,#2F6DB5) >> #DCEBFA {
+    -storage : FlutterSecureStorage {readOnly}
+    --
+    +«create» SecureSessionStore(storage : FlutterSecureStorage)
+    +current() : Future<AuthSession?>
+    +keep(session : AuthSession) : Future<void>
+    +clear() : Future<void>
   }
 }
 package "app / composition" {
   class CompositionRoot << (●,#2F6DB5) >> #DCEBFA {
-    +registry : VariantRegistry {readOnly}
-    +painters : CellPainterRegistry {readOnly}
+    -registry : VariantRegistry {readOnly}
     --
+    +«create» CompositionRoot()
     +build() : Future<void>
   }
 }
@@ -88,9 +91,9 @@ package "hexablock_adapters / presentation" {
 }
 package "hexablock_application / ports/output" {
   interface IAudioOutput << (►,#2E8B57) interface >> #DDF2E1
-}
-package "hexablock_adapters / audio" {
-  class SoundCueMap << (●,#2F6DB5) >> #DCEBFA
+  interface ISessionListener << (►,#2E8B57) interface >> #DDF2E1
+  interface IPreferencesRepository << (►,#2E8B57) interface >> #DDF2E1
+  interface ISessionStore << (►,#2E8B57) interface >> #DDF2E1
 }
 package "hexablock_adapters / levels" {
   interface IAssetReader << (●,#2F6DB5) interface >> #DCEBFA
@@ -101,6 +104,15 @@ package "hexablock_application / variants" {
 package "hexablock_engine / core/geometry" {
   class HexTopology << (▲,#D4A300) >> #FFF4C2
   class TopologyRegistry << (▲,#D4A300) >> #FFF4C2
+}
+package "hexablock_adapters / random" {
+  class Mulberry32 << (●,#2F6DB5) >> #DCEBFA
+}
+package "hexablock_adapters / system" {
+  class SystemClock << (●,#2F6DB5) >> #DCEBFA
+}
+package "hexablock_application / services" {
+  class GameSessionService << (■,#7E57C2) >> #ECE2F7
 }
 package "hexablock_adapters / variants/hexa_lines" {
   class HexaLinesModule << (●,#2F6DB5) >> #DCEBFA
@@ -114,80 +126,51 @@ package "hexablock_adapters / variants/hexa_sort" {
 package "hexablock_adapters / variants/hexa_merge" {
   class HexaMergeModule << (●,#2F6DB5) >> #DCEBFA
 }
-package "app / variants/hexa_lines" {
-  class LinesCellPainter << (●,#2F6DB5) >> #DCEBFA
-}
-package "app / variants/hexa_fit" {
-  class FitCellPainter << (●,#2F6DB5) >> #DCEBFA
-}
-package "app / variants/hexa_sort" {
-  class SortCellPainter << (●,#2F6DB5) >> #DCEBFA
-}
-package "app / variants/hexa_merge" {
-  class MergeCellPainter << (●,#2F6DB5) >> #DCEBFA
-}
-package "hexablock_engine / core/random" {
-  class Mulberry32Factory << (▲,#D4A300) >> #FFF4C2
-}
-package "hexablock_adapters / system" {
-  class SystemClock << (●,#2F6DB5) >> #DCEBFA
-}
-package "hexablock_application / services" {
-  class GameSessionService << (■,#7E57C2) >> #ECE2F7
-}
 
 hide GameViewModel members
 hide IAudioOutput members
-hide SoundCueMap members
+hide ISessionListener members
 hide IAssetReader members
+hide IPreferencesRepository members
+hide ISessionStore members
 hide VariantRegistry members
 hide HexTopology members
 hide TopologyRegistry members
+hide Mulberry32 members
+hide SystemClock members
+hide GameSessionService members
 hide HexaLinesModule members
 hide HexaFitModule members
 hide HexaSortModule members
 hide HexaMergeModule members
-hide LinesCellPainter members
-hide FitCellPainter members
-hide SortCellPainter members
-hide MergeCellPainter members
-hide Mulberry32Factory members
-hide SystemClock members
-hide GameSessionService members
 GameScreen --> "1" GameViewModel : viewModel
 GameScreen --> "1" IBoardRenderer : renderer
-GameScreen --> "1" CellPainterRegistry : painters
-IBoardRenderer ..> ICellPainter : <<use>>
 HexBoardRenderer ..|> IBoardRenderer
-HexBoardRenderer --> "1" HexLayout : layout
-CellPainterRegistry o--> "0..*" ICellPainter : painters
 AudioManager ..|> IAudioOutput
-AudioManager --> "1" SoundCueMap : cues
+AudioManager ..|> ISessionListener
 FlutterAssetReader ..|> IAssetReader
+SharedPreferencesRepository ..|> IPreferencesRepository
+SecureSessionStore ..|> ISessionStore
 CompositionRoot --> "1" VariantRegistry : registry
-CompositionRoot --> "1" CellPainterRegistry : painters
 CompositionRoot ..> HexTopology : <<create>>
 CompositionRoot ..> TopologyRegistry : <<create>>
-CompositionRoot ..> SoundCueMap : <<create>>
+CompositionRoot ..> Mulberry32 : <<create>>
+CompositionRoot ..> SystemClock : <<create>>
+CompositionRoot ..> AudioManager : <<create>>
+CompositionRoot ..> HexBoardRenderer : <<create>>
+CompositionRoot ..> GameSessionService : <<create>>
 CompositionRoot ..> HexaLinesModule : <<create>>
 CompositionRoot ..> HexaFitModule : <<create>>
 CompositionRoot ..> HexaSortModule : <<create>>
 CompositionRoot ..> HexaMergeModule : <<create>>
-CompositionRoot ..> LinesCellPainter : <<create>>
-CompositionRoot ..> FitCellPainter : <<create>>
-CompositionRoot ..> SortCellPainter : <<create>>
-CompositionRoot ..> MergeCellPainter : <<create>>
-CompositionRoot ..> Mulberry32Factory : <<create>>
-CompositionRoot ..> SystemClock : <<create>>
-CompositionRoot ..> AudioManager : <<create>>
-CompositionRoot ..> GameSessionService : <<create>>
 
 note right of GameScreen : Strategy: context
 note right of IBoardRenderer : Strategy: strategy
 note right of HexBoardRenderer : Strategy: concrete strategy
-note right of ICellPainter : Strategy: strategy
-note right of CellPainterRegistry : Single instance: single instance
-note right of AudioManager : Facade: facade\nSingle instance: single instance
+note right of AudioManager : Facade: facade\nSingle instance: single instance\nObserver: concrete observer
+note right of FlutterAssetReader : Adapter: adapter
+note right of SharedPreferencesRepository : Adapter: adapter
+note right of SecureSessionStore : Adapter: adapter
 note right of CompositionRoot : Single instance: creator
 
 legend right

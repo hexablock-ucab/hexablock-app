@@ -20,36 +20,28 @@ title Generic engine — capabilities, undo history (Memento), randomness, piece
 
 package "hexablock_engine / core/capabilities" {
   interface IUndoable << (▲,#D4A300) interface >> #FFF4C2 {
-    +/canUndo : bool {readOnly}
+    +canUndo : bool {readOnly}
     --
     +undo()
   }
   interface IRedoable << (▲,#D4A300) interface >> #FFF4C2 {
-    +/canRedo : bool {readOnly}
+    +canRedo : bool {readOnly}
     --
     +redo()
   }
   interface ITimed << (▲,#D4A300) interface >> #FFF4C2 {
-    +/elapsed : ElapsedTime {readOnly}
-    +/isRunning : bool {readOnly}
+    +elapsedSeconds : int {readOnly}
+    +isRunning : bool {readOnly}
     --
   }
-  interface IRandomSeeded << (▲,#D4A300) interface >> #FFF4C2 {
-    +seed : Seed {readOnly}
-    --
-  }
-  class CapabilitySet << (▲,#D4A300) Value Object >> #FFF4C2 {
+  class CapabilitySet << (▲,#D4A300) >> #FFF4C2 {
     +undo : IUndoable [0..1] {readOnly}
     +redo : IRedoable [0..1] {readOnly}
     +timer : ITimed [0..1] {readOnly}
-    +seeded : IRandomSeeded [0..1] {readOnly}
+    +hidesBoardWhilePaused : bool {readOnly}
     --
-    +«create» CapabilitySet(undo : IUndoable [0..1], redo : IRedoable [0..1], timer : ITimed [0..1], seeded : IRandomSeeded [0..1])
+    +«create» CapabilitySet(undo : IUndoable [0..1], redo : IRedoable [0..1], timer : ITimed [0..1], hidesBoardWhilePaused : bool)
     {static} +«create» none() : CapabilitySet
-  }
-  class SeedRecord << (▲,#D4A300) Value Object >> #FFF4C2 {
-    --
-    +«create» SeedRecord()
   }
 }
 package "hexablock_engine / core/memento" {
@@ -60,96 +52,64 @@ package "hexablock_engine / core/memento" {
   }
   class SnapshotHistory<TState extends ISnapshotable<TState, TSnapshot>, TSnapshot> << (▲,#D4A300) >> #FFF4C2 {
     -target : IRestorable<TState> {readOnly}
-    -capacity : HistoryCapacity {readOnly}
-    #past : List<TSnapshot>
-    #latest : TState
+    -limit : int [0..1] {readOnly}
+    -past : List<TSnapshot> {readOnly}
+    -latest : TState {readOnly}
+    +/canUndo : bool {readOnly}
     --
+    +«create» SnapshotHistory(target : IRestorable<TState>, initial : TState, limit : int [0..1])
     +onStateChanged(change : StateChange<TState>)
     +undo()
   }
   class RedoableSnapshotHistory<TState extends ISnapshotable<TState, TSnapshot>, TSnapshot> << (▲,#D4A300) >> #FFF4C2 {
-    -future : List<TSnapshot>
+    -future : List<TSnapshot> {readOnly}
+    +/canRedo : bool {readOnly}
     --
+    +«create» RedoableSnapshotHistory(target : IRestorable<TState>, initial : TState)
     +undo()
     +redo()
-  }
-  class HistoryCapacity << (▲,#D4A300) Value Object >> #FFF4C2 {
-    -limit : int [0..1] {readOnly}
-    --
-    +«create» HistoryCapacity(limit : int [0..1])
-    {static} +«create» unlimited() : HistoryCapacity
-    {static} +«create» steps(count : int) : HistoryCapacity
-    +allows(size : int) : bool
   }
 }
 package "hexablock_engine / core/random" {
   interface IRandomSource << (▲,#D4A300) interface >> #FFF4C2 {
-    +state : GeneratorState {readOnly}
+    +state : int {readOnly}
     --
-    +next() : RandomDraw<int>
-    +nextBelow(bound : int) : RandomDraw<int>
-  }
-  class Mulberry32 << (▲,#D4A300) >> #FFF4C2 {
-    -generatorState : GeneratorState {readOnly}
-    --
-    {static} +«create» fromSeed(seed : Seed) : Mulberry32
-    {static} +«create» restore(state : GeneratorState) : Mulberry32
-  }
-  interface IRandomSourceFactory << (▲,#D4A300) interface >> #FFF4C2 {
-    --
-    +fromSeed(seed : Seed) : IRandomSource
-    +restore(state : GeneratorState) : IRandomSource
-  }
-  class Mulberry32Factory << (▲,#D4A300) >> #FFF4C2 {
-    --
-  }
-  class RandomDraw<T> << (▲,#D4A300) Value Object >> #FFF4C2 {
-    +value : T {readOnly}
-    +next : IRandomSource {readOnly}
-    --
-    +«create» RandomDraw(value : T, next : IRandomSource)
-  }
-  class Seed << (▲,#D4A300) Value Object >> #FFF4C2 {
-    +value : int {readOnly}
-    --
-    +«create» Seed(value : int)
-  }
-  class GeneratorState << (▲,#D4A300) Value Object >> #FFF4C2 {
-    +value : int {readOnly}
-    --
-    +«create» GeneratorState(value : int)
+    +next() : ({int value, IRandomSource next})
+    +nextBelow(bound : int) : ({int value, IRandomSource next})
+    +seeded(seed : int) : IRandomSource
+    +atState(state : int) : IRandomSource
   }
 }
 package "hexablock_engine / core/pieces" {
   interface IPieceSource<TPiece> << (▲,#D4A300) interface >> #FFF4C2 {
+    +cursor : int {readOnly}
     --
-    +next() : PieceDraw<TPiece, IPieceSource<TPiece>>
-  }
-  class PieceDraw<TPiece, TSource extends IPieceSource<TPiece>> << (▲,#D4A300) Value Object >> #FFF4C2 {
-    +piece : TPiece {readOnly}
-    +rest : TSource {readOnly}
-    --
-    +«create» PieceDraw(piece : TPiece, rest : TSource)
+    +next() : ({TPiece piece, IPieceSource<TPiece> rest})
+    +restoredAt(cursor : int) : IPieceSource<TPiece>
   }
   interface IPieceRecipe<TPiece> << (▲,#D4A300) interface >> #FFF4C2 {
     --
-    +draw(random : IRandomSource) : RandomDraw<TPiece>
+    +draw(random : IRandomSource) : ({TPiece value, IRandomSource next})
   }
-  class SeededPieceSource<TPiece> << (▲,#D4A300) Value Object >> #FFF4C2 {
+  class SeededPieceSource<TPiece> << (▲,#D4A300) >> #FFF4C2 {
     -random : IRandomSource {readOnly}
     -recipe : IPieceRecipe<TPiece> {readOnly}
-    +/generatorState : GeneratorState {readOnly}
+    +/cursor : int {readOnly}
     --
     +«create» SeededPieceSource(random : IRandomSource, recipe : IPieceRecipe<TPiece>)
-    +next() : PieceDraw<TPiece, SeededPieceSource<TPiece>>
+    +next() : ({TPiece piece, IPieceSource<TPiece> rest})
+    +restoredAt(cursor : int) : IPieceSource<TPiece>
   }
-  class FixedPieceSource<TPiece> << (▲,#D4A300) Value Object >> #FFF4C2 {
-    -pieces : List<TPiece> {readOnly}
+  class FixedPieceSource<TPiece> << (▲,#D4A300) >> #FFF4C2 {
+    +pieces : List<TPiece> {readOnly}
+    -position : int {readOnly}
+    +/cursor : int {readOnly}
     +/isExhausted : bool {readOnly}
     --
     +«create» FixedPieceSource(pieces : List<TPiece>)
-    +next() : PieceDraw<TPiece, FixedPieceSource<TPiece>>
-    +drawAll() : List<TPiece>
+    +next() : ({TPiece piece, IPieceSource<TPiece> rest})
+    +restoredAt(cursor : int) : IPieceSource<TPiece>
+    +remaining() : List<TPiece>
   }
 }
 package "hexablock_engine / core/time" {
@@ -159,20 +119,18 @@ package "hexablock_engine / core/time" {
   }
   class GameStopwatch<TState> << (▲,#D4A300) >> #FFF4C2 {
     -clock : Clock {readOnly}
-    -startedAt : DateTime [0..1]
-    -accumulated : Duration
-    -stopped : bool
+    -startedAt : DateTime [0..1] {readOnly}
+    -accumulated : Duration {readOnly}
+    -stopped : bool {readOnly}
+    +/elapsedSeconds : int {readOnly}
+    +/isRunning : bool {readOnly}
     --
+    +«create» GameStopwatch(clock : Clock)
     +onStateChanged(change : StateChange<TState>)
   }
-  class ElapsedTime << (▲,#D4A300) Value Object >> #FFF4C2 {
-    +seconds : int {readOnly}
-    --
-    +«create» ElapsedTime(seconds : int)
-    {static} +«create» truncating(duration : Duration) : ElapsedTime
-    +atMost(limit : ElapsedTime) : bool
-    +isShorterThan(other : ElapsedTime) : bool
-  }
+}
+package "hexablock_engine / core/errors" {
+  class InvalidValueError << (▲,#D4A300) >> #FFF4C2
 }
 package "hexablock_engine / core/events" {
   interface IStateListener<TState> << (▲,#D4A300) interface >> #FFF4C2
@@ -181,45 +139,35 @@ package "hexablock_engine / core/engine" {
   interface IRestorable<TState> << (▲,#D4A300) interface >> #FFF4C2
 }
 
+hide InvalidValueError members
 hide IStateListener members
 hide IRestorable members
 CapabilitySet --> "0..1" IUndoable : undo
 CapabilitySet --> "0..1" IRedoable : redo
 CapabilitySet --> "0..1" ITimed : timer
-CapabilitySet --> "0..1" IRandomSeeded : seeded
-SeedRecord ..|> IRandomSeeded
-SeedRecord --> "1" Seed : seed
+CapabilitySet ..> InvalidValueError : <<create>>
 SnapshotHistory ..|> IUndoable
 SnapshotHistory ..|> IStateListener
 SnapshotHistory --> "1" IRestorable : target
-SnapshotHistory --> "1" HistoryCapacity : capacity
+SnapshotHistory ..> InvalidValueError : <<create>>
 RedoableSnapshotHistory --|> SnapshotHistory
 RedoableSnapshotHistory ..|> IRedoable
-IRandomSource ..> RandomDraw : <<create>>
-Mulberry32 ..|> IRandomSource
-Mulberry32 --> "1" GeneratorState : generatorState
-IRandomSourceFactory ..> IRandomSource : <<create>>
-Mulberry32Factory ..|> IRandomSourceFactory
-Mulberry32Factory ..> Mulberry32 : <<create>>
-RandomDraw --> "1" IRandomSource : next
-IPieceSource ..> PieceDraw : <<create>>
 IPieceRecipe ..> IRandomSource : <<use>>
 SeededPieceSource ..|> IPieceSource
 SeededPieceSource --> "1" IRandomSource : random
 SeededPieceSource --> "1" IPieceRecipe : recipe
 FixedPieceSource ..|> IPieceSource
+FixedPieceSource ..> InvalidValueError : <<create>>
 GameStopwatch ..|> ITimed
 GameStopwatch ..|> IStateListener
 GameStopwatch --> "1" Clock : clock
-GameStopwatch ..> ElapsedTime : <<create>>
 
 note right of ISnapshotable : Memento: originator
 note left of SnapshotHistory : TState > ISnapshotable~<TState, TSnapshot>
 note right of SnapshotHistory : Memento: caretaker\nObserver: concrete observer
 note left of RedoableSnapshotHistory : TState > ISnapshotable~<TState, TSnapshot>
 note right of RedoableSnapshotHistory : Memento: caretaker
-note right of Mulberry32Factory : Single instance: single instance
-note left of PieceDraw : TSource > IPieceSource~<TPiece>
+note right of IRandomSource : Prototype: prototype
 note right of IPieceRecipe : Strategy: strategy
 note right of SeededPieceSource : Strategy: context
 note right of GameStopwatch : Observer: concrete observer
