@@ -51,7 +51,7 @@ The invariants still have to be checked; the question is where.
 - Two integers of different meaning can be confused by the compiler (`moves` and `seconds`). Named parameters, records with named fields and behavior tests through the public API cover it.
 - `Board`'s map is still keyed by `Coordinate`, which compares by content; the topology still validates it (ADR-0004).
 - The mappers of layer 3 still convert DTO primitives, and the domain still refuses bad values: a mapper calls the constructor, factory or builder that checks them.
-- The class diagram draws no `«Value Object»` stereotype; every constructor is stored in `class-model.json` and drawn with `«create»` (`docs/diagrams/README.md`).
+- The class diagram draws no `«Value Object»` stereotype; every constructor is stored in `class-model.json` and drawn as an operation named like its class, with its parameters, without return type and without stereotype (`docs/diagrams/README.md`).
 - The API keeps value objects where they protect a rule (C-32); the shared catalog says so in both repositories.
 - Once this ADR is accepted, the value-object sentence of ADR-0003 (the generator state) and of ADR-0004 (the coordinate) no longer applies; each of those ADRs carries a note that points here.
 

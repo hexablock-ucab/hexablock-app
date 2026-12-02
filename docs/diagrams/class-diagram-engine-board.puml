@@ -20,17 +20,20 @@ title Generic engine — geometry, board and errors (hexablock_engine)
 
 package "hexablock_engine / core/geometry" {
   class Coordinate << (▲,#D4A300) >> #FFF4C2 {
-    +components : List<int> {readOnly}
+    -components : List<int>
     --
-    +«create» Coordinate(components : List<int>)
+    +Coordinate(components : List<int>)
+    +components() : List<int>
+    +operator ==(other : Object) : bool
+    +hashCode() : int
   }
   interface ITopology << (▲,#D4A300) interface >> #FFF4C2 {
-    +id : String {readOnly}
-    +origin : Coordinate {readOnly}
-    +directionCount : int {readOnly}
-    +axisCount : int {readOnly}
-    +fullTurn : int {readOnly}
     --
+    +id() : String
+    +origin() : Coordinate
+    +directionCount() : int
+    +axisCount() : int
+    +fullTurn() : int
     +isValid(at : Coordinate) : bool
     +neighborsOf(at : Coordinate) : List<Coordinate>
     +step(from : Coordinate, towards : int) : Coordinate
@@ -42,26 +45,27 @@ package "hexablock_engine / core/geometry" {
     +regularShape(radius : int) : Set<Coordinate>
   }
   class HexTopology << (▲,#D4A300) >> #FFF4C2 {
-    -unitDirections : List<Coordinate> {readOnly}
+    -unitDirections : List<Coordinate>
     --
-    +«create» HexTopology()
+    +HexTopology()
     +q(at : Coordinate) : int
     +r(at : Coordinate) : int
   }
   class TopologyRegistry << (▲,#D4A300) >> #FFF4C2 {
-    -topologies : Map<String, ITopology> {readOnly}
+    -topologies : Map<String, ITopology>
     --
-    +«create» TopologyRegistry()
-    +register(topology : ITopology)
+    +TopologyRegistry()
+    +register(topology : ITopology) : void
     +isRegistered(id : String) : bool
     +resolve(id : String) : ITopology
   }
   class Shape << (▲,#D4A300) >> #FFF4C2 {
-    +cells : Set<Coordinate> {readOnly}
-    +/size : int {readOnly}
-    +topology : ITopology {readOnly}
+    -cells : Set<Coordinate>
+    -topology : ITopology
     --
-    +«create» Shape(cells : Set<Coordinate>, topology : ITopology)
+    +Shape(cells : Set<Coordinate>, topology : ITopology)
+    +cells() : Set<Coordinate>
+    +size() : int
     +placedAt(anchor : Coordinate) : Set<Coordinate>
     +rotated(steps : int) : Shape
   }
@@ -76,19 +80,21 @@ package "hexablock_engine / core/board" {
     violet
   }
   class Board<TCell> << (▲,#D4A300) >> #FFF4C2 {
-    +topology : ITopology {readOnly}
-    +coordinates : List<Coordinate> {readOnly}
-    -contents : Map<Coordinate, TCell> {readOnly}
+    -topology : ITopology
+    -coordinates : List<Coordinate>
+    -contents : Map<Coordinate, TCell>
     --
-    ~«create» Board(topology : ITopology, coordinates : List<Coordinate>, contents : Map<Coordinate, TCell>)
+    ~Board(topology : ITopology, coordinates : List<Coordinate>, contents : Map<Coordinate, TCell>)
+    +topology() : ITopology
+    +coordinates() : List<Coordinate>
     +contains(at : Coordinate) : bool
-    +cellAt(at : Coordinate) : TCell [0..1]
+    +cellAt(at : Coordinate) : TCell
     +isEmptyAt(at : Coordinate) : bool
     +isFull() : bool
     +emptyCoordinates() : List<Coordinate>
     +occupied() : Map<Coordinate, TCell>
     +neighborsOf(at : Coordinate) : List<Coordinate>
-    +neighborTowards(from : Coordinate, towards : int) : Coordinate [0..1]
+    +neighborTowards(from : Coordinate, towards : int) : Coordinate
     +rows() : List<List<Coordinate>>
     +canPlace(cells : Set<Coordinate>) : bool
     +withCell(at : Coordinate, cell : TCell) : Board<TCell>
@@ -96,11 +102,11 @@ package "hexablock_engine / core/board" {
     +withoutCells(cells : Iterable<Coordinate>) : Board<TCell>
   }
   class BoardBuilder<TCell> << (▲,#D4A300) >> #FFF4C2 {
-    -topology : ITopology {readOnly}
-    -cells : Set<Coordinate> {readOnly}
-    -contents : Map<Coordinate, TCell> {readOnly}
+    -topology : ITopology
+    -cells : Set<Coordinate>
+    -contents : Map<Coordinate, TCell>
     --
-    +«create» BoardBuilder(topology : ITopology)
+    +BoardBuilder(topology : ITopology)
     +regular(radius : int) : BoardBuilder<TCell>
     +cells(cells : Iterable<Coordinate>) : BoardBuilder<TCell>
     +withCell(at : Coordinate, cell : TCell) : BoardBuilder<TCell>
@@ -108,26 +114,28 @@ package "hexablock_engine / core/board" {
   }
 }
 package "hexablock_engine / core/errors" {
-  class InvalidValueError << (▲,#D4A300) >> #FFF4C2 {
-    +message : String {readOnly}
-    +check : String [0..1] {readOnly}
+  class InvalidValueError << (▲,#D4A300) Error >> #FFF4C2 {
+    -message : String
+    -check : String
     --
-    +«create» InvalidValueError(message : String, check : String [0..1])
+    +InvalidValueError(message : String, check : String)
+    +message() : String
+    +check() : String
   }
 }
 
-ITopology ..> Coordinate : <<use>>
+ITopology --> Coordinate : uses >
 HexTopology ..|> ITopology
 TopologyRegistry o--> "*" ITopology : topologies
-TopologyRegistry ..> InvalidValueError : <<create>>
+TopologyRegistry --> InvalidValueError : raises >
 Shape --> "1" ITopology : topology
 Shape o--> "*" Coordinate : cells
-Shape ..> InvalidValueError : <<create>>
+Shape --> InvalidValueError : raises >
 Board --> "1" ITopology : topology
 Board o--> "*" Coordinate : coordinates
 BoardBuilder --> "1" ITopology : topology
-BoardBuilder ..> Board : <<create>>
-BoardBuilder ..> InvalidValueError : <<create>>
+BoardBuilder --> Board : creates >
+BoardBuilder --> InvalidValueError : raises >
 
 note right of ITopology : Strategy: strategy
 note right of HexTopology : Strategy: concrete strategy\nSingle instance: single instance

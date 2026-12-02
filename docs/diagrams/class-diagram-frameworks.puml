@@ -20,69 +20,69 @@ title Frameworks and drivers — generic (app)
 
 package "app / game" {
   class GameScreen << (●,#2F6DB5) >> #DCEBFA {
-    -viewModel : GameViewModel {readOnly}
-    -renderer : IBoardRenderer {readOnly}
+    -viewModel : GameViewModel
+    -renderer : IBoardRenderer
     --
-    +«create» GameScreen(viewModel : GameViewModel, renderer : IBoardRenderer)
+    +GameScreen(viewModel : GameViewModel, renderer : IBoardRenderer)
     +build(context : BuildContext) : Widget
   }
 }
 package "app / rendering" {
   interface IBoardRenderer << (●,#2F6DB5) interface >> #DCEBFA {
     --
-    +paint(canvas : Canvas, board : BoardView, palette : Map<String, Color>, symbols : bool)
-    +paintPiece(canvas : Canvas, piece : PieceView, at : Offset, palette : Map<String, Color>)
-    +cellAt(position : Offset, board : BoardView) : Coordinate [0..1]
-    +directionOf(gesture : Offset) : int [0..1]
+    +paint(canvas : Canvas, board : BoardView, palette : Map<String, Color>, symbols : bool) : void
+    +paintPiece(canvas : Canvas, piece : PieceView, at : Offset, palette : Map<String, Color>) : void
+    +cellAt(position : Offset, board : BoardView) : Coordinate
+    +directionOf(gesture : Offset) : int
   }
   class HexBoardRenderer << (●,#2F6DB5) >> #DCEBFA {
-    -cellSize : double {readOnly}
-    -origin : Offset {readOnly}
+    -cellSize : double
+    -origin : Offset
     --
-    +«create» HexBoardRenderer(cellSize : double, origin : Offset)
-    +paint(canvas : Canvas, board : BoardView, palette : Map<String, Color>, symbols : bool)
-    +paintPiece(canvas : Canvas, piece : PieceView, at : Offset, palette : Map<String, Color>)
-    +cellAt(position : Offset, board : BoardView) : Coordinate [0..1]
-    +directionOf(gesture : Offset) : int [0..1]
+    +HexBoardRenderer(cellSize : double, origin : Offset)
+    +paint(canvas : Canvas, board : BoardView, palette : Map<String, Color>, symbols : bool) : void
+    +paintPiece(canvas : Canvas, piece : PieceView, at : Offset, palette : Map<String, Color>) : void
+    +cellAt(position : Offset, board : BoardView) : Coordinate
+    +directionOf(gesture : Offset) : int
   }
 }
 package "app / platform" {
   class AudioManager << (●,#2F6DB5) >> #DCEBFA {
-    -cues : Map<String, String> {readOnly}
-    -effects : AudioPlayer {readOnly}
-    -music : AudioPlayer {readOnly}
-    -preferences : Preferences [0..1] {readOnly}
+    -cues : Map<String, String>
+    -effects : AudioPlayer
+    -music : AudioPlayer
+    -preferences : Preferences
     --
-    +«create» AudioManager(cues : Map<String, String>, effects : AudioPlayer, music : AudioPlayer)
-    +onSessionUpdated(update : SessionUpdate)
-    +applyPreferences(preferences : Preferences)
+    +AudioManager(cues : Map<String, String>, effects : AudioPlayer, music : AudioPlayer)
+    +onSessionUpdated(update : SessionUpdate) : void
+    +applyPreferences(preferences : Preferences) : void
   }
   class FlutterAssetReader << (●,#2F6DB5) >> #DCEBFA {
     --
-    +«create» FlutterAssetReader()
+    +FlutterAssetReader()
     +readText(path : String) : Future<String>
   }
   class SharedPreferencesRepository << (●,#2F6DB5) >> #DCEBFA {
-    -store : SharedPreferencesAsync {readOnly}
+    -store : SharedPreferencesAsync
     --
-    +«create» SharedPreferencesRepository(store : SharedPreferencesAsync)
+    +SharedPreferencesRepository(store : SharedPreferencesAsync)
     +load() : Future<Preferences>
     +save(preferences : Preferences) : Future<void>
   }
   class SecureSessionStore << (●,#2F6DB5) >> #DCEBFA {
-    -storage : FlutterSecureStorage {readOnly}
+    -storage : FlutterSecureStorage
     --
-    +«create» SecureSessionStore(storage : FlutterSecureStorage)
-    +current() : Future<AuthSession?>
+    +SecureSessionStore(storage : FlutterSecureStorage)
+    +current() : Future<AuthSession>
     +keep(session : AuthSession) : Future<void>
     +clear() : Future<void>
   }
 }
 package "app / composition" {
   class CompositionRoot << (●,#2F6DB5) >> #DCEBFA {
-    -registry : VariantRegistry {readOnly}
+    -registry : VariantRegistry
     --
-    +«create» CompositionRoot()
+    +CompositionRoot()
     +build() : Future<void>
   }
 }
@@ -152,17 +152,17 @@ FlutterAssetReader ..|> IAssetReader
 SharedPreferencesRepository ..|> IPreferencesRepository
 SecureSessionStore ..|> ISessionStore
 CompositionRoot --> "1" VariantRegistry : registry
-CompositionRoot ..> HexTopology : <<create>>
-CompositionRoot ..> TopologyRegistry : <<create>>
-CompositionRoot ..> Mulberry32 : <<create>>
-CompositionRoot ..> SystemClock : <<create>>
-CompositionRoot ..> AudioManager : <<create>>
-CompositionRoot ..> HexBoardRenderer : <<create>>
-CompositionRoot ..> GameSessionService : <<create>>
-CompositionRoot ..> HexaLinesModule : <<create>>
-CompositionRoot ..> HexaFitModule : <<create>>
-CompositionRoot ..> HexaSortModule : <<create>>
-CompositionRoot ..> HexaMergeModule : <<create>>
+CompositionRoot --> HexTopology : creates >
+CompositionRoot --> TopologyRegistry : creates >
+CompositionRoot --> Mulberry32 : creates >
+CompositionRoot --> SystemClock : creates >
+CompositionRoot --> AudioManager : creates >
+CompositionRoot --> HexBoardRenderer : creates >
+CompositionRoot --> GameSessionService : creates >
+CompositionRoot --> HexaLinesModule : creates >
+CompositionRoot --> HexaFitModule : creates >
+CompositionRoot --> HexaSortModule : creates >
+CompositionRoot --> HexaMergeModule : creates >
 
 note right of GameScreen : Strategy: context
 note right of IBoardRenderer : Strategy: strategy

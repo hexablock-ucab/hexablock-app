@@ -91,7 +91,7 @@ Why these rules and no others: the scope has no invariant that spans several obj
 - **One name per concept.** Every concept has one name, recorded in the glossary of `docs/domain-model.md` with its Spanish term. Code, tests, diagrams and documents use that name and no synonym; renaming a concept renames the code in the same PR.
 - **Behavior lives with its data.** The rules of each variant live in domain classes, which expose operations named after the player's action (`placePiece`, `slide`, `undoLastMove`) and questions the rules ask (`isSolved()`, `canPlace(piece, at)`). Use cases load, call, save and notify; they never decide a game rule. When a use case reads a domain object, decides and writes the result back, the decision belongs inside the domain object (*tell, don't ask*). This is how the code avoids the anemic model.
 - **Immutable game state.** The state of a game is immutable: each action returns a new state. No setters and no public fields that can change.
-- **Read-only getters.** A read-only getter is allowed where something outside needs the value (a screen, a mapper, a test) and cannot change the object through it. Whoever reads a value never takes a decision that belongs to the domain; if it does, move the decision into the domain.
+- **Private attributes, queries with a business name.** Every attribute is private. A value another class needs (a screen, a mapper, a use case) is read through a query named after what the reader needs (`remainingMoves()`, `isSolved()`; in Dart, a getter), and only where some class reads it: no getter per attribute, no `getX()` or `setX()`, no setter. Whoever reads a value never takes a decision that belongs to the domain; if it does, move the decision into the domain.
 - **Invariants at creation.** A constructor, named constructor or builder refuses a value out of range, so no object exists in an invalid state; after that, every transition returns a new object that keeps the invariant (`state.withPointsAdded(points)`). A class defines `==` and `hashCode` only where a collection or a rule compares two instances by content (`Coordinate` as a map key).
 - **Classes with identity** (a level, a Fit piece) compare by their identity, a `String` or `int` id that the class checks when created (`levelId`).
 - **Undo and saved games.** GoF Memento: each variant decides what goes into its snapshot (board, score, random generator state). The snapshot is immutable, and the state comes back through a named constructor (`restore(snapshot)`).
@@ -112,7 +112,7 @@ Why these rules and no others: the scope has no invariant that spans several obj
 | `ProgressRepository` | Repository: the port lives in layer 2, where it is used (section 3); its adapter in layer 3 |
 | DTOs, mappers, view models | Boundary types of layers 3 and 4 |
 
-In the class diagram, classes with identity carry the `«Entity»` stereotype and every other class keeps its own role, as `docs/diagrams/README.md` states.
+No class carries an `«Entity»` stereotype: in Clean Architecture every class of layer 1 is an entity (Martin, ch. 20), and the layer already says so. `docs/domain-model.md` §1 names the classes with identity. A class with data and no behavior shows why with its stereotype (`«DTO»`, `«Request Model»`, `«Response Model»`, `«Event»`, `«Memento»`, `«Error»`); any other group of values without behavior is a record. `node tool/class-model/generate.mjs --check` enforces these rules on the class model (`docs/diagrams/README.md`).
 
 ## 5. Tests
 
@@ -173,7 +173,7 @@ flutter test --coverage                     # tests of the current package
 node tool/check-architecture.mjs            # Clean Architecture import rules
 node tool/check-test-names.mjs              # should_<result>_when_<condition>
 node tool/check-coverage.mjs                # 90% minimum in domain and use cases
-node tool/class-model/generate.mjs [--check] # class diagram views, D1 tables and explorer from class-model.json
+node tool/class-model/generate.mjs [--check] # class diagram views, D1 tables and explorer from class-model.json; --check also enforces the model rules
 node --test "tool/**/*.test.mjs"             # tests of the tools
 ```
 

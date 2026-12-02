@@ -21,17 +21,16 @@ title Variant hexa-lines — every layer, with its «bind» to the generic engin
 package "hexablock_engine / variants/hexa_lines" {
   class HexaLinesEngine << (▲,#D4A300) >> #FFF4C2 {
     --
-    +«create» HexaLinesEngine(rules : IGameRules<TileColor, LinesMove, LinesState>, initial : LinesState)
+    +HexaLinesEngine(rules : IGameRules<TileColor, LinesMove, LinesState>, initial : LinesState)
   }
   class HexaLinesFactory << (▲,#D4A300) >> #FFF4C2 {
-    +gameId : String {readOnly}
-    -catalog : List<LinesPiece> {readOnly}
-    -seed : int {readOnly}
-    -random : IRandomSource {readOnly}
-    -topology : ITopology {readOnly}
-    -radius : int {readOnly}
+    -catalog : List<LinesPiece>
+    -seed : int
+    -random : IRandomSource
+    -topology : ITopology
+    -radius : int
     --
-    +«create» HexaLinesFactory(catalog : List<LinesPiece>, seed : int, random : IRandomSource, topology : ITopology, radius : int)
+    +HexaLinesFactory(catalog : List<LinesPiece>, seed : int, random : IRandomSource, topology : ITopology, radius : int)
     +createBoard() : Board<TileColor>
     +createRules() : IGameRules<TileColor, LinesMove, LinesState>
     +createInitialState(board : Board<TileColor>) : LinesState
@@ -39,17 +38,23 @@ package "hexablock_engine / variants/hexa_lines" {
     +createProgressModel() : IProgressModel
   }
   class LinesState << (▲,#D4A300) >> #FFF4C2 {
-    +board : Board<TileColor> {readOnly}
-    +tray : Tray {readOnly}
-    +score : int {readOnly}
-    +streak : int {readOnly}
-    -source : IPieceSource<LinesPiece> {readOnly}
-    +lastCellsPlaced : int {readOnly}
-    +lastLinesCleared : int {readOnly}
-    +/sourceCursor : int {readOnly}
+    -board : Board<TileColor>
+    -tray : Tray
+    -score : int
+    -streak : int
+    -source : IPieceSource<LinesPiece>
+    -lastCellsPlaced : int
+    -lastLinesCleared : int
     --
-    {static} +«create» start(board : Board<TileColor>, source : IPieceSource<LinesPiece>) : LinesState
-    +«create» LinesState(board : Board<TileColor>, tray : Tray, score : int, streak : int, source : IPieceSource<LinesPiece>, lastCellsPlaced : int, lastLinesCleared : int)
+    {static} +start(board : Board<TileColor>, source : IPieceSource<LinesPiece>) : LinesState
+    +LinesState(board : Board<TileColor>, tray : Tray, score : int, streak : int, source : IPieceSource<LinesPiece>, lastCellsPlaced : int, lastLinesCleared : int)
+    +board() : Board<TileColor>
+    +tray() : Tray
+    +score() : int
+    +streak() : int
+    +lastCellsPlaced() : int
+    +lastLinesCleared() : int
+    +sourceCursor() : int
     +canPlace(slot : int, at : Coordinate) : bool
     +anyPieceFits() : bool
     +withPiecePlaced(slot : int, at : Coordinate) : LinesState
@@ -57,42 +62,37 @@ package "hexablock_engine / variants/hexa_lines" {
     +withPointsAdded(points : int) : LinesState
     +withTrayRefilled() : LinesState
   }
-  class LinesMove << (▲,#D4A300) >> #FFF4C2 {
-    +slot : int {readOnly}
-    +at : Coordinate {readOnly}
-    --
-    +«create» LinesMove(slot : int, at : Coordinate)
-  }
   class Tray << (▲,#D4A300) >> #FFF4C2 {
-    -slots : List<LinesPiece?> {readOnly}
+    -slots : List<LinesPiece>
     --
-    +«create» Tray(slots : List<LinesPiece?>)
-    +pieceAt(slot : int) : LinesPiece [0..1]
+    +Tray(slots : List<LinesPiece>)
+    +pieceAt(slot : int) : LinesPiece
     +offered() : Map<int, LinesPiece>
     +taken(slot : int) : Tray
     +isEmpty() : bool
     +refilled(source : IPieceSource<LinesPiece>) : ({Tray tray, IPieceSource<LinesPiece> source})
   }
   class LinesPiece << (▲,#D4A300) >> #FFF4C2 {
-    +shape : Shape {readOnly}
-    +color : TileColor {readOnly}
+    -shape : Shape
+    -color : TileColor
     --
-    +«create» LinesPiece(shape : Shape, color : TileColor)
+    +LinesPiece(shape : Shape, color : TileColor)
+    +color() : TileColor
     +cellsAt(anchor : Coordinate) : Set<Coordinate>
   }
   class CatalogRecipe << (▲,#D4A300) >> #FFF4C2 {
-    -catalog : List<LinesPiece> {readOnly}
+    -catalog : List<LinesPiece>
     --
-    +«create» CatalogRecipe(catalog : List<LinesPiece>)
+    +CatalogRecipe(catalog : List<LinesPiece>)
     +draw(random : IRandomSource) : ({LinesPiece value, IRandomSource next})
   }
   class HexaLinesRules << (▲,#D4A300) >> #FFF4C2 {
-    -scoring : IScoringPolicy<LinesState> {readOnly}
-    -clearRule : LineClearRule<TileColor> {readOnly}
+    -scoring : IScoringPolicy<LinesState>
+    -clearRule : LineClearRule<TileColor>
     --
-    +«create» HexaLinesRules(scoring : IScoringPolicy<LinesState>, clearRule : LineClearRule<TileColor>)
+    +HexaLinesRules(scoring : IScoringPolicy<LinesState>, clearRule : LineClearRule<TileColor>)
     +boardOf(state : LinesState) : Board<TileColor>
-    +validate(state : LinesState, move : LinesMove) : ({bool accepted, String? reason})
+    +validate(state : LinesState, move : LinesMove) : ({bool accepted, String reason})
     +apply(state : LinesState, move : LinesMove) : LinesState
     +resolve(state : LinesState) : ({LinesState state, List<GameEvent> events})
     +evaluate(state : LinesState) : GameEnd
@@ -100,52 +100,55 @@ package "hexablock_engine / variants/hexa_lines" {
   }
   class LinesScoringPolicy << (▲,#D4A300) >> #FFF4C2 {
     --
-    +«create» LinesScoringPolicy()
+    +LinesScoringPolicy()
     +pointsFor(before : LinesState, after : LinesState) : int
   }
-  class LinesCleared << (▲,#D4A300) >> #FFF4C2 {
-    +lines : List<List<Coordinate>> {readOnly}
-    +streak : int {readOnly}
+  class LinesCleared << (▲,#D4A300) Event >> #FFF4C2 {
     --
-    +«create» LinesCleared(lines : List<List<Coordinate>>, streak : int)
+    +LinesCleared(lines : List<List<Coordinate>>)
+    +kind() : String
   }
 }
 package "hexablock_adapters / variants/hexa_lines" {
   class HexaLinesModule << (●,#2F6DB5) >> #DCEBFA {
-    +gameId : String {readOnly}
-    +nameKey : String {readOnly}
-    +rulesKey : String {readOnly}
-    +hasLevels : bool {readOnly}
-    -catalog : List<LinesPiece> {readOnly}
-    -random : IRandomSource {readOnly}
-    -topology : ITopology {readOnly}
-    -radius : int {readOnly}
-    -presenter : IVariantPresenter<TileColor, LinesMove, LinesState> {readOnly}
-    -codec : IStateCodec<LinesState> {readOnly}
+    -gameId : String
+    -nameKey : String
+    -rulesKey : String
+    -hasLevels : bool
+    -catalog : List<LinesPiece>
+    -random : IRandomSource
+    -topology : ITopology
+    -radius : int
+    -presenter : IVariantPresenter<LinesMove, LinesState>
+    -codec : IStateCodec<LinesState>
     --
-    +«create» HexaLinesModule(catalog : List<LinesPiece>, random : IRandomSource, topology : ITopology, radius : int, presenter : IVariantPresenter<TileColor, LinesMove, LinesState>, codec : IStateCodec<LinesState>)
-    +startSession(levelDocument : String [0..1], seed : int) : PlayableSession
-    +resumeSession(saved : SavedGame) : PlayableSession [0..1]
+    +HexaLinesModule(catalog : List<LinesPiece>, random : IRandomSource, topology : ITopology, radius : int, presenter : IVariantPresenter<LinesMove, LinesState>, codec : IStateCodec<LinesState>)
+    +gameId() : String
+    +nameKey() : String
+    +rulesKey() : String
+    +hasLevels() : bool
+    +startSession(levelDocument : String, seed : int) : PlayableSession
+    +resumeSession(saved : SavedGame) : PlayableSession
   }
   class LinesPresenter << (●,#2F6DB5) >> #DCEBFA {
     --
-    +«create» LinesPresenter()
-    +toMove(intent : PlayerIntent, state : LinesState) : LinesMove [0..1]
+    +LinesPresenter()
+    +toMove(intent : PlayerIntent, state : LinesState) : LinesMove
     +present(state : LinesState, phase : PhaseKind) : SessionView
   }
   class LinesCatalogMapper << (●,#2F6DB5) Mapper >> #DCEBFA {
-    -assets : IAssetReader {readOnly}
-    -topology : ITopology {readOnly}
+    -assets : IAssetReader
+    -topology : ITopology
     --
-    +«create» LinesCatalogMapper(assets : IAssetReader, topology : ITopology)
+    +LinesCatalogMapper(assets : IAssetReader, topology : ITopology)
     +load() : Future<List<LinesPiece>>
   }
   class LinesStateMapper << (●,#2F6DB5) Mapper >> #DCEBFA {
-    -topology : ITopology {readOnly}
-    -random : IRandomSource {readOnly}
-    -catalog : List<LinesPiece> {readOnly}
+    -topology : ITopology
+    -random : IRandomSource
+    -catalog : List<LinesPiece>
     --
-    +«create» LinesStateMapper(topology : ITopology, random : IRandomSource, catalog : List<LinesPiece>)
+    +LinesStateMapper(topology : ITopology, random : IRandomSource, catalog : List<LinesPiece>)
     +encode(state : LinesState) : String
     +decode(payload : String) : LinesState
   }
@@ -161,7 +164,6 @@ package "hexablock_engine / core/random" {
 }
 package "hexablock_engine / core/geometry" {
   interface ITopology << (▲,#D4A300) interface >> #FFF4C2
-  class Coordinate << (▲,#D4A300) >> #FFF4C2
   class Shape << (▲,#D4A300) >> #FFF4C2
 }
 package "hexablock_engine / core/pieces" {
@@ -178,23 +180,23 @@ package "hexablock_engine / core/board" {
   enum TileColor << (▲,#D4A300) >> #FFF4C2
 }
 package "hexablock_engine / core/errors" {
-  class InvalidValueError << (▲,#D4A300) >> #FFF4C2
+  class InvalidValueError << (▲,#D4A300) Error >> #FFF4C2
 }
 package "hexablock_engine / core/rules" {
   class LineClearRule<TCell> << (▲,#D4A300) >> #FFF4C2
 }
 package "hexablock_engine / core/events" {
-  abstract class GameEvent << (▲,#D4A300) >> #FFF4C2
+  abstract class GameEvent << (▲,#D4A300) Event >> #FFF4C2
 }
 package "hexablock_application / variants" {
   interface VariantModule << (■,#7E57C2) interface >> #ECE2F7
 }
 package "hexablock_application / session" {
   class GameSession<TCell, TMove, TState> << (■,#7E57C2) >> #ECE2F7
-  class SessionView << (■,#7E57C2) >> #ECE2F7
+  class SessionView << (■,#7E57C2) Response Model >> #ECE2F7
 }
 package "hexablock_application / ports/output" {
-  interface IVariantPresenter<TCell, TMove, TState> << (►,#2E8B57) interface >> #DDF2E1
+  interface IVariantPresenter<TMove, TState> << (►,#2E8B57) interface >> #DDF2E1
   interface IStateCodec<TState> << (►,#2E8B57) interface >> #DDF2E1
 }
 package "hexablock_adapters / levels" {
@@ -210,7 +212,6 @@ hide HighScoreProgress members
 hide Board members
 hide IPieceSource members
 hide InvalidValueError members
-hide Coordinate members
 hide Shape members
 hide TileColor members
 hide IPieceRecipe members
@@ -230,41 +231,39 @@ HexaLinesFactory ..|> IGameFactory : <TCell -> TileColor, TMove -> LinesMove, TS
 HexaLinesFactory o--> "*" LinesPiece : catalog
 HexaLinesFactory --> "1" IRandomSource : random
 HexaLinesFactory --> "1" ITopology : topology
-HexaLinesFactory ..> HexaLinesRules : <<create>>
-HexaLinesFactory ..> LinesState : <<create>>
-HexaLinesFactory ..> CatalogRecipe : <<create>>
-HexaLinesFactory ..> SeededPieceSource : <<create>>
-HexaLinesFactory ..> HighScoreProgress : <<create>>
+HexaLinesFactory --> HexaLinesRules : creates >
+HexaLinesFactory --> LinesState : creates >
+HexaLinesFactory --> CatalogRecipe : creates >
+HexaLinesFactory --> SeededPieceSource : creates >
+HexaLinesFactory --> HighScoreProgress : creates >
 LinesState --> "1" Board : board
 LinesState *--> "1" Tray : tray
 LinesState --> "1" IPieceSource : source
-LinesState ..> InvalidValueError : <<create>>
-LinesMove --> "1" Coordinate : at
-LinesMove ..> InvalidValueError : <<create>>
+LinesState --> InvalidValueError : raises >
 Tray o--> "*" LinesPiece : slots
-Tray ..> InvalidValueError : <<create>>
+Tray --> InvalidValueError : raises >
 LinesPiece --> "1" Shape : shape
 LinesPiece --> "1" TileColor : color
-LinesPiece ..> InvalidValueError : <<create>>
+LinesPiece --> InvalidValueError : raises >
 CatalogRecipe ..|> IPieceRecipe : <TPiece -> LinesPiece>
 CatalogRecipe o--> "*" LinesPiece : catalog
-CatalogRecipe ..> InvalidValueError : <<create>>
+CatalogRecipe --> InvalidValueError : raises >
 HexaLinesRules ..|> IGameRules : <TCell -> TileColor, TMove -> LinesMove, TState -> LinesState>
 HexaLinesRules --> "1" IScoringPolicy : scoring
 HexaLinesRules --> "1" LineClearRule : clearRule
-HexaLinesRules ..> LinesCleared : <<create>>
+HexaLinesRules --> LinesCleared : creates >
 LinesScoringPolicy ..|> IScoringPolicy : <TState -> LinesState>
 LinesCleared --|> GameEvent
 HexaLinesModule ..|> VariantModule
-HexaLinesModule ..> GameSession : <<create>>
-HexaLinesModule ..> GameAssembler : <<use>>
-HexaLinesModule ..> HexaLinesFactory : <<create>>
+HexaLinesModule --> GameSession : creates >
+HexaLinesModule --> GameAssembler : uses >
+HexaLinesModule --> HexaLinesFactory : creates >
 HexaLinesModule --> "1" IVariantPresenter : presenter
 HexaLinesModule --> "1" IStateCodec : codec
-LinesPresenter ..|> IVariantPresenter : <TCell -> TileColor, TMove -> LinesMove, TState -> LinesState>
-LinesPresenter ..> SessionView : <<create>>
+LinesPresenter ..|> IVariantPresenter : <TMove -> LinesMove, TState -> LinesState>
+LinesPresenter --> SessionView : creates >
 LinesCatalogMapper --> "1" IAssetReader : assets
-LinesCatalogMapper ..> LinesPiece : <<create>>
+LinesCatalogMapper --> LinesPiece : creates >
 LinesStateMapper ..|> IStateCodec : <TState -> LinesState>
 LinesStateMapper --> "1" ITopology : topology
 LinesStateMapper --> "1" IRandomSource : random

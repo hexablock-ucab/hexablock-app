@@ -25,64 +25,58 @@ package "hexablock_engine / core/progress" {
   }
   interface IProgressModel << (▲,#D4A300) interface >> #FFF4C2 {
     --
-    +resultOf(outcome : GameOutcome, at : DateTime) : GameResult [0..1]
-    +isBetter(candidate : GameResult, best : GameResult [0..1]) : bool
-  }
-  class GameResult << (▲,#D4A300) >> #FFF4C2 {
-    +score : int [0..1] {readOnly}
-    +stars : int [0..1] {readOnly}
-    +moves : int [0..1] {readOnly}
-    +seconds : int [0..1] {readOnly}
-    +achievedAt : DateTime {readOnly}
-    --
-    +«create» GameResult(score : int [0..1], stars : int [0..1], moves : int [0..1], seconds : int [0..1], achievedAt : DateTime)
+    +resultOf(outcome : GameOutcome, at : DateTime) : GameResult
+    +isBetter(candidate : GameResult, best : GameResult) : bool
   }
   class HighScoreProgress << (▲,#D4A300) >> #FFF4C2 {
     --
-    +«create» HighScoreProgress()
-    +resultOf(outcome : GameOutcome, at : DateTime) : GameResult [0..1]
-    +isBetter(candidate : GameResult, best : GameResult [0..1]) : bool
+    +HighScoreProgress()
+    +resultOf(outcome : GameOutcome, at : DateTime) : GameResult
+    +isBetter(candidate : GameResult, best : GameResult) : bool
   }
 }
 package "hexablock_engine / core/levels" {
   class LevelHeader << (▲,#D4A300) >> #FFF4C2 {
-    +id : String {readOnly}
-    +gameId : String {readOnly}
-    +number : int {readOnly}
-    +version : int {readOnly}
-    +difficulty : int {readOnly}
+    -id : String
+    -gameId : String
+    -number : int
+    -version : int
+    -difficulty : int
     --
-    +«create» LevelHeader(id : String, gameId : String, number : int, version : int, difficulty : int)
+    +LevelHeader(id : String, gameId : String, number : int, version : int, difficulty : int)
+    +id() : String
+    +gameId() : String
+    +number() : int
+    +version() : int
+    +difficulty() : int
     +isNewerThan(other : LevelHeader) : bool
   }
   class LevelCatalog << (▲,#D4A300) >> #FFF4C2 {
-    +gameId : String {readOnly}
-    -headers : List<LevelHeader> {readOnly}
+    -gameId : String
+    -headers : List<LevelHeader>
     --
-    +«create» LevelCatalog(gameId : String, headers : List<LevelHeader>)
+    +LevelCatalog(gameId : String, headers : List<LevelHeader>)
     +mergedWith(other : LevelCatalog) : LevelCatalog
     +inOrder() : List<LevelHeader>
-    +headerOf(levelId : String) : LevelHeader [0..1]
+    +headerOf(levelId : String) : LevelHeader
     +isUnlocked(levelId : String, completed : Set<String>) : bool
-    +nextAfter(levelId : String) : LevelHeader [0..1]
+    +nextAfter(levelId : String) : LevelHeader
   }
 }
 package "hexablock_engine / core/engine" {
   class GameOutcome << (▲,#D4A300) >> #FFF4C2
 }
 package "hexablock_engine / core/errors" {
-  class InvalidValueError << (▲,#D4A300) >> #FFF4C2
+  class InvalidValueError << (▲,#D4A300) Error >> #FFF4C2
 }
 
 hide GameOutcome members
 hide InvalidValueError members
-IProgressModel ..> GameOutcome : <<use>>
-IProgressModel ..> GameResult : <<create>>
-GameResult ..> InvalidValueError : <<create>>
+IProgressModel --> GameOutcome : uses >
 HighScoreProgress ..|> IProgressModel
-LevelHeader ..> InvalidValueError : <<create>>
+LevelHeader --> InvalidValueError : raises >
 LevelCatalog o--> "*" LevelHeader : headers
-LevelCatalog ..> InvalidValueError : <<create>>
+LevelCatalog --> InvalidValueError : raises >
 
 note right of IScoringPolicy : Strategy: strategy
 note right of IProgressModel : Strategy: strategy

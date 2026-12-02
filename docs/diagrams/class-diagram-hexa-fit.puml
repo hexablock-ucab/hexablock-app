@@ -21,46 +21,59 @@ title Variant hexa-fit — every layer, with its «bind» to the generic engine
 package "hexablock_engine / variants/hexa_fit" {
   class HexaFitEngine << (▲,#D4A300) >> #FFF4C2 {
     --
-    +«create» HexaFitEngine(rules : IGameRules<int, FitMove, FitState>, initial : FitState)
+    +HexaFitEngine(rules : IGameRules<int, FitMove, FitState>, initial : FitState)
   }
   class HexaFitFactory << (▲,#D4A300) >> #FFF4C2 {
-    +gameId : String {readOnly}
-    -level : FitLevel {readOnly}
-    -clock : Clock {readOnly}
+    -level : FitLevel
+    -clock : Clock
     --
-    +«create» HexaFitFactory(level : FitLevel, clock : Clock)
+    +HexaFitFactory(level : FitLevel, clock : Clock)
     +createBoard() : Board<int>
     +createRules() : IGameRules<int, FitMove, FitState>
     +createInitialState(board : Board<int>) : FitState
     +createCapabilities(engine : GameEngine<int, FitMove, FitState>) : CapabilitySet
     +createProgressModel() : IProgressModel
   }
-  class FitLevel << (▲,#D4A300) Entity >> #FFF4C2 {
-    +header : LevelHeader {readOnly}
-    +topology : ITopology {readOnly}
-    +figure : Set<Coordinate> {readOnly}
-    +pieces : List<FitPiece> {readOnly}
-    +parMoves : int {readOnly}
-    +parSeconds : int {readOnly}
+  class FitLevel << (▲,#D4A300) >> #FFF4C2 {
+    -header : LevelHeader
+    -topology : ITopology
+    -figure : Set<Coordinate>
+    -pieces : List<FitPiece>
+    -parMoves : int
+    -parSeconds : int
     --
-    ~«create» FitLevel(header : LevelHeader, topology : ITopology, figure : Set<Coordinate>, pieces : List<FitPiece>, parMoves : int, parSeconds : int)
+    ~FitLevel(header : LevelHeader, topology : ITopology, figure : Set<Coordinate>, pieces : List<FitPiece>, parMoves : int, parSeconds : int)
+    +id() : String
+    +emptyFigure() : Board<int>
+    +pieces() : List<FitPiece>
+    +par() : ({int moves, int seconds})
+    +operator ==(other : Object) : bool
+    +hashCode() : int
   }
-  class FitPiece << (▲,#D4A300) Entity >> #FFF4C2 {
-    +id : int {readOnly}
-    +shape : Shape {readOnly}
+  class FitPiece << (▲,#D4A300) >> #FFF4C2 {
+    -id : int
+    -shape : Shape
     --
-    +«create» FitPiece(id : int, shape : Shape)
+    +FitPiece(id : int, shape : Shape)
+    +id() : int
+    +size() : int
+    +cellsAt(anchor : Coordinate, steps : int) : Set<Coordinate>
+    +operator ==(other : Object) : bool
+    +hashCode() : int
   }
   class FitState << (▲,#D4A300) >> #FFF4C2 {
-    +board : Board<int> {readOnly}
-    +pieces : List<FitPiece> {readOnly}
-    +placements : Map<int, Coordinate> {readOnly}
-    +orientations : Map<int, int> {readOnly}
-    +moves : int {readOnly}
+    -board : Board<int>
+    -pieces : List<FitPiece>
+    -placements : Map<int, Coordinate>
+    -orientations : Map<int, int>
+    -moves : int
     --
-    {static} +«create» start(board : Board<int>, pieces : List<FitPiece>) : FitState
+    {static} +start(board : Board<int>, pieces : List<FitPiece>) : FitState
+    +board() : Board<int>
+    +moves() : int
     +toSnapshot() : FitSnapshot
     +restoredFrom(snapshot : FitSnapshot) : FitState
+    +orientationOf(piece : int) : int
     +isPlaced(piece : int) : bool
     +freePieces() : List<FitPiece>
     +isCovered() : bool
@@ -69,52 +82,64 @@ package "hexablock_engine / variants/hexa_fit" {
     +withLifted(piece : int) : FitState
     +withRotated(piece : int, steps : int) : FitState
   }
-  class FitSnapshot << (▲,#D4A300) >> #FFF4C2 {
-    +board : Board<int> {readOnly}
-    +placements : Map<int, Coordinate> {readOnly}
-    +orientations : Map<int, int> {readOnly}
+  class FitSnapshot << (▲,#D4A300) Memento >> #FFF4C2 {
+    -board : Board<int>
+    -placements : Map<int, Coordinate>
+    -orientations : Map<int, int>
     --
-    +«create» FitSnapshot(board : Board<int>, placements : Map<int, Coordinate>, orientations : Map<int, int>)
+    +FitSnapshot(board : Board<int>, placements : Map<int, Coordinate>, orientations : Map<int, int>)
+    ~board() : Board<int>
+    ~placements() : Map<int, Coordinate>
+    ~orientations() : Map<int, int>
   }
   abstract class FitMove << (▲,#D4A300) >> #FFF4C2 {
-    +piece : int {readOnly}
+    -piece : int
     --
-    +«create» FitMove(piece : int)
+    #FitMove(piece : int)
+    #piece() : int
+    {abstract} +validate(state : FitState) : ({bool accepted, String reason})
+    {abstract} +applyTo(state : FitState) : FitState
   }
   class PlaceFitPiece << (▲,#D4A300) >> #FFF4C2 {
-    +at : Coordinate {readOnly}
+    -at : Coordinate
     --
-    +«create» PlaceFitPiece(piece : int, at : Coordinate)
+    +PlaceFitPiece(piece : int, at : Coordinate)
+    +validate(state : FitState) : ({bool accepted, String reason})
+    +applyTo(state : FitState) : FitState
   }
   class RemoveFitPiece << (▲,#D4A300) >> #FFF4C2 {
     --
-    +«create» RemoveFitPiece(piece : int)
+    +RemoveFitPiece(piece : int)
+    +validate(state : FitState) : ({bool accepted, String reason})
+    +applyTo(state : FitState) : FitState
   }
   class RotateFitPiece << (▲,#D4A300) >> #FFF4C2 {
-    +steps : int {readOnly}
+    -steps : int
     --
-    +«create» RotateFitPiece(piece : int, steps : int)
+    +RotateFitPiece(piece : int, steps : int)
+    +validate(state : FitState) : ({bool accepted, String reason})
+    +applyTo(state : FitState) : FitState
   }
   class HexaFitRules << (▲,#D4A300) >> #FFF4C2 {
     --
-    +«create» HexaFitRules()
+    +HexaFitRules()
     +boardOf(state : FitState) : Board<int>
-    +validate(state : FitState, move : FitMove) : ({bool accepted, String? reason})
+    +validate(state : FitState, move : FitMove) : ({bool accepted, String reason})
     +apply(state : FitState, move : FitMove) : FitState
     +resolve(state : FitState) : ({FitState state, List<GameEvent> events})
     +evaluate(state : FitState) : GameEnd
     +outcomeOf(state : FitState) : GameOutcome
   }
   class FitLevelBuilder << (▲,#D4A300) >> #FFF4C2 {
-    -topologies : TopologyRegistry {readOnly}
-    -topologyId : String [0..1] {readOnly}
-    -header : LevelHeader [0..1] {readOnly}
-    -figure : Set<Coordinate> {readOnly}
-    -pieceCells : List<Set<Coordinate>> {readOnly}
-    -parMoves : int [0..1] {readOnly}
-    -parSeconds : int [0..1] {readOnly}
+    -topologies : TopologyRegistry
+    -topologyId : String
+    -header : LevelHeader
+    -figure : Set<Coordinate>
+    -pieceCells : List<Set<Coordinate>>
+    -parMoves : int
+    -parSeconds : int
     --
-    +«create» FitLevelBuilder(topologies : TopologyRegistry)
+    +FitLevelBuilder(topologies : TopologyRegistry)
     +withHeader(header : LevelHeader) : FitLevelBuilder
     +withTopology(id : String) : FitLevelBuilder
     +withFigure(cells : Iterable<Coordinate>) : FitLevelBuilder
@@ -123,39 +148,43 @@ package "hexablock_engine / variants/hexa_fit" {
     +build() : FitLevel
   }
   class FitLevelProgress << (▲,#D4A300) >> #FFF4C2 {
-    -parMoves : int {readOnly}
-    -parSeconds : int {readOnly}
+    -parMoves : int
+    -parSeconds : int
     --
-    +«create» FitLevelProgress(parMoves : int, parSeconds : int)
-    +resultOf(outcome : GameOutcome, at : DateTime) : GameResult [0..1]
-    +isBetter(candidate : GameResult, best : GameResult [0..1]) : bool
+    +FitLevelProgress(parMoves : int, parSeconds : int)
+    +resultOf(outcome : GameOutcome, at : DateTime) : GameResult
+    +isBetter(candidate : GameResult, best : GameResult) : bool
   }
 }
 package "hexablock_adapters / variants/hexa_fit" {
   class HexaFitModule << (●,#2F6DB5) >> #DCEBFA {
-    +gameId : String {readOnly}
-    +nameKey : String {readOnly}
-    +rulesKey : String {readOnly}
-    +hasLevels : bool {readOnly}
-    -levelMapper : FitLevelMapper {readOnly}
-    -clock : Clock {readOnly}
-    -presenter : IVariantPresenter<int, FitMove, FitState> {readOnly}
+    -gameId : String
+    -nameKey : String
+    -rulesKey : String
+    -hasLevels : bool
+    -levelMapper : FitLevelMapper
+    -clock : Clock
+    -presenter : IVariantPresenter<FitMove, FitState>
     --
-    +«create» HexaFitModule(levelMapper : FitLevelMapper, clock : Clock, presenter : IVariantPresenter<int, FitMove, FitState>)
-    +startSession(levelDocument : String [0..1], seed : int) : PlayableSession
-    +resumeSession(saved : SavedGame) : PlayableSession [0..1]
+    +HexaFitModule(levelMapper : FitLevelMapper, clock : Clock, presenter : IVariantPresenter<FitMove, FitState>)
+    +gameId() : String
+    +nameKey() : String
+    +rulesKey() : String
+    +hasLevels() : bool
+    +startSession(levelDocument : String, seed : int) : PlayableSession
+    +resumeSession(saved : SavedGame) : PlayableSession
   }
   class FitPresenter << (●,#2F6DB5) >> #DCEBFA {
     --
-    +«create» FitPresenter()
-    +toMove(intent : PlayerIntent, state : FitState) : FitMove [0..1]
+    +FitPresenter()
+    +toMove(intent : PlayerIntent, state : FitState) : FitMove
     +present(state : FitState, phase : PhaseKind) : SessionView
   }
   class FitLevelMapper << (●,#2F6DB5) Mapper >> #DCEBFA {
-    -topologies : TopologyRegistry {readOnly}
-    -levels : LevelMapper {readOnly}
+    -topologies : TopologyRegistry
+    -levels : LevelMapper
     --
-    +«create» FitLevelMapper(topologies : TopologyRegistry, levels : LevelMapper)
+    +FitLevelMapper(topologies : TopologyRegistry, levels : LevelMapper)
     +toLevel(document : String) : FitLevel
   }
 }
@@ -184,11 +213,12 @@ package "hexablock_engine / core/geometry" {
   class Shape << (▲,#D4A300) >> #FFF4C2
   class TopologyRegistry << (▲,#D4A300) >> #FFF4C2
 }
-package "hexablock_engine / core/errors" {
-  class InvalidValueError << (▲,#D4A300) >> #FFF4C2
-}
 package "hexablock_engine / core/board" {
+  class BoardBuilder<TCell> << (▲,#D4A300) >> #FFF4C2
   class Board<TCell> << (▲,#D4A300) >> #FFF4C2
+}
+package "hexablock_engine / core/errors" {
+  class InvalidValueError << (▲,#D4A300) Error >> #FFF4C2
 }
 package "hexablock_engine / core/progress" {
   interface IProgressModel << (▲,#D4A300) interface >> #FFF4C2
@@ -198,10 +228,10 @@ package "hexablock_application / variants" {
 }
 package "hexablock_application / session" {
   class GameSession<TCell, TMove, TState> << (■,#7E57C2) >> #ECE2F7
-  class SessionView << (■,#7E57C2) >> #ECE2F7
+  class SessionView << (■,#7E57C2) Response Model >> #ECE2F7
 }
 package "hexablock_application / ports/output" {
-  interface IVariantPresenter<TCell, TMove, TState> << (►,#2E8B57) interface >> #DDF2E1
+  interface IVariantPresenter<TMove, TState> << (►,#2E8B57) interface >> #DDF2E1
 }
 package "hexablock_adapters / levels" {
   class LevelMapper << (●,#2F6DB5) Mapper >> #DCEBFA
@@ -215,6 +245,7 @@ hide RedoableSnapshotHistory members
 hide GameStopwatch members
 hide LevelHeader members
 hide ITopology members
+hide BoardBuilder members
 hide Shape members
 hide InvalidValueError members
 hide ISnapshotable members
@@ -232,44 +263,46 @@ HexaFitEngine ..> GameEngine : <<bind>>\n<TCell -> int, TMove -> FitMove, TState
 HexaFitFactory ..|> IGameFactory : <TCell -> int, TMove -> FitMove, TState -> FitState>
 HexaFitFactory --> "1" FitLevel : level
 HexaFitFactory --> "1" Clock : clock
-HexaFitFactory ..> HexaFitRules : <<create>>
-HexaFitFactory ..> FitState : <<create>>
-HexaFitFactory ..> FixedPieceSource : <<create>>
-HexaFitFactory ..> RedoableSnapshotHistory : <<create>>
-HexaFitFactory ..> GameStopwatch : <<create>>
-HexaFitFactory ..> FitLevelProgress : <<create>>
+HexaFitFactory --> HexaFitRules : creates >
+HexaFitFactory --> FitState : creates >
+HexaFitFactory --> FixedPieceSource : creates >
+HexaFitFactory --> RedoableSnapshotHistory : creates >
+HexaFitFactory --> GameStopwatch : creates >
+HexaFitFactory --> FitLevelProgress : creates >
 FitLevel --> "1" LevelHeader : header
 FitLevel --> "1" ITopology : topology
 FitLevel *--> "*" FitPiece : pieces
+FitLevel --> BoardBuilder : builds its board with >
 FitPiece --> "1" Shape : shape
-FitPiece ..> InvalidValueError : <<create>>
+FitPiece --> InvalidValueError : raises >
 FitState ..|> ISnapshotable : <TSelf -> FitState, TSnapshot -> FitSnapshot>
 FitState --> "1" Board : board
 FitState o--> "*" FitPiece : pieces
-FitState ..> FitSnapshot : <<create>>
+FitState --> FitSnapshot : creates >
 FitSnapshot --> "1" Board : board
+FitMove --> FitState : changes >
 PlaceFitPiece --|> FitMove
 RemoveFitPiece --|> FitMove
 RotateFitPiece --|> FitMove
-RotateFitPiece ..> InvalidValueError : <<create>>
+RotateFitPiece --> InvalidValueError : raises >
 HexaFitRules ..|> IGameRules : <TCell -> int, TMove -> FitMove, TState -> FitState>
 FitLevelBuilder --> "1" TopologyRegistry : topologies
-FitLevelBuilder ..> FitLevel : <<create>>
-FitLevelBuilder ..> FitPiece : <<create>>
-FitLevelBuilder ..> Shape : <<create>>
-FitLevelBuilder ..> InvalidValueError : <<create>>
+FitLevelBuilder --> FitLevel : creates >
+FitLevelBuilder --> FitPiece : creates >
+FitLevelBuilder --> Shape : creates >
+FitLevelBuilder --> InvalidValueError : raises >
 FitLevelProgress ..|> IProgressModel
 HexaFitModule ..|> VariantModule
-HexaFitModule ..> GameSession : <<create>>
-HexaFitModule ..> GameAssembler : <<use>>
-HexaFitModule ..> HexaFitFactory : <<create>>
+HexaFitModule --> GameSession : creates >
+HexaFitModule --> GameAssembler : uses >
+HexaFitModule --> HexaFitFactory : creates >
 HexaFitModule --> "1" FitLevelMapper : levelMapper
 HexaFitModule --> "1" IVariantPresenter : presenter
-FitPresenter ..|> IVariantPresenter : <TCell -> int, TMove -> FitMove, TState -> FitState>
-FitPresenter ..> SessionView : <<create>>
+FitPresenter ..|> IVariantPresenter : <TMove -> FitMove, TState -> FitState>
+FitPresenter --> SessionView : creates >
 FitLevelMapper --> "1" TopologyRegistry : topologies
 FitLevelMapper --> "1" LevelMapper : levels
-FitLevelMapper ..> FitLevelBuilder : <<create>>
+FitLevelMapper --> FitLevelBuilder : creates >
 
 note right of HexaFitFactory : Abstract Factory: concrete factory
 note right of FitState : Memento: originator

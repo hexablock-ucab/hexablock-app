@@ -21,18 +21,17 @@ title Variant hexa-merge — every layer, with its «bind» to the generic engin
 package "hexablock_engine / variants/hexa_merge" {
   class HexaMergeEngine << (▲,#D4A300) >> #FFF4C2 {
     --
-    +«create» HexaMergeEngine(rules : IGameRules<NumberTile, MergeMove, MergeState>, initial : MergeState)
+    +HexaMergeEngine(rules : IGameRules<NumberTile, MergeMove, MergeState>, initial : MergeState)
   }
   class HexaMergeFactory << (▲,#D4A300) >> #FFF4C2 {
-    +gameId : String {readOnly}
-    -seed : int {readOnly}
-    -random : IRandomSource {readOnly}
-    -topology : ITopology {readOnly}
-    -radius : int {readOnly}
-    -target : NumberTile {readOnly}
-    -fourPerHundred : int {readOnly}
+    -seed : int
+    -random : IRandomSource
+    -topology : ITopology
+    -radius : int
+    -target : NumberTile
+    -fourPerHundred : int
     --
-    +«create» HexaMergeFactory(seed : int, random : IRandomSource, topology : ITopology, radius : int, target : NumberTile, fourPerHundred : int)
+    +HexaMergeFactory(seed : int, random : IRandomSource, topology : ITopology, radius : int, target : NumberTile, fourPerHundred : int)
     +createBoard() : Board<NumberTile>
     +createRules() : IGameRules<NumberTile, MergeMove, MergeState>
     +createInitialState(board : Board<NumberTile>) : MergeState
@@ -40,118 +39,126 @@ package "hexablock_engine / variants/hexa_merge" {
     +createProgressModel() : IProgressModel
   }
   class NumberTile << (▲,#D4A300) >> #FFF4C2 {
-    +value : int {readOnly}
+    -value : int
     --
-    +«create» NumberTile(value : int)
+    +NumberTile(value : int)
+    +value() : int
     +canMergeWith(other : NumberTile) : bool
     +mergedWith(other : NumberTile) : NumberTile
     +reaches(target : NumberTile) : bool
   }
   class MergeState << (▲,#D4A300) >> #FFF4C2 {
-    +board : Board<NumberTile> {readOnly}
-    +score : int {readOnly}
-    -source : IPieceSource<TileSpawn> {readOnly}
-    +targetReached : bool {readOnly}
-    +lastMerged : List<NumberTile> {readOnly}
-    +/sourceCursor : int {readOnly}
+    -board : Board<NumberTile>
+    -score : int
+    -source : IPieceSource<TileSpawn>
+    -targetReached : bool
+    -lastMerged : Map<Coordinate, NumberTile>
     --
-    {static} +«create» start(board : Board<NumberTile>, source : IPieceSource<TileSpawn>) : MergeState
-    +«create» MergeState(board : Board<NumberTile>, score : int, source : IPieceSource<TileSpawn>, targetReached : bool)
+    {static} +start(board : Board<NumberTile>, source : IPieceSource<TileSpawn>) : MergeState
+    +MergeState(board : Board<NumberTile>, score : int, source : IPieceSource<TileSpawn>, targetReached : bool)
+    +board() : Board<NumberTile>
+    +score() : int
+    +targetReached() : bool
+    +lastMerged() : Map<Coordinate, NumberTile>
+    +sourceCursor() : int
     +toSnapshot() : MergeSnapshot
     +restoredFrom(snapshot : MergeSnapshot) : MergeState
-    +afterSlide(board : Board<NumberTile>, merged : List<NumberTile>, target : NumberTile) : MergeState
+    +afterSlide(board : Board<NumberTile>, merged : Map<Coordinate, NumberTile>, target : NumberTile) : MergeState
     +withPointsAdded(points : int) : MergeState
     +withSpawn() : MergeState
   }
-  class MergeSnapshot << (▲,#D4A300) >> #FFF4C2 {
-    +board : Board<NumberTile> {readOnly}
-    +score : int {readOnly}
-    +source : IPieceSource<TileSpawn> {readOnly}
-    +targetReached : bool {readOnly}
+  class MergeSnapshot << (▲,#D4A300) Memento >> #FFF4C2 {
+    -board : Board<NumberTile>
+    -score : int
+    -source : IPieceSource<TileSpawn>
+    -targetReached : bool
     --
-    +«create» MergeSnapshot(board : Board<NumberTile>, score : int, source : IPieceSource<TileSpawn>, targetReached : bool)
-  }
-  class MergeMove << (▲,#D4A300) >> #FFF4C2 {
-    +direction : int {readOnly}
-    --
-    +«create» MergeMove(direction : int)
+    +MergeSnapshot(board : Board<NumberTile>, score : int, source : IPieceSource<TileSpawn>, targetReached : bool)
+    ~board() : Board<NumberTile>
+    ~score() : int
+    ~source() : IPieceSource<TileSpawn>
+    ~targetReached() : bool
   }
   class HexaMergeRules << (▲,#D4A300) >> #FFF4C2 {
-    -slide : SlideMergeRule<NumberTile> {readOnly}
-    -scoring : IScoringPolicy<MergeState> {readOnly}
-    -target : NumberTile {readOnly}
+    -slide : SlideMergeRule<NumberTile>
+    -scoring : IScoringPolicy<MergeState>
+    -target : NumberTile
     --
-    +«create» HexaMergeRules(slide : SlideMergeRule<NumberTile>, scoring : IScoringPolicy<MergeState>, target : NumberTile)
+    +HexaMergeRules(slide : SlideMergeRule<NumberTile>, scoring : IScoringPolicy<MergeState>, target : NumberTile)
     +boardOf(state : MergeState) : Board<NumberTile>
-    +validate(state : MergeState, move : MergeMove) : ({bool accepted, String? reason})
+    +validate(state : MergeState, move : MergeMove) : ({bool accepted, String reason})
     +apply(state : MergeState, move : MergeMove) : MergeState
     +resolve(state : MergeState) : ({MergeState state, List<GameEvent> events})
     +evaluate(state : MergeState) : GameEnd
     +outcomeOf(state : MergeState) : GameOutcome
   }
   class TileSpawn << (▲,#D4A300) >> #FFF4C2 {
-    +tile : NumberTile {readOnly}
-    +slotDraw : int {readOnly}
+    -tile : NumberTile
+    -slotDraw : int
     --
-    +«create» TileSpawn(tile : NumberTile, slotDraw : int)
+    +TileSpawn(tile : NumberTile, slotDraw : int)
+    +tile() : NumberTile
     +cellIn(empty : List<Coordinate>) : Coordinate
   }
   class TileSpawnRecipe << (▲,#D4A300) >> #FFF4C2 {
-    -fourPerHundred : int {readOnly}
+    -fourPerHundred : int
     --
-    +«create» TileSpawnRecipe(fourPerHundred : int)
+    +TileSpawnRecipe(fourPerHundred : int)
     +draw(random : IRandomSource) : ({TileSpawn value, IRandomSource next})
   }
   class MergeScoringPolicy << (▲,#D4A300) >> #FFF4C2 {
     --
-    +«create» MergeScoringPolicy()
+    +MergeScoringPolicy()
     +pointsFor(before : MergeState, after : MergeState) : int
   }
-  class TilesMerged << (▲,#D4A300) >> #FFF4C2 {
-    +values : List<NumberTile> {readOnly}
+  class TilesMerged << (▲,#D4A300) Event >> #FFF4C2 {
     --
-    +«create» TilesMerged(values : List<NumberTile>)
+    +TilesMerged(cells : List<Coordinate>)
+    +kind() : String
   }
-  class TileSpawned << (▲,#D4A300) >> #FFF4C2 {
-    +at : Coordinate {readOnly}
-    +tile : NumberTile {readOnly}
+  class TileSpawned << (▲,#D4A300) Event >> #FFF4C2 {
     --
-    +«create» TileSpawned(at : Coordinate, tile : NumberTile)
+    +TileSpawned(at : Coordinate)
+    +kind() : String
   }
-  class TargetReached << (▲,#D4A300) >> #FFF4C2 {
-    +target : NumberTile {readOnly}
+  class TargetReached << (▲,#D4A300) Event >> #FFF4C2 {
     --
-    +«create» TargetReached(target : NumberTile)
+    +TargetReached(at : Coordinate)
+    +kind() : String
   }
 }
 package "hexablock_adapters / variants/hexa_merge" {
   class HexaMergeModule << (●,#2F6DB5) >> #DCEBFA {
-    +gameId : String {readOnly}
-    +nameKey : String {readOnly}
-    +rulesKey : String {readOnly}
-    +hasLevels : bool {readOnly}
-    -random : IRandomSource {readOnly}
-    -topology : ITopology {readOnly}
-    -radius : int {readOnly}
-    -presenter : IVariantPresenter<NumberTile, MergeMove, MergeState> {readOnly}
-    -codec : IStateCodec<MergeState> {readOnly}
+    -gameId : String
+    -nameKey : String
+    -rulesKey : String
+    -hasLevels : bool
+    -random : IRandomSource
+    -topology : ITopology
+    -radius : int
+    -presenter : IVariantPresenter<MergeMove, MergeState>
+    -codec : IStateCodec<MergeState>
     --
-    +«create» HexaMergeModule(random : IRandomSource, topology : ITopology, radius : int, presenter : IVariantPresenter<NumberTile, MergeMove, MergeState>, codec : IStateCodec<MergeState>)
-    +startSession(levelDocument : String [0..1], seed : int) : PlayableSession
-    +resumeSession(saved : SavedGame) : PlayableSession [0..1]
+    +HexaMergeModule(random : IRandomSource, topology : ITopology, radius : int, presenter : IVariantPresenter<MergeMove, MergeState>, codec : IStateCodec<MergeState>)
+    +gameId() : String
+    +nameKey() : String
+    +rulesKey() : String
+    +hasLevels() : bool
+    +startSession(levelDocument : String, seed : int) : PlayableSession
+    +resumeSession(saved : SavedGame) : PlayableSession
   }
   class MergePresenter << (●,#2F6DB5) >> #DCEBFA {
     --
-    +«create» MergePresenter()
-    +toMove(intent : PlayerIntent, state : MergeState) : MergeMove [0..1]
+    +MergePresenter()
+    +toMove(intent : PlayerIntent, state : MergeState) : MergeMove
     +present(state : MergeState, phase : PhaseKind) : SessionView
   }
   class MergeStateMapper << (●,#2F6DB5) Mapper >> #DCEBFA {
-    -topology : ITopology {readOnly}
-    -random : IRandomSource {readOnly}
-    -fourPerHundred : int {readOnly}
+    -topology : ITopology
+    -random : IRandomSource
+    -fourPerHundred : int
     --
-    +«create» MergeStateMapper(topology : ITopology, random : IRandomSource, fourPerHundred : int)
+    +MergeStateMapper(topology : ITopology, random : IRandomSource, fourPerHundred : int)
     +encode(state : MergeState) : String
     +decode(payload : String) : MergeState
   }
@@ -186,23 +193,23 @@ package "hexablock_engine / core/progress" {
   interface IScoringPolicy<TState> << (▲,#D4A300) interface >> #FFF4C2
 }
 package "hexablock_engine / core/errors" {
-  class InvalidValueError << (▲,#D4A300) >> #FFF4C2
+  class InvalidValueError << (▲,#D4A300) Error >> #FFF4C2
 }
 package "hexablock_engine / core/board" {
   class Board<TCell> << (▲,#D4A300) >> #FFF4C2
 }
 package "hexablock_engine / core/events" {
-  abstract class GameEvent << (▲,#D4A300) >> #FFF4C2
+  abstract class GameEvent << (▲,#D4A300) Event >> #FFF4C2
 }
 package "hexablock_application / variants" {
   interface VariantModule << (■,#7E57C2) interface >> #ECE2F7
 }
 package "hexablock_application / session" {
   class GameSession<TCell, TMove, TState> << (■,#7E57C2) >> #ECE2F7
-  class SessionView << (■,#7E57C2) >> #ECE2F7
+  class SessionView << (■,#7E57C2) Response Model >> #ECE2F7
 }
 package "hexablock_application / ports/output" {
-  interface IVariantPresenter<TCell, TMove, TState> << (►,#2E8B57) interface >> #DDF2E1
+  interface IVariantPresenter<TMove, TState> << (►,#2E8B57) interface >> #DDF2E1
   interface IStateCodec<TState> << (►,#2E8B57) interface >> #DDF2E1
 }
 
@@ -234,46 +241,45 @@ HexaMergeFactory ..|> IGameFactory : <TCell -> NumberTile, TMove -> MergeMove, T
 HexaMergeFactory --> "1" IRandomSource : random
 HexaMergeFactory --> "1" ITopology : topology
 HexaMergeFactory --> "1" NumberTile : target
-HexaMergeFactory ..> HexaMergeRules : <<create>>
-HexaMergeFactory ..> MergeState : <<create>>
-HexaMergeFactory ..> TileSpawnRecipe : <<create>>
-HexaMergeFactory ..> SeededPieceSource : <<create>>
-HexaMergeFactory ..> SlideMergeRule : <<create>>
-HexaMergeFactory ..> SnapshotHistory : <<create>>
-HexaMergeFactory ..> HighScoreProgress : <<create>>
+HexaMergeFactory --> HexaMergeRules : creates >
+HexaMergeFactory --> MergeState : creates >
+HexaMergeFactory --> TileSpawnRecipe : creates >
+HexaMergeFactory --> SeededPieceSource : creates >
+HexaMergeFactory --> SlideMergeRule : creates >
+HexaMergeFactory --> SnapshotHistory : creates >
+HexaMergeFactory --> HighScoreProgress : creates >
 NumberTile ..|> IMergeable : <T -> NumberTile>
-NumberTile ..> InvalidValueError : <<create>>
+NumberTile --> InvalidValueError : raises >
 MergeState ..|> ISnapshotable : <TSelf -> MergeState, TSnapshot -> MergeSnapshot>
 MergeState --> "1" Board : board
 MergeState --> "1" IPieceSource : source
-MergeState ..> MergeSnapshot : <<create>>
-MergeState ..> InvalidValueError : <<create>>
+MergeState --> MergeSnapshot : creates >
+MergeState --> InvalidValueError : raises >
 MergeSnapshot --> "1" Board : board
 MergeSnapshot --> "1" IPieceSource : source
-MergeMove ..> InvalidValueError : <<create>>
 HexaMergeRules ..|> IGameRules : <TCell -> NumberTile, TMove -> MergeMove, TState -> MergeState>
 HexaMergeRules --> "1" SlideMergeRule : slide
 HexaMergeRules --> "1" IScoringPolicy : scoring
-HexaMergeRules ..> TilesMerged : <<create>>
-HexaMergeRules ..> TileSpawned : <<create>>
-HexaMergeRules ..> TargetReached : <<create>>
+HexaMergeRules --> TilesMerged : creates >
+HexaMergeRules --> TileSpawned : creates >
+HexaMergeRules --> TargetReached : creates >
 TileSpawn --> "1" NumberTile : tile
-TileSpawn ..> InvalidValueError : <<create>>
+TileSpawn --> InvalidValueError : raises >
 TileSpawnRecipe ..|> IPieceRecipe : <TPiece -> TileSpawn>
-TileSpawnRecipe ..> TileSpawn : <<create>>
-TileSpawnRecipe ..> InvalidValueError : <<create>>
+TileSpawnRecipe --> TileSpawn : creates >
+TileSpawnRecipe --> InvalidValueError : raises >
 MergeScoringPolicy ..|> IScoringPolicy : <TState -> MergeState>
 TilesMerged --|> GameEvent
 TileSpawned --|> GameEvent
 TargetReached --|> GameEvent
 HexaMergeModule ..|> VariantModule
-HexaMergeModule ..> GameSession : <<create>>
-HexaMergeModule ..> GameAssembler : <<use>>
-HexaMergeModule ..> HexaMergeFactory : <<create>>
+HexaMergeModule --> GameSession : creates >
+HexaMergeModule --> GameAssembler : uses >
+HexaMergeModule --> HexaMergeFactory : creates >
 HexaMergeModule --> "1" IVariantPresenter : presenter
 HexaMergeModule --> "1" IStateCodec : codec
-MergePresenter ..|> IVariantPresenter : <TCell -> NumberTile, TMove -> MergeMove, TState -> MergeState>
-MergePresenter ..> SessionView : <<create>>
+MergePresenter ..|> IVariantPresenter : <TMove -> MergeMove, TState -> MergeState>
+MergePresenter --> SessionView : creates >
 MergeStateMapper ..|> IStateCodec : <TState -> MergeState>
 MergeStateMapper --> "1" ITopology : topology
 MergeStateMapper --> "1" IRandomSource : random

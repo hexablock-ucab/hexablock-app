@@ -22,7 +22,7 @@ Each dimension of variability of the assignment (§1.5) has its place; `docs/dom
 | Progress | `IProgressModel` (Strategy) | `HighScoreProgress`, `FitLevelProgress`, `SortLevelProgress` | the variant's factory | C-19e |
 | Piece source | `IPieceSource<TPiece>`, `IPieceRecipe<TPiece>` | `SeededPieceSource` with `CatalogRecipe`, `StackRecipe`, `TileSpawnRecipe`; `FixedPieceSource` | the variant's factory | C-19d |
 | Undo, redo, timer | `IUndoable`, `IRedoable`, `ITimed` in a `CapabilitySet` | `SnapshotHistory`, `RedoableSnapshotHistory`, `GameStopwatch` | the variant's factory (`createCapabilities`) | C-21 |
-| Intents and views of one variant | `IVariantPresenter<TCell, TMove, TState>` (layer 2 port) | `LinesPresenter`, `FitPresenter`, `SortPresenter`, `MergePresenter` | the variant's module, into its `GameSession` | C-20, C-22 |
+| Intents and views of one variant | `IVariantPresenter<TMove, TState>` (layer 2 port) | `LinesPresenter`, `FitPresenter`, `SortPresenter`, `MergePresenter` | the variant's module, into its `GameSession` | C-20, C-22 |
 | Saved game in progress | `IStateCodec<TState>` (layer 2 port) | `LinesStateMapper`, `MergeStateMapper` | the variant's module | FR-16 |
 | Level file | a level builder (GoF Builder) | `FitLevelBuilder`, `SortLevelBuilder`, called by `FitLevelMapper`, `SortLevelMapper` | the variant's module | ADR-0006 |
 | Cell shape | `ITopology` (Strategy) and `IBoardRenderer` | `HexTopology`, `HexBoardRenderer` | `CompositionRoot`, into `TopologyRegistry` | ADR-0004, C-31 |
@@ -46,13 +46,13 @@ Hexa Fill (assignment §3.1): paint cells under constraints. Say its cell holds 
 | Layer | File (folder `variants/hexa_fill/`) | What it is |
 |---|---|---|
 | 1 | `fill_state.dart` | `FillState`: the board, what the level demands, the moves; its transitions (`withPainted`) and questions (`isSolved()`); immutable, it checks its invariants in its constructor |
-| 1 | `fill_move.dart` | `FillMove`: the cell to paint and the color |
+| 1 | `fill_move.dart` | `typedef FillMove = ({Coordinate at, TileColor color});`: the cell to paint and the color (a record; `HexaFillRules.validate` checks it) |
 | 1 | `hexa_fill_rules.dart` | `HexaFillRules implements IGameRules<TileColor, FillMove, FillState>`: validate, apply, resolve, evaluate, outcomeOf |
 | 1 | `hexa_fill_factory.dart` | `HexaFillFactory implements IGameFactory<TileColor, FillMove, FillState>`: board from the level, rules, initial state, `CapabilitySet` (for example undo with a `SnapshotHistory` if the state implements `ISnapshotable`), progress model |
 | 1 | `hexa_fill_engine.dart` | `typedef HexaFillEngine = GameEngine<TileColor, FillMove, FillState>;` (the `«bind»`) |
 | 1 | `fill_level.dart`, `fill_level_builder.dart`, `fill_level_progress.dart` | the level entity, its builder (checks of the level format) and its `IProgressModel` (stars) |
 | 3 | `hexa_fill_module.dart` | `HexaFillModule implements VariantModule`: maps the level document, builds the factory, `GameAssembler().newGame(factory)`, wraps the engine in a `GameSession` with its presenter |
-| 3 | `fill_presenter.dart` | `FillPresenter implements IVariantPresenter<TileColor, FillMove, FillState>`: `TapCell` → `FillMove`; the state → `SessionView` (fills, labels, stats) |
+| 3 | `fill_presenter.dart` | `FillPresenter implements IVariantPresenter<FillMove, FillState>`: a tap (`PlayerIntent` with `Gesture.tap`) → `FillMove`; the state → `SessionView` (fills, labels, stats) |
 | 3 | `fill_level_mapper.dart` | `FillLevelMapper`: level document → `FillLevel` through `FillLevelBuilder` |
 | 4 | i18n entries | its name, rules and stat labels (`nameKey`, `rulesKey`) |
 | data | `levels/hexa-fill/*.json` | its levels, with `"gameId": "hexa-fill"` (a new value in the API level schema) |
@@ -63,7 +63,7 @@ Hexa Fill (assignment §3.1): paint cells under constraints. Say its cell holds 
 **Do not change:** everything in *The engine never changes*, the other variants, `GameScreen` (it draws the neutral `SessionView`) and the use cases (they reach the variant only through `VariantModule` and `PlayableSession`).
 
 **What would reach outside the variant, and only as an addition:**
-- A gesture that is not a tap, a drop, a swipe, a rotate or a lift adds a `PlayerIntent` subtype (layer 2) and its recognition in `GameScreen`. The other presenters ignore it through their default case (`docs/domain-model.md` §10).
+- A gesture that is not a tap, a drop, a swipe, a rotate or a lift adds a `Gesture` literal and a named constructor of `PlayerIntent` (layer 2), and its recognition in `GameScreen`. The other presenters ignore it through their default case (`docs/domain-model.md` §10).
 - A kind of result that is not a score, stars, moves or seconds adds a field to `GameOutcome`, `GameResult`, `ProgressDto` and the API contract.
 - A cell content the engine must merge implements `IMergeable` and reuses `SlideMergeRule`.
 - Something a variant shows on a cell besides its content (an obstacle, a constraint) travels as a key in `CellView.marks`; the renderer needs a symbol for the new key, nothing else.
