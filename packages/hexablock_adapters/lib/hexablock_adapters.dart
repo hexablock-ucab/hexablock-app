@@ -1,0 +1,9 @@
+/// Interface adapters of HexaBlock Suite: mappers, DTOs, repositories and
+/// view models (layer 3, ADR-0003).
+library;
+
+export 'src/levels/asset_reader.dart';
+export 'src/levels/level_dto.dart';
+export 'src/levels/level_mapper.dart';
+export 'src/variants/hexa_fit/fit_level_mapper.dart';
+export 'src/variants/hexa_sort/sort_level_mapper.dart';

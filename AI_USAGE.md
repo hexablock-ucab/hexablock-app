@@ -53,6 +53,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-11-24 | [Script that copies the levels from hexablock-api](#2026-11-24--script-that-copies-the-levels-from-hexablock-api-oddtasks0004-sync-levelsmd) |
 | 2026-11-25 | [App skeleton: pub workspace, composition root and CI](#2026-11-25--app-skeleton-pub-workspace-composition-root-and-ci-oddtasks0001-bootstrap-workspacemd) |
 | 2026-12-01 | [App skeleton ready for review](#2026-12-01--app-skeleton-ready-for-review-testing-rules-material_ui-and-adapter-placement-oddtasks0001-bootstrap-workspacemd) |
+| 2026-12-01 | [Level builders and level mappers (E10)](#2026-12-01--level-builders-and-level-mappers-e10-oddtasks0007-level-buildersmd) |
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
 
@@ -339,6 +340,19 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** Format, `flutter analyze --fatal-infos --fatal-warnings`, `node tool/run-tests.mjs` (1 test ran), coverage, architecture and test-name checks, all exit 0 locally; CI on #25. The iOS project change was not built on a Mac.
 - **Lessons:** A test that reads the project structure duplicates a check the CI already runs; the skeleton's first real test is a story of the player, found by key, not by text.
 
+### 2026-12-01 — Level builders and level mappers (E10) ([odd/tasks/0007-level-builders.md](odd/tasks/0007-level-builders.md))
+
+- **Author:** Valentina Maza
+- **Tool / model:** Claude (claude.ai agent session, configured model Claude Opus 5.5). The code was written in Claude's workspace, which has no Flutter SDK; Valentina ran `flutter analyze` and the tests on the MacBook Neo and pasted the output back.
+- **Task:** E10 of the plan: read every bundled level file of Hexa Fit and Hexa Sort into a checked `FitLevel` or `SortLevel`, and refuse an invalid one with the check of the level format that failed (FR-04, ADR-0006), following the model of #30 (ADR-0010, no value objects).
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - "Can't I do more? What is everything I have to do?" — answered with the plan to write E10 now, because of the complete version due on 2026-12-04 (C-17).
+- **Result:** the `core/` classes that reading a level needs (`Coordinate`, `ITopology` with the members a level uses, `HexTopology`, `TopologyRegistry`, `Shape`, `TileColor`, `InvalidValueError`), `LevelHeader`, `FitLevel`, `FitPiece`, `FitLevelBuilder`, `SortLevel`, `SortLevelBuilder`; in the adapters `LevelDto`, `LevelMapper`, `IAssetReader`, `FitLevelMapper`, `SortLevelMapper`; `FlutterAssetReader` in the app; the 25 levels in `app/assets/levels/` through `tool/sync-levels.mjs`. Tests: each check of the format (L1, L2, F1–F4, S1, S2, board.topology), the 25 bundled levels, the solution of every Fit level (F5), the 10 invalid fixtures of the API, and the asset reader.
+- **Team modifications:** Pending review. Open question 1 of task 0007 (who writes the `core/` classes) was answered with option (b) pending Eduard's confirmation.
+- **Errors and corrections:** The first version did not compile: a static constant and a field of `SortLevelBuilder` had the same name — `flutter test` on the Mac; renamed. Several one-line `if` statements broke `curly_braces_in_flow_control_structures` once `dart format` split them — `flutter analyze`; braces added.
+- **Verification:** on the MacBook Neo with Flutter 3.47.8: `flutter analyze --fatal-infos --fatal-warnings` → No issues found; `node tool/run-tests.mjs` → 34 tests, 0 failed (engine 24, adapters 8, app 2); `node tool/check-architecture.mjs` and `node tool/check-test-names.mjs` pass.
+- **Lessons:** Writing Dart without a compiler at hand costs one round trip per mistake; the analyzer found both in one run.
+
 ## Critical evaluation
 
 - **Approximate share of code with AI assistance:** TODO (updated at the end of the project).
@@ -362,6 +376,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-11-25 | PlantUML files that did not parse, and PNGs cut at 4096 px | `plantuml -checkonly` and inspection of the PNGs | Tooling |
 | 2026-11-24 | `sync-levels.mjs` deleted the whole destination folder and the CI only warned | Eduard's review of #20 | Tooling |
 | 2026-11-25 | The test-name check skipped tests whose name `dart format` moved to the next line | The count it printed (2) did not match the tests that ran (4) | Tooling |
+| 2026-12-01 | A static constant and a field with the same name in `SortLevelBuilder`; one-line `if` statements against the lint set | `flutter test` and `flutter analyze` on the MacBook Neo | Code |
 - **Impact on productivity and quality:** TODO.
 
 ## Effective prompts

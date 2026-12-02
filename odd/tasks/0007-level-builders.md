@@ -1,6 +1,6 @@
 # 0007 — Level builders and level mappers (E10)
 
-- **Status:** Draft — specs waiting for a teammate's approval
+- **Status:** Verifying — specs in review in #27; code written in parallel because of the 2026-12-04 milestone (C-17)
 - **Owner:** Valentina Maza
 - **Branch / PR:** `feat/level-builders` · #<n>
 - **Requirements:** FR-04, FR-14, FR-40, FR-43, FR-50, C-23a, C-23d, C-23f, C-32, NFR-02, NFR-03
@@ -89,10 +89,11 @@ The classes are fixed in `docs/domain-model.md` as task 0009 (#30) rebuilt it wi
 - `packages/hexablock_engine/lib/src/variants/hexa_sort/{sort_level,sort_level_builder}.dart`
 - `packages/hexablock_engine/test/**`
 - `packages/hexablock_adapters/lib/hexablock_adapters.dart` (exports)
-- `packages/hexablock_adapters/lib/src/levels/{level_dto,level_mapper,asset_reader}.dart`
+- `packages/hexablock_adapters/lib/src/levels/{level_dto,level_mapper,asset_reader,json_fields}.dart`
 - `packages/hexablock_adapters/lib/src/variants/hexa_fit/fit_level_mapper.dart`, `packages/hexablock_adapters/lib/src/variants/hexa_sort/sort_level_mapper.dart`
 - `packages/hexablock_adapters/test/**`
-- `app/lib/platform/flutter_asset_reader.dart`, `app/pubspec.yaml` (the `assets:` list), `app/test/**`
+- `app/lib/platform/flutter_asset_reader.dart`, `app/pubspec.yaml` (the `assets:` list), `app/assets/levels/**` (copied by `tool/sync-levels.mjs`), `app/test/**`
+- The `core/` classes of open question 1 (option b): `packages/hexablock_engine/lib/src/core/{errors,geometry,board}/**`
 - `odd/tasks/0007-level-builders.md`, `AI_USAGE.md`, README *Levels* section
 
 ## Tasks
@@ -124,14 +125,14 @@ node tool/sync-levels.mjs --check
 
 | Spec | Evidence | Verdict |
 |---|---|---|
-| S1 | | |
-| S2 | | |
-| S3 | | |
-| S4 | | |
-| S5 | | |
-| S6 | | |
-| S7 | | |
-| S8 | | |
+| S1 | `bundled_levels_test.dart`: 15 Fit and 10 Sort levels built, headers equal to the files | Pass |
+| S2 | `bundled_levels_test.dart`: every Fit solution covers its figure exactly | Pass |
+| S3 | `fit_level_builder_test.dart`, `sort_level_builder_test.dart`, `level_header_test.dart`: one test per check | Pass |
+| S4 | `invalid_fixtures_test.dart`: the 10 fixtures fail or build as the table says | Pass |
+| S5 | `fit_level_builder_test.dart`: two equal shapes, ids 0 and 1 | Pass |
+| S6 | `level_mapper_test.dart`: missing `version`, mistyped `number`, wrong board kind | Pass |
+| S7 | `node tool/check-architecture.mjs` OK; only the tests and the app read files | Pass |
+| S8 | 34 tests named by the rule; `node tool/check-coverage.mjs` run before the PR | Pass |
 
 ## Open questions
 
@@ -152,3 +153,5 @@ A teammate approves S1–S8 and answers the two open questions in the PR. Then T
 - 2026-11-28 — Valentina Maza with Claude (Opus 5.5, claude.ai): draft of the task from `docs/domain-model.md` §15, the level format of the API (`docs/level-format.md`, checks L1, L2, F1–F5, S1, S2) and its invalid fixtures. Specs only; no code until they are approved.
 - 2026-12-01 — Valentina Maza (verbatim): "hola, hay q revisar todo, y ver que podemos ir haciendo"
 - 2026-12-01 — Valentina Maza with Claude: specs rewritten for the model of #30 (ADR-0010). `InvalidValueError` with `check` replaces `InvalidLevelError`, and `LevelMapper` replaces `LevelHeaderMapper`. The builders take integers, so S1 and S2 reach them, and the old S7 and open question 3 are gone. `TileColor` refuses `pink`, so `sort-unknown-color.json` now fails.
+- 2026-12-01 — Valentina Maza with Claude: code written on `feat/level-builders`, stacked on #25, following option (b) of open question 1 for the `core/` classes it needs (`Coordinate`, `ITopology` with only the members reading a level uses, `HexTopology`, `TopologyRegistry`, `Shape`, `TileColor`, `InvalidValueError`). E2 adds the rest of `ITopology`.
+- 2026-12-01 — Valentina on the MacBook Neo: analyze clean and 34 tests green after one correction (a name clash in `SortLevelBuilder` and missing braces).
