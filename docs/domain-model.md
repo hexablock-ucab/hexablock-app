@@ -14,7 +14,7 @@ It is the base of the class diagram (D7) and of the code.
 - **Interfaces have operations only**, and draw no association: their operations show the types they use. Every interface is named `I` + a capital (`IGameRules`, `IClock`, `IVariantModule`), like the assignment's.
 - **Behavior with the data.** The game rules live in the domain, next to the data they protect. Each variant's state owns its transitions (`LinesState.withPiecePlaced`, `SortState.withCascade`, `MergeState.afterMerges`) and the questions about itself (`FitState.canPlace`, `SortState.canPlaceAt`); each level owns its rules (`FitLevel.starsFor`, `SortLevel.trayFrom`); each Fit piece turns itself (`FitPiece.rotated`). The variant's rules orchestrate them in the steps of the engine's cycle. The use cases hold the application rules (section 12) and decide no game rule.
 - **No value objects (C-32, ADR-0010).** A single value is a Dart primitive or core type (`int`, `String`, `DateTime`); a closed set is an `enum` (`TileColor`, `PhaseKind`, `ThemeChoice`); a small group of values without behavior is a record. A class with behavior stays a class even when it holds one value (`NumberTile` carries the merge capability, `Coordinate` is the key of the board, `ProgressOwner` tells the guest from an account). Section 14 lists where each invariant is checked.
-- **Invariants at creation, exceptions on the operation.** A constructor, named constructor or builder refuses a value out of range with `InvalidValueError`, whose `check` names what failed (a level-format code, `board.topology`, a game rule, or the broken invariant). The operation that raises it says so in its property string, `{exception InvalidValueError}` (Larman, *Applying UML and Patterns*, 7.6); `InvalidValueError` is drawn once, in the view of the core, with no line to it (D-1). An invariant names only what the constructor can check from its arguments; how a state evolves (a score that only grows) is kept by its transitions and written in the summary.
+- **Invariants at creation, exceptions on the operation.** A constructor, named constructor or builder refuses a value out of range with `InvalidValueError`, whose `check` names what failed (a level-format code, `board.topology`, or the broken invariant). A state the player can reach is never an error: a locked level is an answer of the use case (`StartResult.isLocked()`), not an `InvalidValueError`. The operation that raises it says so in its property string, `{exception InvalidValueError}` (Larman, *Applying UML and Patterns*, 7.6); `InvalidValueError` is drawn once, in the view of the core, with no line to it (D-1). An invariant names only what the constructor can check from its arguments; how a state evolves (a score that only grows) is kept by its transitions and written in the summary.
 - **Library-private constructors.** `Board`, `FitLevel`, `SortLevel` and `StackRecipe` have a constructor drawn with `~`: only `BoardBuilder`, `FitLevelBuilder`, `SortLevelBuilder` and `SortLevel` call them. Dart has no package visibility, so each class and its caller share one library (`part` files), or the constructor is marked `@internal`.
 - **Entities.** Every class of layer 1 is an entity in the sense of Clean Architecture: it holds critical business rules (Martin, ch. 20). No class carries an `«Entity»` stereotype; the layer already says it. Three of them also have an identity the content does not give, and compare by it (`operator ==` on the id): `FitLevel` and `SortLevel` keep their id across versions, and two equal Fit pieces are still two pieces (FIT-2).
 - **Data without behavior.** A class whose only operations read its values shows why with its stereotype: `«DTO»` (layer 3), `«Request Model»` and `«Response Model»` (the data a use case takes and answers, Martin, ch. 22), `«Event»` (the engine's notifications), `«Memento»` (undo snapshots) and `«Error»`. Any other group of values without behavior is a named record (section 14.1). The data that leaves layer 2 outward (response models, DTOs, view models) holds no domain class: primitives, enums, records of them and other response models only (Martin, ch. 20 and 22); a cell travels as the numbers of its `Coordinate` (`List<int>`).
@@ -316,10 +316,10 @@ A use case holds the **application rules**: it orchestrates entities and ports, 
 |---|---|---|---|
 | `ListGamesUseCase` | see the games on the home screen | games in registration order, each with the current player's best result, whether a saved game exists and whether it is the last one played | `should_mark_the_game_with_a_saved_game_when_one_is_stored` |
 | `ListLevelsUseCase` | choose a level | the bundled and downloaded catalogs merged (higher version wins), each level locked until the previous one is completed (LEVEL-1); answers `LevelSummary`, no domain object | `should_lock_level_3_when_only_level_1_is_completed` |
-| `StartGameUseCase` | play a game or a level | refuse a locked level (`InvalidValueError`, check LEVEL-1, MD-13); a fresh seed from the clock; the document of the level version that won; the session activated with the caller's output boundary and the audio; the game remembered as last played; the answer is the first view, never the session | `should_refuse_the_start_when_the_level_is_locked` |
+| `StartGameUseCase` | play a game or a level | a locked level is answered, not raised: `StartResult.isLocked()` and no session (LEVEL-1, MD-13; a locked level is a state of the player's progress, not an invalid value); a fresh seed from the clock; the document of the level version that won; the session activated with the caller's output boundary and the audio; the game remembered as last played; the answer is a `StartResult` with the first view, never the session | `should_answer_locked_and_start_nothing_when_the_level_is_locked` |
 | `ContinueGameUseCase` | Continue (FR-19) | resume the saved game of the last game played when its variant saves games (FR-16), else start its last level again | `should_resume_the_saved_game_with_the_same_next_piece_when_continuing` |
 | `RetryGameUseCase` | retry, new game (FR-06, FR-07) | the same game and level again, with a new seed | `should_start_a_new_game_of_the_same_level_when_retrying` |
-| `PlayNextLevelUseCase` | next level (FR-06) | the next level of the catalog, refused while it is locked | `should_start_level_2_when_level_1_was_just_won` |
+| `PlayNextLevelUseCase` | next level (FR-06) | the next level of the catalog, answered as locked (`StartResult.isLocked()`) while it is | `should_start_level_2_when_level_1_was_just_won` |
 | `LeaveGameUseCase` | leave the game screen | save a game in progress when its variant can (FR-16); discard it when the game is over; close the active session | `should_save_the_game_when_leaving_an_unfinished_merge_game` |
 | `ApplyMoveUseCase` | play one move | when the move ends the game: a result only if the session earns one (a lost level does not: SORT-7, LEVEL-1), kept only if it beats the current player's best (RANK-1), the game marked pending sync, the saved game discarded, the next level offered | `should_keep_the_old_best_when_the_new_score_is_lower` |
 | `UndoMoveUseCase` | undo (FR-45, FR-66) | only while the game is in progress; false where the variant cannot (FR-37, FR-56) | `should_answer_false_when_the_game_is_over` |
@@ -553,7 +553,7 @@ Builds a valid Board step by step: a regular board of a radius (configuration: 4
 
 domain · `hexablock_engine` · `core/errors` · Traces: C-32, ADR-0006, ADR-0010, FR-04, FR-14
 
-Raised when a value is refused (C-32, ADR-0010): by a constructor, named constructor or builder that checks an invariant (a negative score, a level number below 1, a board content outside the board), or by a use case that refuses an id it cannot accept (a locked level). Every refusal names its check: a level-format code (L1, L2, F1–F4, S1, S2), board.topology for a topology that is not registered, a game rule (LEVEL-1), or the invariant broken (coordinate-empty, shape-empty, shape-disconnected, piece-id, …). Drawn once, in the view of the core; the operations that raise it declare {exception InvalidValueError} (Larman 7.6).
+Raised when a value is refused (C-32, ADR-0010): by a constructor, named constructor or builder that checks an invariant (a negative score, a level number below 1, a board content outside the board). Every refusal names its check: a level-format code (L1, L2, F1–F4, S1, S2), board.topology for a topology that is not registered, or the invariant broken (coordinate-empty, shape-empty, shape-disconnected, piece-id, …). Drawn once, in the view of the core; the operations that raise it declare {exception InvalidValueError} (Larman 7.6).
 
 - **Attributes:** `-message: String`, `-check: String`
 - **Operations:** `+InvalidValueError(message : String, check : String)`, `+message() : String`, `+check() : String`
@@ -1445,9 +1445,9 @@ See the levels of a level-based game with their lock and best result (§5.1.2).
 
 application · `hexablock_application` · `ports/input` · Traces: FR-03, C-20, C-22, LEVEL-1, NFR-05, FR-19
 
-Start a game of any variant, by game id and, for level games, level; the caller passes its output boundary (the screen).
+Start a game of any variant, by game id and, for level games, level; the caller passes its output boundary (the screen). A locked level is answered, not raised: StartResult.isLocked().
 
-- **Operations:** `+execute(gameId : String, levelId : String, output : ISessionListener) : Future<SessionView> {exception InvalidValueError}`
+- **Operations:** `+execute(gameId : String, levelId : String, output : ISessionListener) : Future<StartResult>`
 
 #### `IContinueGameUseCase` — interface (input port)
 
@@ -1455,7 +1455,7 @@ application · `hexablock_application` · `ports/input` · Traces: FR-16, FR-19
 
 Continue the last game played (FR-19), from the home screen.
 
-- **Operations:** `+execute(output : ISessionListener) : Future<SessionView>`
+- **Operations:** `+execute(output : ISessionListener) : Future<StartResult>`
 
 #### `IRetryGameUseCase` — interface (input port)
 
@@ -1463,7 +1463,7 @@ application · `hexablock_application` · `ports/input` · Traces: FR-06, FR-07
 
 Play again after a game ends: retry a lost level or start a new endless game (FR-07, FR-06).
 
-- **Operations:** `+execute(output : ISessionListener) : Future<SessionView> {exception InvalidValueError}`
+- **Operations:** `+execute(output : ISessionListener) : Future<StartResult>`
 
 #### `IPlayNextLevelUseCase` — interface (input port)
 
@@ -1471,7 +1471,7 @@ application · `hexablock_application` · `ports/input` · Traces: FR-06, LEVEL-
 
 Play the next level after a won one (FR-06).
 
-- **Operations:** `+execute(output : ISessionListener) : Future<SessionView> {exception InvalidValueError}`
+- **Operations:** `+execute(output : ISessionListener) : Future<StartResult>`
 
 #### `ILeaveGameUseCase` — interface (input port)
 
@@ -1611,41 +1611,41 @@ The bundled catalog merged with the downloaded one (LevelCatalog.mergedWith: the
 
 application · `hexablock_application` · `use_cases` · Traces: FR-03, C-20, C-22, LEVEL-1, NFR-05, FR-19
 
-Refuses a locked level with InvalidValueError (check LEVEL-1, MD-13); takes a fresh seed from the clock (32 bits, NFR-05); reads the document of the level version that won (LevelCatalog.mergedWith); asks the variant's module for a session (IVariantModule.startSession) and hands it to SessionManager with the caller's output boundary; remembers the game as the last played (FR-19). It answers the first view, never the session, so every move goes through IApplyMoveUseCase. An endless game has an empty levelId.
+Answers a locked level as a StartResult with isLocked and starts nothing (LEVEL-1, MD-13; a locked level is not an invalid value, decision of 2026-12-02); takes a fresh seed from the clock (32 bits, NFR-05); reads the document of the level version that won (LevelCatalog.mergedWith); asks the variant's module for a session (IVariantModule.startSession) and hands it to SessionManager with the caller's output boundary; remembers the game as the last played (FR-19). Otherwise it answers the first view in its StartResult, never the session, so every move goes through IApplyMoveUseCase. An endless game has an empty levelId.
 
 - **Attributes:** `-registry: VariantRegistry`, `-levels: ILevelRepository`, `-progress: IProgressRepository`, `-savedGames: ISavedGameRepository`, `-clock: IClock`, `-player: CurrentPlayer`, `-sessions: SessionManager`
-- **Operations:** `+StartGameUseCase(registry : VariantRegistry, levels : ILevelRepository, progress : IProgressRepository, savedGames : ISavedGameRepository, clock : IClock, player : CurrentPlayer, sessions : SessionManager)`, `+execute(gameId : String, levelId : String, output : ISessionListener) : Future<SessionView> {exception InvalidValueError}`
-- **Relations:** realization `IStartGameUseCase`; association `VariantRegistry` [1] registry; association `ILevelRepository` [1] levels; association `IProgressRepository` [1] progress; association `ISavedGameRepository` [1] savedGames; association `IClock` [1] clock; association `CurrentPlayer` [1] player; association `SessionManager` [1] sessions; association `LevelCatalog` (uses)
+- **Operations:** `+StartGameUseCase(registry : VariantRegistry, levels : ILevelRepository, progress : IProgressRepository, savedGames : ISavedGameRepository, clock : IClock, player : CurrentPlayer, sessions : SessionManager)`, `+execute(gameId : String, levelId : String, output : ISessionListener) : Future<StartResult>`
+- **Relations:** realization `IStartGameUseCase`; association `VariantRegistry` [1] registry; association `ILevelRepository` [1] levels; association `IProgressRepository` [1] progress; association `ISavedGameRepository` [1] savedGames; association `IClock` [1] clock; association `CurrentPlayer` [1] player; association `SessionManager` [1] sessions; association `LevelCatalog` (uses); association `StartResult` (creates)
 
 #### `ContinueGameUseCase` — use case
 
 application · `hexablock_application` · `use_cases` · Traces: FR-16, FR-19, C-22
 
-Resumes the saved game of the last game played when its variant saves games and one is stored (IVariantModule.savesGames(), ISavedGameRepository.hasSaved, IVariantModule.resumeSession, FR-16); otherwise starts its last level again through IStartGameUseCase. Offered only while ISavedGameRepository.hasLastPlayed() (GameSummary.isLastPlayed()).
+Resumes the saved game of the last game played when its variant saves games and one is stored (IVariantModule.savesGames(), ISavedGameRepository.hasSaved, IVariantModule.resumeSession, FR-16); otherwise starts its last level again through IStartGameUseCase. Offered only while ISavedGameRepository.hasLastPlayed() (GameSummary.isLastPlayed()). Its answer is a StartResult, locked only when the last level is no longer unlocked for the current player.
 
 - **Attributes:** `-savedGames: ISavedGameRepository`, `-registry: VariantRegistry`, `-sessions: SessionManager`, `-startGame: IStartGameUseCase`
-- **Operations:** `+ContinueGameUseCase(savedGames : ISavedGameRepository, registry : VariantRegistry, sessions : SessionManager, startGame : IStartGameUseCase)`, `+execute(output : ISessionListener) : Future<SessionView>`
-- **Relations:** realization `IContinueGameUseCase`; association `ISavedGameRepository` [1] savedGames; association `VariantRegistry` [1] registry; association `SessionManager` [1] sessions; association `IStartGameUseCase` [1] startGame
+- **Operations:** `+ContinueGameUseCase(savedGames : ISavedGameRepository, registry : VariantRegistry, sessions : SessionManager, startGame : IStartGameUseCase)`, `+execute(output : ISessionListener) : Future<StartResult>`
+- **Relations:** realization `IContinueGameUseCase`; association `ISavedGameRepository` [1] savedGames; association `VariantRegistry` [1] registry; association `SessionManager` [1] sessions; association `IStartGameUseCase` [1] startGame; association `StartResult` (creates)
 
 #### `RetryGameUseCase` — use case
 
 application · `hexablock_application` · `use_cases` · Traces: FR-06, FR-07, C-22
 
-Starts the game and level of the active session again with a new seed, through IStartGameUseCase.
+Starts the game and level of the active session again with a new seed, through IStartGameUseCase. Its answer is the StartResult of that start.
 
 - **Attributes:** `-sessions: SessionManager`, `-startGame: IStartGameUseCase`
-- **Operations:** `+RetryGameUseCase(sessions : SessionManager, startGame : IStartGameUseCase)`, `+execute(output : ISessionListener) : Future<SessionView> {exception InvalidValueError}`
-- **Relations:** realization `IRetryGameUseCase`; association `SessionManager` [1] sessions; association `IStartGameUseCase` [1] startGame
+- **Operations:** `+RetryGameUseCase(sessions : SessionManager, startGame : IStartGameUseCase)`, `+execute(output : ISessionListener) : Future<StartResult>`
+- **Relations:** realization `IRetryGameUseCase`; association `SessionManager` [1] sessions; association `IStartGameUseCase` [1] startGame; association `StartResult` (creates)
 
 #### `PlayNextLevelUseCase` — use case
 
 application · `hexablock_application` · `use_cases` · Traces: FR-06, LEVEL-1, C-22
 
-Finds the level after the active one in the merged catalog (LevelCatalog.hasNextAfter, nextAfter) and starts it through IStartGameUseCase, which refuses it while it is locked. Offered only when MoveResult.hasNextLevel().
+Finds the level after the active one in the merged catalog (LevelCatalog.hasNextAfter, nextAfter) and starts it through IStartGameUseCase, which answers it as locked (StartResult.isLocked()) while it is. Offered only when MoveResult.hasNextLevel().
 
 - **Attributes:** `-sessions: SessionManager`, `-levels: ILevelRepository`, `-startGame: IStartGameUseCase`
-- **Operations:** `+PlayNextLevelUseCase(sessions : SessionManager, levels : ILevelRepository, startGame : IStartGameUseCase)`, `+execute(output : ISessionListener) : Future<SessionView> {exception InvalidValueError}`
-- **Relations:** realization `IPlayNextLevelUseCase`; association `SessionManager` [1] sessions; association `ILevelRepository` [1] levels; association `IStartGameUseCase` [1] startGame; association `LevelCatalog` (uses)
+- **Operations:** `+PlayNextLevelUseCase(sessions : SessionManager, levels : ILevelRepository, startGame : IStartGameUseCase)`, `+execute(output : ISessionListener) : Future<StartResult>`
+- **Relations:** realization `IPlayNextLevelUseCase`; association `SessionManager` [1] sessions; association `ILevelRepository` [1] levels; association `IStartGameUseCase` [1] startGame; association `LevelCatalog` (uses); association `StartResult` (creates)
 
 #### `LeaveGameUseCase` — use case
 
@@ -2049,6 +2049,16 @@ The answer of one move, for the game screen: whether the game is over (isOver():
 - **Attributes:** `-end: GameEnd`, `-stats: Map<String, int>`, `-isNewBest: bool`, `-nextLevelId: String`
 - **Operations:** `+MoveResult(end : GameEnd, stats : Map<String, int>, isNewBest : bool, nextLevelId : String)`, `+isOver() : bool`, `+end() : GameEnd`, `+stats() : Map<String, int>`, `+isNewBest() : bool`, `+hasNextLevel() : bool`, `+nextLevelId() : String`
 
+#### `StartResult` — response model
+
+application · `hexablock_application` · `session` · Traces: FR-02, FR-03, LEVEL-1, FR-06, FR-19
+
+The answer of a use case that opens a game (start, continue, retry, next level): whether the level asked for is still locked (LEVEL-1) and, when it is not, the first view of the game. A locked level is a state of the player's progress, not an invalid value, so it is an answer and never an InvalidValueError (decision of 2026-12-02). view is read only when isLocked is false; a locked answer starts no session. Primitives and response models only (Martin, ch. 22).
+
+- **Attributes:** `-isLocked: bool`, `-view: SessionView`
+- **Operations:** `+StartResult(isLocked : bool, view : SessionView)`, `+isLocked() : bool`, `+view() : SessionView`
+- **Relations:** composition `SessionView` [1] view
+
 #### `LevelSummary` — response model
 
 application · `hexablock_application` · `session` · Traces: FR-02, LEVEL-1, C-22
@@ -2365,10 +2375,10 @@ Levels of a level-based game with progress and locks.
 
 adapters · `hexablock_adapters` · `presentation` · Observer (concrete observer), Observer (concrete subject) · Traces: FR-03, FR-06, FR-07, C-21, C-22, FR-09
 
-The game screen and its victory and defeat panels for any variant: the view the session sends (as an ISessionListener, the output boundary it passes to start, continueLast, onRetry and onNextLevel), which buttons to show (canUndo, canRedo and the timer come in the view), and the MoveResult of the last move, with retry, next level (only when hasNextLevel) and leave. It forwards every gesture to a use case and decides no rule (the board hidden while paused comes in the view, MD-22).
+The game screen and its victory and defeat panels for any variant: the view the session sends (as an ISessionListener, the output boundary it passes to start, continueLast, onRetry and onNextLevel), which buttons to show (canUndo, canRedo and the timer come in the view), and the MoveResult of the last move, with retry, next level (only when hasNextLevel) and leave. It forwards every gesture to a use case and decides no rule (the board hidden while paused comes in the view, MD-22). When a start, retry or next level answers a locked level (StartResult.isLocked()), it keeps no view and answers levelLocked, and the screen returns to the level selector.
 
-- **Attributes:** `-startGame: IStartGameUseCase`, `-continueGame: IContinueGameUseCase`, `-applyMove: IApplyMoveUseCase`, `-undoMove: IUndoMoveUseCase`, `-redoMove: IRedoMoveUseCase`, `-pauseGame: IPauseGameUseCase`, `-resumeGame: IResumeGameUseCase`, `-retryGame: IRetryGameUseCase`, `-playNextLevel: IPlayNextLevelUseCase`, `-leaveGame: ILeaveGameUseCase`, `-view: SessionView`, `-result: MoveResult`
-- **Operations:** `+GameViewModel(startGame : IStartGameUseCase, continueGame : IContinueGameUseCase, applyMove : IApplyMoveUseCase, undoMove : IUndoMoveUseCase, redoMove : IRedoMoveUseCase, pauseGame : IPauseGameUseCase, resumeGame : IResumeGameUseCase, retryGame : IRetryGameUseCase, playNextLevel : IPlayNextLevelUseCase, leaveGame : ILeaveGameUseCase)`, `+view() : SessionView`, `+result() : MoveResult`, `+start(gameId : String, levelId : String) : Future<void>`, `+continueLast() : Future<void>`, `+onIntent(intent : PlayerIntent) : Future<void>`, `+onUndo() : void`, `+onRedo() : void`, `+onPause() : Future<void>`, `+onResume() : void`, `+onRetry() : Future<void>`, `+onNextLevel() : Future<void>`, `+onLeave() : Future<void>`, `+onSessionUpdated(update : SessionUpdate) : void`
+- **Attributes:** `-startGame: IStartGameUseCase`, `-continueGame: IContinueGameUseCase`, `-applyMove: IApplyMoveUseCase`, `-undoMove: IUndoMoveUseCase`, `-redoMove: IRedoMoveUseCase`, `-pauseGame: IPauseGameUseCase`, `-resumeGame: IResumeGameUseCase`, `-retryGame: IRetryGameUseCase`, `-playNextLevel: IPlayNextLevelUseCase`, `-leaveGame: ILeaveGameUseCase`, `-view: SessionView`, `-result: MoveResult`, `-levelLocked: bool`
+- **Operations:** `+GameViewModel(startGame : IStartGameUseCase, continueGame : IContinueGameUseCase, applyMove : IApplyMoveUseCase, undoMove : IUndoMoveUseCase, redoMove : IRedoMoveUseCase, pauseGame : IPauseGameUseCase, resumeGame : IResumeGameUseCase, retryGame : IRetryGameUseCase, playNextLevel : IPlayNextLevelUseCase, leaveGame : ILeaveGameUseCase)`, `+view() : SessionView`, `+result() : MoveResult`, `+levelLocked() : bool`, `+start(gameId : String, levelId : String) : Future<void>`, `+continueLast() : Future<void>`, `+onIntent(intent : PlayerIntent) : Future<void>`, `+onUndo() : void`, `+onRedo() : void`, `+onPause() : Future<void>`, `+onResume() : void`, `+onRetry() : Future<void>`, `+onNextLevel() : Future<void>`, `+onLeave() : Future<void>`, `+onSessionUpdated(update : SessionUpdate) : void`
 - **Relations:** generalization `ViewModel`; realization `ISessionListener`; association `IStartGameUseCase` [1] startGame; association `IContinueGameUseCase` [1] continueGame; association `IApplyMoveUseCase` [1] applyMove; association `IUndoMoveUseCase` [1] undoMove; association `IRedoMoveUseCase` [1] redoMove; association `IPauseGameUseCase` [1] pauseGame; association `IResumeGameUseCase` [1] resumeGame; association `IRetryGameUseCase` [1] retryGame; association `IPlayNextLevelUseCase` [1] playNextLevel; association `ILeaveGameUseCase` [1] leaveGame
 
 #### `LeaderboardViewModel` — viewmodel
