@@ -116,16 +116,22 @@ In the class diagram, classes with identity carry the `«Entity»` stereotype an
 
 ## 5. Tests
 
-- Test first when a deterministic, runnable test exists: RED, then GREEN, then REFACTOR.
-- Name: `should_<expected result>_when_<condition>`, for example `should_clear_three_lines_when_piece_completes_all_axes`.
-- Structure every test as Arrange – Act – Assert, with a blank line between the parts.
-- Test behavior through public interfaces, never private state. No fragile tests.
-- The engine has tests with a **fake cell type** that belongs to no variant.
-- Each variant has its own rule tests (lines on 3 axes, exact cover, cascade transfer, merge on collision).
-- Unit tests use fakes or stubs for repositories, network, clock and the seeded random source.
-- Avoid structural coupling: a test exercises one behavior through the public API of the engine or a use case, not one test per class or method. Use real domain objects; replace only what sits behind a port (storage, network, clock, randomness).
-- Build test data with the domain's builders (ADR-0006) instead of long hand-written fixtures, and test level loading also with the real level files.
-- Widget tests cover rendering and navigation (home, game select, level select, game, victory, defeat).
+The assignment (§3.6, C-23 to C-25) fixes what each kind of test covers; these rules say how.
+
+- **Arrange – Act – Assert** in every test: three blocks separated by a blank line, and one act. A Testing API names the same blocks `given…`, `when…` and `then…`.
+- **Name** every test `should_<expected result>_when_<condition>`, in the language of the game and without a method name, for example `should_clear_three_lines_when_piece_completes_all_axes`. `tool/check-test-names.mjs` enforces it.
+- **Test architecture**, three layers; only the lower two see a constructor or a double:
+  1. The test tells one story in the language of the game.
+  2. A Testing API (`XxxTestApi` in `test/support/`: one per use case, one per variant, one for the engine) holds the system under test, its doubles and its assertions. A changed constructor changes this file only.
+  3. An Object Mother (`XxxMother` in `test/support/`: static factories with optional parameters) builds valid domain objects in named states with the domain's builders (ADR-0006).
+- **What gets tested:** the use cases and services, and the root entities of the engine and of each variant, through their public API. Every entity, use case and service is covered (C-23a) by a test of the behavior that uses it, not by one test per class or method. Each variant has its own rule tests: lines on 3 axes, exact cover, cascade transfer, merge on collision. Getters, trivial constructors, private methods, mappers that decide nothing and the project structure (the job of `tool/check-architecture.mjs`) get no test of their own.
+- **The engine** is tested with a test cell type that belongs to no variant (C-23c), which shows the engine depends on no variant.
+- **Doubles in unit tests:** every output port (repository, network, clock, seeded random source) is replaced by a hand-written in-memory double in `test/support/`. A repository double is a stub: it returns the data the test seeds and keeps what the system under test saves, and the test asserts that saved state. Verify a call only where the call itself is the observable result (the remote API, the synchronization). Domain classes and use cases are always the real ones.
+- **Integration tests** run the use cases on the real drift repositories over an in-memory database (`NativeDatabase.memory()`), including the save-and-recover flow of each variant (C-24a, C-24c). Level loading also reads the real level files.
+- **Widget tests** are few and about behavior: navigation among home, level select, game, victory and defeat (C-25), level locking, and the sizes of NFR-07. They find a widget by its key (`ScreenKeys`), because every text is translated, and compare no pixels.
+- **Test first** for the engine, the use cases and the rules of each variant: RED, GREEN, REFACTOR. The UI and the wiring are not test-driven.
+- **Coverage** of 90 % in the engine and the use cases is an alarm, not a goal: when it drops, find the behavior that has no test.
+- **CI** runs every test on every pull request (`tool/run-tests.mjs`) and fails when a package with code runs none.
 
 ## 6. Git workflow
 
