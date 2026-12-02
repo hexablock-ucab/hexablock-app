@@ -115,3 +115,5 @@ A teammate approves S1–S9 and answers the two open questions in the PR. T1 sta
   - `SharedPreferencesRepository` uses the `SharedPreferences` API, so its test can use `setMockInitialValues`.
   - Fonts (Fredoka, Nunito) are not bundled yet.
 - 2026-12-01 — Valentina on the MacBook Neo: 52 tests green, coverage engine 91.3% and application 100%, one analyzer info fixed.
+- 2026-12-02 — Valentina Maza (verbatim): "eduard acaba de montar unos comentarios, vuelve a ver todo y me llego como un error de algo a mi correo del workflow"
+- 2026-12-02 — Valentina Maza with Claude: CI failed on the rule `adapters-do-not-import-the-app`. Its pattern `package:hexablock_app` also matched `package:hexablock_application`, so the view models could not import their use cases. The pattern now ends in `/`, with tests in `tool/check-architecture.test.mjs`. CI also runs `tool/generate-ui.mjs --check`. The branch is rebased on `main` after #25. Eduard's answer on #27 to old question 1 (`ThemeChoice` with "system") came before #30, which keeps `darkTheme: bool`; the code follows #30.
