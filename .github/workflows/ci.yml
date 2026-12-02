@@ -36,6 +36,12 @@ jobs:
       - name: Class model and its views agree
         run: node tool/class-model/generate.mjs --check
 
+      # levels/ in hexablock-api is the single source of the levels (team decision of 2026-11-23).
+      # The build fails when the app's copy differs; the step waits until the copy exists.
+      - name: Levels in sync with hexablock-api
+        if: hashFiles('app/assets/levels/source.json') != ''
+        run: node tool/sync-levels.mjs --check
+
       - name: Detect Dart workspace
         id: detect
         run: echo "present=$([ -f pubspec.yaml ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
@@ -45,6 +51,8 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          # Same version as README "Getting Started" (task 0001, S6).
+          flutter-version: 3.47.8
           cache: true
 
       - name: Install dependencies
@@ -61,15 +69,8 @@ jobs:
 
       - name: Test every package with coverage
         if: steps.detect.outputs.present == 'true'
-        run: |
-          set -e
-          for dir in $(find . -name pubspec.yaml -not -path '*/.dart_tool/*' -not -path '*/build/*' -exec dirname {} \; | sort); do
-            if [ -d "$dir/test" ]; then
-              echo "::group::flutter test $dir"
-              (cd "$dir" && flutter test --coverage)
-              echo "::endgroup::"
-            fi
-          done
+        # Fails when a package with production code runs no tests, and prints how many ran.
+        run: node tool/run-tests.mjs
 
       - name: Coverage gate
         if: steps.detect.outputs.present == 'true'
