@@ -63,14 +63,14 @@ Every note follows the model; where Dart forces a choice, the choice is the one 
 
 ## Tasks
 
-- [ ] **T1** (S1, S2) Geometry, board, errors: `Coordinate`, `ITopology`, `HexTopology`, `TopologyRegistry`, `Shape`, `TileColor`, `Board`, `BoardBuilder`, `InvalidValueError` (from #32, adapted to the model).
-- [ ] **T2** (S3, S4) Reusable rules: `LineClearRule`, `IMergeable`, `SlideMergeRule`, records `ClearedRows`, `MergedBoard`.
+- [x] **T1** (S1, S2) Geometry, board, errors: `Coordinate`, `ITopology`, `HexTopology`, `TopologyRegistry`, `Shape`, `TileColor`, `Board`, `BoardBuilder`, `InvalidValueError` (from #32, adapted to the model). Commit 1d9e18c.
+- [x] **T2** (S3, S4) Reusable rules: `LineClearRule`, `IMergeable`, `SlideMergeRule`, records `ClearedRows`, `MergedBoard`. Commit 1d9e18c.
 - [ ] **T3** (S5, S6, S12) Engine, phases, events: `IGameRules`, `GameEngine`, `IRestorable`, `GameEnd`, `GameOutcome`, `IGameFactory`, `GameAssembler`, the phases, `GameEvent`, `IStateListener`, `StateChange`, `ChangeCause`, records `Validation`, `Resolution`, `AssembledGame`; the test variant in `test/support`.
 - [ ] **T4** (S7, S8) Capabilities, memento, time: `IUndoable`, `IRedoable`, `ITimed`, `CapabilitySet`, `ISnapshotable`, `SnapshotHistory`, `RedoableSnapshotHistory`, `IClock`, `GameStopwatch`.
 - [ ] **T5** (S9, S10) Random and pieces: `IRandomSource`, `Draw`, `IPieceSource`, `IPieceRecipe`, `SeededPieceSource`, `FixedPieceSource`, `PieceDraw`; the replay test.
-- [ ] **T6** (S11, S13) Progress and levels: `IScoringPolicy`, `IProgressModel`, `HighScoreProgress`, `GameResult`, `LevelHeader` (from #32), `LevelCatalog`.
-- [ ] **T7** (S14) `Mulberry32` in `hexablock_adapters` with the shared vector.
-- [ ] **T8** (S16) Model: locked level in the response model; regenerate; `--check` green.
+- [ ] **T6** (S11, S13) Progress and levels: `IScoringPolicy`, `IProgressModel`, `HighScoreProgress`, `GameResult`, `LevelHeader` (from #32), `LevelCatalog`. Levels half done (1d9e18c, S13); progress half pending.
+- [ ] **T7** (S14) `Mulberry32` in `hexablock_adapters` with the shared vector. Written by a worker, not yet verified or committed (untracked files in `packages/hexablock_adapters/`, `THIRD_PARTY_NOTICES.md` modified).
+- [x] **T8** (S16) Model: locked level in the response model (`StartResult`, `GameViewModel.levelLocked`); regenerated; four views re-rendered; `--check` green. Commit 2676272.
 - [ ] **T9** (S15) Verification, README *Generic engine* bounds, `log-ai-usage`, draft PR.
 
 ## Verification
@@ -98,7 +98,7 @@ None yet.
 
 ## Next step
 
-Implement T1 to T6 test first in `hexablock_engine`, and T7 in parallel.
+Verify and commit T7 (`cd packages/hexablock_adapters && dart test`); then delegate part 2 (T3, T4, T5, the progress half of T6) to `odd-worker` with the same brief style as part 1: model dump in the session scratchpad (`core-model.txt`, regenerate it with `dump.js` if lost), Design notes 3, 5, 10, the test variant in `test/support/` (test cell, state implementing `ISnapshotable`, rules using `LineClearRule`, factory with optional capabilities, fake random source, fake clock), and the S8 and S10 examples.
 
 ## Log
 
@@ -122,3 +122,7 @@ Criterios de aceptación:
 Commits pequeños y PR temprano en borrador. CI en verde. Registra en AI_USAGE.md con la skill log-ai-usage. Cuida el contexto: cuando pases del límite de CLAUDE.md, escribe el estado en el documento de tarea y dilo en tu resumen. No fusiones. Resumen corto con lo que Eduard debe revisar primero."
 - 2026-12-02 — Claude: worktree `.claude/worktrees/engine-core` on `feat/engine-core` from `origin/feat/domain-model-review` (fab17b4). Specs written; Eduard's standing authorization covers starting without a separate approval. The specs still need a teammate's review on the PR.
 - 2026-12-02 — Claude (decision within the model): the ten design notes above. None changes a class or an operation of the model; notes 9 and 10, and the `InvalidValueError` of `FixedPieceSource.restoredAt`, add wording to the model's invariants and exceptions so the model and the code agree.
+- 2026-12-02 — Claude: draft PR #34 opened (base `feat/domain-model-review`). The `IRandomSource` port written by hand so the two workers could run in parallel.
+- 2026-12-02 — Claude (T8): new «Response Model» `StartResult` (`isLocked`, `view`); the four use cases that open a game answer `Future<StartResult>` and no longer raise `InvalidValueError`; `GameViewModel.levelLocked`; `InvalidValueError` no longer lists a game rule among its checks. `generate.mjs --check` green; the class-model tool tests pass (56). Commit 2676272. Note: `tool/sync-levels.test.mjs` fails on Windows only (path separators), unrelated to this task; CI runs on Linux.
+- 2026-12-02 — odd-worker (part 1, T1, T2, levels of T6): verdict done. 67 engine tests pass; format, analyze, architecture and test-name checks pass; coverage of `hexablock_engine/lib` 99.4 %. Deviations accepted by Claude: queries without parameters are getters (note 1); `toString` on `Coordinate` and `InvalidValueError`, which implements `Exception`; private `_cells` set in `Board`; `isEmptyAt` false off the board; `isUnlocked` false for an unknown id; rows along an axis ordered by the fixed order of their first cell. Commit 1d9e18c with Valentina Maza as co-author.
+- 2026-12-02 — Claude: context above the 150k limit of CLAUDE.md; state written here before compacting.
