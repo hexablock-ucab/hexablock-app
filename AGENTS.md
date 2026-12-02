@@ -44,7 +44,7 @@ When the assignment is ambiguous, or a choice affects grading and is not the tea
 
 ## 3. Architecture rules (Clean Architecture)
 
-> **Decision status.** The assignment fixes Clean Architecture and the Dependency Rule (C-05). The team accepted Flutter and Dart (ADR-0002), one Dart package per layer (ADR-0003), the grid-topology extension point (ADR-0004), the board and level builders (ADR-0006), local data with drift and view models in plain Dart (ADR-0007) and the iOS installation from a Mac (ADR-0008). All of these are binding. ADR-0010 (proposed in its pull request) removes value objects from the client; the rules below already follow it.
+> **Decision status.** The assignment fixes Clean Architecture and the Dependency Rule (C-05). The team accepted Flutter and Dart (ADR-0002), one Dart package per layer (ADR-0003), the grid-topology extension point (ADR-0004), the board and level builders (ADR-0006), local data with drift and view models in plain Dart (ADR-0007) and the iOS installation from a Mac (ADR-0008). All of these are binding. ADR-0010 (proposed) removes value objects from the client and ADR-0011 (proposed) moves the generator's implementation to the adapters; the rules below already follow them.
 
 Four concentric layers. Source code dependencies point inward only (the Dependency Rule).
 
@@ -60,10 +60,10 @@ Layout (ADR-0003):
 Binding rules (C-05, C-19 to C-22, NFR-02 to NFR-05):
 
 - The domain and the use cases are **pure Dart** (`hexablock_engine` and `hexablock_application`). They never import `package:flutter`, a database, `http`, or a random-number library. The package boundary enforces this: a forbidden import does not compile.
-- Ports (interfaces) are declared in the inner layer that **uses** them. Adapters implement them in an outer layer. The interfaces the domain itself calls (piece source, random generator) live in `hexablock_engine`; the I/O ports (repositories, remote API, session storage, system clock) live in `hexablock_application` (ADR-0003).
+- Ports (interfaces) are declared in the inner layer that **uses** them. Adapters implement them in an outer layer. The interfaces the domain itself calls (piece source, random source) live in `hexablock_engine`; the I/O ports (repositories, remote API, session storage) live in `hexablock_application` (ADR-0003); the clock port lives in `hexablock_engine`, because the domain's stopwatch calls it.
 - The engine never contains a condition on the variant type (`if (rules is HexaSortRules)`). Variation lives behind interfaces.
 - Data crosses layer boundaries as domain types inward and as DTOs or view models outward. Mappers live in layer 3.
-- Randomness, time and IDs are injected, never created inside the domain. The domain's random generator is its own pure algorithm, with its state as an integer, never the platform's `Random` (ADR-0003, ADR-0010). Tests use seeded sources.
+- Randomness, time and IDs are injected, never created inside the domain. The domain depends on `IRandomSource`, whose state is a 32-bit integer; the algorithm (`Mulberry32`) is an adapter in `hexablock_adapters`, and the domain never uses the platform's `Random` (ADR-0003, ADR-0010, ADR-0011). Tests use seeded sources.
 - Rendering, persistence and the remote API are replaceable details behind ports (NFR-02). Grid geometry is an extension point (ADR-0004). Do not hard-code a widget or an HTTP detail inside the domain.
 - **Do not over-engineer.** Add an abstraction only when a requirement, an ADR or a second real implementation needs it. Abstractions declared in an ADR are requirements, not speculation.
 
@@ -95,7 +95,7 @@ Why these rules and no others: the scope has no invariant that spans several obj
 - **Invariants at creation.** A constructor, named constructor or builder refuses a value out of range, so no object exists in an invalid state; after that, every transition returns a new object that keeps the invariant (`state.withPointsAdded(points)`). A class defines `==` and `hashCode` only where a collection or a rule compares two instances by content (`Coordinate` as a map key).
 - **Classes with identity** (a level, a Fit piece) compare by their identity, a `String` or `int` id that the class checks when created (`levelId`).
 - **Undo and saved games.** GoF Memento: each variant decides what goes into its snapshot (board, score, random generator state). The snapshot is immutable, and the state comes back through a named constructor (`restore(snapshot)`).
-- **Random generator.** The domain holds its own pure random algorithm, with its state as an integer, and receives it injected (seeded in tests). It never uses the platform's generator (`dart:math` `Random`), so a snapshot can save and restore the sequence.
+- **Random generator.** The domain depends on `IRandomSource`, an immutable generator whose state is an integer, and receives it injected (seeded in tests). Its implementation is an adapter (ADR-0011) whose sequence is fixed by a shared test vector (`docs/domain-model.md` §9). The domain never uses the platform's generator (`dart:math` `Random`), so a snapshot can save and restore the sequence.
 - **Game events.** GoF Observer: the engine publishes events with past-tense names (`LinesCleared`, `LevelCompleted`) to registered listeners. The engine does not know who listens (sound, screen, persistence).
 - **Label each class with the role it really plays**, in code names, docs and diagrams:
 
