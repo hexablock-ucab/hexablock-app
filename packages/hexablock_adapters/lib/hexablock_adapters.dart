@@ -5,5 +5,8 @@ library;
 export 'src/levels/asset_reader.dart';
 export 'src/levels/level_dto.dart';
 export 'src/levels/level_mapper.dart';
+export 'src/presentation/home_view_model.dart';
+export 'src/presentation/settings_view_model.dart';
+export 'src/presentation/view_model.dart';
 export 'src/variants/hexa_fit/fit_level_mapper.dart';
 export 'src/variants/hexa_sort/sort_level_mapper.dart';
