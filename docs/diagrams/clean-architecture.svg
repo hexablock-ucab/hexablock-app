@@ -1,0 +1,312 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3620" height="3150" viewBox="0 0 3620 3150" font-family="Arial, 'Liberation Sans', Helvetica, sans-serif" font-size="12">
+<rect width="3620" height="3150" fill="#FFFFFF"/>
+<text x="40" y="54" font-size="30" font-weight="bold" fill="#1A1A1A">HexaBlock Suite — Clean Architecture layers</text>
+<text x="40" y="84" font-size="14" fill="#555555">Generated from docs/diagrams/class-model.json. Every dependency points to the center (the Dependency Rule).</text>
+<circle cx="1530" cy="1620" r="1470" fill="#E3F4E6" stroke="#3C8D50" stroke-width="2.5"/>
+<circle cx="1530" cy="1620" r="1220" fill="#B9D2F1" stroke="#1F4F8F" stroke-width="2.5"/>
+<circle cx="1530" cy="1620" r="1010" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="2.5"/>
+<circle cx="1530" cy="1620" r="700" fill="#E9DDF8" stroke="#6A44B0" stroke-width="2.5"/>
+<circle cx="1530" cy="1620" r="400" fill="#FFF1B8" stroke="#A67C00" stroke-width="2.5"/>
+<text x="1504" y="198" font-size="22" font-weight="bold" text-anchor="end" fill="#1F5A2E">Tests</text>
+<text x="1504" y="448" font-size="22" font-weight="bold" text-anchor="end" fill="#102F57">Frameworks and drivers · app</text>
+<text x="1504" y="658" font-size="22" font-weight="bold" text-anchor="end" fill="#163D6B">Interface adapters · hexablock_adapters</text>
+<text x="1504" y="968" font-size="22" font-weight="bold" text-anchor="end" fill="#3E2370">Application (use cases) · hexablock_application</text>
+<text x="1530" y="1290" font-size="22" font-weight="bold" text-anchor="middle" fill="#5C4500">Domain (entities)</text>
+<text x="1530" y="1316" font-size="16" text-anchor="middle" fill="#5C4500">hexablock_engine</text>
+<rect x="1266" y="1558" width="168" height="26" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="1350" y="1575.68" font-size="13" text-anchor="middle" fill="#5C4500">core/geometry · 11</text>
+<rect x="1446" y="1558" width="168" height="26" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="1530" y="1575.68" font-size="13" text-anchor="middle" fill="#5C4500">core/board · 2</text>
+<rect x="1626" y="1558" width="168" height="26" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="1710" y="1575.68" font-size="13" text-anchor="middle" fill="#5C4500">core/errors · 4</text>
+<rect x="1266" y="1592" width="168" height="26" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="1350" y="1609.68" font-size="13" text-anchor="middle" fill="#5C4500">core/engine · 11</text>
+<rect x="1446" y="1592" width="168" height="26" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="1530" y="1609.68" font-size="13" text-anchor="middle" fill="#5C4500">core/rules · 5</text>
+<rect x="1626" y="1592" width="168" height="26" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="1710" y="1609.68" font-size="13" text-anchor="middle" fill="#5C4500">core/phases · 6</text>
+<rect x="1266" y="1626" width="168" height="26" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="1350" y="1643.68" font-size="13" text-anchor="middle" fill="#5C4500">core/events · 11</text>
+<rect x="1446" y="1626" width="168" height="26" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="1530" y="1643.68" font-size="13" text-anchor="middle" fill="#5C4500">core/capabilities · 6</text>
+<rect x="1626" y="1626" width="168" height="26" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="1710" y="1643.68" font-size="13" text-anchor="middle" fill="#5C4500">core/memento · 4</text>
+<rect x="1266" y="1660" width="168" height="26" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="1350" y="1677.68" font-size="13" text-anchor="middle" fill="#5C4500">core/random · 7</text>
+<rect x="1446" y="1660" width="168" height="26" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="1530" y="1677.68" font-size="13" text-anchor="middle" fill="#5C4500">core/pieces · 5</text>
+<rect x="1626" y="1660" width="168" height="26" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="1710" y="1677.68" font-size="13" text-anchor="middle" fill="#5C4500">core/time · 3</text>
+<rect x="1266" y="1694" width="168" height="26" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="1350" y="1711.68" font-size="13" text-anchor="middle" fill="#5C4500">core/progress · 9</text>
+<rect x="1446" y="1694" width="168" height="26" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="1530" y="1711.68" font-size="13" text-anchor="middle" fill="#5C4500">core/levels · 11</text>
+<rect x="1626" y="1694" width="168" height="26" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="1710" y="1711.68" font-size="13" text-anchor="middle" fill="#5C4500">variants/hexa_lines · 16</text>
+<rect x="1266" y="1728" width="168" height="26" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="1350" y="1745.68" font-size="13" text-anchor="middle" fill="#5C4500">variants/hexa_fit · 16</text>
+<rect x="1446" y="1728" width="168" height="26" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="1530" y="1745.68" font-size="13" text-anchor="middle" fill="#5C4500">variants/hexa_sort · 19</text>
+<rect x="1626" y="1728" width="168" height="26" rx="6" fill="#FFFFFF" stroke="#A67C00" stroke-width="1.2"/>
+<text x="1710" y="1745.68" font-size="13" text-anchor="middle" fill="#5C4500">variants/hexa_merge · 16</text>
+<rect x="1433" y="2272" width="92" height="28" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
+<text x="1479" y="2291.04" font-size="14" text-anchor="middle" fill="#3E2370">services · 9</text>
+<rect x="1537" y="2272" width="90" height="28" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
+<text x="1582" y="2291.04" font-size="14" text-anchor="middle" fill="#3E2370">variants · 8</text>
+<rect x="1482" y="2234" width="96" height="28" rx="6" fill="#FFFFFF" stroke="#6A44B0" stroke-width="1.2"/>
+<text x="1530" y="2253.04" font-size="14" text-anchor="middle" fill="#3E2370">session · 28</text>
+<rect x="1379.5" y="2582" width="88" height="28" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="1423.5" y="2601.04" font-size="14" text-anchor="middle" fill="#163D6B">session · 4</text>
+<rect x="1479.5" y="2582" width="77" height="28" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="1518" y="2601.04" font-size="14" text-anchor="middle" fill="#163D6B">levels · 5</text>
+<rect x="1568.5" y="2582" width="112" height="28" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="1624.5" y="2601.04" font-size="14" text-anchor="middle" fill="#163D6B">persistence · 6</text>
+<rect x="1244.5" y="2544" width="84" height="28" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="1286.5" y="2563.04" font-size="14" text-anchor="middle" fill="#163D6B">remote · 6</text>
+<rect x="1340.5" y="2544" width="85" height="28" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="1383" y="2563.04" font-size="14" text-anchor="middle" fill="#163D6B">system · 2</text>
+<rect x="1437.5" y="2544" width="75" height="28" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="1475" y="2563.04" font-size="14" text-anchor="middle" fill="#163D6B">audio · 2</text>
+<rect x="1524.5" y="2544" width="118" height="28" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="1583.5" y="2563.04" font-size="14" text-anchor="middle" fill="#163D6B">presentation · 7</text>
+<rect x="1654.5" y="2544" width="161" height="28" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="1735" y="2563.04" font-size="14" text-anchor="middle" fill="#163D6B">variants/hexa_lines · 5</text>
+<rect x="1283.5" y="2506" width="143" height="28" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="1355" y="2525.04" font-size="14" text-anchor="middle" fill="#163D6B">variants/hexa_fit · 4</text>
+<rect x="1438.5" y="2506" width="155" height="28" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="1516" y="2525.04" font-size="14" text-anchor="middle" fill="#163D6B">variants/hexa_sort · 4</text>
+<rect x="1605.5" y="2506" width="171" height="28" rx="6" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="1691" y="2525.04" font-size="14" text-anchor="middle" fill="#163D6B">variants/hexa_merge · 4</text>
+<rect x="1384.5" y="2792" width="76" height="28" rx="6" fill="#FFFFFF" stroke="#1F4F8F" stroke-width="1.2"/>
+<text x="1422.5" y="2811.04" font-size="14" text-anchor="middle" fill="#102F57">game · 1</text>
+<rect x="1472.5" y="2792" width="100" height="28" rx="6" fill="#FFFFFF" stroke="#1F4F8F" stroke-width="1.2"/>
+<text x="1522.5" y="2811.04" font-size="14" text-anchor="middle" fill="#102F57">rendering · 5</text>
+<rect x="1584.5" y="2792" width="91" height="28" rx="6" fill="#FFFFFF" stroke="#1F4F8F" stroke-width="1.2"/>
+<text x="1630" y="2811.04" font-size="14" text-anchor="middle" fill="#102F57">platform · 2</text>
+<rect x="1225" y="2754" width="115" height="28" rx="6" fill="#FFFFFF" stroke="#1F4F8F" stroke-width="1.2"/>
+<text x="1282.5" y="2773.04" font-size="14" text-anchor="middle" fill="#102F57">composition · 1</text>
+<rect x="1352" y="2754" width="161" height="28" rx="6" fill="#FFFFFF" stroke="#1F4F8F" stroke-width="1.2"/>
+<text x="1432.5" y="2773.04" font-size="14" text-anchor="middle" fill="#102F57">variants/hexa_lines · 1</text>
+<rect x="1525" y="2754" width="143" height="28" rx="6" fill="#FFFFFF" stroke="#1F4F8F" stroke-width="1.2"/>
+<text x="1596.5" y="2773.04" font-size="14" text-anchor="middle" fill="#102F57">variants/hexa_fit · 1</text>
+<rect x="1680" y="2754" width="155" height="28" rx="6" fill="#FFFFFF" stroke="#1F4F8F" stroke-width="1.2"/>
+<text x="1757.5" y="2773.04" font-size="14" text-anchor="middle" fill="#102F57">variants/hexa_sort · 1</text>
+<rect x="1444.5" y="2716" width="171" height="28" rx="6" fill="#FFFFFF" stroke="#1F4F8F" stroke-width="1.2"/>
+<text x="1530" y="2735.04" font-size="14" text-anchor="middle" fill="#102F57">variants/hexa_merge · 1</text>
+<rect x="1335.5" y="3042" width="224" height="28" rx="6" fill="#FFFFFF" stroke="#3C8D50" stroke-width="1.2"/>
+<text x="1447.5" y="3061.04" font-size="14" text-anchor="middle" fill="#1F5A2E">Engine tests with a fake cell type</text>
+<rect x="1571.5" y="3042" width="153" height="28" rx="6" fill="#FFFFFF" stroke="#3C8D50" stroke-width="1.2"/>
+<text x="1648" y="3061.04" font-size="14" text-anchor="middle" fill="#1F5A2E">Rule tests per variant</text>
+<rect x="1149" y="3004" width="307" height="28" rx="6" fill="#FFFFFF" stroke="#3C8D50" stroke-width="1.2"/>
+<text x="1302.5" y="3023.04" font-size="14" text-anchor="middle" fill="#1F5A2E">Use case tests with test doubles for every port</text>
+<rect x="1468" y="3004" width="182" height="28" rx="6" fill="#FFFFFF" stroke="#3C8D50" stroke-width="1.2"/>
+<text x="1559" y="3023.04" font-size="14" text-anchor="middle" fill="#1F5A2E">Adapter and mapper tests</text>
+<rect x="1662" y="3004" width="249" height="28" rx="6" fill="#FFFFFF" stroke="#3C8D50" stroke-width="1.2"/>
+<text x="1786.5" y="3023.04" font-size="14" text-anchor="middle" fill="#1F5A2E">Widget tests: screens and navigation</text>
+<rect x="993.05" y="1056.6" width="147" height="22" rx="11" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="1066.55" y="1071.92" font-size="12" font-weight="bold" text-anchor="middle" fill="#0E3B1E">◄ StartGameUseCase</text>
+<rect x="843.05" y="1057.6" width="104" height="20" rx="4" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="895.05" y="1071.56" font-size="11" text-anchor="middle" fill="#163D6B">GameViewModel</text>
+<path d="M947.05,1067.6 L993.05,1067.6" fill="none" stroke="#808080" stroke-width="1.3" stroke-dasharray="7 5"/>
+<path d="M981.05,1061.6 L993.05,1067.6 L981.05,1073.6" fill="none" stroke="#808080" stroke-width="1.3"/>
+<rect x="936.52" y="1102.79" width="150" height="22" rx="11" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="1011.52" y="1118.11" font-size="12" font-weight="bold" text-anchor="middle" fill="#0E3B1E">◄ ApplyMoveUseCase</text>
+<rect x="786.52" y="1103.79" width="104" height="20" rx="4" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="838.52" y="1117.75" font-size="11" text-anchor="middle" fill="#163D6B">GameViewModel</text>
+<path d="M890.52,1113.79 L936.52,1113.79" fill="none" stroke="#808080" stroke-width="1.3" stroke-dasharray="7 5"/>
+<path d="M924.52,1107.79 L936.52,1113.79 L924.52,1119.79" fill="none" stroke="#808080" stroke-width="1.3"/>
+<rect x="889.92" y="1154.14" width="148" height="22" rx="11" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="963.92" y="1169.46" font-size="12" font-weight="bold" text-anchor="middle" fill="#0E3B1E">◄ UndoMoveUseCase</text>
+<rect x="739.92" y="1155.14" width="104" height="20" rx="4" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="791.92" y="1169.1" font-size="11" text-anchor="middle" fill="#163D6B">GameViewModel</text>
+<path d="M843.92,1165.14 L889.92,1165.14" fill="none" stroke="#808080" stroke-width="1.3" stroke-dasharray="7 5"/>
+<path d="M877.92,1159.14 L889.92,1165.14 L877.92,1171.14" fill="none" stroke="#808080" stroke-width="1.3"/>
+<rect x="847.76" y="1210.13" width="147" height="22" rx="11" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="921.26" y="1225.45" font-size="12" font-weight="bold" text-anchor="middle" fill="#0E3B1E">◄ RedoMoveUseCase</text>
+<rect x="697.76" y="1211.13" width="104" height="20" rx="4" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="749.76" y="1225.09" font-size="11" text-anchor="middle" fill="#163D6B">GameViewModel</text>
+<path d="M801.76,1221.13 L847.76,1221.13" fill="none" stroke="#808080" stroke-width="1.3" stroke-dasharray="7 5"/>
+<path d="M835.76,1215.13 L847.76,1221.13 L835.76,1227.13" fill="none" stroke="#808080" stroke-width="1.3"/>
+<rect x="802.45" y="1270.2" width="155" height="22" rx="11" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="879.95" y="1285.52" font-size="12" font-weight="bold" text-anchor="middle" fill="#0E3B1E">◄ PauseGameUseCase</text>
+<rect x="652.45" y="1271.2" width="104" height="20" rx="4" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="704.45" y="1285.16" font-size="11" text-anchor="middle" fill="#163D6B">GameViewModel</text>
+<path d="M756.45,1281.2 L802.45,1281.2" fill="none" stroke="#808080" stroke-width="1.3" stroke-dasharray="7 5"/>
+<path d="M790.45,1275.2 L802.45,1281.2 L790.45,1287.2" fill="none" stroke="#808080" stroke-width="1.3"/>
+<rect x="760.4" y="1333.71" width="166" height="22" rx="11" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="843.4" y="1349.03" font-size="12" font-weight="bold" text-anchor="middle" fill="#0E3B1E">◄ ResumeGameUseCase</text>
+<rect x="610.4" y="1334.71" width="104" height="20" rx="4" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="662.4" y="1348.67" font-size="11" text-anchor="middle" fill="#163D6B">GameViewModel</text>
+<path d="M714.4,1344.71 L760.4,1344.71" fill="none" stroke="#808080" stroke-width="1.3" stroke-dasharray="7 5"/>
+<path d="M748.4,1338.71 L760.4,1344.71 L748.4,1350.71" fill="none" stroke="#808080" stroke-width="1.3"/>
+<rect x="735.92" y="1400.04" width="166" height="22" rx="11" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="818.92" y="1415.36" font-size="12" font-weight="bold" text-anchor="middle" fill="#0E3B1E">◄ SaveProgressUseCase</text>
+<rect x="585.92" y="1401.04" width="104" height="20" rx="4" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="637.92" y="1415" font-size="11" text-anchor="middle" fill="#163D6B">GameViewModel</text>
+<path d="M689.92,1411.04 L735.92,1411.04" fill="none" stroke="#808080" stroke-width="1.3" stroke-dasharray="7 5"/>
+<path d="M723.92,1405.04 L735.92,1411.04 L723.92,1417.04" fill="none" stroke="#808080" stroke-width="1.3"/>
+<rect x="726.25" y="1468.5" width="158" height="22" rx="11" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="805.25" y="1483.82" font-size="12" font-weight="bold" text-anchor="middle" fill="#0E3B1E">◄ GetProgressUseCase</text>
+<rect x="728.57" y="1538.39" width="145" height="22" rx="11" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="801.07" y="1553.71" font-size="12" font-weight="bold" text-anchor="middle" fill="#0E3B1E">◄ ListLevelsUseCase</text>
+<rect x="551.57" y="1539.39" width="131" height="20" rx="4" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="617.07" y="1553.35" font-size="11" text-anchor="middle" fill="#163D6B">LevelSelectViewModel</text>
+<path d="M682.57,1549.39 L728.57,1549.39" fill="none" stroke="#808080" stroke-width="1.3" stroke-dasharray="7 5"/>
+<path d="M716.57,1543.39 L728.57,1549.39 L716.57,1555.39" fill="none" stroke="#808080" stroke-width="1.3"/>
+<rect x="689" y="1609" width="181" height="22" rx="11" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="779.5" y="1624.32" font-size="12" font-weight="bold" text-anchor="middle" fill="#0E3B1E">◄ DownloadLevelsUseCase</text>
+<rect x="725.57" y="1679.61" width="148" height="22" rx="11" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="799.57" y="1694.93" font-size="12" font-weight="bold" text-anchor="middle" fill="#0E3B1E">◄ SaveGameUseCase</text>
+<rect x="682.25" y="1749.5" width="202" height="22" rx="11" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="783.25" y="1764.82" font-size="12" font-weight="bold" text-anchor="middle" fill="#0E3B1E">◄ ResumeSavedGameUseCase</text>
+<rect x="734.92" y="1817.96" width="167" height="22" rx="11" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="818.42" y="1833.28" font-size="12" font-weight="bold" text-anchor="middle" fill="#0E3B1E">◄ SyncProgressUseCase</text>
+<rect x="574.92" y="1818.96" width="114" height="20" rx="4" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="631.92" y="1832.92" font-size="11" text-anchor="middle" fill="#163D6B">AccountViewModel</text>
+<path d="M688.92,1828.96 L734.92,1828.96" fill="none" stroke="#808080" stroke-width="1.3" stroke-dasharray="7 5"/>
+<path d="M722.92,1822.96 L734.92,1828.96 L722.92,1834.96" fill="none" stroke="#808080" stroke-width="1.3"/>
+<rect x="747.4" y="1884.29" width="179" height="22" rx="11" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="836.9" y="1899.61" font-size="12" font-weight="bold" text-anchor="middle" fill="#0E3B1E">◄ GetLeaderboardUseCase</text>
+<rect x="564.4" y="1885.29" width="137" height="20" rx="4" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="632.9" y="1899.25" font-size="11" text-anchor="middle" fill="#163D6B">LeaderboardViewModel</text>
+<path d="M701.4,1895.29 L747.4,1895.29" fill="none" stroke="#808080" stroke-width="1.3" stroke-dasharray="7 5"/>
+<path d="M735.4,1889.29 L747.4,1895.29 L735.4,1901.29" fill="none" stroke="#808080" stroke-width="1.3"/>
+<rect x="823.45" y="1947.8" width="134" height="22" rx="11" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="890.45" y="1963.12" font-size="12" font-weight="bold" text-anchor="middle" fill="#0E3B1E">◄ RegisterUseCase</text>
+<rect x="663.45" y="1948.8" width="114" height="20" rx="4" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="720.45" y="1962.76" font-size="11" text-anchor="middle" fill="#163D6B">AccountViewModel</text>
+<path d="M777.45,1958.8 L823.45,1958.8" fill="none" stroke="#808080" stroke-width="1.3" stroke-dasharray="7 5"/>
+<path d="M811.45,1952.8 L823.45,1958.8 L811.45,1964.8" fill="none" stroke="#808080" stroke-width="1.3"/>
+<rect x="871.76" y="2007.87" width="123" height="22" rx="11" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="933.26" y="2023.19" font-size="12" font-weight="bold" text-anchor="middle" fill="#0E3B1E">◄ SignInUseCase</text>
+<rect x="711.76" y="2008.87" width="114" height="20" rx="4" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="768.76" y="2022.83" font-size="11" text-anchor="middle" fill="#163D6B">AccountViewModel</text>
+<path d="M825.76,2018.87 L871.76,2018.87" fill="none" stroke="#808080" stroke-width="1.3" stroke-dasharray="7 5"/>
+<path d="M859.76,2012.87 L871.76,2018.87 L859.76,2024.87" fill="none" stroke="#808080" stroke-width="1.3"/>
+<rect x="904.92" y="2063.86" width="133" height="22" rx="11" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="971.42" y="2079.18" font-size="12" font-weight="bold" text-anchor="middle" fill="#0E3B1E">◄ SignOutUseCase</text>
+<rect x="744.92" y="2064.86" width="114" height="20" rx="4" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="801.92" y="2078.82" font-size="11" text-anchor="middle" fill="#163D6B">AccountViewModel</text>
+<path d="M858.92,2074.86 L904.92,2074.86" fill="none" stroke="#808080" stroke-width="1.3" stroke-dasharray="7 5"/>
+<path d="M892.92,2068.86 L904.92,2074.86 L892.92,2080.86" fill="none" stroke="#808080" stroke-width="1.3"/>
+<rect x="911.52" y="2115.21" width="175" height="22" rx="11" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="999.02" y="2130.53" font-size="12" font-weight="bold" text-anchor="middle" fill="#0E3B1E">◄ GetPreferencesUseCase</text>
+<rect x="751.52" y="2116.21" width="114" height="20" rx="4" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="808.52" y="2130.17" font-size="11" text-anchor="middle" fill="#163D6B">SettingsViewModel</text>
+<path d="M865.52,2126.21 L911.52,2126.21" fill="none" stroke="#808080" stroke-width="1.3" stroke-dasharray="7 5"/>
+<path d="M899.52,2120.21 L911.52,2126.21 L899.52,2132.21" fill="none" stroke="#808080" stroke-width="1.3"/>
+<rect x="944.05" y="2161.4" width="196" height="22" rx="11" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="1042.05" y="2176.72" font-size="12" font-weight="bold" text-anchor="middle" fill="#0E3B1E">◄ UpdatePreferencesUseCase</text>
+<rect x="784.05" y="2162.4" width="114" height="20" rx="4" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="841.05" y="2176.36" font-size="11" text-anchor="middle" fill="#163D6B">SettingsViewModel</text>
+<path d="M898.05,2172.4 L944.05,2172.4" fill="none" stroke="#808080" stroke-width="1.3" stroke-dasharray="7 5"/>
+<path d="M932.05,2166.4 L944.05,2172.4 L932.05,2178.4" fill="none" stroke="#808080" stroke-width="1.3"/>
+<rect x="1936.04" y="1069.51" width="68" height="22" rx="11" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="1970.04" y="1084.83" font-size="12" font-weight="bold" text-anchor="middle" fill="#0E3B1E">► Clock</text>
+<rect x="2050.04" y="1070.51" width="85" height="20" rx="4" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="2092.54" y="1084.47" font-size="11" text-anchor="middle" fill="#163D6B">SystemClock</text>
+<path d="M2050.04,1080.51 L2004.04,1080.51" fill="none" stroke="#333333" stroke-width="1.3" stroke-dasharray="7 5"/>
+<path d="M2004.04,1080.51 L2020.04,1088.51 L2020.04,1072.51 z" fill="#FFFFFF" stroke="#333333" stroke-width="1.3"/>
+<rect x="2016.29" y="1147.46" width="154" height="22" rx="11" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="2093.29" y="1162.78" font-size="12" font-weight="bold" text-anchor="middle" fill="#0E3B1E">► IProgressRepository</text>
+<rect x="2216.29" y="1148.46" width="145" height="20" rx="4" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="2288.79" y="1162.42" font-size="11" text-anchor="middle" fill="#163D6B">SqliteProgressRepository</text>
+<path d="M2216.29,1158.46 L2170.29,1158.46" fill="none" stroke="#333333" stroke-width="1.3" stroke-dasharray="7 5"/>
+<path d="M2170.29,1158.46 L2186.29,1166.46 L2186.29,1150.46 z" fill="#FFFFFF" stroke="#333333" stroke-width="1.3"/>
+<rect x="2083.09" y="1237.19" width="132" height="22" rx="11" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="2149.09" y="1252.51" font-size="12" font-weight="bold" text-anchor="middle" fill="#0E3B1E">► ILevelRepository</text>
+<rect x="2261.09" y="1238.19" width="126" height="20" rx="4" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="2324.09" y="1252.15" font-size="11" text-anchor="middle" fill="#163D6B">LocalLevelRepository</text>
+<path d="M2261.09,1248.19 L2215.09,1248.19" fill="none" stroke="#333333" stroke-width="1.3" stroke-dasharray="7 5"/>
+<path d="M2215.09,1248.19 L2231.09,1256.19 L2231.09,1240.19 z" fill="#FFFFFF" stroke="#333333" stroke-width="1.3"/>
+<rect x="2134.75" y="1336.43" width="170" height="22" rx="11" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="2219.75" y="1351.75" font-size="12" font-weight="bold" text-anchor="middle" fill="#0E3B1E">► ISavedGameRepository</text>
+<rect x="2350.75" y="1337.43" width="162" height="20" rx="4" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="2431.75" y="1351.39" font-size="11" text-anchor="middle" fill="#163D6B">SqliteSavedGameRepository</text>
+<path d="M2350.75,1347.43 L2304.75,1347.43" fill="none" stroke="#333333" stroke-width="1.3" stroke-dasharray="7 5"/>
+<path d="M2304.75,1347.43 L2320.75,1355.43 L2320.75,1339.43 z" fill="#FFFFFF" stroke="#333333" stroke-width="1.3"/>
+<rect x="2169.94" y="1442.62" width="170" height="22" rx="11" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="2254.94" y="1457.94" font-size="12" font-weight="bold" text-anchor="middle" fill="#0E3B1E">► IPreferencesRepository</text>
+<rect x="2385.94" y="1443.62" width="160" height="20" rx="4" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="2465.94" y="1457.58" font-size="11" text-anchor="middle" fill="#163D6B">SqlitePreferencesRepository</text>
+<path d="M2385.94,1453.62 L2339.94,1453.62" fill="none" stroke="#333333" stroke-width="1.3" stroke-dasharray="7 5"/>
+<path d="M2339.94,1453.62 L2355.94,1461.62 L2355.94,1445.62 z" fill="#FFFFFF" stroke="#333333" stroke-width="1.3"/>
+<rect x="2187.76" y="1553.06" width="116" height="22" rx="11" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="2245.76" y="1568.38" font-size="12" font-weight="bold" text-anchor="middle" fill="#0E3B1E">► ISessionStore</text>
+<rect x="2349.76" y="1554.06" width="121" height="20" rx="4" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="2410.26" y="1568.02" font-size="11" text-anchor="middle" fill="#163D6B">SecureSessionStore</text>
+<path d="M2349.76,1564.06 L2303.76,1564.06" fill="none" stroke="#333333" stroke-width="1.3" stroke-dasharray="7 5"/>
+<path d="M2303.76,1564.06 L2319.76,1572.06 L2319.76,1556.06 z" fill="#FFFFFF" stroke="#333333" stroke-width="1.3"/>
+<rect x="2187.76" y="1664.94" width="140" height="22" rx="11" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="2257.76" y="1680.26" font-size="12" font-weight="bold" text-anchor="middle" fill="#0E3B1E">► IProgressGateway</text>
+<rect x="2373.76" y="1665.94" width="128" height="20" rx="4" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="2437.76" y="1679.9" font-size="11" text-anchor="middle" fill="#163D6B">HttpProgressGateway</text>
+<path d="M2373.76,1675.94 L2327.76,1675.94" fill="none" stroke="#333333" stroke-width="1.3" stroke-dasharray="7 5"/>
+<path d="M2327.76,1675.94 L2343.76,1683.94 L2343.76,1667.94 z" fill="#FFFFFF" stroke="#333333" stroke-width="1.3"/>
+<rect x="2169.94" y="1775.38" width="161" height="22" rx="11" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="2250.44" y="1790.7" font-size="12" font-weight="bold" text-anchor="middle" fill="#0E3B1E">► ILeaderboardGateway</text>
+<rect x="2376.94" y="1776.38" width="146" height="20" rx="4" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="2449.94" y="1790.34" font-size="11" text-anchor="middle" fill="#163D6B">HttpLeaderboardGateway</text>
+<path d="M2376.94,1786.38 L2330.94,1786.38" fill="none" stroke="#333333" stroke-width="1.3" stroke-dasharray="7 5"/>
+<path d="M2330.94,1786.38 L2346.94,1794.38 L2346.94,1778.38 z" fill="#FFFFFF" stroke="#333333" stroke-width="1.3"/>
+<rect x="2134.75" y="1881.57" width="136" height="22" rx="11" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="2202.75" y="1896.89" font-size="12" font-weight="bold" text-anchor="middle" fill="#0E3B1E">► IAccountGateway</text>
+<rect x="2316.75" y="1882.57" width="124" height="20" rx="4" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="2378.75" y="1896.53" font-size="11" text-anchor="middle" fill="#163D6B">HttpAccountGateway</text>
+<path d="M2316.75,1892.57 L2270.75,1892.57" fill="none" stroke="#333333" stroke-width="1.3" stroke-dasharray="7 5"/>
+<path d="M2270.75,1892.57 L2286.75,1900.57 L2286.75,1884.57 z" fill="#FFFFFF" stroke="#333333" stroke-width="1.3"/>
+<rect x="2083.09" y="1980.81" width="119" height="22" rx="11" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="2142.59" y="1996.13" font-size="12" font-weight="bold" text-anchor="middle" fill="#0E3B1E">► ILevelGateway</text>
+<rect x="2248.09" y="1981.81" width="110" height="20" rx="4" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="2303.09" y="1995.77" font-size="11" text-anchor="middle" fill="#163D6B">HttpLevelGateway</text>
+<path d="M2248.09,1991.81 L2202.09,1991.81" fill="none" stroke="#333333" stroke-width="1.3" stroke-dasharray="7 5"/>
+<path d="M2202.09,1991.81 L2218.09,1999.81 L2218.09,1983.81 z" fill="#FFFFFF" stroke="#333333" stroke-width="1.3"/>
+<rect x="2016.29" y="2070.54" width="108" height="22" rx="11" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="2070.29" y="2085.86" font-size="12" font-weight="bold" text-anchor="middle" fill="#0E3B1E">► ISeedSource</text>
+<rect x="2170.29" y="2071.54" width="116" height="20" rx="4" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="2228.29" y="2085.5" font-size="11" text-anchor="middle" fill="#163D6B">SecureSeedSource</text>
+<path d="M2170.29,2081.54 L2124.29,2081.54" fill="none" stroke="#333333" stroke-width="1.3" stroke-dasharray="7 5"/>
+<path d="M2124.29,2081.54 L2140.29,2089.54 L2140.29,2073.54 z" fill="#FFFFFF" stroke="#333333" stroke-width="1.3"/>
+<rect x="1936.04" y="2148.49" width="112" height="22" rx="11" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="1992.04" y="2163.81" font-size="12" font-weight="bold" text-anchor="middle" fill="#0E3B1E">► IAudioOutput</text>
+<rect x="2094.04" y="2149.49" width="182" height="20" rx="4" fill="#FFFFFF" stroke="#1F4F8F" stroke-width="1.2"/>
+<text x="2185.04" y="2163.45" font-size="11" text-anchor="middle" fill="#102F57">GameViewModel, AudioManager</text>
+<path d="M2094.04,2159.49 L2048.04,2159.49" fill="none" stroke="#333333" stroke-width="1.3" stroke-dasharray="7 5"/>
+<path d="M2048.04,2159.49 L2064.04,2167.49 L2064.04,2151.49 z" fill="#FFFFFF" stroke="#333333" stroke-width="1.3"/>
+<path d="M1530,170 L1530,440" fill="none" stroke="#B3261E" stroke-width="4"/>
+<path d="M1530,440 L1536,428 L1524,428 z" fill="#B3261E" stroke="#B3261E"/>
+<path d="M1530,420 L1530,650" fill="none" stroke="#B3261E" stroke-width="4"/>
+<path d="M1530,650 L1536,638 L1524,638 z" fill="#B3261E" stroke="#B3261E"/>
+<path d="M1530,630 L1530,960" fill="none" stroke="#B3261E" stroke-width="4"/>
+<path d="M1530,960 L1536,948 L1524,948 z" fill="#B3261E" stroke="#B3261E"/>
+<path d="M1530,940 L1530,1260" fill="none" stroke="#B3261E" stroke-width="4"/>
+<path d="M1530,1260 L1536,1248 L1524,1248 z" fill="#B3261E" stroke="#B3261E"/>
+<text x="3080" y="150" font-size="20" font-weight="bold" fill="#1A1A1A">Legend</text>
+<rect x="3080" y="174" width="44" height="24" rx="4" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.2"/>
+<text x="3136" y="191" font-size="14" fill="#1A1A1A">Domain (entities): hexablock_engine</text>
+<rect x="3080" y="208" width="44" height="24" rx="4" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.2"/>
+<text x="3136" y="225" font-size="14" fill="#1A1A1A">Application (use cases): hexablock_application</text>
+<rect x="3080" y="242" width="44" height="24" rx="4" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="3136" y="259" font-size="14" fill="#1A1A1A">Interface adapters: hexablock_adapters</text>
+<rect x="3080" y="276" width="44" height="24" rx="4" fill="#B9D2F1" stroke="#1F4F8F" stroke-width="1.2"/>
+<text x="3136" y="293" font-size="14" fill="#1A1A1A">Frameworks and drivers: app (Flutter)</text>
+<rect x="3080" y="310" width="44" height="24" rx="4" fill="#E3F4E6" stroke="#3C8D50" stroke-width="1.2"/>
+<text x="3136" y="327" font-size="14" fill="#1A1A1A">Tests: they depend on every layer, none on them</text>
+<rect x="3080" y="344" width="44" height="24" rx="4" fill="#9ED6AE" stroke="#1E6B3A" stroke-width="1.2"/>
+<text x="3136" y="361" font-size="14" fill="#1A1A1A">Port (interface): ◄ input, ► output</text>
+<rect x="3080" y="378" width="44" height="24" rx="4" fill="#FFFFFF" stroke="#2F6DB5" stroke-width="1.2"/>
+<text x="3136" y="395" font-size="14" fill="#1A1A1A">Adapter or driver that meets the port</text>
+<path d="M3080,428 L3150,428" fill="none" stroke="#B3261E" stroke-width="4"/>
+<path d="M3150,428 L3138,422 L3138,434 z" fill="#B3261E" stroke="#B3261E"/>
+<text x="3164" y="433" font-size="14" fill="#1A1A1A">Dependency Rule: source code points inward</text>
+<path d="M3080,460 L3150,460" fill="none" stroke="#333333" stroke-width="1.3" stroke-dasharray="7 5"/>
+<path d="M3150,460 L3134,452 L3134,468 z" fill="#FFFFFF" stroke="#333333" stroke-width="1.3"/>
+<text x="3164" y="465" font-size="14" fill="#1A1A1A">Realization: the adapter implements the port</text>
+<path d="M3080,492 L3150,492" fill="none" stroke="#808080" stroke-width="1.3" stroke-dasharray="7 5"/>
+<path d="M3138,486 L3150,492 L3138,498" fill="none" stroke="#808080" stroke-width="1.3"/>
+<text x="3164" y="497" font-size="14" fill="#1A1A1A">Dependency: the adapter calls the port</text>
+<text x="3080" y="522" font-size="13" fill="#444444">Each chip in a ring is a folder of the layer's</text>
+<text x="3080" y="542" font-size="13" fill="#444444">Dart package, with its number of classes.</text>
+<text x="3080" y="562" font-size="13" fill="#444444">The ports live in hexablock_application,</text>
+<text x="3080" y="582" font-size="13" fill="#444444">the layer that declares them (ADR-0003).</text>
+</svg>

@@ -51,6 +51,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-11-25 | [Requirements baseline](#2026-11-25--requirements-baseline-docs-no-task-document) |
 | 2026-11-25 | [ADRs of the app accepted](#2026-11-25--adrs-of-the-app-accepted-oddtasks0006-accept-adrsmd) |
 | 2026-11-24 | [Script that copies the levels from hexablock-api](#2026-11-24--script-that-copies-the-levels-from-hexablock-api-oddtasks0004-sync-levelsmd) |
+| 2026-12-01 | [Diagram renderer: one UML class diagram, layers, extensibility and explorer](#2026-12-01--diagram-renderer-one-uml-class-diagram-layers-extensibility-and-explorer-oddtasks0010-diagram-renderermd) |
 | 2026-11-25 | [App skeleton: pub workspace, composition root and CI](#2026-11-25--app-skeleton-pub-workspace-composition-root-and-ci-oddtasks0001-bootstrap-workspacemd) |
 | 2026-12-01 | [App skeleton ready for review](#2026-12-01--app-skeleton-ready-for-review-testing-rules-material_ui-and-adapter-placement-oddtasks0001-bootstrap-workspacemd) |
 
@@ -311,6 +312,24 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** 4 tool tests on temporary folders (first copy, other files kept, only changed and stale levels touched, every difference listed); run against hexablock-api `main`: 25 levels copied, a `README.md` in the folder kept, an extra level reported and then removed.
 - **Lessons:** A script that writes into someone else's folder should touch only what it owns.
 
+### 2026-12-01 — Diagram renderer: one UML class diagram, layers, extensibility and explorer (odd/tasks/0010-diagram-renderer.md)
+
+- **Author:** Eduard
+- **Tool / model:** Claude Code (VS Code extension), model Claude Opus 5.5, one session without sub-agents.
+- **Task:** Replace the 14 PlantUML views and the Cytoscape explorer with one UML 2.5 class diagram, the Clean layers diagram and the extensibility diagram, each with an image and an editable source, plus a UML explorer, all generated from `docs/diagrams/class-model.json` (C-11, C-12; Eduard's decision 7 of 2026-12-01).
+- **Prompts:**
+  - "construye la herramienta que genera, desde docs/diagrams/class-model.json, (1) el diagrama de clases único para entregar: imagen de alta resolución (SVG y PNG) con cajas UML 2.5 completas, franja o color por capa con leyenda, «bind», «create», {readOnly}, dependencias punteadas, patrones marcados, líneas ortogonales con pocos cruces; (2) el fuente editable (.puml o .drawio, elige el que quede mejor y justifícalo); (3) el explorador interactivo que reemplaza class-explorer.html"
+  - "Prepara también el diagrama de capas (§4.2, con las pruebas como anillo exterior verde) y el de extensibilidad (§4.3) desde el mismo JSON. Otra sesión está cambiando el contenido del modelo: no edites class-model.json"
+  - The full prompt is in the task document's log.
+- **Result:** `tool/class-model/uml.mjs` (UML boxes and relations as SVG, sizes from Arial's width table), `layout.mjs` (one ELK Layered layout per Clean layer, ports on the band border kept in the order of the neighbour band, crossing-free tracks between bands), `figures.mjs` (layers and extensibility diagrams, extension points computed from the model), `drawio.mjs` (editable sources with the image's positions), a rewritten `generate.mjs` (PNG through resvg with the SVG's hash inside, so `--check` needs no rasterizer), a new explorer template (same boxes, highlighting, filters, re-layout in the browser) and 17 tests on a fixture model. The PlantUML views and Cytoscape are removed.
+- **Team modifications:** TODO(team): Eduard records what he changes or rejects when he reviews the PR, before it is merged.
+- **Errors and corrections:**
+  - The first layout (one ELK graph with nested layer and folder containers) had 2,720 crossings and long detours around the containers. Detected by counting crossings and looking at the PNG; replaced by the band layout (1,111 crossings, none between bands).
+  - Ports on the band border were first given to ELK as in-layer constraints, which ELK ignored (424 inversions in one gap). Detected with a small probe; replaced by semi-interactive ordering with positions.
+  - Line ends landed on the room reserved for the template box and the pattern note instead of the class box. Detected in a crop of the PNG; the ends are now snapped to the box and a test checks it.
+  - The first layers diagram put chips over the ports and the ring titles under the dependency arrow. Detected by looking at the PNG; chips moved to rows in the bottom of each ring.
+- **Verification:** `node tool/class-model/generate.mjs --check` passes in a second process (the output is deterministic); `node --test "tool/**/*.test.mjs"`: 17 of 17 generator tests pass (the one failing test, `sync-levels` on Windows paths, predates this branch); the explorer driven in headless Brave with no console errors; the `.drawio` files parsed as XML with no dangling references. The `.drawio` files were not opened in the draw.io app in this session.
+- **Lessons:** Measure before tuning: counting crossings per region showed where they came from (lines between bands, and association ends the boxes already listed) and decided the design.
 ### 2026-11-25 — App skeleton: pub workspace, composition root and CI (odd/tasks/0001-bootstrap-workspace.md)
 
 - **Author:** Eduard Velasco
@@ -361,6 +380,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-11-25 | State transitions that needed the points before the scoring policy could compute them | The AI noticed it while applying the review fixes | Design |
 | 2026-11-25 | PlantUML files that did not parse, and PNGs cut at 4096 px | `plantuml -checkonly` and inspection of the PNGs | Tooling |
 | 2026-11-24 | `sync-levels.mjs` deleted the whole destination folder and the CI only warned | Eduard's review of #20 | Tooling |
+| 2026-12-01 | First class-diagram layout with 2,720 crossings; port order ignored by ELK; line ends off the class boxes; chips over the ports in the layers diagram | Crossing counts per region, a probe of ELK's options and crops of the PNGs | Tooling |
 | 2026-11-25 | The test-name check skipped tests whose name `dart format` moved to the next line | The count it printed (2) did not match the tests that ran (4) | Tooling |
 - **Impact on productivity and quality:** TODO.
 

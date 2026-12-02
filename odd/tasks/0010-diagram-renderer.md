@@ -1,0 +1,88 @@
+# 0010 — Diagram renderer: one UML class diagram, layers, extensibility and explorer from the class model
+
+- **Status:** Verifying
+- **Owner:** Eduard
+- **Branch / PR:** `feat/diagram-renderer` · PR to be opened (not merged)
+- **Requirements:** C-11 (a, b, c), C-12, C-05, C-31, NFR-02
+- **ADRs:** ADR-0003 (one package per layer), ADR-0004 (grid topology extension point)
+
+## Objective
+
+Generate, from `docs/diagrams/class-model.json`, the three mandatory diagrams of assignment §4 as high-resolution images with editable sources, and an interactive explorer that draws the same UML boxes.
+
+## Problem
+
+The workspace audit of 2026-12-01 (diagrams) found that the 14 PlantUML views split a design the assignment asks to show as one class diagram (C-11a), that Smetana's layout gives large boxes and many crossings, that the Cytoscape explorer is not UML (names only, no UML arrows) and that two drawing engines read the JSON separately. Eduard's decision 7 of 2026-12-01: free choice of tool, the result rules (legible, full UML 2.5, no unnecessary crossings), an image plus an editable source, generated from the JSON; ELK recommended.
+
+## Scope
+
+- In scope: the generator in `tool/class-model/`; the class diagram (SVG, PNG, draw.io); the layers diagram with the tests as a green outer ring (§4.2); the extensibility diagram (§4.3); the new explorer; `docs/diagrams/README.md` (rule changed on purpose); README embeds; notices.
+- Out of scope: the content of `class-model.json` (another session is changing it); the API's diagrams (D8–D10).
+
+## Specs
+
+- **S1** (C-11a): one class diagram holds every class of the model in a full UML 2.5 box: stereotypes, attributes with visibility, type and `{readOnly}`, operations with signature, every declared constructor with «create», static underlined, abstract in italics, template parameters with bounds `T > Bound` in the dashed box. The generator fails when a class is missing.
+- **S2** (C-11a): the layer of each class is shown by a band per layer and by the color and mark of the legend; a legend explains layers, relations and notation.
+- **S3** (C-11a): relations use UML notation: hollow triangle (solid generalization, dashed realization), open arrow (association), hollow and filled diamonds, dashed dependency with «use»/«create»/«send», «bind» with its arguments. GoF patterns appear as a note attached to each class.
+- **S4** (C-11a, legibility): lines are orthogonal, never cross a box and end on the class box; every line between bands points up (Dependency Rule); lines between two bands do not cross each other in the gap.
+- **S5** (C-11): every diagram has a high-resolution PNG, an SVG and an editable `.drawio` source with the same positions.
+- **S6** (C-11b): the layers diagram shows four concentric layers plus tests as a green outer ring, the folders of each layer, dependency arrows to the center, a legend, and the ports with the adapters that meet them.
+- **S7** (C-11c, C-12): the extensibility diagram shows the engine in the center with the extension points computed from the model, the four variants with the class that fills each point, and a fifth variant.
+- **S8** (C-11): the explorer is one offline HTML file with the same boxes, highlights a class with its relations on click, filters by layer, variant and pattern, and lays out again what a filter leaves.
+- **S9**: `generate.mjs --check` fails when any generated file, PNG included, differs from the JSON; it needs no rasterizer.
+
+## Allowed edit surfaces
+
+- `tool/class-model/**`, `package.json`
+- `docs/diagrams/**` except `class-model.json`
+- `docs/domain-model.md` (the source-of-truth sentence only), `README.md`, `THIRD_PARTY_NOTICES.md`, `AGENTS.md` (§9 command comment), `AI_USAGE.md`, this file
+
+## Tasks
+
+- [x] **T1** (S1–S4) `uml.mjs` (boxes, relations, whole diagram) and `layout.mjs` (bands, ports, gutter tracks) with ELK.
+- [x] **T2** (S6, S7) `figures.mjs`: layers and extensibility diagrams.
+- [x] **T3** (S5) `drawio.mjs`; PNG through resvg with the SVG hash inside.
+- [x] **T4** (S8) new explorer template; remove Cytoscape.
+- [x] **T5** (S9) rewrite `generate.mjs` and its tests; remove the 14 PlantUML views.
+- [x] **T6** Update `docs/diagrams/README.md`, README, notices, AGENTS §9.
+- [x] **T7** `log-ai-usage` entry.
+
+## Verification
+
+```bash
+node tool/class-model/generate.mjs --check
+node --test "tool/**/*.test.mjs"
+node tool/check-test-names.mjs
+node tool/check-architecture.mjs
+```
+
+| Spec | Evidence | Verdict |
+|---|---|---|
+| S1 | `--check` passes (no class missing); tests `should_draw_every_constructor_with_create_when_the_class_declares_it`, `should_write_the_uml_bound_in_the_template_box_when_a_type_parameter_has_one` | Pass |
+| S2 | test `should_include_the_title_and_legend_when_rendering_the_whole_diagram`; PNG inspected | Pass |
+| S3 | test `should_attach_a_note_with_the_pattern_when_the_class_takes_part_in_one`; markers per relation in `uml.mjs`; PNG crops inspected | Pass |
+| S4 | test `should_point_every_line_between_bands_up_and_end_on_its_boxes_when_laid_out`; crossings on the current model: 2,720 with one ELK graph, 1,111 with bands and ports, 0 of them in the gaps between bands | Pass (crossings inside the domain band remain, see Open questions) |
+| S5 | three `.svg`, `.png`, `.drawio`; draw.io files parsed as XML, 0 duplicate ids, 0 dangling references | Pass (not opened in the draw.io app in this session) |
+| S6 | test `should_draw_the_rings_ports_and_tests_when_building_the_layers_diagram`; PNG inspected | Pass |
+| S7 | tests `should_list_the_extension_points_when_a_variant_realizes_a_generic_class`, `should_put_the_variant_and_a_fifth_variant_around_the_engine_when_building_the_extensibility_diagram`; the computed points match `docs/EXTENSIBILITY.md` | Pass |
+| S8 | headless Brave: loads in 0.4 s, 0 console errors; selection highlights 23 elements for `GameEngine`; filters (layers, Hexa Sort only, State only), neighbours view and "every association as a line" (5 s) lay out again | Pass |
+| S9 | test `should_report_the_class_diagram_as_different_when_the_json_changes` (SVG, draw.io and PNG reported) | Pass |
+
+## Open questions
+
+- Most remaining crossings are in the domain band, where the four variants point at the same extension points. The pruning to fewer than 200 classes and the removal of value objects (decisions 1 and 5) will lower them; regenerate after that change.
+- `class-model.json` still says in `sourceOfTruth` that `.puml` views come from it; the session that owns the model should update that string.
+
+## Next step
+
+Eduard reviews the PR and its images; after the model change merges, regenerate (`node tool/class-model/generate.mjs`) and commit.
+
+## Log
+
+- 2026-12-01 14:20 — Eduard (prompt): "PRIMERO, antes de leer o tocar nada: entra en un git worktree aislado llamado `diagramas` (herramienta EnterWorktree; si no está, `git worktree add ../hexablock-app-diagramas` y trabaja solo ahí). Otras sesiones trabajan a la vez en este repo: nunca cambies de rama ni edites archivos fuera de tu worktree. Desde el worktree, W sigue siendo C:/Users/Usuario/Documents/Proyectos/hexablock/hexablock-workspace. Lee W/docs/auditoria/2026-12-01-diagramas.md y W/docs/auditoria/2026-12-01-decisiones-eduard.md fila 7. Del enunciado lee solo §4. Lee docs/diagrams/README.md y el generador actual. Tarea, rama `feat/diagram-renderer`: construye la herramienta que genera, desde docs/diagrams/class-model.json, (1) el diagrama de clases único para entregar: imagen de alta resolución (SVG y PNG) con cajas UML 2.5 completas, franja o color por capa con leyenda, «bind», «create», {readOnly}, dependencias punteadas, patrones marcados, líneas ortogonales con pocos cruces; (2) el fuente editable (.puml o .drawio, elige el que quede mejor y justifícalo); (3) el explorador interactivo que reemplaza class-explorer.html: mismas cajas, resaltado de relaciones al seleccionar, filtros por capa, variante y patrón. Herramienta libre (ELK recomendado); manda el resultado: que se lea y se entienda. Prepara también el diagrama de capas (§4.2, con las pruebas como anillo exterior verde) y el de extensibilidad (§4.3) desde el mismo JSON. Otra sesión está cambiando el contenido del modelo: no edites class-model.json; trabaja contra su esquema y verifica con el contenido actual. Actualiza docs/diagrams/README.md (cambio de regla a propósito, explicado en el PR). Abre el PR sin fusionar; incluye capturas. Resumen corto al terminar."
+- 2026-12-01 14:21 — Claude: EnterWorktree refused the path it created (it resolved the working tree to the same folder with another drive-letter case); removed that empty worktree and its branch and used the fallback `git worktree add -b feat/diagram-renderer ../hexablock-app-diagramas origin/main`.
+- 2026-12-01 — Claude: measured layouts on the current model (299 classes, 483 relations). One ELK graph with nested layer and folder containers: 2,720 crossings and long detours. Two findings drove the design: 236 of 238 association ends are also attributes of their box (UML 2.5 allows either notation, so across blocks the attribute is kept and the line dropped), and the crossings came mostly from lines between bands. Result: one ELK layout per band, ports on the band border ordered like the band they meet, crossing-free tracks in the gap; 1,111 crossings, none in the gaps.
+- 2026-12-01 — Claude: editable source chosen: draw.io, because a PlantUML source is laid out again by PlantUML and cannot reproduce the delivered image; the `.drawio` keeps ELK's positions and stays editable in a free tool.
+- 2026-12-01 — Claude: the 14 PlantUML views, their images and Cytoscape are removed in this PR; merging it is the approval of the replacement (audit, decision 3).
+- 2026-12-01 — Eduard (prompt, after a usage-limit pause): "continua la tarea que fue interrumpida por alcanzar el limite de 5 horas"
+- 2026-12-01 — `odd-verify`: S1–S9 Pass, no blockers. Evidence: `--check` deterministic over three runs; all 299 classes in the SVG; of 483 relations, 393 drawn and 90 shown as attributes (none hidden otherwise); 0 lines pointing down between bands; 1,111 crossings reproduced; draw.io files well-formed with 0 duplicate or dangling ids; class-model.json unchanged versus `origin/main`. Its limits: no browser (S8 covered by the headless Brave run above) and draw.io not opened (S5). Note: `tool/check-test-names.mjs` checks Dart tests only, so the tool tests' names were checked by hand.
