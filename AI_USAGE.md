@@ -52,6 +52,8 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-11-25 | [ADRs of the app accepted](#2026-11-25--adrs-of-the-app-accepted-oddtasks0006-accept-adrsmd) |
 | 2026-11-24 | [Script that copies the levels from hexablock-api](#2026-11-24--script-that-copies-the-levels-from-hexablock-api-oddtasks0004-sync-levelsmd) |
 | 2026-12-01 | [Diagram renderer: one UML class diagram, layers, extensibility and explorer](#2026-12-01--diagram-renderer-one-uml-class-diagram-layers-extensibility-and-explorer-oddtasks0010-diagram-renderermd) |
+| 2026-11-25 | [App skeleton: pub workspace, composition root and CI](#2026-11-25--app-skeleton-pub-workspace-composition-root-and-ci-oddtasks0001-bootstrap-workspacemd) |
+| 2026-12-01 | [App skeleton ready for review](#2026-12-01--app-skeleton-ready-for-review-testing-rules-material_ui-and-adapter-placement-oddtasks0001-bootstrap-workspacemd) |
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
 
@@ -328,6 +330,33 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
   - The first layers diagram put chips over the ports and the ring titles under the dependency arrow. Detected by looking at the PNG; chips moved to rows in the bottom of each ring.
 - **Verification:** `node tool/class-model/generate.mjs --check` passes in a second process (the output is deterministic); `node --test "tool/**/*.test.mjs"`: 17 of 17 generator tests pass (the one failing test, `sync-levels` on Windows paths, predates this branch); the explorer driven in headless Brave with no console errors; the `.drawio` files parsed as XML with no dangling references. The `.drawio` files were not opened in the draw.io app in this session.
 - **Lessons:** Measure before tuning: counting crossings per region showed where they came from (lines between bands, and association ends the boxes already listed) and decided the design.
+### 2026-11-25 — App skeleton: pub workspace, composition root and CI (odd/tasks/0001-bootstrap-workspace.md)
+
+- **Author:** Eduard Velasco
+- **Pull request:** #25
+- **Tool / model:** Claude Code (VS Code extension), model Claude Opus 5.5.
+- **Task:** Create the Dart pub workspace of ADR-0003 (three layer packages and the Flutter app for Android and iOS), an empty composition root wired by hand (ADR-0007), the CI of every pull request and one smoke test per package (C-02, C-05, C-13, C-23, NFR-03).
+- **Prompts (faithful paraphrase; original in Spanish, verbatim in the task log):**
+  - "Task 0001 of the app: the skeleton. Work in a separate worktree and do not touch the domain model branch. Read the task, AGENTS.md, the requirements, the rule files and the ADRs as they stand in #23. Build the workspace, an empty composition root with a minimal screen, the CI and one minimal test per package. No domain classes. Open the pull request as a draft and merge nothing. Tell me what Valentina must do for the iPhone test installation."
+- **Result:** Root `pubspec.yaml` with the workspace; `packages/hexablock_engine`, `packages/hexablock_application`, `packages/hexablock_adapters` and `app/` (Flutter 3.47.8, Android and iOS); `CompositionRoot` and a placeholder home screen; `tool/run-tests.mjs`, which fails when a package with code runs no test (S7); CI pinned to Flutter 3.47.8; README *Getting Started* and *Running Tests*.
+- **Team modifications:** Eduard's review on 2026-12-01 replaced the four smoke tests with the test architecture of the course and closed the adapter question (next entry).
+- **Errors and corrections:** The test-name check written in the setup session read one line at a time, so it silently skipped two of the four tests after `dart format` wrapped their names. The AI detected it by comparing the count it printed with the number of tests that ran, and fixed it in this task.
+- **Verification:** Format, `flutter analyze --fatal-infos --fatal-warnings`, `node tool/run-tests.mjs` (4 tests ran), coverage, architecture and test-name checks, all exit 0; probes for S3 (a Flutter import in the engine fails both the analyzer and the architecture check) and S7 (a package with code and no tests fails the test gate). CI run 45682789103 on #25 green, with 4 tests reported.
+- **Lessons:** A quality gate should print what it checked; a count that does not match reality is how a silent gap shows up.
+
+### 2026-12-01 — App skeleton ready for review: testing rules, `material_ui` and adapter placement (odd/tasks/0001-bootstrap-workspace.md)
+
+- **Author:** Eduard Velasco
+- **Pull request:** #25
+- **Tool / model:** Claude Code (VS Code extension), model Claude Opus 5.5.
+- **Task:** Bring #25 out of draft: merge `main`, close where the plugin-backed adapters live, migrate to `material_ui` and pin Flutter, complete the README and the task, and replace the smoke tests with the test architecture the team chose.
+- **Prompts (faithful paraphrase; original in Spanish, verbatim in the task log):**
+  - "Work in an isolated worktree. Read tasks 3 and 4 of the PR review, the app part of the testing audit and decision 6 (mocks, option B). Resolve the conflict with main, fix the description, close the adapter question, migrate to material_ui and pin Flutter 3.47.8, complete the README and task 0001. Delete RunnerTests.swift and the tests that only read the pubspec; rewrite the app test as a navigation test by behavior; create the Testing API and Object Mother skeleton of each package; write AGENTS.md §5. CI green. Take the PR out of draft; do not merge it."
+- **Result:** `material_ui` with `dart fix --code=migrate_design_widgets`; Flutter pinned in `app/pubspec.yaml`; ADR-0002 and ADR-0007 amended; the `pubspec.yaml` tests, `RunnerTests` and the placeholder libraries removed; `AppTestApi` and a navigation test that finds the home screen by key; Testing API and Object Mother skeletons in each layer package; `AGENTS.md` §5 rewritten; README *Levels*, iOS prerequisites and signing rules.
+- **Team modifications:** TODO(team): record what the team changes in review.
+- **Errors and corrections:** Deleting only `RunnerTests.swift` would have left the Xcode project pointing at a missing file; the AI removed the whole test target and its scheme entry. Removing the pubspec tests made the test gate fail on the placeholder libraries; the AI removed the placeholders instead of loosening the gate.
+- **Verification:** Format, `flutter analyze --fatal-infos --fatal-warnings`, `node tool/run-tests.mjs` (1 test ran), coverage, architecture and test-name checks, all exit 0 locally; CI on #25. The iOS project change was not built on a Mac.
+- **Lessons:** A test that reads the project structure duplicates a check the CI already runs; the skeleton's first real test is a story of the player, found by key, not by text.
 
 ## Critical evaluation
 
@@ -352,6 +381,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-11-25 | PlantUML files that did not parse, and PNGs cut at 4096 px | `plantuml -checkonly` and inspection of the PNGs | Tooling |
 | 2026-11-24 | `sync-levels.mjs` deleted the whole destination folder and the CI only warned | Eduard's review of #20 | Tooling |
 | 2026-12-01 | First class-diagram layout with 2,720 crossings; port order ignored by ELK; line ends off the class boxes; chips over the ports in the layers diagram | Crossing counts per region, a probe of ELK's options and crops of the PNGs | Tooling |
+| 2026-11-25 | The test-name check skipped tests whose name `dart format` moved to the next line | The count it printed (2) did not match the tests that ran (4) | Tooling |
 - **Impact on productivity and quality:** TODO.
 
 ## Effective prompts
