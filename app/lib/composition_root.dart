@@ -13,11 +13,12 @@ import 'variants/listed_game.dart';
 /// management library (ADR-0003, ADR-0007). Tests pass in-memory ports.
 class CompositionRoot {
   /// Creates the root; [preferences] and [audio] replace the device's.
-  CompositionRoot({IPreferencesRepository? preferences, IAudioOutput? audio})
-    : _preferences = preferences,
-      _audio = audio ?? const SilentAudioOutput();
+  CompositionRoot({this.preferences, IAudioOutput? audio})
+    : _audio = audio ?? const SilentAudioOutput();
 
-  final IPreferencesRepository? _preferences;
+  /// The stored preferences; null means the device's `shared_preferences`.
+  final IPreferencesRepository? preferences;
+
   final IAudioOutput _audio;
 
   /// The games of the suite, in the order of the home screen (mockup 01).
@@ -52,8 +53,8 @@ class CompositionRoot {
   /// Builds the root widget with every dependency it needs.
   Widget buildApp() {
     final device = WidgetsFlutterBinding.ensureInitialized().platformDispatcher;
-    final preferences =
-        _preferences ??
+    final store =
+        preferences ??
         SharedPreferencesRepository(
           deviceLanguage: device.locale.languageCode == 'en'
               ? Language.en
@@ -65,7 +66,7 @@ class CompositionRoot {
       registry.register(game);
     }
     return HexaBlockApp(
-      settings: SettingsViewModel(PreferencesService(preferences, _audio)),
+      settings: SettingsViewModel(PreferencesService(store, _audio)),
       home: HomeViewModel(CatalogService(registry)),
     );
   }

@@ -54,6 +54,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-11-25 | [App skeleton: pub workspace, composition root and CI](#2026-11-25--app-skeleton-pub-workspace-composition-root-and-ci-oddtasks0001-bootstrap-workspacemd) |
 | 2026-12-01 | [App skeleton ready for review](#2026-12-01--app-skeleton-ready-for-review-testing-rules-material_ui-and-adapter-placement-oddtasks0001-bootstrap-workspacemd) |
 | 2026-12-01 | [Level builders and level mappers (E10)](#2026-12-01--level-builders-and-level-mappers-e10-oddtasks0007-level-buildersmd) |
+| 2026-12-01 | [Home, settings, themes and languages (E1)](#2026-12-01--home-settings-themes-and-languages-e1-oddtasks0008-home-settings-navigationmd) |
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
 
@@ -352,6 +353,26 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Errors and corrections:** The first version did not compile: a static constant and a field of `SortLevelBuilder` had the same name — `flutter test` on the Mac; renamed. Several one-line `if` statements broke `curly_braces_in_flow_control_structures` once `dart format` split them — `flutter analyze`; braces added.
 - **Verification:** on the MacBook Neo with Flutter 3.47.8: `flutter analyze --fatal-infos --fatal-warnings` → No issues found; `node tool/run-tests.mjs` → 34 tests, 0 failed (engine 24, adapters 8, app 2); `node tool/check-architecture.mjs` and `node tool/check-test-names.mjs` pass.
 - **Lessons:** Writing Dart without a compiler at hand costs one round trip per mistake; the analyzer found both in one run.
+
+### 2026-12-01 — Home, settings, themes and languages (E1) ([odd/tasks/0008-home-settings-navigation.md](odd/tasks/0008-home-settings-navigation.md))
+
+- **Author:** Valentina Maza
+- **Tool / model:** Claude (claude.ai agent session, configured model Claude Opus 5.5). It wrote the code in a workspace without Flutter; Valentina ran the checks on the MacBook Neo.
+- **Task:** E1 of the plan (CU-01 to CU-03), following the model of #30: home screen with one card per registered game, settings (music, effects, language, theme, tile symbols) stored on the device and applied at once, pause menu and leave confirmation, texts and colors from the mockups.
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - "Let's keep going with everything we can." (after E10 was pushed)
+- **Result:**
+  - Use cases: `Preferences`, `Language`, `ChangePreferencesUseCase`, `PreferencesService`, `IPreferencesRepository`, `IAudioOutput`, `VariantModule` (the members the home reads), `VariantRegistry`, `GameSummary`, `ListGamesUseCase`, `CatalogService.listGames`.
+  - Adapters: `ViewModel`, `HomeViewModel`, `SettingsViewModel`.
+  - App: `SharedPreferencesRepository`, `SilentAudioOutput`, the themes from the tokens, `AppStrings`, the home, settings and placeholder game screens, the pause menu and the leave confirmation, the composition root.
+  - Tooling: `tool/generate-ui.mjs`, which generates the strings and the colors from `docs/ui/`.
+- **Team modifications:** Pending review.
+- **Errors and corrections:** One analyzer info (`prefer_initializing_formals` in the composition root) on the first run — `flutter analyze`; fixed with an initializing formal.
+- **Verification:**
+  - On the MacBook Neo with Flutter 3.47.8: 52 tests, 0 failed. By package: engine 24, application 7, adapters 11, app 10.
+  - Coverage: engine 91.3%, application 100%.
+  - `node tool/generate-ui.mjs --check` passes. `node tool/check-test-names.mjs` passes (52 tests).
+- **Lessons:** Generating the texts and colors from the mockup files keeps the app and the design from drifting apart without anyone copying values by hand.
 
 ## Critical evaluation
 

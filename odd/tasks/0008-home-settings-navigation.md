@@ -1,6 +1,6 @@
 # 0008 — Home, settings, themes, languages and the pause menu (E1)
 
-- **Status:** In progress — specs in review in #27; code written in parallel because of the 2026-12-04 milestone (C-17)
+- **Status:** Verifying — specs in review in #27; code written in parallel because of the 2026-12-04 milestone (C-17)
 - **Owner:** Valentina Maza
 - **Branch / PR:** `feat/home-settings` · #<n>
 - **Requirements:** FR-01, FR-09, FR-10, FR-17, FR-18, C-25, NFR-03, NFR-04, NFR-07
@@ -84,15 +84,15 @@ node tool/class-model/generate.mjs --check
 
 | Spec | Evidence | Verdict |
 |---|---|---|
-| S1 | | |
-| S2 | | |
-| S3 | | |
-| S4 | | |
-| S5 | | |
-| S6 | | |
-| S7 | | |
-| S8 | | |
-| S9 | | |
+| S1 | `app_start_test.dart`: four cards in registration order; `catalog_service_test.dart` | Pass |
+| S2 | `app_start_test.dart`: home → settings → back, home → game | Pass |
+| S3 | `settings_test.dart`: English and the light theme applied and stored | Pass |
+| S4 | `preferences_service_test.dart`, `settings_view_model_test.dart`, `shared_preferences_repository_test.dart` | Pass |
+| S5 | `shared_preferences_repository_test.dart`: device language on a first launch; texts from the ARB files | Pass |
+| S6 | `HexaBlockTheme` from `design_tokens.g.dart`; first launch follows the device brightness | Pass |
+| S7 | `pause_menu.dart` (no widget test yet) | Partial |
+| S8 | `settings_test.dart`: 360 × 780 in es and en, settings button ≥ 48 dp | Pass |
+| S9 | 52 tests named by the rule; application coverage 100% | Pass |
 
 ## Open questions
 
@@ -114,3 +114,4 @@ A teammate approves S1–S9 and answers the two open questions in the PR. T1 sta
   - The home lists four `ListedGame` entries, which each game task replaces with its module.
   - `SharedPreferencesRepository` uses the `SharedPreferences` API, so its test can use `setMockInitialValues`.
   - Fonts (Fredoka, Nunito) are not bundled yet.
+- 2026-12-01 — Valentina on the MacBook Neo: 52 tests green, coverage engine 91.3% and application 100%, one analyzer info fixed.
