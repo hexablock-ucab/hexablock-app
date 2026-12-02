@@ -17,7 +17,7 @@ What keeps two clients (this app, a level designer, a future client) in step is 
 
 ## Decision
 
-1. The domain keeps the abstraction: `IRandomSource` (immutable; each draw returns the value and the next source; `state` is a 32-bit integer; `seeded(seed)` and `atState(state)` create sources of the same algorithm, GoF Prototype).
+1. The domain keeps the abstraction: `IRandomSource` (immutable; each draw returns the value and the next source; `state` is a 32-bit integer; `seeded(seed)` and `atState(state)` create sources of the same algorithm, so no factory names it).
 2. The implementation, `Mulberry32`, lives in `hexablock_adapters` (`random/`). The composition root creates one instance as the prototype and injects it; no class of the domain or of the use cases names it.
 3. The sequence is a contract between the repositories: `docs/domain-model.md` §9 defines `nextBelow` and the stack recipe (SORT-8) and gives a test vector (outputs for seeds 0 and 1001, and the first stacks of the example level `hexa-sort-001`). A test of the app checks it, and the API's level format quotes it.
 4. The domain still never uses the platform generator (`dart:math` `Random`); the architecture check keeps forbidding it.

@@ -16,38 +16,43 @@ skinparam note {
   BorderColor #999999
   FontSize 10
 }
-title Use cases — variant contract and neutral session data (hexablock_application)
+title Use cases — variant contract, request and response models (hexablock_application)
 
 package "hexablock_application / variants" {
-  interface VariantModule << (■,#7E57C2) interface >> #ECE2F7 {
+  interface IVariantModule << (►,#7E57C2) interface >> #ECE2F7 {
     --
     +gameId() : String
     +nameKey() : String
     +rulesKey() : String
     +hasLevels() : bool
-    +startSession(levelDocument : String, seed : int) : PlayableSession
-    +resumeSession(saved : SavedGame) : PlayableSession
+    +savesGames() : bool
+    +startSession(levelDocument : String, seed : int) : IPlayableSession
+    +resumeSession(saved : SavedGame) : IPlayableSession
+    +checkLevel(document : String) : bool
+    +isBetter(candidate : GameResult, best : GameResult) : bool
   }
   class VariantRegistry << (■,#7E57C2) >> #ECE2F7 {
-    -modules : Map<String, VariantModule>
     --
     +VariantRegistry()
-    +register(module : VariantModule) : void
-    +moduleFor(gameId : String) : VariantModule
-    +all() : List<VariantModule>
+    +register(module : IVariantModule) : void {exception InvalidValueError}
+    +moduleFor(gameId : String) : IVariantModule
+    +all() : List<IVariantModule>
   }
-  interface PlayableSession << (■,#7E57C2) interface >> #ECE2F7 {
+  interface IPlayableSession << (►,#7E57C2) interface >> #ECE2F7 {
     --
     +gameId() : String
     +levelId() : String
     +view() : SessionView
-    +capabilities() : CapabilitySet
-    +progressModel() : IProgressModel
     +isOver() : bool
+    +canBeSaved() : bool
+    +earnsResult() : bool
+    +resultAt(at : DateTime) : GameResult
+    +beats(best : GameResult) : bool
+    +undo() : bool
+    +redo() : bool
     +submit(intent : PlayerIntent) : bool
     +pause() : void
     +resume() : void
-    +outcome() : GameOutcome
     +save() : SavedGame
     +addListener(listener : ISessionListener) : void
   }
@@ -56,42 +61,40 @@ package "hexablock_application / session" {
   class GameSession<TCell, TMove, TState> << (■,#7E57C2) >> #ECE2F7 {
     -gameId : String
     -levelId : String
-    -capabilities : CapabilitySet
-    -progressModel : IProgressModel
-    -engine : GameEngine<TCell, TMove, TState>
-    -presenter : IVariantPresenter<TMove, TState>
-    -codec : IStateCodec<TState>
-    -listeners : List<ISessionListener>
     --
     +GameSession(gameId : String, levelId : String, engine : GameEngine<TCell, TMove, TState>, capabilities : CapabilitySet, progressModel : IProgressModel, presenter : IVariantPresenter<TMove, TState>, codec : IStateCodec<TState>)
     +gameId() : String
     +levelId() : String
-    +capabilities() : CapabilitySet
-    +progressModel() : IProgressModel
     +view() : SessionView
     +isOver() : bool
+    +canBeSaved() : bool
+    +earnsResult() : bool
+    +resultAt(at : DateTime) : GameResult
+    +beats(best : GameResult) : bool
+    +undo() : bool
+    +redo() : bool
     +submit(intent : PlayerIntent) : bool
     +pause() : void
     +resume() : void
-    +outcome() : GameOutcome
     +save() : SavedGame
     +addListener(listener : ISessionListener) : void
     +onStateChanged(change : StateChange<TState>) : void
+    -outcome() : GameOutcome
   }
   class PlayerIntent << (■,#7E57C2) Request Model >> #ECE2F7 {
     -gesture : Gesture
-    -cell : Coordinate
-    -piece : int
+    -cell : List<int>
+    -slot : int
     -direction : int
     --
-    {static} +tap(cell : Coordinate) : PlayerIntent
-    {static} +drop(piece : int, cell : Coordinate) : PlayerIntent
-    {static} +swipe(direction : int) : PlayerIntent
-    {static} +rotate(piece : int) : PlayerIntent
-    {static} +lift(cell : Coordinate) : PlayerIntent
+    {static} +tap(cell : List<int>) : PlayerIntent
+    {static} +drop(slot : int, cell : List<int>) : PlayerIntent {exception InvalidValueError}
+    {static} +swipe(direction : int) : PlayerIntent {exception InvalidValueError}
+    {static} +rotate(slot : int) : PlayerIntent {exception InvalidValueError}
+    {static} +lift(cell : List<int>) : PlayerIntent
     +gesture() : Gesture
-    +cell() : Coordinate
-    +piece() : int
+    +cell() : List<int>
+    +slot() : int
     +direction() : int
   }
   enum Gesture << (■,#7E57C2) >> #ECE2F7 {
@@ -102,19 +105,17 @@ package "hexablock_application / session" {
     lift
   }
   class SessionView << (■,#7E57C2) Response Model >> #ECE2F7 {
-    -board : BoardView
-    -tray : List<PieceView>
-    -stats : List<({String labelKey, String value})>
+    -stats : List<StatLine>
     -phase : PhaseKind
     -boardHidden : bool
     -canUndo : bool
     -canRedo : bool
     -elapsedSeconds : int
     --
-    +SessionView(board : BoardView, tray : List<PieceView>, stats : List<({String labelKey, String value})>, phase : PhaseKind, boardHidden : bool, canUndo : bool, canRedo : bool, elapsedSeconds : int)
+    +SessionView(board : BoardView, tray : List<PieceView>, stats : List<StatLine>, phase : PhaseKind, boardHidden : bool, canUndo : bool, canRedo : bool, elapsedSeconds : int)
     +board() : BoardView
     +tray() : List<PieceView>
-    +stats() : List<({String labelKey, String value})>
+    +stats() : List<StatLine>
     +phase() : PhaseKind
     +boardHidden() : bool
     +canUndo() : bool
@@ -122,45 +123,39 @@ package "hexablock_application / session" {
     +elapsedSeconds() : int
   }
   class BoardView << (■,#7E57C2) Response Model >> #ECE2F7 {
-    -topology : ITopology
-    -cells : List<CellView>
     --
-    +BoardView(topology : ITopology, cells : List<CellView>)
-    +topology() : ITopology
+    +BoardView(cells : List<CellView>)
     +cells() : List<CellView>
   }
   class CellView << (■,#7E57C2) Response Model >> #ECE2F7 {
-    -at : Coordinate
+    -position : List<int>
     -fills : List<String>
     -label : String
     -marks : List<String>
     --
-    +CellView(at : Coordinate, fills : List<String>, label : String, marks : List<String>)
-    +at() : Coordinate
+    +CellView(position : List<int>, fills : List<String>, label : String, marks : List<String>)
+    +position() : List<int>
     +fills() : List<String>
     +label() : String
     +marks() : List<String>
   }
   class PieceView << (■,#7E57C2) Response Model >> #ECE2F7 {
-    -index : int
-    -cells : Set<Coordinate>
+    -slot : int
+    -cells : List<List<int>>
     -fill : String
     --
-    +PieceView(index : int, cells : Set<Coordinate>, fill : String)
-    +index() : int
-    +cells() : Set<Coordinate>
+    +PieceView(slot : int, cells : List<List<int>>, fill : String)
+    +slot() : int
+    +cells() : List<List<int>>
     +fill() : String
   }
   class SessionUpdate << (■,#7E57C2) Response Model >> #ECE2F7 {
-    -view : SessionView
-    -effects : List<({String kind, List<Coordinate> cells})>
-    -phase : PhaseKind
+    -effects : List<Effect>
     -rejection : String
     --
-    +SessionUpdate(view : SessionView, effects : List<({String kind, List<Coordinate> cells})>, phase : PhaseKind, rejection : String)
+    +SessionUpdate(view : SessionView, effects : List<Effect>, rejection : String)
     +view() : SessionView
-    +effects() : List<({String kind, List<Coordinate> cells})>
-    +phase() : PhaseKind
+    +effects() : List<Effect>
     +rejection() : String
   }
   class GameSummary << (■,#7E57C2) Response Model >> #ECE2F7 {
@@ -168,28 +163,50 @@ package "hexablock_application / session" {
     -nameKey : String
     -rulesKey : String
     -hasLevels : bool
-    -best : ProgressRecord
+    -hasBest : bool
+    -best : Map<String, int>
     -hasSavedGame : bool
+    -isLastPlayed : bool
     --
-    +GameSummary(gameId : String, nameKey : String, rulesKey : String, hasLevels : bool, best : ProgressRecord, hasSavedGame : bool)
+    +GameSummary(gameId : String, nameKey : String, rulesKey : String, hasLevels : bool, hasBest : bool, best : Map<String, int>, hasSavedGame : bool, isLastPlayed : bool)
     +gameId() : String
     +nameKey() : String
     +rulesKey() : String
     +hasLevels() : bool
-    +best() : ProgressRecord
+    +hasBest() : bool
+    +best() : Map<String, int>
     +hasSavedGame() : bool
+    +isLastPlayed() : bool
   }
-  class FinishedGame << (■,#7E57C2) Response Model >> #ECE2F7 {
+  class MoveResult << (■,#7E57C2) Response Model >> #ECE2F7 {
     -end : GameEnd
-    -result : GameResult
+    -stats : Map<String, int>
     -isNewBest : bool
     -nextLevelId : String
     --
-    +FinishedGame(end : GameEnd, result : GameResult, isNewBest : bool, nextLevelId : String)
+    +MoveResult(end : GameEnd, stats : Map<String, int>, isNewBest : bool, nextLevelId : String)
+    +isOver() : bool
     +end() : GameEnd
-    +result() : GameResult
+    +stats() : Map<String, int>
     +isNewBest() : bool
+    +hasNextLevel() : bool
     +nextLevelId() : String
+  }
+  class LevelSummary << (■,#7E57C2) Response Model >> #ECE2F7 {
+    -levelId : String
+    -number : int
+    -difficulty : int
+    -unlocked : bool
+    -hasBest : bool
+    -best : Map<String, int>
+    --
+    +LevelSummary(levelId : String, number : int, difficulty : int, unlocked : bool, hasBest : bool, best : Map<String, int>)
+    +levelId() : String
+    +number() : int
+    +difficulty() : int
+    +unlocked() : bool
+    +hasBest() : bool
+    +best() : Map<String, int>
   }
   class LeaderboardEntry << (■,#7E57C2) Response Model >> #ECE2F7 {
     -rank : int
@@ -203,7 +220,7 @@ package "hexablock_application / session" {
     -achievedAt : DateTime
     -isMine : bool
     --
-    +LeaderboardEntry(rank : int, userId : String, username : String, score : int, stars : int, levelsCompleted : int, moves : int, seconds : int, achievedAt : DateTime, isMine : bool)
+    +LeaderboardEntry(rank : int, userId : String, username : String, score : int, stars : int, levelsCompleted : int, moves : int, seconds : int, achievedAt : DateTime, isMine : bool) {exception InvalidValueError}
     +rank() : int
     +userId() : String
     +username() : String
@@ -220,8 +237,8 @@ package "hexablock_application / session" {
     -password : String
     -username : String
     --
-    {static} +forSignIn(email : String, password : String) : Credentials
-    {static} +forRegistration(email : String, username : String, password : String) : Credentials
+    {static} +forSignIn(email : String, password : String) : Credentials {exception InvalidValueError}
+    {static} +forRegistration(email : String, username : String, password : String) : Credentials {exception InvalidValueError}
     +email() : String
     +password() : String
     +username() : String
@@ -232,20 +249,77 @@ package "hexablock_application / session" {
     -accessToken : String
     -expiresAt : DateTime
     --
-    +AuthSession(userId : String, username : String, accessToken : String, expiresAt : DateTime)
+    +AuthSession(userId : String, username : String, accessToken : String, expiresAt : DateTime) {exception InvalidValueError}
     +userId() : String
     +username() : String
     +accessToken() : String
     +expiresAt() : DateTime
     +isValidAt(now : DateTime) : bool
+    +owner() : ProgressOwner
+  }
+  class AccountView << (■,#7E57C2) Response Model >> #ECE2F7 {
+    -isSignedIn : bool
+    -username : String
+    --
+    +AccountView(isSignedIn : bool, username : String)
+    +isSignedIn() : bool
+    +username() : String
+  }
+  class ProgressOwner << (■,#7E57C2) >> #ECE2F7 {
+    -userId : String
+    --
+    {static} +guest() : ProgressOwner
+    {static} +account(userId : String) : ProgressOwner {exception InvalidValueError}
+    +isGuest() : bool
+    +userId() : String
+    +operator ==(other : Object) : bool
+    +hashCode() : int
   }
   enum Language << (■,#7E57C2) >> #ECE2F7 {
     es
     en
   }
+  enum ThemeChoice << (■,#7E57C2) >> #ECE2F7 {
+    light
+    dark
+    system
+  }
+  class Preferences << (■,#7E57C2) >> #ECE2F7 {
+    -musicOn : bool
+    -effectsOn : bool
+    -language : Language
+    -theme : ThemeChoice
+    -tileSymbols : bool
+    --
+    +Preferences(musicOn : bool, effectsOn : bool, language : Language, theme : ThemeChoice, tileSymbols : bool)
+    {static} +firstLaunch(deviceLanguage : String) : Preferences
+    +musicOn() : bool
+    +effectsOn() : bool
+    +language() : Language
+    +theme() : ThemeChoice
+    +tileSymbols() : bool
+    +withMusic(on : bool) : Preferences
+    +withEffects(on : bool) : Preferences
+    +withLanguage(language : Language) : Preferences
+    +withTheme(theme : ThemeChoice) : Preferences
+    +withTileSymbols(on : bool) : Preferences
+  }
+  enum SyncStatus << (■,#7E57C2) >> #ECE2F7 {
+    synced
+    pending
+    offline
+  }
 }
-package "hexablock_engine / core/errors" {
-  class InvalidValueError << (▲,#D4A300) Error >> #FFF4C2
+package "hexablock_engine / core/events" {
+  interface IStateListener<TState> << (►,#D4A300) interface >> #FFF4C2
+}
+package "hexablock_engine / core/engine" {
+  class GameEngine<TCell, TMove, TState> << (▲,#D4A300) >> #FFF4C2
+}
+package "hexablock_application / ports/output" {
+  interface IVariantPresenter<TMove, TState> << (►,#7E57C2) interface >> #ECE2F7
+  interface IStateCodec<TState> << (►,#7E57C2) interface >> #ECE2F7
+  interface ISessionListener << (►,#7E57C2) interface >> #ECE2F7
 }
 package "hexablock_engine / core/capabilities" {
   class CapabilitySet << (▲,#D4A300) >> #FFF4C2
@@ -253,66 +327,38 @@ package "hexablock_engine / core/capabilities" {
 package "hexablock_engine / core/progress" {
   interface IProgressModel << (▲,#D4A300) interface >> #FFF4C2
 }
-package "hexablock_engine / core/events" {
-  interface IStateListener<TState> << (▲,#D4A300) interface >> #FFF4C2
-}
-package "hexablock_engine / core/engine" {
-  class GameEngine<TCell, TMove, TState> << (▲,#D4A300) >> #FFF4C2
-}
-package "hexablock_application / ports/output" {
-  interface IVariantPresenter<TMove, TState> << (►,#2E8B57) interface >> #DDF2E1
-  interface IStateCodec<TState> << (►,#2E8B57) interface >> #DDF2E1
-  interface ISessionListener << (►,#2E8B57) interface >> #DDF2E1
-}
-package "hexablock_engine / core/geometry" {
-  class Coordinate << (▲,#D4A300) >> #FFF4C2
-  interface ITopology << (▲,#D4A300) interface >> #FFF4C2
-}
 
-hide InvalidValueError members
-hide CapabilitySet members
-hide IProgressModel members
 hide IStateListener members
 hide GameEngine members
 hide IVariantPresenter members
 hide IStateCodec members
+hide CapabilitySet members
+hide IProgressModel members
 hide ISessionListener members
-hide Coordinate members
-hide ITopology members
-VariantModule --> PlayableSession : creates >
-VariantRegistry o--> "*" VariantModule : modules
-VariantRegistry --> InvalidValueError : raises >
-PlayableSession --> CapabilitySet : uses >
-PlayableSession --> IProgressModel : uses >
-PlayableSession --> SessionView : uses >
-PlayableSession --> PlayerIntent : uses >
-GameSession ..|> PlayableSession
+VariantRegistry o--> "*" IVariantModule : modules
+GameSession ..|> IPlayableSession
 GameSession ..|> IStateListener
 GameSession --> "1" GameEngine : engine
 GameSession --> "1" IVariantPresenter : presenter
 GameSession --> IStateCodec : codec
-GameSession o--> "*" ISessionListener : listeners
+GameSession --> "1" CapabilitySet : capabilities
+GameSession --> "1" IProgressModel : progressModel
+GameSession --> "*" ISessionListener : listeners
 GameSession --> SessionUpdate : creates >
-PlayerIntent --> "1" Gesture : gesture
-PlayerIntent --> "1" Coordinate : cell
 SessionView *--> "1" BoardView : board
 SessionView *--> "*" PieceView : tray
 BoardView *--> "*" CellView : cells
-BoardView --> "1" ITopology : topology
 SessionUpdate --> "1" SessionView : view
-LeaderboardEntry --> InvalidValueError : raises >
-Credentials --> InvalidValueError : raises >
-AuthSession --> InvalidValueError : raises >
 
-note right of VariantRegistry : Single instance: single instance
-note right of PlayableSession : Adapter: target
-note right of GameSession : Adapter: adapter\nObserver: concrete observer\nObserver: subject
+note right of IPlayableSession : Adapter: target
+note right of GameSession : Adapter: adapter\nStrategy: context\nObserver: concrete observer\nObserver: concrete subject
 
 legend right
   <b>Layer</b> (docs/diagrams/README.md)
   <color:#D4A300>▲</color> domain   <color:#7E57C2>■</color> application
-  <color:#2E8B57>◄</color> input port   <color:#2E8B57>►</color> output port
-  <color:#2F6DB5>●</color> interface adapters and frameworks
+  <color:#2F6DB5>●</color> interface adapters   <color:#5F6B7A>◆</color> frameworks and drivers
+  ◄ input port   ► output port (in the color of its layer)
+  {exception E}: the operation raises E. An attribute drawn as a line is not repeated.
   A class without members belongs to another view.
   Generated from class-model.json; do not edit by hand.
 endlegend

@@ -24,8 +24,6 @@ package "hexablock_engine / variants/hexa_sort" {
     +HexaSortEngine(rules : IGameRules<ColorStack, SortMove, SortState>, initial : SortState)
   }
   class HexaSortFactory << (▲,#D4A300) >> #FFF4C2 {
-    -level : SortLevel
-    -random : IRandomSource
     --
     +HexaSortFactory(level : SortLevel, random : IRandomSource)
     +createBoard() : Board<ColorStack>
@@ -33,10 +31,10 @@ package "hexablock_engine / variants/hexa_sort" {
     +createInitialState(board : Board<ColorStack>) : SortState
     +createCapabilities(engine : GameEngine<ColorStack, SortMove, SortState>) : CapabilitySet
     +createProgressModel() : IProgressModel
+    -createScoringPolicy() : IScoringPolicy<SortState>
+    -createPieceSource() : IPieceSource<ColorStack>
   }
   class SortLevel << (▲,#D4A300) >> #FFF4C2 {
-    -header : LevelHeader
-    -topology : ITopology
     -radius : int
     -goal : int
     -seed : int
@@ -46,18 +44,15 @@ package "hexablock_engine / variants/hexa_sort" {
     -firstThreshold : int
     -secondThreshold : int
     --
-    ~SortLevel(header : LevelHeader, topology : ITopology, radius : int, goal : int, seed : int, colors : List<TileColor>, minStackSize : int, maxStackSize : int, firstThreshold : int, secondThreshold : int)
-    +id() : String
+    ~SortLevel(header : LevelHeader, topology : ITopology, radius : int, goal : int, seed : int, colors : List<TileColor>, minStackSize : int, maxStackSize : int, firstThreshold : int, secondThreshold : int) {exception InvalidValueError}
     +emptyBoard() : Board<ColorStack>
-    +goal() : int
-    +seed() : int
-    +trayRecipe() : IPieceRecipe<ColorStack>
-    +thresholds() : ({int first, int second})
+    +trayFrom(random : IRandomSource) : IPieceSource<ColorStack>
+    +isGoalMet(goals : int) : bool
+    +starsFor(moves : int) : int
     +operator ==(other : Object) : bool
     +hashCode() : int
   }
   class SortLevelBuilder << (▲,#D4A300) >> #FFF4C2 {
-    -topologies : TopologyRegistry
     -topologyId : String
     -header : LevelHeader
     -radius : int
@@ -76,16 +71,15 @@ package "hexablock_engine / variants/hexa_sort" {
     +withGoal(goal : int) : SortLevelBuilder
     +withTray(seed : int, colors : List<TileColor>, minStackSize : int, maxStackSize : int) : SortLevelBuilder
     +withThresholds(first : int, second : int) : SortLevelBuilder
-    +build() : SortLevel
+    +build() : SortLevel {exception InvalidValueError}
   }
   class ColorStack << (▲,#D4A300) >> #FFF4C2 {
     -tiles : List<TileColor>
     --
-    +ColorStack(tiles : List<TileColor>)
+    +ColorStack(tiles : List<TileColor>) {exception InvalidValueError}
     +tiles() : List<TileColor>
-    +height() : int
-    +top() : TileColor
     +topBlock() : TopBlock
+    +isSingleBlock() : bool
     +withBlockOnTop(block : TopBlock) : ColorStack
     +withoutTopBlock() : ColorStack
   }
@@ -93,19 +87,16 @@ package "hexablock_engine / variants/hexa_sort" {
     -color : TileColor
     -size : int
     --
-    +TopBlock(color : TileColor, size : int)
+    +TopBlock(color : TileColor, size : int) {exception InvalidValueError}
+    +color() : TileColor
     +size() : int
     +reachesRemoval() : bool
     +joinedWith(other : TopBlock) : TopBlock
   }
   class SortState << (▲,#D4A300) >> #FFF4C2 {
-    -board : Board<ColorStack>
-    -offered : ColorStack
-    -source : IPieceSource<ColorStack>
     -goals : int
     -moves : int
     -score : int
-    -lastRemoved : List<TopBlock>
     --
     {static} +start(board : Board<ColorStack>, source : IPieceSource<ColorStack>) : SortState
     +board() : Board<ColorStack>
@@ -113,50 +104,46 @@ package "hexablock_engine / variants/hexa_sort" {
     +goals() : int
     +moves() : int
     +score() : int
-    +lastRemoved() : List<TopBlock>
+    +tilesRemovedLastMove() : int
+    +canPlaceAt(at : Coordinate) : bool
     +hasEmptyCell() : bool
-    +reaches(goal : int) : bool
     +withStackPlaced(at : Coordinate) : SortState
     +withCascade(board : Board<ColorStack>, removed : List<TopBlock>) : SortState
     +withPointsAdded(points : int) : SortState
   }
   class HexaSortRules << (▲,#D4A300) >> #FFF4C2 {
-    -goal : int
-    -cascade : CascadeResolver
-    -scoring : IScoringPolicy<SortState>
     --
-    +HexaSortRules(goal : int, cascade : CascadeResolver, scoring : IScoringPolicy<SortState>)
+    +HexaSortRules(level : SortLevel, cascade : CascadeTransferRule, scoring : IScoringPolicy<SortState>)
     +boardOf(state : SortState) : Board<ColorStack>
-    +validate(state : SortState, move : SortMove) : ({bool accepted, String reason})
+    +validate(state : SortState, move : SortMove) : Validation
     +apply(state : SortState, move : SortMove) : SortState
-    +resolve(state : SortState) : ({SortState state, List<GameEvent> events})
+    +resolve(state : SortState) : Resolution<SortState>
     +evaluate(state : SortState) : GameEnd
     +outcomeOf(state : SortState) : GameOutcome
   }
-  class CascadeResolver << (▲,#D4A300) >> #FFF4C2 {
+  class CascadeTransferRule << (▲,#D4A300) >> #FFF4C2 {
     --
-    +CascadeResolver()
-    +resolveFrom(board : Board<ColorStack>, placedAt : Coordinate) : ({Board<ColorStack> board, List<TopBlock> removed, List<GameEvent> events})
+    +CascadeTransferRule()
+    +resolveFrom(board : Board<ColorStack>, placedAt : Coordinate) : Cascade
   }
   class StackRecipe << (▲,#D4A300) >> #FFF4C2 {
     -colors : List<TileColor>
     -minSize : int
     -maxSize : int
     --
-    +StackRecipe(colors : List<TileColor>, minSize : int, maxSize : int)
-    +draw(random : IRandomSource) : ({ColorStack value, IRandomSource next})
+    ~StackRecipe(colors : List<TileColor>, minSize : int, maxSize : int)
+    +draw(random : IRandomSource) : Draw<ColorStack>
   }
   class SortScoringPolicy << (▲,#D4A300) >> #FFF4C2 {
     --
     +SortScoringPolicy()
-    +pointsFor(before : SortState, after : SortState) : int
+    +pointsFor(after : SortState) : int
   }
   class SortLevelProgress << (▲,#D4A300) >> #FFF4C2 {
-    -firstThreshold : int
-    -secondThreshold : int
     --
-    +SortLevelProgress(firstThreshold : int, secondThreshold : int)
-    +resultOf(outcome : GameOutcome, at : DateTime) : GameResult
+    +SortLevelProgress(level : SortLevel)
+    +earnsResult(outcome : GameOutcome) : bool
+    +resultOf(outcome : GameOutcome, at : DateTime) : GameResult {exception InvalidValueError}
     +isBetter(candidate : GameResult, best : GameResult) : bool
   }
   class StackTransferred << (▲,#D4A300) Event >> #FFF4C2 {
@@ -176,30 +163,30 @@ package "hexablock_adapters / variants/hexa_sort" {
     -nameKey : String
     -rulesKey : String
     -hasLevels : bool
-    -levelMapper : SortLevelMapper
     -random : IRandomSource
-    -presenter : IVariantPresenter<SortMove, SortState>
     --
     +HexaSortModule(levelMapper : SortLevelMapper, random : IRandomSource, presenter : IVariantPresenter<SortMove, SortState>)
     +gameId() : String
     +nameKey() : String
     +rulesKey() : String
     +hasLevels() : bool
-    +startSession(levelDocument : String, seed : int) : PlayableSession
-    +resumeSession(saved : SavedGame) : PlayableSession
+    +savesGames() : bool
+    +startSession(levelDocument : String, seed : int) : IPlayableSession
+    +resumeSession(saved : SavedGame) : IPlayableSession
+    +checkLevel(document : String) : bool
+    +isBetter(candidate : GameResult, best : GameResult) : bool
   }
   class SortPresenter << (●,#2F6DB5) >> #DCEBFA {
     --
     +SortPresenter()
+    +understands(intent : PlayerIntent) : bool
     +toMove(intent : PlayerIntent, state : SortState) : SortMove
     +present(state : SortState, phase : PhaseKind) : SessionView
   }
   class SortLevelMapper << (●,#2F6DB5) Mapper >> #DCEBFA {
-    -topologies : TopologyRegistry
-    -levels : LevelMapper
     --
     +SortLevelMapper(topologies : TopologyRegistry, levels : LevelMapper)
-    +toLevel(document : String) : SortLevel
+    +toLevel(document : String) : SortLevel {exception InvalidValueError}
   }
 }
 package "hexablock_engine / core/engine" {
@@ -209,12 +196,7 @@ package "hexablock_engine / core/engine" {
   class GameAssembler << (▲,#D4A300) >> #FFF4C2
 }
 package "hexablock_engine / core/random" {
-  interface IRandomSource << (▲,#D4A300) interface >> #FFF4C2
-}
-package "hexablock_engine / core/pieces" {
-  class SeededPieceSource<TPiece> << (▲,#D4A300) >> #FFF4C2
-  interface IPieceSource<TPiece> << (▲,#D4A300) interface >> #FFF4C2
-  interface IPieceRecipe<TPiece> << (▲,#D4A300) interface >> #FFF4C2
+  interface IRandomSource << (►,#D4A300) interface >> #FFF4C2
 }
 package "hexablock_engine / core/levels" {
   class LevelHeader << (▲,#D4A300) >> #FFF4C2
@@ -225,11 +207,12 @@ package "hexablock_engine / core/geometry" {
 }
 package "hexablock_engine / core/board" {
   class BoardBuilder<TCell> << (▲,#D4A300) >> #FFF4C2
-  enum TileColor << (▲,#D4A300) >> #FFF4C2
   class Board<TCell> << (▲,#D4A300) >> #FFF4C2
 }
-package "hexablock_engine / core/errors" {
-  class InvalidValueError << (▲,#D4A300) Error >> #FFF4C2
+package "hexablock_engine / core/pieces" {
+  class SeededPieceSource<TPiece> << (▲,#D4A300) >> #FFF4C2
+  interface IPieceSource<TPiece> << (▲,#D4A300) interface >> #FFF4C2
+  interface IPieceRecipe<TPiece> << (▲,#D4A300) interface >> #FFF4C2
 }
 package "hexablock_engine / core/progress" {
   interface IScoringPolicy<TState> << (▲,#D4A300) interface >> #FFF4C2
@@ -239,14 +222,14 @@ package "hexablock_engine / core/events" {
   abstract class GameEvent << (▲,#D4A300) Event >> #FFF4C2
 }
 package "hexablock_application / variants" {
-  interface VariantModule << (■,#7E57C2) interface >> #ECE2F7
+  interface IVariantModule << (►,#7E57C2) interface >> #ECE2F7
 }
 package "hexablock_application / session" {
   class GameSession<TCell, TMove, TState> << (■,#7E57C2) >> #ECE2F7
   class SessionView << (■,#7E57C2) Response Model >> #ECE2F7
 }
 package "hexablock_application / ports/output" {
-  interface IVariantPresenter<TMove, TState> << (►,#2E8B57) interface >> #DDF2E1
+  interface IVariantPresenter<TMove, TState> << (►,#7E57C2) interface >> #ECE2F7
 }
 package "hexablock_adapters / levels" {
   class LevelMapper << (●,#2F6DB5) Mapper >> #DCEBFA
@@ -255,13 +238,11 @@ package "hexablock_adapters / levels" {
 hide GameEngine members
 hide IGameFactory members
 hide IRandomSource members
-hide SeededPieceSource members
 hide LevelHeader members
 hide ITopology members
 hide BoardBuilder members
+hide SeededPieceSource members
 hide TopologyRegistry members
-hide InvalidValueError members
-hide TileColor members
 hide Board members
 hide IPieceSource members
 hide IGameRules members
@@ -269,7 +250,7 @@ hide IScoringPolicy members
 hide IPieceRecipe members
 hide IProgressModel members
 hide GameEvent members
-hide VariantModule members
+hide IVariantModule members
 hide GameSession members
 hide GameAssembler members
 hide IVariantPresenter members
@@ -281,40 +262,35 @@ HexaSortFactory --> "1" SortLevel : level
 HexaSortFactory --> "1" IRandomSource : random
 HexaSortFactory --> HexaSortRules : creates >
 HexaSortFactory --> SortState : creates >
-HexaSortFactory --> SeededPieceSource : creates >
-HexaSortFactory --> CascadeResolver : creates >
+HexaSortFactory --> CascadeTransferRule : creates >
 HexaSortFactory --> SortLevelProgress : creates >
+HexaSortFactory --> SortScoringPolicy : creates >
 SortLevel --> "1" LevelHeader : header
 SortLevel --> "1" ITopology : topology
-SortLevel --> BoardBuilder : builds its board with >
+SortLevel --> BoardBuilder : directs >
 SortLevel --> StackRecipe : creates >
+SortLevel --> SeededPieceSource : creates >
 SortLevelBuilder --> "1" TopologyRegistry : topologies
 SortLevelBuilder --> SortLevel : creates >
-SortLevelBuilder --> InvalidValueError : raises >
-ColorStack o--> "*" TileColor : tiles
 ColorStack --> TopBlock : creates >
-ColorStack --> InvalidValueError : raises >
-TopBlock --> "1" TileColor : color
-TopBlock --> InvalidValueError : raises >
 SortState --> "1" Board : board
 SortState --> "1" ColorStack : offered
 SortState --> "1" IPieceSource : source
 SortState o--> "*" TopBlock : lastRemoved
-SortState --> InvalidValueError : raises >
 HexaSortRules ..|> IGameRules : <TCell -> ColorStack, TMove -> SortMove, TState -> SortState>
-HexaSortRules --> "1" CascadeResolver : cascade
+HexaSortRules --> "1" CascadeTransferRule : cascade
 HexaSortRules --> "1" IScoringPolicy : scoring
-CascadeResolver --> StackTransferred : creates >
-CascadeResolver --> BlockRemoved : creates >
+HexaSortRules --> "1" SortLevel : level
+CascadeTransferRule --> StackTransferred : creates >
+CascadeTransferRule --> BlockRemoved : creates >
 StackRecipe ..|> IPieceRecipe : <TPiece -> ColorStack>
 StackRecipe --> ColorStack : creates >
-StackRecipe --> InvalidValueError : raises >
 SortScoringPolicy ..|> IScoringPolicy : <TState -> SortState>
 SortLevelProgress ..|> IProgressModel
-SortLevelProgress --> InvalidValueError : raises >
+SortLevelProgress --> "1" SortLevel : level
 StackTransferred --|> GameEvent
 BlockRemoved --|> GameEvent
-HexaSortModule ..|> VariantModule
+HexaSortModule ..|> IVariantModule
 HexaSortModule --> GameSession : creates >
 HexaSortModule --> GameAssembler : uses >
 HexaSortModule --> HexaSortFactory : creates >
@@ -327,18 +303,21 @@ SortLevelMapper --> "1" LevelMapper : levels
 SortLevelMapper --> SortLevelBuilder : creates >
 
 note right of HexaSortFactory : Abstract Factory: concrete factory
+note right of SortLevel : Builder: product\nBuilder: director
 note right of SortLevelBuilder : Builder: builder
 note right of HexaSortRules : Strategy: concrete strategy\nStrategy: context
 note right of StackRecipe : Strategy: concrete strategy
 note right of SortScoringPolicy : Strategy: concrete strategy
 note right of SortLevelProgress : Strategy: concrete strategy
-note right of SortPresenter : Adapter: adapter
+note right of SortPresenter : Strategy: concrete strategy
+note right of SortLevelMapper : Builder: director
 
 legend right
   <b>Layer</b> (docs/diagrams/README.md)
   <color:#D4A300>▲</color> domain   <color:#7E57C2>■</color> application
-  <color:#2E8B57>◄</color> input port   <color:#2E8B57>►</color> output port
-  <color:#2F6DB5>●</color> interface adapters and frameworks
+  <color:#2F6DB5>●</color> interface adapters   <color:#5F6B7A>◆</color> frameworks and drivers
+  ◄ input port   ► output port (in the color of its layer)
+  {exception E}: the operation raises E. An attribute drawn as a line is not repeated.
   A class without members belongs to another view.
   Generated from class-model.json; do not edit by hand.
 endlegend

@@ -44,7 +44,7 @@ When the assignment is ambiguous, or a choice affects grading and is not the tea
 
 ## 3. Architecture rules (Clean Architecture)
 
-> **Decision status.** The assignment fixes Clean Architecture and the Dependency Rule (C-05). The team accepted Flutter and Dart (ADR-0002), one Dart package per layer (ADR-0003), the grid-topology extension point (ADR-0004), the board and level builders (ADR-0006), local data with drift and view models in plain Dart (ADR-0007) and the iOS installation from a Mac (ADR-0008). All of these are binding. ADR-0010 (proposed) removes value objects from the client and ADR-0011 (proposed) moves the generator's implementation to the adapters; the rules below already follow them.
+> **Decision status.** The assignment fixes Clean Architecture and the Dependency Rule (C-05). The team accepted Flutter and Dart (ADR-0002), one Dart package per layer (ADR-0003), the grid-topology extension point (ADR-0004), the board and level builders (ADR-0006), local data with drift and view models in plain Dart (ADR-0007), the iOS installation from a Mac (ADR-0008) and a client without value objects (ADR-0010). All of these are binding. ADR-0011 (proposed) moves the generator's implementation to the adapters and ADR-0012 (proposed) puts every repository in the adapters layer; the rules below already follow them.
 
 Four concentric layers. Source code dependencies point inward only (the Dependency Rule).
 
@@ -60,7 +60,7 @@ Layout (ADR-0003):
 Binding rules (C-05, C-19 to C-22, NFR-02 to NFR-05):
 
 - The domain and the use cases are **pure Dart** (`hexablock_engine` and `hexablock_application`). They never import `package:flutter`, a database, `http`, or a random-number library. The package boundary enforces this: a forbidden import does not compile.
-- Ports (interfaces) are declared in the inner layer that **uses** them. Adapters implement them in an outer layer. The interfaces the domain itself calls (piece source, random source) live in `hexablock_engine`; the I/O ports (repositories, remote API, session storage) live in `hexablock_application` (ADR-0003); the clock port lives in `hexablock_engine`, because the domain's stopwatch calls it.
+- Ports (interfaces) are declared in the inner layer that **uses** them. Adapters implement them in an outer layer. The interfaces the domain itself calls (piece source, random source) live in `hexablock_engine`; the I/O ports (repositories, remote API, session storage) live in `hexablock_application` (ADR-0003); the clock port (`IClock`) lives in `hexablock_engine`, because the domain's stopwatch calls it. Every repository implementation is an adapter in `hexablock_adapters`; a Flutter plugin it needs sits in `app/` behind a port of layer 3 (`IAssetReader`, `IKeyValueStore`, `ISecureStorage`; ADR-0012).
 - The engine never contains a condition on the variant type (`if (rules is HexaSortRules)`). Variation lives behind interfaces.
 - Data crosses layer boundaries as domain types inward and as DTOs or view models outward. Mappers live in layer 3.
 - Randomness, time and IDs are injected, never created inside the domain. The domain depends on `IRandomSource`, whose state is a 32-bit integer; the algorithm (`Mulberry32`) is an adapter in `hexablock_adapters`, and the domain never uses the platform's `Random` (ADR-0003, ADR-0010, ADR-0011). Tests use seeded sources.
@@ -74,10 +74,10 @@ Low-level details are replaceable: the database, the board shape (for example sq
 - Everything in the repository is **English**: code, identifiers, comments, docs, commit messages, PR text. Team chat and `odd/tasks` logs may be Spanish.
 - Names say what a thing is in the domain: `HexCoord`, `ColorStack`, `LineClearRule`. No `Manager`, `Helper`, `Util` or `Data` suffix without a real reason.
 - **No value objects in the client** (C-32, ADR-0010): no class exists only to wrap one primitive, and no class carries the `«Value Object»` stereotype. A single value is a primitive or a core type (`int`, `String`, `DateTime`, `Duration`), a closed set is an `enum`, and a small group of values without behavior is a record. The class that owns a rule checks its invariant when the object is created, in its constructor, named constructor or builder, and raises a domain error when a value is out of range. A class with behavior stays a class, even when it holds one value (`NumberTile` carries the merge capability that `IMergeable` bounds).
-- **Names say the role and the layer** (course convention): input ports are interfaces named after the use case (`StartGameUseCase`, `ApplyMoveUseCase`); the application class that implements them is a service (`GameSessionService`); output ports name what the inner layer needs (`ProgressRepository`, `PieceSource`, `Clock`); adapters name the technology and the role (`SqliteProgressRepository`, `HttpLeaderboardGateway`); presentation classes name their screen (`GameViewModel`). Repositories, factories and builders carry those names too.
+- **Names say the role and the layer.** Every interface starts with `I` and a capital, like the assignment's (`IGameRules`, `IPieceSource`). **One class per use case** (assignment §3.4, §3.5): the class is named after the use case and offers one operation, `execute(…)` (`ApplyMoveUseCase.execute(intent)`), and implements its input port `I<Name>UseCase` (`IApplyMoveUseCase`); what several use cases share is a service of layer 2 (`SessionManager`, `CurrentPlayer`). Output ports name what the inner layer needs (`IProgressRepository`, `IPieceSource`, `IClock`); adapters name the technology and the role (`DriftProgressRepository`, `HttpLeaderboardGateway`); presentation classes name their screen (`GameViewModel`). Repositories, factories and builders carry those names too.
 - One reason to change per class (SRP). Small interfaces (ISP). Depend on abstractions (DIP).
 - Use bounded generics when the engine needs a capability of the cell content (for example `TCell extends Mergeable<TCell>`). Document each bound in the README *Generic Engine* section.
-- Prefer composition over inheritance. Use inheritance only for a real *is-a* relation or a Template Method.
+- Prefer composition over inheritance. Use inheritance only for a real *is-a* relation.
 - Comments explain *why*, not *what*. Short sentences, active voice, present tense.
 - Prefer the Dart and Flutter SDKs and already-installed packages. A new dependency needs a one-line justification in the PR and must be a mainstream, maintained package.
 - Run `dart format` and `flutter analyze --fatal-infos` before you finish; CI fails on any finding.
@@ -105,14 +105,15 @@ Why these rules and no others: the scope has no invariant that spans several obj
 | Factory per variant (ADR-0006) | GoF Abstract Factory: builds one variant's family of objects |
 | Board and level builder (ADR-0006) | GoF Builder |
 | Rule per variant (`LineClearRule`) | GoF Strategy |
-| Game and menu states | GoF State |
+| Game phases (`GamePhase`) | GoF State |
 | Game snapshot | GoF Memento |
 | Game event listeners | GoF Observer |
-| `GameSessionService` | Service that implements a use case (layer 2) |
-| `ProgressRepository` | Repository: the port lives in layer 2, where it is used (section 3); its adapter in layer 3 |
+| `ApplyMoveUseCase` and every `<Name>UseCase` | One use case: `execute`, behind its input port `I<Name>UseCase` (layer 2) |
+| `SessionManager`, `AudioManager` | GoF Singleton by injection with a single scope (assignment §3.3): created once by the composition root, no static accessor |
+| `IProgressRepository` | Repository: the port lives in layer 2, where it is used (section 3); its adapter in layer 3 |
 | DTOs, mappers, view models | Boundary types of layers 3 and 4 |
 
-No class carries an `«Entity»` stereotype: in Clean Architecture every class of layer 1 is an entity (Martin, ch. 20), and the layer already says so. `docs/domain-model.md` §1 names the classes with identity. A class with data and no behavior shows why with its stereotype (`«DTO»`, `«Request Model»`, `«Response Model»`, `«Event»`, `«Memento»`, `«Error»`); any other group of values without behavior is a record. `node tool/class-model/generate.mjs --check` enforces these rules on the class model (`docs/diagrams/README.md`).
+No class carries an `«Entity»` stereotype: in Clean Architecture every class of layer 1 is an entity (Martin, ch. 20), and the layer already says so. `docs/domain-model.md` §1 names the classes with identity. A class with data and no behavior shows why with its stereotype (`«DTO»`, `«Request Model»`, `«Response Model»`, `«Event»`, `«Memento»`, `«Error»`); any other group of values without behavior is a named record. Undo and redo are Memento, not Command: the states are immutable and a Command's `undo` would have to keep the whole state anyway (`docs/domain-model.md` §8). The behavioral patterns of the model are Strategy, Observer, State and Memento. `node tool/class-model/generate.mjs --check` enforces these rules on the class model (`docs/diagrams/README.md`).
 
 ## 5. Tests
 

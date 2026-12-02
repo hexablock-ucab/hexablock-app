@@ -43,7 +43,7 @@ The project follows Clean Architecture (Martin, 2017): four concentric layers wh
 
 | Layer | Package | Contents | Must not depend on |
 |---|---|---|---|
-| Entities | `hexablock_engine` | TODO | Any other package; Flutter, `dart:io`, storage or network libraries. The random generator is the domain's own seeded algorithm, injected; the clock comes in through a port. |
+| Entities | `hexablock_engine` | TODO | Any other package; Flutter, `dart:io`, storage or network libraries. The random generator and the clock come in through ports (`IRandomSource`, `IClock`); the algorithm is an adapter ([ADR-0011](docs/adr/0011-seeded-generator-as-an-adapter.md)). |
 | Use cases | `hexablock_application` | TODO | `hexablock_adapters`, `app`; Flutter, `dart:io`, storage or network libraries |
 | Interface adapters | `hexablock_adapters` | TODO | `app` |
 | Frameworks & drivers | `app` | TODO | — (outermost layer) |
@@ -51,7 +51,7 @@ The project follows Clean Architecture (Martin, 2017): four concentric layers wh
 Placements that are not obvious:
 
 - **Composition root:** `app/` is the only place that creates concrete classes and wires them to ports (ADR-0003).
-- **Repository implementations and storage drivers:** adapters in `hexablock_adapters` over drift (progress, levels, saved game), `shared_preferences` (preferences) and `flutter_secure_storage` (token), behind ports of `hexablock_application` ([ADR-0007](docs/adr/0007-local-data-and-view-models.md)).
+- **Repository implementations and storage drivers:** every repository is an adapter in `hexablock_adapters`, behind a port of `hexablock_application`: over drift for progress, levels and the saved game, and over two small ports of its own for the preferences and the token, which the `shared_preferences` and `flutter_secure_storage` drivers of `app/` implement ([ADR-0007](docs/adr/0007-local-data-and-view-models.md), [ADR-0012](docs/adr/0012-repositories-in-the-adapters-layer.md)).
 
 ## Generic Engine
 
@@ -63,12 +63,21 @@ Placements that are not obvious:
 
 ## Design Patterns
 
-> TODO: one row per implemented pattern, with the justification and a code excerpt below the table.
+> TODO: a code excerpt below the table for each pattern, once the code exists. The participants of each pattern are generated in [docs/domain-model.md §13](docs/domain-model.md#13-patterns).
 
 | Pattern | Category | Where | Why here |
 |---|---|---|---|
-| Strategy | Behavioral | TODO | TODO |
-| Abstract Factory | Creational | TODO | TODO |
+| Strategy | Behavioral | `IGameRules`, `IScoringPolicy`, `IProgressModel`, `IPieceRecipe`, `ITopology`, `IVariantPresenter`, `IBoardRenderer` | Everything that varies per variant or per detail sits behind an interface, so the engine never asks which variant it runs (C-20). Required by §3.3. |
+| Abstract Factory | Creational | `IGameFactory` and `HexaLinesFactory`, `HexaFitFactory`, `HexaSortFactory`, `HexaMergeFactory` | Each variant creates a family that must match: board, rules with their scoring policy, state with its piece source, capabilities, progress model. Required by §3.3. |
+| Builder | Creational | `BoardBuilder`, `FitLevelBuilder`, `SortLevelBuilder` | Boards and levels are assembled step by step from a level file and checked once (ADR-0006). |
+| Singleton (by injection) | Creational | `AudioManager`, `SessionManager` | One audio output and one active game, created once by the composition root, with no static accessor (§3.3 allows injection with a single scope). |
+| Adapter | Structural | `GameSession`; the repositories, gateways and plugin drivers | `GameSession` adapts each typed engine to the untyped `IPlayableSession` the use cases call; the adapters wrap the database, HTTP and the Flutter plugins behind ports. |
+| Facade | Structural | `AudioManager` behind `IAudioOutput` | The use cases set the sound through one small interface and never see the audio players. |
+| State | Behavioral | `GamePhase` and its four phases | Whether a game accepts moves, and what follows a pause or an end, without conditionals in the engine. |
+| Observer | Behavioral | `GameEngine` → `IStateListener`; `GameSession` → `ISessionListener`; `ViewModel` → screens | The engine, the session and the view models notify their listeners (histories, stopwatch, audio, screens) without knowing them. |
+| Memento | Behavioral | `ISnapshotable`, `FitSnapshot`, `MergeSnapshot`, `SnapshotHistory` | Undo and redo bring back exactly what each variant needs (FR-45, FR-66). |
+
+**Why Memento and not Command.** §3.3 offers Command for history, undo and redo. The game states are immutable, and undoing a Hexa Merge move must also bring back the random source, so the next tile is the same (MERGE-4). A Command's `undo` would therefore have to keep the whole state before the move, which is exactly what a Memento is. So undo and redo are a Memento kept by a history, and the moves are plain data (Lines, Sort, Merge) or classes that validate and apply themselves (Fit), with no `execute` or `undo` ([docs/domain-model.md §8](docs/domain-model.md#8-undo-snapshots-memento)). The behavioral patterns of the project are Strategy, Observer, State and Memento.
 
 ## SOLID Principles
 

@@ -21,17 +21,19 @@ title Generic engine — scoring, progress and levels
 package "hexablock_engine / core/progress" {
   interface IScoringPolicy<TState> << (▲,#D4A300) interface >> #FFF4C2 {
     --
-    +pointsFor(before : TState, after : TState) : int
+    +pointsFor(after : TState) : int
   }
   interface IProgressModel << (▲,#D4A300) interface >> #FFF4C2 {
     --
+    +earnsResult(outcome : GameOutcome) : bool
     +resultOf(outcome : GameOutcome, at : DateTime) : GameResult
     +isBetter(candidate : GameResult, best : GameResult) : bool
   }
   class HighScoreProgress << (▲,#D4A300) >> #FFF4C2 {
     --
     +HighScoreProgress()
-    +resultOf(outcome : GameOutcome, at : DateTime) : GameResult
+    +earnsResult(outcome : GameOutcome) : bool
+    +resultOf(outcome : GameOutcome, at : DateTime) : GameResult {exception InvalidValueError}
     +isBetter(candidate : GameResult, best : GameResult) : bool
   }
 }
@@ -43,7 +45,7 @@ package "hexablock_engine / core/levels" {
     -version : int
     -difficulty : int
     --
-    +LevelHeader(id : String, gameId : String, number : int, version : int, difficulty : int)
+    +LevelHeader(id : String, gameId : String, number : int, version : int, difficulty : int) {exception InvalidValueError}
     +id() : String
     +gameId() : String
     +number() : int
@@ -53,30 +55,20 @@ package "hexablock_engine / core/levels" {
   }
   class LevelCatalog << (▲,#D4A300) >> #FFF4C2 {
     -gameId : String
-    -headers : List<LevelHeader>
     --
-    +LevelCatalog(gameId : String, headers : List<LevelHeader>)
+    +LevelCatalog(gameId : String, headers : List<LevelHeader>) {exception InvalidValueError}
     +mergedWith(other : LevelCatalog) : LevelCatalog
     +inOrder() : List<LevelHeader>
+    +contains(levelId : String) : bool
     +headerOf(levelId : String) : LevelHeader
     +isUnlocked(levelId : String, completed : Set<String>) : bool
+    +hasNextAfter(levelId : String) : bool
     +nextAfter(levelId : String) : LevelHeader
   }
 }
-package "hexablock_engine / core/engine" {
-  class GameOutcome << (▲,#D4A300) >> #FFF4C2
-}
-package "hexablock_engine / core/errors" {
-  class InvalidValueError << (▲,#D4A300) Error >> #FFF4C2
-}
 
-hide GameOutcome members
-hide InvalidValueError members
-IProgressModel --> GameOutcome : uses >
 HighScoreProgress ..|> IProgressModel
-LevelHeader --> InvalidValueError : raises >
 LevelCatalog o--> "*" LevelHeader : headers
-LevelCatalog --> InvalidValueError : raises >
 
 note right of IScoringPolicy : Strategy: strategy
 note right of IProgressModel : Strategy: strategy
@@ -85,8 +77,9 @@ note right of HighScoreProgress : Strategy: concrete strategy
 legend right
   <b>Layer</b> (docs/diagrams/README.md)
   <color:#D4A300>▲</color> domain   <color:#7E57C2>■</color> application
-  <color:#2E8B57>◄</color> input port   <color:#2E8B57>►</color> output port
-  <color:#2F6DB5>●</color> interface adapters and frameworks
+  <color:#2F6DB5>●</color> interface adapters   <color:#5F6B7A>◆</color> frameworks and drivers
+  ◄ input port   ► output port (in the color of its layer)
+  {exception E}: the operation raises E. An attribute drawn as a line is not repeated.
   A class without members belongs to another view.
   Generated from class-model.json; do not edit by hand.
 endlegend

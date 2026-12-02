@@ -32,15 +32,11 @@ package "hexablock_engine / core/capabilities" {
   interface ITimed << (▲,#D4A300) interface >> #FFF4C2 {
     --
     +elapsedSeconds() : int
-    +isRunning() : bool
   }
   class CapabilitySet << (▲,#D4A300) >> #FFF4C2 {
-    -undoable : IUndoable
-    -redoable : IRedoable
-    -timer : ITimed
     -hidesBoardWhilePaused : bool
     --
-    +CapabilitySet(undoable : IUndoable, redoable : IRedoable, timer : ITimed, hidesBoardWhilePaused : bool)
+    +CapabilitySet(undoable : IUndoable, redoable : IRedoable, timer : ITimed, hidesBoardWhilePaused : bool) {exception InvalidValueError}
     {static} +none() : CapabilitySet
     +canUndo() : bool
     +undo() : bool
@@ -58,12 +54,11 @@ package "hexablock_engine / core/memento" {
     +restoredFrom(snapshot : TSnapshot) : TSelf
   }
   class SnapshotHistory<TState extends ISnapshotable<TState, TSnapshot>, TSnapshot> << (▲,#D4A300) >> #FFF4C2 {
-    -target : IRestorable<TState>
     -limit : int
     -past : List<TSnapshot>
     -latest : TState
     --
-    +SnapshotHistory(target : IRestorable<TState>, initial : TState, limit : int)
+    +SnapshotHistory(target : IRestorable<TState>, initial : TState, limit : int) {exception InvalidValueError}
     +canUndo() : bool
     +onStateChanged(change : StateChange<TState>) : void
     +undo() : void
@@ -78,11 +73,11 @@ package "hexablock_engine / core/memento" {
   }
 }
 package "hexablock_engine / core/random" {
-  interface IRandomSource << (▲,#D4A300) interface >> #FFF4C2 {
+  interface IRandomSource << (►,#D4A300) interface >> #FFF4C2 {
     --
     +state() : int
-    +next() : ({int value, IRandomSource next})
-    +nextBelow(bound : int) : ({int value, IRandomSource next})
+    +next() : Draw<int>
+    +nextBelow(bound : int) : Draw<int>
     +seeded(seed : int) : IRandomSource
     +atState(state : int) : IRandomSource
   }
@@ -91,89 +86,78 @@ package "hexablock_engine / core/pieces" {
   interface IPieceSource<TPiece> << (▲,#D4A300) interface >> #FFF4C2 {
     --
     +cursor() : int
-    +next() : ({TPiece piece, IPieceSource<TPiece> rest})
+    +isExhausted() : bool
+    +next() : PieceDraw<TPiece>
     +restoredAt(cursor : int) : IPieceSource<TPiece>
   }
   interface IPieceRecipe<TPiece> << (▲,#D4A300) interface >> #FFF4C2 {
     --
-    +draw(random : IRandomSource) : ({TPiece value, IRandomSource next})
+    +draw(random : IRandomSource) : Draw<TPiece>
   }
   class SeededPieceSource<TPiece> << (▲,#D4A300) >> #FFF4C2 {
-    -random : IRandomSource
-    -recipe : IPieceRecipe<TPiece>
     --
     +SeededPieceSource(random : IRandomSource, recipe : IPieceRecipe<TPiece>)
     +cursor() : int
-    +next() : ({TPiece piece, IPieceSource<TPiece> rest})
+    +isExhausted() : bool
+    +next() : PieceDraw<TPiece>
     +restoredAt(cursor : int) : IPieceSource<TPiece>
   }
   class FixedPieceSource<TPiece> << (▲,#D4A300) >> #FFF4C2 {
     -pieces : List<TPiece>
     -position : int
     --
-    +FixedPieceSource(pieces : List<TPiece>)
+    +FixedPieceSource(pieces : List<TPiece>) {exception InvalidValueError}
     +cursor() : int
-    +next() : ({TPiece piece, IPieceSource<TPiece> rest})
+    +isExhausted() : bool
+    +next() : PieceDraw<TPiece>
     +restoredAt(cursor : int) : IPieceSource<TPiece>
-    +remaining() : List<TPiece>
   }
 }
 package "hexablock_engine / core/time" {
-  interface Clock << (►,#2E8B57) interface >> #DDF2E1 {
+  interface IClock << (►,#D4A300) interface >> #FFF4C2 {
     --
     +now() : DateTime
   }
   class GameStopwatch<TState> << (▲,#D4A300) >> #FFF4C2 {
-    -clock : Clock
     -startedAt : DateTime
     -accumulated : Duration
     -stopped : bool
     --
-    +GameStopwatch(clock : Clock)
+    +GameStopwatch(clock : IClock)
     +elapsedSeconds() : int
-    +isRunning() : bool
     +onStateChanged(change : StateChange<TState>) : void
   }
 }
-package "hexablock_engine / core/errors" {
-  class InvalidValueError << (▲,#D4A300) Error >> #FFF4C2
-}
 package "hexablock_engine / core/events" {
-  interface IStateListener<TState> << (▲,#D4A300) interface >> #FFF4C2
+  interface IStateListener<TState> << (►,#D4A300) interface >> #FFF4C2
 }
 package "hexablock_engine / core/engine" {
   interface IRestorable<TState> << (▲,#D4A300) interface >> #FFF4C2
 }
 
-hide InvalidValueError members
 hide IStateListener members
 hide IRestorable members
 CapabilitySet --> IUndoable : undoable
 CapabilitySet --> IRedoable : redoable
 CapabilitySet --> ITimed : timer
-CapabilitySet --> InvalidValueError : raises >
 SnapshotHistory ..|> IUndoable
 SnapshotHistory ..|> IStateListener
 SnapshotHistory --> "1" IRestorable : target
-SnapshotHistory --> InvalidValueError : raises >
 RedoableSnapshotHistory --|> SnapshotHistory
 RedoableSnapshotHistory ..|> IRedoable
-IPieceRecipe --> IRandomSource : uses >
 SeededPieceSource ..|> IPieceSource
 SeededPieceSource --> "1" IRandomSource : random
 SeededPieceSource --> "1" IPieceRecipe : recipe
 FixedPieceSource ..|> IPieceSource
-FixedPieceSource --> InvalidValueError : raises >
 GameStopwatch ..|> ITimed
 GameStopwatch ..|> IStateListener
-GameStopwatch --> "1" Clock : clock
+GameStopwatch --> "1" IClock : clock
 
 note right of ISnapshotable : Memento: originator
 note left of SnapshotHistory : TState > ISnapshotable~<TState, TSnapshot>
 note right of SnapshotHistory : Memento: caretaker\nObserver: concrete observer
 note left of RedoableSnapshotHistory : TState > ISnapshotable~<TState, TSnapshot>
 note right of RedoableSnapshotHistory : Memento: caretaker
-note right of IRandomSource : Prototype: prototype
 note right of IPieceRecipe : Strategy: strategy
 note right of SeededPieceSource : Strategy: context
 note right of GameStopwatch : Observer: concrete observer
@@ -181,8 +165,9 @@ note right of GameStopwatch : Observer: concrete observer
 legend right
   <b>Layer</b> (docs/diagrams/README.md)
   <color:#D4A300>▲</color> domain   <color:#7E57C2>■</color> application
-  <color:#2E8B57>◄</color> input port   <color:#2E8B57>►</color> output port
-  <color:#2F6DB5>●</color> interface adapters and frameworks
+  <color:#2F6DB5>●</color> interface adapters   <color:#5F6B7A>◆</color> frameworks and drivers
+  ◄ input port   ► output port (in the color of its layer)
+  {exception E}: the operation raises E. An attribute drawn as a line is not repeated.
   A class without members belongs to another view.
   Generated from class-model.json; do not edit by hand.
 endlegend

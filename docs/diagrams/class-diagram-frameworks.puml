@@ -19,35 +19,72 @@ skinparam note {
 title Frameworks and drivers — generic (app)
 
 package "app / game" {
-  class GameScreen << (●,#2F6DB5) >> #DCEBFA {
-    -viewModel : GameViewModel
-    -renderer : IBoardRenderer
+  class GameScreen << (◆,#5F6B7A) >> #E6E9ED {
     --
     +GameScreen(viewModel : GameViewModel, renderer : IBoardRenderer)
     +build(context : BuildContext) : Widget
   }
 }
+package "app / home" {
+  class HomeScreen << (◆,#5F6B7A) >> #E6E9ED {
+    --
+    +HomeScreen(viewModel : HomeViewModel)
+    +build(context : BuildContext) : Widget
+  }
+}
+package "app / levels" {
+  class LevelSelectScreen << (◆,#5F6B7A) >> #E6E9ED {
+    --
+    +LevelSelectScreen(viewModel : LevelSelectViewModel)
+    +build(context : BuildContext) : Widget
+  }
+}
+package "app / settings" {
+  class SettingsScreen << (◆,#5F6B7A) >> #E6E9ED {
+    --
+    +SettingsScreen(viewModel : SettingsViewModel)
+    +build(context : BuildContext) : Widget
+  }
+}
+package "app / account" {
+  class AccountScreen << (◆,#5F6B7A) >> #E6E9ED {
+    --
+    +AccountScreen(viewModel : AccountViewModel)
+    +build(context : BuildContext) : Widget
+  }
+}
+package "app / leaderboard" {
+  class LeaderboardScreen << (◆,#5F6B7A) >> #E6E9ED {
+    --
+    +LeaderboardScreen(viewModel : LeaderboardViewModel)
+    +build(context : BuildContext) : Widget
+  }
+}
 package "app / rendering" {
-  interface IBoardRenderer << (●,#2F6DB5) interface >> #DCEBFA {
+  interface IBoardRenderer << (◆,#5F6B7A) interface >> #E6E9ED {
     --
     +paint(canvas : Canvas, board : BoardView, palette : Map<String, Color>, symbols : bool) : void
     +paintPiece(canvas : Canvas, piece : PieceView, at : Offset, palette : Map<String, Color>) : void
-    +cellAt(position : Offset, board : BoardView) : Coordinate
+    +hitsCell(position : Offset, board : BoardView) : bool
+    +cellAt(position : Offset, board : BoardView) : List<int>
+    +isSwipe(gesture : Offset) : bool
     +directionOf(gesture : Offset) : int
   }
-  class HexBoardRenderer << (●,#2F6DB5) >> #DCEBFA {
+  class HexBoardRenderer << (◆,#5F6B7A) >> #E6E9ED {
     -cellSize : double
     -origin : Offset
     --
     +HexBoardRenderer(cellSize : double, origin : Offset)
     +paint(canvas : Canvas, board : BoardView, palette : Map<String, Color>, symbols : bool) : void
     +paintPiece(canvas : Canvas, piece : PieceView, at : Offset, palette : Map<String, Color>) : void
-    +cellAt(position : Offset, board : BoardView) : Coordinate
+    +hitsCell(position : Offset, board : BoardView) : bool
+    +cellAt(position : Offset, board : BoardView) : List<int>
+    +isSwipe(gesture : Offset) : bool
     +directionOf(gesture : Offset) : int
   }
 }
 package "app / platform" {
-  class AudioManager << (●,#2F6DB5) >> #DCEBFA {
+  class AudioManager << (◆,#5F6B7A) >> #E6E9ED {
     -cues : Map<String, String>
     -effects : AudioPlayer
     -music : AudioPlayer
@@ -57,30 +94,38 @@ package "app / platform" {
     +onSessionUpdated(update : SessionUpdate) : void
     +applyPreferences(preferences : Preferences) : void
   }
-  class FlutterAssetReader << (●,#2F6DB5) >> #DCEBFA {
+  class FlutterAssetReader << (◆,#5F6B7A) >> #E6E9ED {
     --
     +FlutterAssetReader()
     +readText(path : String) : Future<String>
   }
-  class SharedPreferencesRepository << (●,#2F6DB5) >> #DCEBFA {
-    -store : SharedPreferencesAsync
+  class SharedPreferencesStore << (◆,#5F6B7A) >> #E6E9ED {
+    -preferences : SharedPreferencesAsync
     --
-    +SharedPreferencesRepository(store : SharedPreferencesAsync)
-    +load() : Future<Preferences>
-    +save(preferences : Preferences) : Future<void>
+    +SharedPreferencesStore(preferences : SharedPreferencesAsync)
+    +contains(key : String) : Future<bool>
+    +read(key : String) : Future<String>
+    +write(key : String, value : String) : Future<void>
   }
-  class SecureSessionStore << (●,#2F6DB5) >> #DCEBFA {
+  class FlutterSecureStore << (◆,#5F6B7A) >> #E6E9ED {
     -storage : FlutterSecureStorage
     --
-    +SecureSessionStore(storage : FlutterSecureStorage)
-    +current() : Future<AuthSession>
-    +keep(session : AuthSession) : Future<void>
-    +clear() : Future<void>
+    +FlutterSecureStore(storage : FlutterSecureStorage)
+    +contains(key : String) : Future<bool>
+    +read(key : String) : Future<String>
+    +write(key : String, value : String) : Future<void>
+    +delete(key : String) : Future<void>
+  }
+  class ConnectivityPlusMonitor << (◆,#5F6B7A) >> #E6E9ED {
+    -connectivity : Connectivity
+    --
+    +ConnectivityPlusMonitor(connectivity : Connectivity)
+    +isOnline() : Future<bool>
+    +whenOnline(action : void Function()) : void
   }
 }
 package "app / composition" {
-  class CompositionRoot << (●,#2F6DB5) >> #DCEBFA {
-    -registry : VariantRegistry
+  class CompositionRoot << (◆,#5F6B7A) >> #E6E9ED {
     --
     +CompositionRoot()
     +build() : Future<void>
@@ -88,15 +133,23 @@ package "app / composition" {
 }
 package "hexablock_adapters / presentation" {
   class GameViewModel << (●,#2F6DB5) ViewModel >> #DCEBFA
+  class HomeViewModel << (●,#2F6DB5) ViewModel >> #DCEBFA
+  class LevelSelectViewModel << (●,#2F6DB5) ViewModel >> #DCEBFA
+  class SettingsViewModel << (●,#2F6DB5) ViewModel >> #DCEBFA
+  class AccountViewModel << (●,#2F6DB5) ViewModel >> #DCEBFA
+  class LeaderboardViewModel << (●,#2F6DB5) ViewModel >> #DCEBFA
 }
 package "hexablock_application / ports/output" {
-  interface IAudioOutput << (►,#2E8B57) interface >> #DDF2E1
-  interface ISessionListener << (►,#2E8B57) interface >> #DDF2E1
-  interface IPreferencesRepository << (►,#2E8B57) interface >> #DDF2E1
-  interface ISessionStore << (►,#2E8B57) interface >> #DDF2E1
+  interface IAudioOutput << (►,#7E57C2) interface >> #ECE2F7
+  interface ISessionListener << (►,#7E57C2) interface >> #ECE2F7
+  interface IConnectivity << (►,#7E57C2) interface >> #ECE2F7
 }
 package "hexablock_adapters / levels" {
-  interface IAssetReader << (●,#2F6DB5) interface >> #DCEBFA
+  interface IAssetReader << (►,#2F6DB5) interface >> #DCEBFA
+}
+package "hexablock_adapters / persistence" {
+  interface IKeyValueStore << (►,#2F6DB5) interface >> #DCEBFA
+  interface ISecureStorage << (►,#2F6DB5) interface >> #DCEBFA
 }
 package "hexablock_application / variants" {
   class VariantRegistry << (■,#7E57C2) >> #ECE2F7
@@ -111,11 +164,9 @@ package "hexablock_adapters / random" {
 package "hexablock_adapters / system" {
   class SystemClock << (●,#2F6DB5) >> #DCEBFA
 }
-package "hexablock_application / services" {
-  class GameSessionService << (■,#7E57C2) >> #ECE2F7
-}
 package "hexablock_adapters / variants/hexa_lines" {
   class HexaLinesModule << (●,#2F6DB5) >> #DCEBFA
+  class AssetLinesCatalog << (●,#2F6DB5) >> #DCEBFA
 }
 package "hexablock_adapters / variants/hexa_fit" {
   class HexaFitModule << (●,#2F6DB5) >> #DCEBFA
@@ -126,31 +177,51 @@ package "hexablock_adapters / variants/hexa_sort" {
 package "hexablock_adapters / variants/hexa_merge" {
   class HexaMergeModule << (●,#2F6DB5) >> #DCEBFA
 }
+package "hexablock_application / services" {
+  class SessionManager << (■,#7E57C2) >> #ECE2F7
+}
+package "hexablock_adapters / controllers" {
+  class SyncController << (●,#2F6DB5) >> #DCEBFA
+}
 
 hide GameViewModel members
+hide HomeViewModel members
+hide LevelSelectViewModel members
+hide SettingsViewModel members
+hide AccountViewModel members
+hide LeaderboardViewModel members
 hide IAudioOutput members
 hide ISessionListener members
 hide IAssetReader members
-hide IPreferencesRepository members
-hide ISessionStore members
+hide IKeyValueStore members
+hide ISecureStorage members
+hide IConnectivity members
 hide VariantRegistry members
 hide HexTopology members
 hide TopologyRegistry members
 hide Mulberry32 members
 hide SystemClock members
-hide GameSessionService members
 hide HexaLinesModule members
 hide HexaFitModule members
 hide HexaSortModule members
 hide HexaMergeModule members
+hide SessionManager members
+hide AssetLinesCatalog members
+hide SyncController members
 GameScreen --> "1" GameViewModel : viewModel
 GameScreen --> "1" IBoardRenderer : renderer
+HomeScreen --> "1" HomeViewModel : viewModel
+LevelSelectScreen --> "1" LevelSelectViewModel : viewModel
+SettingsScreen --> "1" SettingsViewModel : viewModel
+AccountScreen --> "1" AccountViewModel : viewModel
+LeaderboardScreen --> "1" LeaderboardViewModel : viewModel
 HexBoardRenderer ..|> IBoardRenderer
 AudioManager ..|> IAudioOutput
 AudioManager ..|> ISessionListener
 FlutterAssetReader ..|> IAssetReader
-SharedPreferencesRepository ..|> IPreferencesRepository
-SecureSessionStore ..|> ISessionStore
+SharedPreferencesStore ..|> IKeyValueStore
+FlutterSecureStore ..|> ISecureStorage
+ConnectivityPlusMonitor ..|> IConnectivity
 CompositionRoot --> "1" VariantRegistry : registry
 CompositionRoot --> HexTopology : creates >
 CompositionRoot --> TopologyRegistry : creates >
@@ -158,26 +229,34 @@ CompositionRoot --> Mulberry32 : creates >
 CompositionRoot --> SystemClock : creates >
 CompositionRoot --> AudioManager : creates >
 CompositionRoot --> HexBoardRenderer : creates >
-CompositionRoot --> GameSessionService : creates >
 CompositionRoot --> HexaLinesModule : creates >
 CompositionRoot --> HexaFitModule : creates >
 CompositionRoot --> HexaSortModule : creates >
 CompositionRoot --> HexaMergeModule : creates >
+CompositionRoot --> SessionManager : creates >
+CompositionRoot --> AssetLinesCatalog : creates >
+CompositionRoot --> SyncController : creates >
 
-note right of GameScreen : Strategy: context
+note right of GameScreen : Strategy: context\nObserver: concrete observer
+note right of HomeScreen : Observer: concrete observer
+note right of LevelSelectScreen : Observer: concrete observer
+note right of SettingsScreen : Observer: concrete observer
+note right of AccountScreen : Observer: concrete observer
+note right of LeaderboardScreen : Observer: concrete observer
 note right of IBoardRenderer : Strategy: strategy
 note right of HexBoardRenderer : Strategy: concrete strategy
-note right of AudioManager : Facade: facade\nSingle instance: single instance\nObserver: concrete observer
+note right of AudioManager : Facade: facade\nSingleton: singleton\nObserver: concrete observer
 note right of FlutterAssetReader : Adapter: adapter
-note right of SharedPreferencesRepository : Adapter: adapter
-note right of SecureSessionStore : Adapter: adapter
-note right of CompositionRoot : Single instance: creator
+note right of SharedPreferencesStore : Adapter: adapter
+note right of FlutterSecureStore : Adapter: adapter
+note right of ConnectivityPlusMonitor : Adapter: adapter
 
 legend right
   <b>Layer</b> (docs/diagrams/README.md)
   <color:#D4A300>▲</color> domain   <color:#7E57C2>■</color> application
-  <color:#2E8B57>◄</color> input port   <color:#2E8B57>►</color> output port
-  <color:#2F6DB5>●</color> interface adapters and frameworks
+  <color:#2F6DB5>●</color> interface adapters   <color:#5F6B7A>◆</color> frameworks and drivers
+  ◄ input port   ► output port (in the color of its layer)
+  {exception E}: the operation raises E. An attribute drawn as a line is not repeated.
   A class without members belongs to another view.
   Generated from class-model.json; do not edit by hand.
 endlegend

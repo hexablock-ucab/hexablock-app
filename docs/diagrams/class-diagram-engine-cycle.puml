@@ -22,21 +22,19 @@ package "hexablock_engine / core/engine" {
   interface IGameRules<TCell, TMove, TState> << (▲,#D4A300) interface >> #FFF4C2 {
     --
     +boardOf(state : TState) : Board<TCell>
-    +validate(state : TState, move : TMove) : ({bool accepted, String reason})
+    +validate(state : TState, move : TMove) : Validation
     +apply(state : TState, move : TMove) : TState
-    +resolve(state : TState) : ({TState state, List<GameEvent> events})
+    +resolve(state : TState) : Resolution<TState>
     +evaluate(state : TState) : GameEnd
     +outcomeOf(state : TState) : GameOutcome
   }
   class GameEngine<TCell, TMove, TState> << (▲,#D4A300) >> #FFF4C2 {
-    -rules : IGameRules<TCell, TMove, TState>
-    -listeners : List<IStateListener<TState>>
     -state : TState
-    -phase : GamePhase
     --
     +GameEngine(rules : IGameRules<TCell, TMove, TState>, initial : TState)
     +state() : TState
-    +phase() : GamePhase
+    +phase() : PhaseKind
+    +board() : Board<TCell>
     +submit(move : TMove) : bool
     +pause() : void
     +resume() : void
@@ -56,15 +54,12 @@ package "hexablock_engine / core/engine" {
   }
   class GameOutcome << (▲,#D4A300) >> #FFF4C2 {
     -end : GameEnd
-    -score : int
-    -moves : int
-    -seconds : int
+    -stats : Map<String, int>
     --
-    +GameOutcome(end : GameEnd, score : int, moves : int, seconds : int)
+    +GameOutcome(end : GameEnd, stats : Map<String, int>) {exception InvalidValueError}
     +end() : GameEnd
-    +score() : int
-    +moves() : int
-    +seconds() : int
+    +stat(key : String) : int
+    +stats() : Map<String, int>
     +withSeconds(seconds : int) : GameOutcome
   }
   interface IGameFactory<TCell, TMove, TState> << (▲,#D4A300) interface >> #FFF4C2 {
@@ -78,8 +73,8 @@ package "hexablock_engine / core/engine" {
   class GameAssembler << (▲,#D4A300) >> #FFF4C2 {
     --
     +GameAssembler()
-    +newGame(factory : IGameFactory<TCell, TMove, TState>) : ({GameEngine<TCell, TMove, TState> engine, CapabilitySet capabilities, IProgressModel progressModel})
-    +resumeGame(factory : IGameFactory<TCell, TMove, TState>, state : TState) : ({GameEngine<TCell, TMove, TState> engine, CapabilitySet capabilities, IProgressModel progressModel})
+    +newGame<TCell, TMove, TState>(factory : IGameFactory<TCell, TMove, TState>) : AssembledGame<TCell, TMove, TState>
+    +resumeGame<TCell, TMove, TState>(factory : IGameFactory<TCell, TMove, TState>, state : TState) : AssembledGame<TCell, TMove, TState>
   }
 }
 package "hexablock_engine / core/rules" {
@@ -91,13 +86,15 @@ package "hexablock_engine / core/rules" {
   class SlideMergeRule<TCell extends IMergeable<TCell>> << (▲,#D4A300) >> #FFF4C2 {
     --
     +SlideMergeRule()
-    +slide(board : Board<TCell>, towards : int) : ({Board<TCell> board, Map<Coordinate, TCell> merged, bool changed})
+    +compact(board : Board<TCell>, towards : int) : Board<TCell>
+    +mergeCollisions(board : Board<TCell>, towards : int) : MergedBoard<TCell>
+    +changes(board : Board<TCell>, towards : int) : bool
     +canSlide(board : Board<TCell>) : bool
   }
   class LineClearRule<TCell> << (▲,#D4A300) >> #FFF4C2 {
     --
     +LineClearRule()
-    +clearFullRows(board : Board<TCell>) : ({Board<TCell> board, List<List<Coordinate>> lines, Set<Coordinate> cleared})
+    +clearFullRows(board : Board<TCell>) : ClearedRows<TCell>
   }
 }
 package "hexablock_engine / core/phases" {
@@ -159,13 +156,12 @@ package "hexablock_engine / core/phases" {
 }
 package "hexablock_engine / core/events" {
   abstract class GameEvent << (▲,#D4A300) Event >> #FFF4C2 {
-    -cells : List<Coordinate>
     --
     #GameEvent(cells : List<Coordinate>)
     +cells() : List<Coordinate>
     {abstract} +kind() : String
   }
-  interface IStateListener<TState> << (▲,#D4A300) interface >> #FFF4C2 {
+  interface IStateListener<TState> << (►,#D4A300) interface >> #FFF4C2 {
     --
     +onStateChanged(change : StateChange<TState>) : void
   }
@@ -173,11 +169,10 @@ package "hexablock_engine / core/events" {
     -before : TState
     -after : TState
     -cause : ChangeCause
-    -events : List<GameEvent>
     -phase : PhaseKind
     -rejection : String
     --
-    +StateChange(before : TState, after : TState, cause : ChangeCause, events : List<GameEvent>, phase : PhaseKind, rejection : String)
+    +StateChange(before : TState, after : TState, cause : ChangeCause, events : List<GameEvent>, phase : PhaseKind, rejection : String) {exception InvalidValueError}
     +before() : TState
     +after() : TState
     +cause() : ChangeCause
@@ -193,57 +188,33 @@ package "hexablock_engine / core/events" {
     resumed
   }
 }
-package "hexablock_engine / core/errors" {
-  class InvalidValueError << (▲,#D4A300) Error >> #FFF4C2
-}
 package "hexablock_engine / core/board" {
   class Board<TCell> << (▲,#D4A300) >> #FFF4C2
-}
-package "hexablock_engine / core/capabilities" {
-  class CapabilitySet << (▲,#D4A300) >> #FFF4C2
-}
-package "hexablock_engine / core/progress" {
-  interface IProgressModel << (▲,#D4A300) interface >> #FFF4C2
 }
 package "hexablock_engine / core/geometry" {
   class Coordinate << (▲,#D4A300) >> #FFF4C2
 }
 
-hide InvalidValueError members
 hide Board members
-hide CapabilitySet members
-hide IProgressModel members
 hide Coordinate members
-IGameRules --> GameEvent : uses >
-IGameRules --> GameOutcome : uses >
 GameEngine ..|> IRestorable
 GameEngine --> "1" IGameRules : rules
 GameEngine --> "1" GamePhase : phase
-GameEngine o--> "*" IStateListener : listeners
-GameEngine --> StateChange : sends >
-GameOutcome --> "1" GameEnd : end
-GameOutcome --> InvalidValueError : raises >
-IGameFactory --> IGameRules : creates >
-IGameFactory --> Board : creates >
-IGameFactory --> CapabilitySet : creates >
-IGameFactory --> IProgressModel : creates >
+GameEngine --> "*" IStateListener : listeners
 GameAssembler --> IGameFactory : uses >
 GameAssembler --> GameEngine : creates >
 SlideMergeRule --> Board : uses >
 SlideMergeRule --> IMergeable : uses >
 LineClearRule --> Board : uses >
-GamePhase --> PhaseKind : answers >
 PlayingPhase --|> GamePhase
 PausedPhase --|> GamePhase
 WonPhase --|> GamePhase
 LostPhase --|> GamePhase
 GameEvent o--> "*" Coordinate : cells
-StateChange --> "1" ChangeCause : cause
 StateChange o--> "*" GameEvent : events
-StateChange --> InvalidValueError : raises >
 
 note right of IGameRules : Strategy: strategy
-note right of GameEngine : Strategy: context\nState: context\nObserver: subject
+note right of GameEngine : Strategy: context\nState: context\nObserver: concrete subject\nAdapter: adaptee
 note right of IGameFactory : Abstract Factory: abstract factory
 note right of GameAssembler : Abstract Factory: client
 note left of SlideMergeRule : TCell > IMergeable~<TCell>
@@ -252,14 +223,14 @@ note right of PlayingPhase : State: concrete state
 note right of PausedPhase : State: concrete state
 note right of WonPhase : State: concrete state
 note right of LostPhase : State: concrete state
-note right of GameEvent : Observer: event
 note right of IStateListener : Observer: observer
 
 legend right
   <b>Layer</b> (docs/diagrams/README.md)
   <color:#D4A300>▲</color> domain   <color:#7E57C2>■</color> application
-  <color:#2E8B57>◄</color> input port   <color:#2E8B57>►</color> output port
-  <color:#2F6DB5>●</color> interface adapters and frameworks
+  <color:#2F6DB5>●</color> interface adapters   <color:#5F6B7A>◆</color> frameworks and drivers
+  ◄ input port   ► output port (in the color of its layer)
+  {exception E}: the operation raises E. An attribute drawn as a line is not repeated.
   A class without members belongs to another view.
   Generated from class-model.json; do not edit by hand.
 endlegend

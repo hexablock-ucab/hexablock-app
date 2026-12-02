@@ -1,9 +1,9 @@
 # ADR-0010: Model the client without value objects
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-02: merged with app #29 after review; `AGENTS.md` §4 already applies it)
 - **Date:** 2026-12-01
 - **Proposed by:** Eduard Velasco
-- **Deciders:** pending (the three members accept it in its pull request, ADR-0001)
+- **Deciders:** Eduard Velasco, Ali Dahouk, Valentina Maza
 - **Requirements:** C-19a, C-19f, C-27, C-32, C-05, NFR-01, NFR-03
 - **Supersedes in part:** ADR-0003 (the generator state "as a value object") and ADR-0004 (the coordinate "is one value object")
 
@@ -24,7 +24,7 @@ The invariants still have to be checked; the question is where.
 1. **The client uses no value objects.** No class of `hexablock_engine`, `hexablock_application`, `hexablock_adapters` or `app` carries the `«Value Object»` stereotype, and no class exists only to wrap one primitive.
 2. **Invariants are checked when an object is created**, by the class that owns the rule: its constructor, its named constructor (factory) or its builder raises `InvalidValueError` when a value is out of range (for a level, it names the failed check of the level format) (`LinesState` refuses a negative score, `FitLevelBuilder` refuses a level number below 1, `Credentials.forRegistration` refuses a password shorter than 12 characters). After creation, the object's own operations keep the invariant, because the state is immutable and every transition returns a new object (`AGENTS.md` §4).
 3. **Values are primitives, enums or records.** A single value is a Dart primitive or core type (`int`, `String`, `DateTime`, `Duration`); a closed set is an `enum` (`PhaseKind`, `GameEnd`, `Language`); a small group of values without behavior is a record (`({int moves, int seconds})`).
-4. **Immutable classes with behavior stay classes.** `Coordinate`, `Shape`, `Board`, `ColorStack`, the states, the moves and the results keep their operations, now without a stereotype. A class defines `==` and `hashCode` only where a collection or a rule compares two instances by content (`Coordinate` is a map key of `Board`); that is equality, not a modelling category.
+4. **Immutable classes with behavior stay classes.** `Coordinate`, `Shape`, `Board`, `ColorStack`, the states, the Fit moves and `GameOutcome` keep their operations, now without a stereotype; a group of values without behavior (the moves of Lines, Sort and Merge, `GameResult`) is a named record (amended 2026-12-02, task 0009). A class defines `==` and `hashCode` only where a collection or a rule compares two instances by content (`Coordinate` is a map key of `Board`); that is equality, not a modelling category.
 5. **The cell of Hexa Merge is `NumberTile`.** It holds the integer of the table of §1.5 and implements `IMergeable<NumberTile>`, so `SlideMergeRule<TCell extends IMergeable<TCell>>` keeps the bound that §3.1 and C-19f name as the example of a bounded generic. `NumberTile` is not a value object: it exists because the engine needs a capability of the cell content (whether two tiles merge and what they make), which is behavior, not a wrapped range.
 
 ### Why `NumberTile` and not `int` with a merge strategy
