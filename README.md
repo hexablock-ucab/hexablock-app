@@ -23,7 +23,7 @@ Stack: Flutter and Dart ([ADR-0002](docs/adr/0002-flutter-and-dart.md)). Progres
 | [docs/adr/](docs/adr/) | Architecture Decision Records |
 | [docs/EXTENSIBILITY.md](docs/EXTENSIBILITY.md) | How to add a fifth variant without touching the engine |
 | [docs/domain-model.md](docs/domain-model.md) | Domain model (D1): every class of the engine, the variants and the layers, with its role, invariant and traces |
-| [docs/diagrams/](docs/diagrams/) | Class, Clean layers and extensibility diagrams (image and editable source). Start with the [package overview](docs/diagrams/class-diagram.png) and the [interactive class explorer](docs/diagrams/class-explorer.html); [how to view the model](docs/diagrams/README.md#how-to-view-the-model) lists every format |
+| [docs/diagrams/](docs/diagrams/) | Class, Clean layers and extensibility diagrams, each as a high-resolution image (PNG and SVG) and an editable draw.io source, all generated from the class model. Browse the classes in the [interactive class explorer](docs/diagrams/class-explorer.html); [how to view the model](docs/diagrams/README.md#how-to-view-the-model) lists every format |
 | [odd/](odd/) | One document per substantial task: specs, verification and log |
 | [AGENTS.md](AGENTS.md) | Rules every contributor and AI agent follows |
 
@@ -37,7 +37,11 @@ Stack: Flutter and Dart ([ADR-0002](docs/adr/0002-flutter-and-dart.md)). Progres
 
 ## Architecture
 
-> TODO: embed `docs/diagrams/clean-architecture.png` and explain each layer.
+[![Clean Architecture layers: the domain in the center, the use cases, the interface adapters and the frameworks around it, the tests outside; every dependency points inward](docs/diagrams/clean-architecture.png)](docs/diagrams/clean-architecture.svg)
+
+The [class diagram](docs/diagrams/class-diagram.svg) shows every class in one band per layer ([PNG](docs/diagrams/class-diagram.png), [draw.io source](docs/diagrams/class-diagram.drawio), [interactive explorer](docs/diagrams/class-explorer.html)).
+
+> TODO: explain each layer.
 
 The project follows Clean Architecture (Martin, 2017): four concentric layers whose dependencies point inward only. Each layer is a separate Dart package, so the compiler enforces the rule ([ADR-0003](docs/adr/0003-clean-architecture-as-dart-packages.md)); `tool/check-architecture.mjs` checks the rest in CI.
 
@@ -54,6 +58,8 @@ Placements that are not obvious:
 - **Repository implementations and storage drivers:** adapters in `hexablock_adapters` over drift (progress, levels, saved game), `shared_preferences` (preferences) and `flutter_secure_storage` (token), behind ports of `hexablock_application` ([ADR-0007](docs/adr/0007-local-data-and-view-models.md)).
 
 ## Generic Engine
+
+[![Extensibility: the generic engine and its extension points in the center, the four variants above it and a fifth variant below](docs/diagrams/extensibility.png)](docs/diagrams/extensibility.svg)
 
 > TODO: explain the generic types, their parameters and bounds, and how each variant instantiates them. Details: [docs/EXTENSIBILITY.md](docs/EXTENSIBILITY.md).
 

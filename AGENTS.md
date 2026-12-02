@@ -167,7 +167,7 @@ flutter test --coverage                     # tests of the current package
 node tool/check-architecture.mjs            # Clean Architecture import rules
 node tool/check-test-names.mjs              # should_<result>_when_<condition>
 node tool/check-coverage.mjs                # 90% minimum in domain and use cases
-node tool/class-model/generate.mjs [--check] # class diagram views, D1 tables and explorer from class-model.json
+node tool/class-model/generate.mjs [--check] # the three diagrams (SVG, PNG, .drawio), D1 tables and explorer from class-model.json
 node --test "tool/**/*.test.mjs"             # tests of the tools
 ```
 

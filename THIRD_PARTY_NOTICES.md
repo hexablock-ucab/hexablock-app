@@ -19,8 +19,9 @@ The team cites every source of code, algorithms, assets and tools that it did no
 | [subosito/flutter-action](https://github.com/subosito/flutter-action) | MIT | Installs Flutter in CI |
 | [wagoid/commitlint-github-action](https://github.com/wagoid/commitlint-github-action) | MIT | Checks commit messages in CI |
 | [amannn/action-semantic-pull-request](https://github.com/amannn/action-semantic-pull-request) | MIT | Checks pull request titles in CI |
-| [Cytoscape.js](https://js.cytoscape.org) 3.30.2, The Cytoscape Consortium | MIT (its license header is kept inside the file) | Draws the graph of `docs/diagrams/class-explorer.html`, embedded in that file so it opens offline |
-| [PlantUML](https://plantuml.com) 1.2025.2 | GPL-3.0 (the tool only; the generated images are ours) | Renders the class diagrams in `docs/diagrams/` |
+| [elkjs](https://github.com/kieler/elkjs) 0.12.2 (Eclipse Layout Kernel), Kiel University and contributors | EPL-2.0 (the file is kept unchanged in `tool/class-model/vendor/elk.bundled.js`) | Lays out the diagrams in `docs/diagrams/`; embedded in `class-explorer.html` so it opens offline |
+| [resvg-js](https://github.com/thx/resvg-js) 2.6 | MPL-2.0 | Renders the SVG diagrams to PNG (development dependency) |
+| [draw.io](https://www.drawio.com) (diagrams.net), JGraph | Apache-2.0 (the tool only; the files are ours) | Opens and edits the `.drawio` sources in `docs/diagrams/` |
 
 ## Assets
 

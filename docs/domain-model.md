@@ -3,7 +3,7 @@
 The classes of the generic engine, of the four variants and of the layers around them: what each class holds, what it does, which requirement or game rule it serves, its layer and its pattern.
 It is the base of the class diagram (D7) and of the code.
 
-- **Source of truth.** [`docs/diagrams/class-model.json`](diagrams/class-model.json) holds the model as data. The diagrams (`docs/diagrams/class-diagram*.puml`) and the sections of this document marked *generated* come from it; the rest is written by hand. Change the model and regenerate; never edit a generated section.
+- **Source of truth.** [`docs/diagrams/class-model.json`](diagrams/class-model.json) holds the model as data. The diagrams in `docs/diagrams/` (class, layers and extensibility, with their draw.io sources and the explorer) and the sections of this document marked *generated* come from it; the rest is written by hand. Change the model and regenerate; never edit a generated section.
 - **Traces.** Each class cites requirement IDs (`docs/requirements.md`), game rules (`docs/game-rules.md`) or ADRs. A trace marked **†** is decided but not yet on `main`: the rules LINES-4..7, MERGE-2..4, FIT-6, FIT-7, SORT-8, LEVEL-1..2 and the requirement FR-16 arrive with the pending pull requests of the game rules and of the requirements baseline.
 - **Status.** The layout follows ADR-0003, ADR-0004 and ADR-0006. ADR-0004 is read in the text that pull request #23 accepts (`Board<TCell>`, a coordinate as a list of integers, level files that declare their topology); this model does not change it. Nothing here is code yet.
 

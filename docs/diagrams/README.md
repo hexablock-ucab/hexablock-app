@@ -1,42 +1,34 @@
 # Diagrams
 
-Mandatory diagrams (assignment §4, requirement C-11). Each one is kept as an **editable source** in this folder and exported as a high-resolution PNG that the README embeds.
+Mandatory diagrams (assignment §4, requirement C-11). Each one is a high-resolution image (PNG and SVG) that the README embeds, plus an **editable source** (`.drawio`) in this folder. All three, and the interactive explorer, are generated from one source, [`class-model.json`](class-model.json), so they cannot disagree with each other or with [`docs/domain-model.md`](../domain-model.md).
 
-| Diagram | Must show | Source | Export |
+| Diagram | Must show | Image | Editable source |
 |---|---|---|---|
-| Class diagram | The main classes (entities, use cases, repositories, services, presenters); generic types in UML template notation and how each variant instantiates them; inheritance, implementation, association, aggregation and composition; the Clean layer of each class (color or stereotype); the design patterns. No low-level UI widgets. | `class-model.json` (the model as data) → `class-diagram.puml` (overview) and `class-diagram-<view>.puml` (one per package or variant) | one `.png` (2x) and one `.svg` per `.puml`; [`class-explorer.html`](class-explorer.html) for browsing |
-| Clean Architecture layers | The four concentric layers with their main components, dependency arrows pointing to the center, a color legend, and the ports and adapters between layers. | `clean-architecture.drawio` | `clean-architecture.png` |
-| Extensibility | The generic engine in the center, the variants as extensions, and the extension points a fifth variant would implement (see [EXTENSIBILITY.md](../EXTENSIBILITY.md)). | `extensibility.puml` | `extensibility.png` |
+| Class diagram (§4.1) | Every class of the four layers (C-11: no UI widgets other than the game screen) in full UML 2.5 boxes; generic types in UML template notation and how each variant instantiates them («bind»); generalization, realization, association, aggregation, composition and dependency; the Clean layer of each class (a band per layer, plus the color and mark of the legend); the GoF patterns. | [class-diagram.png](class-diagram.png), [class-diagram.svg](class-diagram.svg) | [class-diagram.drawio](class-diagram.drawio) |
+| Clean Architecture layers (§4.2) | The four concentric layers with their main components (the folders of each package), the tests as the outer ring, dependency arrows pointing to the center, a color legend, and the ports between the use cases and the adapters, each with the adapters that meet it. | [clean-architecture.png](clean-architecture.png), [clean-architecture.svg](clean-architecture.svg) | [clean-architecture.drawio](clean-architecture.drawio) |
+| Extensibility (§4.3) | The generic engine in the center with its extension points, the four variants as extensions with the class that fills each point, and what a fifth variant would implement (see [EXTENSIBILITY.md](../EXTENSIBILITY.md)). The extension points are computed: every generic class that a variant realizes, specializes or binds. | [extensibility.png](extensibility.png), [extensibility.svg](extensibility.svg) | [extensibility.drawio](extensibility.drawio) |
 
 ## How to view the model
 
-No tool beyond a browser is needed to read the model; PlantUML and Java are needed only to regenerate the images.
+Reading needs only a browser; regenerating needs Node.js (see *Conventions*).
 
 | Format | File | Opens with |
 |---|---|---|
-| Interactive explorer | [class-explorer.html](class-explorer.html) | Any browser, with a double click: one file with the model and the graph library inside, no server and no internet. It opens on the generic engine; the *Packages* view shows one node per package that opens into its classes on click, and the *List* view is a sortable table. Clicking a class centers the graph on it and its direct relations. |
+| Interactive explorer | [class-explorer.html](class-explorer.html) | Any browser, with a double click: one file with the model, the layout engine and the drawing code inside, no server and no internet. It draws the same UML boxes and lines as the class diagram. Click a class to highlight it, its relations and its neighbours (the rest fades) and to read its summary, invariant, traces and relations; click a name in that panel to go to it. Filter by layer, variant and GoF pattern, hide the dependencies, or draw every association as a line: the explorer lays out what is left again, so the lines stay orthogonal. *Only this class and its relations* shows one class with its neighbours; *Download SVG* saves what is on screen. |
+| Diagrams as images | the PNG and SVG files above | GitHub, any image viewer or browser. The PNG is at full scale (one SVG unit per pixel); the SVG stays sharp at any zoom and its text can be searched. |
+| Editable sources | the `.drawio` files above | [draw.io](https://www.drawio.com): the desktop app, app.diagrams.net or the *Draw.io Integration* extension of VS Code. Every box, line and label keeps the position of the image and can be moved or edited. A lasting change goes into `class-model.json`, because the files are generated again. |
 | Document | [../domain-model.md](../domain-model.md) | GitHub or any Markdown viewer: every class with its role, invariant, members and traces, plus the glossary. |
-| Diagrams as images | the PNG (2x) and SVG files below | GitHub, any image viewer or browser. The SVG stays sharp at any zoom and its text can be searched. |
-| Diagram sources | the `.puml` files below | Any text editor; render with PlantUML (see *Conventions*) or a PlantUML editor extension. |
 | Model as data | [class-model.json](class-model.json) | Any text editor or JSON viewer; the source of every other file here. |
 
-| View | Source | Image | Vector |
-|---|---|---|---|
-| Overview: the Dart packages, split into their generic part and their variants, and the dependencies between them | [class-diagram.puml](class-diagram.puml) | [PNG](class-diagram.png) | [SVG](class-diagram.svg) |
-| Generic engine: geometry, topology registry, board and errors | [class-diagram-engine-board.puml](class-diagram-engine-board.puml) | [PNG](class-diagram-engine-board.png) | [SVG](class-diagram-engine-board.svg) |
-| Generic engine: game cycle, reusable rules, phases (State) and events (Observer) | [class-diagram-engine-cycle.puml](class-diagram-engine-cycle.puml) | [PNG](class-diagram-engine-cycle.png) | [SVG](class-diagram-engine-cycle.svg) |
-| Generic engine: capabilities, undo history (Memento), randomness, pieces and time | [class-diagram-engine-capabilities.puml](class-diagram-engine-capabilities.puml) | [PNG](class-diagram-engine-capabilities.png) | [SVG](class-diagram-engine-capabilities.svg) |
-| Generic engine: scoring, progress and levels | [class-diagram-engine-progress.puml](class-diagram-engine-progress.puml) | [PNG](class-diagram-engine-progress.png) | [SVG](class-diagram-engine-progress.svg) |
-| Use cases: input ports, services and output ports | [class-diagram-application.puml](class-diagram-application.puml) | [PNG](class-diagram-application.png) | [SVG](class-diagram-application.svg) |
-| Use cases: the variant contract and the neutral session data | [class-diagram-application-session.puml](class-diagram-application-session.puml) | [PNG](class-diagram-application-session.png) | [SVG](class-diagram-application-session.svg) |
-| Interface adapters, generic part | [class-diagram-adapters.puml](class-diagram-adapters.puml) | [PNG](class-diagram-adapters.png) | [SVG](class-diagram-adapters.svg) |
-| Frameworks and drivers, generic part | [class-diagram-frameworks.puml](class-diagram-frameworks.puml) | [PNG](class-diagram-frameworks.png) | [SVG](class-diagram-frameworks.svg) |
-| Hexa Lines across every layer, with its «bind» to the engine | [class-diagram-hexa-lines.puml](class-diagram-hexa-lines.puml) | [PNG](class-diagram-hexa-lines.png) | [SVG](class-diagram-hexa-lines.svg) |
-| Hexa Fit across every layer | [class-diagram-hexa-fit.puml](class-diagram-hexa-fit.puml) | [PNG](class-diagram-hexa-fit.png) | [SVG](class-diagram-hexa-fit.svg) |
-| Hexa Sort across every layer | [class-diagram-hexa-sort.puml](class-diagram-hexa-sort.puml) | [PNG](class-diagram-hexa-sort.png) | [SVG](class-diagram-hexa-sort.svg) |
-| Hexa Merge across every layer | [class-diagram-hexa-merge.puml](class-diagram-hexa-merge.puml) | [PNG](class-diagram-hexa-merge.png) | [SVG](class-diagram-hexa-merge.svg) |
+[![The explorer with GameEngine selected: its relations and neighbours highlighted, the rest faded, the filters on the left and the class details on the right](explorer-preview.png)](class-explorer.html)
 
-Every view uses the legend above: the color and the mark give the layer, `«bind»` arrows join each variant to the generic engine, and a note names the GoF pattern and role of each class.
+*The explorer with `GameEngine` selected (a screenshot, not generated: retake it when the explorer changes).*
+
+### How the class diagram is organized
+
+- **One band per Clean layer**, from the top: domain, application, interface adapters, frameworks and drivers. Every arrow between bands points up, to the domain: the Dependency Rule can be read at a glance. Inside a band, one dashed box per scope: the generic part, then each variant.
+- **Lines** are orthogonal and never cross a box. Inside a band, ELK Layered minimizes the crossings; between two bands, the lines leave and enter through ports kept in the same order on both sides, so they do not cross in the gap between the bands. Lines into the same class and of the same kind share their entry, as UML's shared target style.
+- **Associations across blocks.** An association, aggregation or composition between two classes of the same layer and scope is a line. Between different blocks, its end is the typed attribute the box already lists (UML 2.5, 9.5.4: an association end may be shown as a line or as an attribute); when the box does not list it, the line is drawn. Generalizations, realizations, «bind» and dependencies are always lines. The explorer can draw every association as a line.
 
 ## Legend (the course convention)
 
@@ -49,7 +41,7 @@ Every class in the class diagram shows its layer with a color and a shape, follo
 | Ports | Green | ◄ input, ► output | Interfaces: input (driving) ports on the left, output (driven) ports on the right |
 | Infrastructure (interface adapters, frameworks and drivers) | Blue | Circle ● | View models, controllers, repository implementations, adapters to external services |
 
-The Clean layers diagram keeps the four rings the assignment requires (§3.4); the class diagram uses this legend, so blue covers both outer rings.
+The Clean layers diagram keeps the four rings the assignment requires (§3.4), so it tells the two outer rings apart with two blues, and adds the tests as a green outer ring; its own legend gives each color. The class diagram uses this legend, so blue covers both outer bands, which the band titles name.
 
 ## Stereotypes and UML style
 
@@ -57,20 +49,20 @@ The Clean layers diagram keeps the four rings the assignment requires (§3.4); t
 - **GoF patterns** are named in a note attached to each participating class (pattern and role, for example "Strategy: concrete strategy").
 - **Notation:** standard UML 2.5 class diagram notation.
 - **Members:** each class shows its attributes with visibility (`+` public, `-` private, `#` protected) and type, and its operations with parameters and return type. A value that other classes read is a public attribute marked `{readOnly}`; a derived one carries `/`. There are no getters and no setters. Every constructor is drawn with its parameters and the standard UML 2.5.1 stereotype `«create»`: the unnamed constructor, named after its class (`«create» Score(value: int)`), and the named constructors, drawn as static operations (`«create» Score.zero()`, `«create» Mulberry32.fromSeed(seed)`). The unnamed constructor of a value object takes its attributes and checks its invariant. Static members are underlined and abstract ones in italics. An optional value has multiplicity `[0..1]`.
-- **Generics:** a generic class shows its type parameters, with their bounds, in the dashed box at its top-right corner. PlantUML cannot draw the UML notation `TCell > IMergeable<TCell>` inside that box, so the box reads `TCell extends IMergeable<TCell>` and a note attached to the class gives each bound in the standard notation (`TCell > IMergeable<TCell>`). Each variant binds the engine with a `«bind»` dependency that lists the arguments (`<TCell -> ColorId, …>`), and its rules and factory realize the generic interfaces with the same arguments.
+- **Generics:** a generic class shows its type parameters, with their bounds in the UML 2.5 notation (`TCell > IMergeable<TCell>`), in the dashed box at its top-right corner. Each variant binds the engine with a `«bind»` dependency that lists the arguments (`«bind» <TCell → ColorId, …>`), and its rules and factory realize the generic interfaces with the same arguments, written on the line.
 - **Relations:** generalization (solid line, hollow triangle), realization of an interface (dashed line, hollow triangle), association (solid line, with navigability, multiplicities and role names), aggregation (hollow diamond), composition (filled diamond), and dependency (dashed arrow) labeled `«use»`, `«create»` or `«send»` (events), for a type used only as a parameter, a return type, a local variable or a published event.
-- **Completeness:** every class of the four layers appears, except UI widgets other than the game screen (C-11). The model is split into views: the overview (`class-diagram.puml`: one box per package and scope, with the dependencies between them), four views of the engine, two of the use cases, one of the generic adapters, one of the frameworks and one per variant across all layers. Each class appears with its members in exactly one view; another view that needs it shows it without members, inside its own package.
+- **Completeness:** every class of the four layers appears in the one class diagram, with all its members, except UI widgets other than the game screen (C-11). The generator fails when a class is missing. An association across blocks appears as the attribute of its box (see *How the class diagram is organized*), so no relation of the model is lost.
 
 ## The class model as data
 
 `class-model.json` holds one entry per class: `name`, `kind` (`class`, `interface`, `abstract`, `enum`, `sealed`), `stereotypes`, `layer`, `port` (`input`, `output` or null), `package`, `folder`, `scope` (`generic` or the variant id), `typeParameters` (name, bound, reason of the bound), `attributes` (name, type, visibility, `readOnly`, `static`, `derived`), `operations` (name, parameters, return type, visibility, `static`, `abstract`, kind), `literals` of an enum, `relations` (type, target, multiplicity, role, label, bindings), `patterns` (pattern and role), `traces` (requirement IDs, game rules, ADRs; † marks one not yet on `main`), `invariant` of a value object, `summary` and, only where it is not public, `constructorVisibility` (for example `package` for `Board`'s library-private constructor). The unnamed constructor of a value object is not stored: the generator derives it from the attributes that are neither static nor derived, in their order.
 
-The `.puml` views and the generated sections of `docs/domain-model.md` come from this file, so the diagram, the document and the data are meant to agree. Change the JSON first, then run `node tool/class-model/generate.mjs`; CI runs it with `--check` and fails when a generated file does not match the JSON.
+The three diagrams, their draw.io sources, the explorer and the generated sections of `docs/domain-model.md` come from this file, so the diagrams, the document and the data agree. Change the JSON first, then run `node tool/class-model/generate.mjs`; CI runs it with `--check` and fails when a generated file does not match the JSON.
 
 ## Conventions
 
-- Text sources (PlantUML) are preferred where the diagram allows it: changes are reviewable in a pull request. draw.io is used where the layout matters, such as the concentric layers.
-- Export at 2x scale, so the images stay readable in the README.
-- A pull request that changes a class, a layer boundary or an extension point updates the affected diagram in the same pull request.
-- **Tool:** PlantUML for the class diagram, run locally with Java and the built-in Smetana layout (no Graphviz): `java -DPLANTUML_LIMIT_SIZE=30000 -jar plantuml.jar -tpng docs/diagrams/class-diagram*.puml`, and the same with `-tsvg` for the vector files. `skinparam dpi 192` in every file gives the 2x export. draw.io stays the choice for the concentric layers.
-- **Generator:** `node tool/class-model/generate.mjs` writes the `.puml` views, the generated sections of `docs/domain-model.md` and `class-explorer.html` from `class-model.json`; `--check` writes nothing and fails on any difference or model error (unknown relation target, wrong `«bind»` arity, a class not shown in full in exactly one view, an outward dependency). Its tests run with `node --test "tool/**/*.test.mjs"`. The PNG and SVG files still come from PlantUML (command above), in the same pull request as the change.
+- **One source, generated outputs.** Never edit a generated file by hand (the SVG, PNG, `.drawio` and explorer files, and the generated sections of `docs/domain-model.md`): edit `class-model.json` and regenerate. A pull request that changes a class, a layer boundary or an extension point regenerates the diagrams in the same pull request.
+- **Tool.** The generator in `tool/class-model/` lays out the diagrams with the [Eclipse Layout Kernel](https://eclipse.dev/elk/) (elkjs, vendored in `tool/class-model/vendor/`, algorithm *Layered* with orthogonal routing) and draws them as SVG with its own UML 2.5 renderer (`uml.mjs`), shared with the explorer. `layout.mjs` holds the band layout and the routing between bands, `figures.mjs` the layers and extensibility diagrams, `drawio.mjs` the editable sources. Box sizes come from a table of Arial's character widths, so the output is the same on every machine.
+- **Why draw.io for the sources.** A PlantUML source is laid out again by PlantUML each time it is rendered, so it could never reproduce the delivered image; a `.drawio` file keeps the positions and routes of the image and stays editable in a free tool.
+- **Commands.** `npm install` once (it brings `@resvg/resvg-js`, which renders the PNG files), then `node tool/class-model/generate.mjs` writes every generated file; a PNG is rendered again only when its SVG changed. `node tool/class-model/generate.mjs --check` writes nothing and fails on any difference or model error (unknown relation target, wrong `«bind»` arity, a class missing from the diagram, an outward dependency, …). It needs no rasterizer: each PNG records the SHA-256 of the SVG it was rendered from, and the check compares that hash. The tests run with `node --test "tool/**/*.test.mjs"`.
+- **Resolution.** The class diagram's PNG is at full scale (one SVG unit per pixel, member text at 11 px); the extensibility PNG at 1.25x. The SVG is the version to zoom and print.
