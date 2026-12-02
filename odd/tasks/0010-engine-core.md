@@ -1,0 +1,124 @@
+# 0010 — Core of the generic engine
+
+- **Status:** In progress
+- **Owner:** Eduard Velasco (with Claude Code)
+- **Branch / PR:** `feat/engine-core` · draft PR, base `feat/domain-model-review` (#30) until #30 is on `main`
+- **Requirements:** C-19 (a–f), C-20, C-21, C-23 (c, d, e, f, g), C-06, C-31, C-32, NFR-01, NFR-02, NFR-03, NFR-04, NFR-05, FR-03, FR-33, FR-44, FR-45, FR-62, FR-66
+- **ADRs:** ADR-0003, ADR-0004, ADR-0006, ADR-0010, ADR-0011
+- **Game rules:** LINES-1, LINES-2, MERGE-2, FIT-5, FIT-6, RANK-1, LEVEL-1
+
+## Objective
+
+The `core/` of `hexablock_engine` and the `Mulberry32` adapter exist, follow `docs/diagrams/class-model.json` class by class and operation by operation, and are covered by behavior tests that use a test cell type of no variant.
+
+## Problem
+
+The model of task 0009 (#30) is final, but no engine code exists: the variants (phase 3) and the use cases cannot start until the board, the cycle, the phases, the history, the events, the piece sources, the progress model and the seeded generator exist and are tested. The model also still says that a locked level is an `InvalidValueError`; Eduard decided on 2026-12-02 that a locked level is not an invalid value.
+
+## Scope
+
+- In scope: every class of the model with package `hexablock_engine` and scope `generic` (the `core/` folders: geometry, board, errors, engine, rules, phases, events, capabilities, memento, random, pieces, time, progress, levels) and its named records; `Mulberry32` in `hexablock_adapters/random` with the shared test vector; the locked-level correction in `class-model.json` and `docs/domain-model.md`.
+- Out of scope: the variants (`variants/<id>/`), the level builders and mappers (task 0007, #32), the use cases and services of layer 2, `SystemClock`, the screens.
+
+## Design notes (how the model is written in Dart)
+
+Every note follows the model; where Dart forces a choice, the choice is the one below.
+
+1. **Queries are getters** when they take no parameter (`board.coordinates`, `engine.phase`); queries with parameters are methods (`coordinate.component(i)`, `outcome.stat(key)`). Attributes are private fields with the same name (`_state`).
+2. **Library-private constructors (`~`).** `Board` and `BoardBuilder` share one library (`part`/`part of`); `Board._(…)` is the constructor of the model. No `package:meta` (the domain has no dependency).
+3. **Absent values.** The model writes no `?`; the Dart code declares nullable only where the summary says a value may be absent: the capabilities of `CapabilitySet`, the `limit` of `SnapshotHistory` (absent = unlimited), the `startedAt` of `GameStopwatch` (absent = not running).
+4. **`InvalidValueError(message, check)`**: both required, as the model says; every refusal names its check (`coordinate-empty`, `shape-empty`, `shape-disconnected`, `board-empty`, `board-cell`, `board-content`, `board.topology`, `L1`, `stat-key`, `stat-value`, …).
+5. **Preconditions of queries** that the summary states (`cellAt` only on an occupied cell, `next()` only while not exhausted, `nextAfter` only where `hasNextAfter`, a direction out of range) raise Dart's `StateError` or `ArgumentError`: a broken precondition is a bug of the caller, not a refused value, so it is not an `InvalidValueError` and nobody catches it.
+6. **Records** are `typedef`s with named fields, generic where the model is (`typedef Resolution<TState> = ({TState state, List<GameEvent> events});`).
+7. **Protected constructor of `GameEvent` (`#`)**: an abstract class with a generative constructor; only subclasses can call it.
+8. **File names** drop the interface prefix (`topology.dart` holds `ITopology`, as in #32).
+9. **`BoardBuilder.regular(radius)`** asks the topology for its regular shape; a negative radius gives no cell, and `build()` refuses a board without cells (`board-empty`), which is how the invariant "radius >= 0" is checked at `build()` (model updated).
+10. **Restore while not playing.** `GameEngine.restore` is accepted only while the phase accepts moves (domain-model §5). The history pops a snapshot only when the engine took the restore (it sees the `restored` change); otherwise it keeps it.
+
+## Specs
+
+- **S1** (C-19a, ADR-0004, C-31): Given the hexagonal topology, when a board of radius 4 is built, then it has 61 cells, 3 axes with 9 rows each (lengths 5, 6, 7, 8, 9, 8, 7, 6, 5 on each axis), every interior cell has 6 neighbors on the board, and one rotation step maps `[q, r]` to `[-r, q + r]` (six steps return the cell).
+- **S2** (C-32, ADR-0010): Given a value out of range, when a coordinate, shape, board, outcome, state change, capability set, history, fixed piece source, header or catalog is created, then `InvalidValueError` names the check, and no object exists. Examples: an empty coordinate → `coordinate-empty`; two cells that do not touch → `shape-disconnected`; a content outside the board → `board-content`; a level id `hexa-fit-002` with number 3 → `L1`; an unregistered topology `square` → `board.topology`.
+- **S3** (FR-33, LINES-1, LINES-2): Given a board where one piece completes a 5-cell edge row and a 9-cell row that cross at one cell, when the full rows are cleared, then two lines are reported and 13 cells become empty.
+- **S4** (FR-62, MERGE-2, C-19f): Given a row that slides towards its edge, when it is compacted and its collisions merge, then `2, 2, 4` ends `_, 4, 4` and `2, 2, 2` ends `_, 2, 4`; a swipe that moves and merges nothing does not change the board, and a board where no direction changes anything cannot slide.
+- **S5** (C-19c, C-20, C-23c, FR-03): Given the engine instantiated with a test cell type of no variant, when a valid move is submitted, then the engine validates, applies, resolves, evaluates and notifies one change with cause `moveApplied`, the variant's events and the phase after; an invalid move changes nothing and notifies `moveRejected` with the reason; a paused or finished game refuses moves without notifying.
+- **S6** (C-19c, FIT-5, FIT-6): Given a game in play, when it is paused, resumed, won or lost, then the phase follows the table of domain-model §5 (Playing ↔ Paused, Playing → Won/Lost, terminal phases accept nothing), and each pause and resume is notified once.
+- **S7** (FR-45, FR-66, C-21): Given a game with a snapshot history, when moves are undone and redone, then the state comes back as the snapshot kept it, what the snapshot leaves out stays as it is, a limited history keeps only its last snapshots, a new move clears redo, and a game without the capability answers false to undo and redo.
+- **S8** (FR-44, FIT-5): Given a timed game and a fake clock, when the first move is made at t = 0, the game runs 40.6 s, is paused 30 s, resumed and won 20.7 s later, then the elapsed time is 61 s; the outcome carries it as the statistic `seconds`.
+- **S9** (C-19d, NFR-05): Given a seeded piece source and a fixed piece source, when pieces are drawn, then the same seed gives the same pieces, a source restored at a cursor gives the pieces it would have given, and a fixed source is exhausted after its last piece.
+- **S10** (NFR-05): Given the same seed and the same moves, when a game of the test variant is played twice, then both games end in the same board, score and phase.
+- **S11** (C-19e, RANK-1, P-1): Given the high-score progress model, when an outcome becomes a result, then the result keeps the statistic `score` and the date in UTC, a higher score is better and an equal score keeps the earlier date; an outcome answers 0 for a statistic it does not measure.
+- **S12** (C-20, C-21): Given a factory, when the assembler builds a new or resumed game, then it answers the engine, the capabilities that observe that engine and the progress model, without naming a variant.
+- **S13** (LEVEL-1, FR-14): Given a bundled and a downloaded catalog of one game, when they merge, then the higher version of each level wins, levels are in number order, level 1 is unlocked and each level unlocks when the one before is completed.
+- **S14** (NFR-05, ADR-0011, MD-10): Given `Mulberry32`, when seeded with 0 and with 1001, then its first five outputs and its state match the shared vector of domain-model §9, and the three stacks of `hexa-sort-001` (seed 1001, colors red, cyan, green, sizes 1–4) are `[red] · [cyan, red, red] · [cyan, red]` with state 3599191430.
+- **S15** (C-05, NFR-01, NFR-03): `node tool/check-architecture.mjs` passes, `core/` names no variant, and line coverage of `hexablock_engine/lib` is above 90 %.
+- **S16** (LEVEL-1, decision of 2026-12-02): In the model, a use case that opens a level reports a locked level in its response model, and no operation of those use cases raises `InvalidValueError` for it; `generate.mjs --check` passes.
+
+## Allowed edit surfaces
+
+- `packages/hexablock_engine/lib/**`, `packages/hexablock_engine/test/**`
+- `packages/hexablock_adapters/lib/**`, `packages/hexablock_adapters/test/random/**`, `packages/hexablock_adapters/test/support/**`
+- `docs/diagrams/class-model.json` and the files `generate.mjs` writes from it; `docs/domain-model.md` (hand-written sections); `docs/EXTENSIBILITY.md` if a name changes
+- `README.md` (Generic engine, patterns), `AI_USAGE.md`, this document
+
+## Tasks
+
+- [ ] **T1** (S1, S2) Geometry, board, errors: `Coordinate`, `ITopology`, `HexTopology`, `TopologyRegistry`, `Shape`, `TileColor`, `Board`, `BoardBuilder`, `InvalidValueError` (from #32, adapted to the model).
+- [ ] **T2** (S3, S4) Reusable rules: `LineClearRule`, `IMergeable`, `SlideMergeRule`, records `ClearedRows`, `MergedBoard`.
+- [ ] **T3** (S5, S6, S12) Engine, phases, events: `IGameRules`, `GameEngine`, `IRestorable`, `GameEnd`, `GameOutcome`, `IGameFactory`, `GameAssembler`, the phases, `GameEvent`, `IStateListener`, `StateChange`, `ChangeCause`, records `Validation`, `Resolution`, `AssembledGame`; the test variant in `test/support`.
+- [ ] **T4** (S7, S8) Capabilities, memento, time: `IUndoable`, `IRedoable`, `ITimed`, `CapabilitySet`, `ISnapshotable`, `SnapshotHistory`, `RedoableSnapshotHistory`, `IClock`, `GameStopwatch`.
+- [ ] **T5** (S9, S10) Random and pieces: `IRandomSource`, `Draw`, `IPieceSource`, `IPieceRecipe`, `SeededPieceSource`, `FixedPieceSource`, `PieceDraw`; the replay test.
+- [ ] **T6** (S11, S13) Progress and levels: `IScoringPolicy`, `IProgressModel`, `HighScoreProgress`, `GameResult`, `LevelHeader` (from #32), `LevelCatalog`.
+- [ ] **T7** (S14) `Mulberry32` in `hexablock_adapters` with the shared vector.
+- [ ] **T8** (S16) Model: locked level in the response model; regenerate; `--check` green.
+- [ ] **T9** (S15) Verification, README *Generic engine* bounds, `log-ai-usage`, draft PR.
+
+## Verification
+
+Commands, run exactly as written:
+
+```bash
+dart format --output=none --set-exit-if-changed .
+flutter analyze --fatal-infos --fatal-warnings
+node tool/run-tests.mjs
+node tool/check-architecture.mjs
+node tool/check-test-names.mjs
+node tool/check-coverage.mjs
+node tool/class-model/generate.mjs --check
+node --test "tool/**/*.test.mjs"
+```
+
+| Spec | Evidence | Verdict |
+|---|---|---|
+| S1 | | |
+
+## Open questions
+
+None yet.
+
+## Next step
+
+Implement T1 to T6 test first in `hexablock_engine`, and T7 in parallel.
+
+## Log
+
+- 2026-12-02 — Eduard (prompt): "Eduard autoriza en esta sesión, sin pedir confirmación: leer y editar archivos, ejecutar comandos, git commit, git push de tu rama, crear y editar PR, comentar, aprobar o pedir cambios en PR de otros. Prohibido: fusionar PR, push o force push a main, borrar ramas ajenas, debilitar compuertas (CI, rulesets, hooks). Si algo te bloquea, déjalo escrito en tu resumen y sigue con lo demás; no te detengas a preguntar salvo que algo contradiga las decisiones."
+- 2026-12-02 — Eduard (prompt): "PRIMERO crea tu propio worktree (EnterWorktree) en una rama nueva feat/engine-core desde origin/feat/domain-model-review (app #30, modelo final, a la espera de aprobación). Cuando #30 esté en main, haz merge de origin/main y cambia la base de tu PR a main. W = C:/Users/Usuario/Documents/Proyectos/hexablock/hexablock-workspace.
+Lee completos AGENTS.md, odd/README.md, docs/diagrams/class-model.json, docs/domain-model.md, docs/game-rules.md, docs/requirements.md y docs/EXTENSIBILITY.md de esa rama, y W/docs/auditoria/2026-12-01-decisiones-eduard.md y W/docs/auditoria/2026-12-02-decisiones-eduard.md. El modelo manda: el código lo sigue clase por clase y operación por operación. Si algo del modelo no se puede escribir en Dart, para y explícalo con opciones y recomendación; no lo resuelvas en silencio.
+Tarea: el núcleo del motor (fase 2 de W/docs/PLAN.md):
+- coordenada y topología hexagonal, tablero;
+- GameEngine genérico con las reglas como Strategy;
+- los estados de la partida (State), el historial con Memento y los eventos (Observer);
+- la fuente de piezas, la puntuación y el modelo de progreso con resultados como pares clave → valor (P-1);
+- el generador con semilla detrás de IRandomSource (Mulberry32 en hexablock_adapters, decisión 4), con el vector de prueba compartido con la api.
+Las clases de core/ (Coordinate, ITopology, HexTopology, TopologyRegistry, Shape, TileColor, InvalidValueError, LevelHeader) existen con pruebas en la rama feat/level-builders (app #32, de Valentina): parte de su código y sus pruebas, adáptalos al modelo, y pon en cada commit que las use "Co-Authored-By: Valentina Maza" con su correo de git log.
+Corrección incluida en esta tarea: un nivel bloqueado no es un valor inválido. StartGameUseCase, y todo caso de uso que abra un nivel, lo informa en su modelo de respuesta, sin InvalidValueError. Actualiza class-model.json y domain-model.md en el mismo PR, con generate.mjs --check en verde.
+Método: el documento de tarea en odd/tasks/ desde odd/_TEMPLATE.md, las specs y después prueba primero. Cada prueba se llama should_[resultado]_when_[condicion] y se lee en tres bloques AAA. Se verifica el estado, no las llamadas; dobles para todos los puertos.
+Criterios de aceptación:
+- el motor se prueba con un tipo de celda de prueba que no es de ninguna variante (C-23c);
+- una partida se repite igual con la misma semilla (NFR-05);
+- tool/check-architecture.mjs pasa y el motor no nombra ninguna variante;
+- cobertura de dominio y casos de uso por encima del 90 %.
+Commits pequeños y PR temprano en borrador. CI en verde. Registra en AI_USAGE.md con la skill log-ai-usage. Cuida el contexto: cuando pases del límite de CLAUDE.md, escribe el estado en el documento de tarea y dilo en tu resumen. No fusiones. Resumen corto con lo que Eduard debe revisar primero."
+- 2026-12-02 — Claude: worktree `.claude/worktrees/engine-core` on `feat/engine-core` from `origin/feat/domain-model-review` (fab17b4). Specs written; Eduard's standing authorization covers starting without a separate approval. The specs still need a teammate's review on the PR.
+- 2026-12-02 — Claude (decision within the model): the ten design notes above. None changes a class or an operation of the model; notes 9 and 10, and the `InvalidValueError` of `FixedPieceSource.restoredAt`, add wording to the model's invariants and exceptions so the model and the code agree.
