@@ -101,9 +101,17 @@ node tool/sync-levels.mjs            # copy the levels of hexablock-api main int
 node tool/sync-levels.mjs --check    # compare only; exit 1 and list every difference
 ```
 
-The script writes only level files and records the commit it copied in `source.json`; once the copy exists, CI fails when it differs from the API. A level file is read by an adapter that drives the domain's `LevelBuilder` ([ADR-0006](docs/adr/0006-board-and-level-builder-in-the-domain.md)), which rejects an invalid level.
+The script writes only level files and records the commit it copied in `source.json`; once the copy exists, CI fails when it differs from the API.
 
-Hexa Fit has at least 15 levels and Hexa Sort at least 10, designed by hand with progressive difficulty. Every bundled level is checked by an automated test that fails the build if the level is invalid or cannot be completed.
+How the app reads a level ([ADR-0006](docs/adr/0006-board-and-level-builder-in-the-domain.md)):
+
+1. `FlutterAssetReader` (`app/lib/platform/`) reads the file from the bundle.
+2. `LevelMapper` (`hexablock_adapters`) turns the JSON into a `LevelDto` and checks the shared header (`L1`, `L2`).
+3. `FitLevelMapper` or `SortLevelMapper` passes the values to `FitLevelBuilder` or `SortLevelBuilder` in the domain, which refuses an invalid level with `InvalidValueError` and the code of the failed check (`F1`–`F5`, `S1`, `S2`, as in the API's `docs/level-format.md`). A color outside the palette or an unknown topology is refused too; a field the format does not define is ignored.
+
+The same path will check every level downloaded from the API (ADR-0009). Hexa Fit has at least 15 levels and Hexa Sort at least 10, designed by hand with progressive difficulty. The tests build every bundled level and check that each invalid fixture of the API fails at the same check. Whether a level can be completed is checked in the API: the Fit solution must cover the board (`F3`, `F4`), and the Sort thresholds come from `tool/simulate-sort.mjs`, which plays each level with the same generator as the app.
+
+To add or change a level: change it in hexablock-api (with its `version` raised), merge there, then run `node tool/sync-levels.mjs` here and commit the copy.
 
 ## Getting Started
 

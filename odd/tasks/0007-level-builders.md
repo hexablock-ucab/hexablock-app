@@ -105,7 +105,7 @@ The classes are fixed in `docs/domain-model.md` as task 0009 (#30) rebuilt it wi
 - [ ] **T5** (S1, S4) `FitLevelMapper`, `SortLevelMapper`, the test over the bundled levels and the test over the fixtures.
 - [ ] **T6** (S2) Test of the solutions of the bundled Fit levels.
 - [ ] **T7** (S7) `FlutterAssetReader` and the assets in `app/pubspec.yaml`.
-- [ ] **T8** README *Levels* section (it is still TODO).
+- [x] **T8** README *Levels* section.
 - [ ] **T9** `log-ai-usage` entry.
 
 ## Verification
@@ -156,3 +156,4 @@ A teammate approves S1–S8 and answers the two open questions in the PR. Then T
 - 2026-12-01 — Valentina Maza with Claude: code written on `feat/level-builders`, stacked on #25, following option (b) of open question 1 for the `core/` classes it needs (`Coordinate`, `ITopology` with only the members reading a level uses, `HexTopology`, `TopologyRegistry`, `Shape`, `TileColor`, `InvalidValueError`). E2 adds the rest of `ITopology`.
 - 2026-12-01 — Valentina on the MacBook Neo: analyze clean and 34 tests green after one correction (a name clash in `SortLevelBuilder` and missing braces).
 - 2026-12-02 — Eduard answered the first draft on #27, before #30. Question 1: option (a), with the `core/` classes in a short E2 pull request that goes first. Question 2: ignore the unknown field but refuse a color outside the palette, which this branch already does (`sort-unknown-color.json`). Old question 3: the builder gets the raw values and gives S1 and S2, as here. The `core/` classes are already written in this branch exactly as §15 of #30 defines them, so the proposal to the team is to move them to that E2 pull request instead of writing them again.
+- 2026-12-02 — Reviews of Ali and Eduard on #32. Done: rebased on `main` after #27 (this branch's 0007 kept); levels copied again from api `main` 41eec01, after api #30 retuned the 10 Hexa Sort levels; README *Levels* written (T8). Waiting: the final model of #30 (private attributes, `FitLevel`, `SortLevel` and `FitPiece` with their own behavior), and the short pull request with only `core/` that goes first, agreed by Eduard on #32.
