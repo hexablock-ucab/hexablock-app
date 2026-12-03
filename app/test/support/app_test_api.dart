@@ -80,6 +80,9 @@ class AppTestApi {
   Future<void> whenThePlayerPicksTheLightTheme() =>
       _tap(ScreenKeys.theme(ThemeChoice.light.name));
 
+  /// The player taps the middle of the board.
+  Future<void> whenThePlayerTapsTheMiddleOfTheBoard() => _tap(ScreenKeys.board);
+
   /// The player goes back.
   Future<void> whenThePlayerGoesBack() async {
     await _tester.pageBack();
@@ -90,6 +93,19 @@ class AppTestApi {
     await _tester.ensureVisible(find.byKey(key));
     await _tester.tap(find.byKey(key));
     await _tester.pumpAndSettle();
+  }
+
+  /// The statistic [labelKey] of the game screen shows [value].
+  void thenTheStatShows(String labelKey, String value) {
+    final label = const AppStrings(Language.es).text(labelKey).toUpperCase();
+    final column = find.ancestor(
+      of: find.text(label),
+      matching: find.byType(Column),
+    );
+    expect(
+      find.descendant(of: column.first, matching: find.text(value)),
+      findsOneWidget,
+    );
   }
 
   /// The home screen is on top.

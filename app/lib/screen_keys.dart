@@ -14,6 +14,9 @@ abstract final class ScreenKeys {
   /// The screen a game card opens until the game exists.
   static const gameEntry = ValueKey<String>('screen.game-entry');
 
+  /// The board of a game screen.
+  static const board = ValueKey<String>('game.board');
+
   /// The button of the home screen that opens the settings.
   static const settingsButton = ValueKey<String>('home.settings');
 

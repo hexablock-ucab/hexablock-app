@@ -59,6 +59,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-02 | [Level reading on the engine core and the final class model (E10)](#2026-12-02--level-reading-on-the-engine-core-and-the-final-class-model-e10-oddtasks0007-level-buildersmd) |
 | 2026-12-02 | [Hexa Sort rules on the engine (E5, part 1)](#2026-12-02--hexa-sort-rules-on-the-engine-e5-part-1-oddtasks0011-hexa-sort-rulesmd) |
 | 2026-12-02 | [Hexa Fit rules on the engine (E4, part 1)](#2026-12-02--hexa-fit-rules-on-the-engine-e4-part-1-oddtasks0012-hexa-fit-rulesmd) |
+| 2026-12-02 | [Game views, presenters, hex renderer and a playable preview (E4 and E5, part 2)](#2026-12-02--game-views-presenters-hex-renderer-and-a-playable-preview-e4-and-e5-part-2-oddtasks0013-game-viewsmd) |
 | 2026-12-01 | [Home, settings, themes and languages (E1)](#2026-12-01--home-settings-themes-and-languages-e1-oddtasks0008-home-settings-navigationmd) |
 | 2026-12-02 | [Home and settings on the final class model (E1)](#2026-12-02--home-and-settings-on-the-final-class-model-e1-oddtasks0008-home-settings-navigationmd) |
 | 2026-11-25 | [App skeleton: pub workspace, composition root and CI](#2026-11-25--app-skeleton-pub-workspace-composition-root-and-ci-oddtasks0001-bootstrap-workspacemd) |
@@ -481,6 +482,19 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** in the workspace, `dart format` clean, `dart analyze --fatal-infos` with no issues, and the tests pass: engine 165, application 9, adapters 24; `check-architecture`, `check-test-names`, `generate-ui --check` and the tool tests pass. The widget tests and the test of `SharedPreferencesStore` run in CI and on the MacBook Neo.
 - **Lessons:** Splitting the preferences between a port in layer 3 and a small store in the app keeps the mapping testable without Flutter.
 
+### 2026-12-02 — Game views, presenters, hex renderer and a playable preview (E4 and E5, part 2) ([odd/tasks/0013-game-views.md](odd/tasks/0013-game-views.md))
+
+- **Author:** Valentina Maza
+- **Tool / model:** Claude (claude.ai agent session, configured model Claude Opus 5.5). The workspace analyzed the Flutter code against the sources of Flutter 3.47.8 and the packages the app uses, taken from their GitHub repositories, because pub.dev and the Flutter artifacts are not reachable from it; the pure-Dart tests ran there, the widget tests run in CI.
+- **Task:** Make Hexa Fit and Hexa Sort playable on the phone before the game session of E2: the neutral views of the game screen, the two presenters, the hex renderer and a preview screen (FR-03, FR-18, C-20).
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - "What you propose, let's do it right away."
+- **Result:** `Gesture`, `PlayerIntent`, `CellView`, `BoardView`, `PieceView`, `SessionView` and `IVariantPresenter` in the application layer; `SortPresenter` and `FitPresenter`; `HexBoardRenderer` with layers, labels and symbols, `BoardPalette` and `SystemClock` in the app; `PreviewGame` and `PreviewScreen` as scaffolding until E2, opened from the Fit and Sort cards.
+- **Team modifications:** Pending review. Open question 1 of task 0013: the scaffolding goes away when E2 brings the game session.
+- **Errors and corrections:** A collection literal with no type argument in a test (`inference_failure_on_collection_literal`), an unneeded import and a missing `const` — `dart analyze`; fixed. The application package would have lost coverage with views read only by the adapters' tests, so it got its own test of the views.
+- **Verification:** in the workspace, `dart analyze --fatal-infos` with no issues on the three packages and on `app/lib` and `app/test`; engine 195, application 12 and adapters 28 tests pass; `check-architecture`, `check-test-names`, `generate-ui --check` and the class-model check pass.
+- **Lessons:** Analyzing Flutter code without the SDK works from its sources; only running widget tests needs the engine.
+
 ## Critical evaluation
 
 - **Approximate share of code with AI assistance:** TODO (updated at the end of the project).
@@ -508,6 +522,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-02 | A helper defined twice in the test support; upper-case check codes in test names | `dart analyze` and `check-test-names.mjs` in the workspace | Code |
 | 2026-12-02 | Two Hexa Sort test names without `_when_` | `check-test-names.mjs` in the workspace | Code |
 | 2026-12-02 | A Hexa Fit test expected moves after the game had already been won | The test run in the workspace | Code |
+| 2026-12-02 | Untyped collection literal, an unneeded import and a missing `const` in the game views | `dart analyze` in the workspace | Code |
 | 2026-12-02 | The adapters rule matched `hexablock_application` as if it were `hexablock_app`; E1 was pushed without running `check-architecture.mjs` | The `quality` check of PR #33 | Tooling |
 - **Impact on productivity and quality:** TODO.
 
