@@ -57,6 +57,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-02 | [Model audit applied: one class per use case, exceptions on the operation, repositories in layer 3](#2026-12-02--model-audit-applied-one-class-per-use-case-exceptions-on-the-operation-repositories-in-layer-3-oddtasks0009-domain-model-reviewmd) |
 | 2026-12-01 | [Level builders and level mappers (E10)](#2026-12-01--level-builders-and-level-mappers-e10-oddtasks0007-level-buildersmd) |
 | 2026-12-02 | [Level reading on the engine core and the final class model (E10)](#2026-12-02--level-reading-on-the-engine-core-and-the-final-class-model-e10-oddtasks0007-level-buildersmd) |
+| 2026-12-02 | [Hexa Sort rules on the engine (E5, part 1)](#2026-12-02--hexa-sort-rules-on-the-engine-e5-part-1-oddtasks0011-hexa-sort-rulesmd) |
 | 2026-11-25 | [App skeleton: pub workspace, composition root and CI](#2026-11-25--app-skeleton-pub-workspace-composition-root-and-ci-oddtasks0001-bootstrap-workspacemd) |
 | 2026-12-01 | [App skeleton ready for review](#2026-12-01--app-skeleton-ready-for-review-testing-rules-material_ui-and-adapter-placement-oddtasks0001-bootstrap-workspacemd) |
 
@@ -420,6 +421,19 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** `dart format` clean, `dart analyze --fatal-infos` with no issues, engine 165 tests and adapters 19 tests pass in the workspace; `check-architecture`, `check-test-names`, `sync-levels --check`, the tool tests and `class-model/generate.mjs --check` pass. The app test of `FlutterAssetReader` runs only in CI.
 - **Lessons:** A compiler in the workspace turned a round trip per mistake into seconds; the stand-in test package is enough to run the logic, while CI keeps the real one.
 
+### 2026-12-02 — Hexa Sort rules on the engine (E5, part 1) ([odd/tasks/0011-hexa-sort-rules.md](odd/tasks/0011-hexa-sort-rules.md))
+
+- **Author:** Valentina Maza
+- **Tool / model:** Claude (claude.ai agent session, configured model Claude Opus 5.5), with Dart 3.14 in the workspace and a stand-in for `package:test`; CI runs the real toolchain.
+- **Task:** E5 of the plan, the part that does not need the game session: the Hexa Sort rules on the generic engine of #34 (FR-50 to FR-56, SORT-1 to SORT-8).
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - "All checked; what do we do to keep going?"
+- **Result:** `CascadeTransferRule` (SORT-1 to SORT-4, with `StackTransferred` and `BlockRemoved`), `SortState`, `HexaSortRules`, `HexaSortEngine`, `SortScoringPolicy`, `SortLevelProgress` and `HexaSortFactory`, with 17 tests: the cascade cases, the refused cell, a placed move, the win on a full board, the loss, a replay of five moves and the progress order.
+- **Team modifications:** Pending review. Open question 1 of task 0011: `SortState` keeps the cell of the last placement, which the model does not draw.
+- **Errors and corrections:** Two test names without `_when_` — `tool/check-test-names.mjs`; renamed.
+- **Verification:** in the workspace, `dart format` clean, `dart analyze --fatal-infos` with no issues, engine 182 tests and adapters 19 pass; `check-architecture` and `check-test-names` pass.
+- **Lessons:** Writing the SORT examples as tests first made the order rules of SORT-2 and SORT-3 concrete before the code.
+
 ## Critical evaluation
 
 - **Approximate share of code with AI assistance:** TODO (updated at the end of the project).
@@ -445,6 +459,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-11-25 | The test-name check skipped tests whose name `dart format` moved to the next line | The count it printed (2) did not match the tests that ran (4) | Tooling |
 | 2026-12-01 | A static constant and a field with the same name in `SortLevelBuilder`; one-line `if` statements against the lint set | `flutter test` and `flutter analyze` on the MacBook Neo | Code |
 | 2026-12-02 | A helper defined twice in the test support; upper-case check codes in test names | `dart analyze` and `check-test-names.mjs` in the workspace | Code |
+| 2026-12-02 | Two Hexa Sort test names without `_when_` | `check-test-names.mjs` in the workspace | Code |
 - **Impact on productivity and quality:** TODO.
 
 ## Effective prompts
