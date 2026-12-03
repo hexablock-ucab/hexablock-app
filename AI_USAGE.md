@@ -58,6 +58,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-01 | [Level builders and level mappers (E10)](#2026-12-01--level-builders-and-level-mappers-e10-oddtasks0007-level-buildersmd) |
 | 2026-12-02 | [Level reading on the engine core and the final class model (E10)](#2026-12-02--level-reading-on-the-engine-core-and-the-final-class-model-e10-oddtasks0007-level-buildersmd) |
 | 2026-12-02 | [Hexa Sort rules on the engine (E5, part 1)](#2026-12-02--hexa-sort-rules-on-the-engine-e5-part-1-oddtasks0011-hexa-sort-rulesmd) |
+| 2026-12-02 | [Hexa Fit rules on the engine (E4, part 1)](#2026-12-02--hexa-fit-rules-on-the-engine-e4-part-1-oddtasks0012-hexa-fit-rulesmd) |
 | 2026-11-25 | [App skeleton: pub workspace, composition root and CI](#2026-11-25--app-skeleton-pub-workspace-composition-root-and-ci-oddtasks0001-bootstrap-workspacemd) |
 | 2026-12-01 | [App skeleton ready for review](#2026-12-01--app-skeleton-ready-for-review-testing-rules-material_ui-and-adapter-placement-oddtasks0001-bootstrap-workspacemd) |
 
@@ -433,6 +434,18 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Errors and corrections:** Two test names without `_when_` — `tool/check-test-names.mjs`; renamed.
 - **Verification:** in the workspace, `dart format` clean, `dart analyze --fatal-infos` with no issues, engine 182 tests and adapters 19 pass; `check-architecture` and `check-test-names` pass.
 - **Lessons:** Writing the SORT examples as tests first made the order rules of SORT-2 and SORT-3 concrete before the code.
+### 2026-12-02 — Hexa Fit rules on the engine (E4, part 1) ([odd/tasks/0012-hexa-fit-rules.md](odd/tasks/0012-hexa-fit-rules.md))
+
+- **Author:** Valentina Maza
+- **Tool / model:** Claude (claude.ai agent session, configured model Claude Opus 5.5), with Dart 3.14 in the workspace and a stand-in for `package:test`; CI runs the real toolchain.
+- **Task:** E4 of the plan, the part that does not need the game session: the Hexa Fit rules on the generic engine of #34 (FR-40 to FR-46, FIT-1 to FIT-7).
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - "Let's keep going."
+- **Result:** `FitState` with its memento `FitSnapshot`, the sealed `FitMove` (`PlaceFitPiece`, `RemoveFitPiece`, `RotateFitPiece`), `HexaFitRules`, `HexaFitEngine`, `FitLevelProgress` and `HexaFitFactory` with unlimited undo and redo and a stopwatch that hides the board while paused. Tests: winning, each refused move, the move count through undo and redo, the time with a pause, the progress order, and the solution of each of the 15 bundled levels played through the engine.
+- **Team modifications:** Pending review.
+- **Errors and corrections:** A first test replayed the FIT-4 example and expected 4 moves, but with the test level the third move already covers the figure, so the game ends and undo, redo and remove are refused — the test run; the test now plays a sequence that does not win.
+- **Verification:** in the workspace, `dart format` clean, `dart analyze --fatal-infos` with no issues, engine 178 tests and adapters 20 pass; `check-architecture` and `check-test-names` pass.
+- **Lessons:** A test that plays the shipped solutions through the engine checks the levels and the rules together.
 
 ## Critical evaluation
 
@@ -460,6 +473,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-01 | A static constant and a field with the same name in `SortLevelBuilder`; one-line `if` statements against the lint set | `flutter test` and `flutter analyze` on the MacBook Neo | Code |
 | 2026-12-02 | A helper defined twice in the test support; upper-case check codes in test names | `dart analyze` and `check-test-names.mjs` in the workspace | Code |
 | 2026-12-02 | Two Hexa Sort test names without `_when_` | `check-test-names.mjs` in the workspace | Code |
+| 2026-12-02 | A Hexa Fit test expected moves after the game had already been won | The test run in the workspace | Code |
 - **Impact on productivity and quality:** TODO.
 
 ## Effective prompts
