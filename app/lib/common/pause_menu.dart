@@ -1,0 +1,74 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../l10n/app_strings.dart';
+import '../screen_keys.dart';
+
+/// What the player picks in the pause menu (CU-03, mockup 16).
+enum PauseChoice { resume, restart, howToPlay, settings, quit }
+
+/// Shows the pause menu; it knows no game, so every game screen uses it.
+Future<PauseChoice> showPauseMenu(BuildContext context) async {
+  final strings = AppStrings.of(context);
+  final picked = await showDialog<PauseChoice>(
+    context: context,
+    builder: (context) => SimpleDialog(
+      key: ScreenKeys.pauseMenu,
+      title: Text(strings.text('pauseTitle')),
+      children: [
+        for (final (choice, key) in const [
+          (PauseChoice.resume, 'pauseResume'),
+          (PauseChoice.restart, 'pauseRestart'),
+          (PauseChoice.howToPlay, 'pauseHowToPlay'),
+          (PauseChoice.settings, 'actionSettings'),
+          (PauseChoice.quit, 'pauseQuit'),
+        ])
+          SimpleDialogOption(
+            key: choice == PauseChoice.quit ? ScreenKeys.pauseQuit : null,
+            onPressed: () => Navigator.of(context).pop(choice),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Text(strings.text(key)),
+            ),
+          ),
+      ],
+    ),
+  );
+  return picked ?? PauseChoice.resume;
+}
+
+/// Asks before leaving a level (mockup 17): what is lost and what is kept.
+/// Answers true when the player confirms.
+Future<bool> showLeaveConfirmation(
+  BuildContext context, {
+  required int moves,
+  required String time,
+}) async {
+  final strings = AppStrings.of(context);
+  final leave = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      key: ScreenKeys.leaveConfirmation,
+      title: Text(strings.text('leaveTitle')),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(strings.text('leaveLost', {'moves': moves, 'time': time})),
+          const SizedBox(height: 8),
+          Text(strings.text('leaveKept')),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(strings.text('pauseResume')),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(strings.text('leaveConfirm')),
+        ),
+      ],
+    ),
+  );
+  return leave ?? false;
+}

@@ -57,6 +57,8 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-02 | [Model audit applied: one class per use case, exceptions on the operation, repositories in layer 3](#2026-12-02--model-audit-applied-one-class-per-use-case-exceptions-on-the-operation-repositories-in-layer-3-oddtasks0009-domain-model-reviewmd) |
 | 2026-12-01 | [Level builders and level mappers (E10)](#2026-12-01--level-builders-and-level-mappers-e10-oddtasks0007-level-buildersmd) |
 | 2026-12-02 | [Level reading on the engine core and the final class model (E10)](#2026-12-02--level-reading-on-the-engine-core-and-the-final-class-model-e10-oddtasks0007-level-buildersmd) |
+| 2026-12-01 | [Home, settings, themes and languages (E1)](#2026-12-01--home-settings-themes-and-languages-e1-oddtasks0008-home-settings-navigationmd) |
+| 2026-12-02 | [Home and settings on the final class model (E1)](#2026-12-02--home-and-settings-on-the-final-class-model-e1-oddtasks0008-home-settings-navigationmd) |
 | 2026-11-25 | [App skeleton: pub workspace, composition root and CI](#2026-11-25--app-skeleton-pub-workspace-composition-root-and-ci-oddtasks0001-bootstrap-workspacemd) |
 | 2026-12-01 | [App skeleton ready for review](#2026-12-01--app-skeleton-ready-for-review-testing-rules-material_ui-and-adapter-placement-oddtasks0001-bootstrap-workspacemd) |
 
@@ -420,6 +422,39 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** `dart format` clean, `dart analyze --fatal-infos` with no issues, engine 165 tests and adapters 19 tests pass in the workspace; `check-architecture`, `check-test-names`, `sync-levels --check`, the tool tests and `class-model/generate.mjs --check` pass. The app test of `FlutterAssetReader` runs only in CI.
 - **Lessons:** A compiler in the workspace turned a round trip per mistake into seconds; the stand-in test package is enough to run the logic, while CI keeps the real one.
 
+### 2026-12-01 — Home, settings, themes and languages (E1) ([odd/tasks/0008-home-settings-navigation.md](odd/tasks/0008-home-settings-navigation.md))
+
+- **Author:** Valentina Maza
+- **Tool / model:** Claude (claude.ai agent session, configured model Claude Opus 5.5). It wrote the code in a workspace without Flutter; Valentina ran the checks on the MacBook Neo.
+- **Task:** E1 of the plan (CU-01 to CU-03), following the model of #30: home screen with one card per registered game, settings (music, effects, language, theme, tile symbols) stored on the device and applied at once, pause menu and leave confirmation, texts and colors from the mockups.
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - "Let's keep going with everything we can." (after E10 was pushed)
+- **Result:**
+  - Use cases: `Preferences`, `Language`, `ChangePreferencesUseCase`, `PreferencesService`, `IPreferencesRepository`, `IAudioOutput`, `VariantModule` (the members the home reads), `VariantRegistry`, `GameSummary`, `ListGamesUseCase`, `CatalogService.listGames`.
+  - Adapters: `ViewModel`, `HomeViewModel`, `SettingsViewModel`.
+  - App: `SharedPreferencesRepository`, `SilentAudioOutput`, the themes from the tokens, `AppStrings`, the home, settings and placeholder game screens, the pause menu and the leave confirmation, the composition root.
+  - Tooling: `tool/generate-ui.mjs`, which generates the strings and the colors from `docs/ui/`.
+- **Team modifications:** Ali and Eduard asked on #33 for the CI step of `generate-ui.mjs`, the theme with a system option, and the classes of the final model of #30; the next entry applies them.
+- **Errors and corrections:** One analyzer info (`prefer_initializing_formals` in the composition root) on the first run — `flutter analyze`; fixed with an initializing formal.
+- **Verification:**
+  - On the MacBook Neo with Flutter 3.47.8: 52 tests, 0 failed. By package: engine 24, application 7, adapters 11, app 10.
+  - Coverage: engine 91.3%, application 100%.
+  - `node tool/generate-ui.mjs --check` passes. `node tool/check-test-names.mjs` passes (52 tests).
+- **Lessons:** Generating the texts and colors from the mockup files keeps the app and the design from drifting apart without anyone copying values by hand.
+
+### 2026-12-02 — Home and settings on the final class model (E1) ([odd/tasks/0008-home-settings-navigation.md](odd/tasks/0008-home-settings-navigation.md))
+
+- **Author:** Valentina Maza
+- **Tool / model:** Claude (claude.ai agent session, configured model Claude Opus 5.5). The pure-Dart packages were formatted, analyzed and tested in the workspace with Dart 3.14 and a stand-in for `package:test`; the Flutter app has no SDK there, so its code and tests run in CI.
+- **Task:** Follow the reviews of Ali and Eduard on #33: the theme as light, dark or the system (`ThemeChoice`, open question 1 of task 0008), and the classes of the final model of #30 (ADR-0012 and the model audit).
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - "They opened more pull requests; let's review them to approve, comment and continue."
+- **Result:** in the application layer, `Preferences` with private attributes, `firstLaunch(deviceLanguage)` and `with…` copies; `ThemeChoice`; `GameSummary` with the eight values of the model; the input ports `IListGamesUseCase`, `IGetPreferencesUseCase` and `IChangePreferencesUseCase` and one use case each (`GetPreferencesUseCase` stores the first-launch preferences and applies the sound ones; `ChangePreferencesUseCase` applies and stores); `IPreferencesRepository` with `hasStored`; `IVariantModule` and `VariantRegistry` refusing a repeated game with `InvalidValueError`. In the adapters, `IKeyValueStore` and `KeyValuePreferencesRepository` (ADR-0012), and the view models with the operations of the model. In the app, `SharedPreferencesStore` over `SharedPreferencesAsync`, the theme picker with three options and `ThemeMode.system`, and the composition root wired to the use cases. The services `CatalogService` and `PreferencesService` and `SharedPreferencesRepository` are gone.
+- **Team modifications:** Pending review. Two parts of the model wait for classes that do not exist yet: `ListGamesUseCase` lists the registered games with no best result, saved game or last game until the progress and saved-game repositories exist, and `HomeViewModel` has no sync indicator until the sync use case exists. `IVariantModule` has the four members the home screen needs; the game tasks add the rest. `SilentAudioOutput` and `ListedGame` stay as scaffolding until the audio task and E3–E6.
+- **Errors and corrections:** A field set in an initializer list instead of an initializing formal in a test double — `dart analyze` (`prefer_initializing_formals`); changed.
+- **Verification:** in the workspace, `dart format` clean, `dart analyze --fatal-infos` with no issues, and the tests pass: engine 165, application 9, adapters 24; `check-architecture`, `check-test-names`, `generate-ui --check` and the tool tests pass. The widget tests and the test of `SharedPreferencesStore` run in CI and on the MacBook Neo.
+- **Lessons:** Splitting the preferences between a port in layer 3 and a small store in the app keeps the mapping testable without Flutter.
+
 ## Critical evaluation
 
 - **Approximate share of code with AI assistance:** TODO (updated at the end of the project).
@@ -445,6 +480,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-11-25 | The test-name check skipped tests whose name `dart format` moved to the next line | The count it printed (2) did not match the tests that ran (4) | Tooling |
 | 2026-12-01 | A static constant and a field with the same name in `SortLevelBuilder`; one-line `if` statements against the lint set | `flutter test` and `flutter analyze` on the MacBook Neo | Code |
 | 2026-12-02 | A helper defined twice in the test support; upper-case check codes in test names | `dart analyze` and `check-test-names.mjs` in the workspace | Code |
+| 2026-12-02 | The adapters rule matched `hexablock_application` as if it were `hexablock_app`; E1 was pushed without running `check-architecture.mjs` | The `quality` check of PR #33 | Tooling |
 - **Impact on productivity and quality:** TODO.
 
 ## Effective prompts
