@@ -4,6 +4,7 @@ import 'package:hexablock_application/hexablock_application.dart';
 import 'package:hexablock_engine/hexablock_engine.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'common/how_to_play.dart';
 import 'game/preview_game.dart';
 import 'hexablock_app.dart';
 import 'platform/flutter_asset_reader.dart';
@@ -60,6 +61,39 @@ class CompositionRoot {
     ),
   ];
 
+  /// How each game is played (FR-17, mockups 19 to 19d); only Hexa Fit has
+  /// a clock to stop and a stars rule to tell.
+  static const Map<String, HowToPlay> _howTo = {
+    'hexa-lines': (
+      gameId: 'hexa-lines',
+      nameKey: 'gameLines',
+      stepKeys: ['howToLinesStep1', 'howToLinesStep2', 'howToLinesStep3'],
+      starsKey: '',
+      stopsClock: false,
+    ),
+    'hexa-fit': (
+      gameId: 'hexa-fit',
+      nameKey: 'gameFit',
+      stepKeys: ['howToFitStep1', 'howToFitStep2', 'howToFitStep3'],
+      starsKey: 'howToFitStars',
+      stopsClock: true,
+    ),
+    'hexa-sort': (
+      gameId: 'hexa-sort',
+      nameKey: 'gameSort',
+      stepKeys: ['howToSortStep1', 'howToSortStep2', 'howToSortStep3'],
+      starsKey: '',
+      stopsClock: false,
+    ),
+    'hexa-merge': (
+      gameId: 'hexa-merge',
+      nameKey: 'gameMerge',
+      stepKeys: ['howToMergeStep1', 'howToMergeStep2', 'howToMergeStep3'],
+      starsKey: '',
+      stopsClock: false,
+    ),
+  };
+
   /// Builds the root widget with every dependency it needs.
   Widget buildApp() {
     final device = WidgetsFlutterBinding.ensureInitialized().platformDispatcher;
@@ -81,6 +115,7 @@ class CompositionRoot {
       ),
       home: HomeViewModel(ListGamesUseCase(registry)),
       previews: _previews(),
+      howTo: _howTo,
     );
   }
 

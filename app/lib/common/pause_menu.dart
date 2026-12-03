@@ -23,7 +23,11 @@ Future<PauseChoice> showPauseMenu(BuildContext context) async {
           (PauseChoice.quit, 'pauseQuit'),
         ])
           SimpleDialogOption(
-            key: choice == PauseChoice.quit ? ScreenKeys.pauseQuit : null,
+            key: switch (choice) {
+              PauseChoice.quit => ScreenKeys.pauseQuit,
+              PauseChoice.howToPlay => ScreenKeys.pauseHowToPlay,
+              _ => null,
+            },
             onPressed: () => Navigator.of(context).pop(choice),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
