@@ -84,33 +84,46 @@ class CompositionRoot {
     );
   }
 
-  /// The level games the screen can already play, on their first level,
-  /// until the game session of E2 starts them (scaffolding).
-  static Map<String, Future<PreviewGame> Function()> _previews() {
+  /// The level games the screen can already play, until the game session
+  /// of E2 starts them (scaffolding). The counts are the bundled levels.
+  static Map<String, PreviewLevels> _previews() {
     final topologies = TopologyRegistry()..register(HexTopology());
     const levels = LevelMapper();
     const reader = FlutterAssetReader();
+    const clock = SystemClock();
+    String file(String game, int level) =>
+        'assets/levels/$game/$game-${level.toString().padLeft(3, '0')}.json';
     return {
-      'hexa-fit': () async {
-        final level = FitLevelMapper(topologies, levels).toLevel(
-          await reader.readText('assets/levels/hexa-fit/hexa-fit-001.json'),
-        );
-        return EnginePreviewGame(
-          const GameAssembler().newGame(
-            HexaFitFactory(level, const SystemClock()),
-          ),
-          const FitPresenter(),
-        );
-      },
-      'hexa-sort': () async {
-        final level = SortLevelMapper(topologies, levels).toLevel(
-          await reader.readText('assets/levels/hexa-sort/hexa-sort-001.json'),
-        );
-        return EnginePreviewGame(
-          const GameAssembler().newGame(HexaSortFactory(level, Mulberry32(0))),
-          const SortPresenter(),
-        );
-      },
+      'hexa-fit': (
+        levelCount: 15,
+        hintKey: 'levelSelectFitHint',
+        open: (level) async {
+          final fit = FitLevelMapper(
+            topologies,
+            levels,
+          ).toLevel(await reader.readText(file('hexa-fit', level)));
+          return EnginePreviewGame(
+            const GameAssembler().newGame(HexaFitFactory(fit, clock)),
+            const FitPresenter(),
+            clock,
+          );
+        },
+      ),
+      'hexa-sort': (
+        levelCount: 10,
+        hintKey: 'levelSelectSortHint',
+        open: (level) async {
+          final sort = SortLevelMapper(
+            topologies,
+            levels,
+          ).toLevel(await reader.readText(file('hexa-sort', level)));
+          return EnginePreviewGame(
+            const GameAssembler().newGame(HexaSortFactory(sort, Mulberry32(0))),
+            const SortPresenter(),
+            clock,
+          );
+        },
+      ),
     };
   }
 }

@@ -60,6 +60,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-02 | [Hexa Sort rules on the engine (E5, part 1)](#2026-12-02--hexa-sort-rules-on-the-engine-e5-part-1-oddtasks0011-hexa-sort-rulesmd) |
 | 2026-12-02 | [Hexa Fit rules on the engine (E4, part 1)](#2026-12-02--hexa-fit-rules-on-the-engine-e4-part-1-oddtasks0012-hexa-fit-rulesmd) |
 | 2026-12-02 | [Game views, presenters, hex renderer and a playable preview (E4 and E5, part 2)](#2026-12-02--game-views-presenters-hex-renderer-and-a-playable-preview-e4-and-e5-part-2-oddtasks0013-game-viewsmd) |
+| 2026-12-03 | [Level select, end-of-level panel and pause in the game preview (E4 and E5)](#2026-12-03--level-select-end-of-level-panel-and-pause-in-the-game-preview-e4-and-e5-oddtasks0013-game-viewsmd) |
 | 2026-12-01 | [Home, settings, themes and languages (E1)](#2026-12-01--home-settings-themes-and-languages-e1-oddtasks0008-home-settings-navigationmd) |
 | 2026-12-02 | [Home and settings on the final class model (E1)](#2026-12-02--home-and-settings-on-the-final-class-model-e1-oddtasks0008-home-settings-navigationmd) |
 | 2026-11-25 | [App skeleton: pub workspace, composition root and CI](#2026-11-25--app-skeleton-pub-workspace-composition-root-and-ci-oddtasks0001-bootstrap-workspacemd) |
@@ -495,6 +496,19 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** in the workspace, `dart analyze --fatal-infos` with no issues on the three packages and on `app/lib` and `app/test`; engine 195, application 12 and adapters 28 tests pass; `check-architecture`, `check-test-names`, `generate-ui --check` and the class-model check pass.
 - **Lessons:** Analyzing Flutter code without the SDK works from its sources; only running widget tests needs the engine.
 
+### 2026-12-03 — Level select, end-of-level panel and pause in the game preview (E4 and E5) ([odd/tasks/0013-game-views.md](odd/tasks/0013-game-views.md))
+
+- **Author:** Valentina Maza
+- **Tool / model:** Claude (claude.ai agent session, configured model Claude Opus 5.5); Flutter code analyzed in the workspace against the Flutter 3.47.8 sources, widget tests in CI.
+- **Task:** Make Fit and Sort complete from end to end for the milestone of 2026-12-04 while the game session of E2 is pending: choose a level, see the stars of a win or the defeat, retry, go to the next level, pause and quit (FR-04, FIT-3, SORT-7).
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - "Hi." (to start the agreed work of the day: level select, victory and defeat, pause)
+- **Result:** `LevelSelectScreen` (a honeycomb of the 15 Fit and 10 Sort levels with the hint of the mockup), a result panel with the stars from each variant's progress model, Next level, Retry and Levels, and the pause menu (resume, restart, quit) on the preview screen. `PreviewGame.starsEarned` asks the progress model, adding the seconds of a timed game.
+- **Team modifications:** Pending review. Locks and saved stars wait for the progress repository (E7).
+- **Errors and corrections:** One import out of alphabetical order — `dart analyze` (`directives_ordering`); fixed.
+- **Verification:** `dart analyze --fatal-infos` with no issues on `app/lib` and `app/test` in the workspace; `check-test-names` and `check-architecture` pass; the widget tests run in CI.
+- **Lessons:** Keeping the preview behind one interface (`PreviewGame`) let the level select and the panels grow without touching the presenters.
+
 ## Critical evaluation
 
 - **Approximate share of code with AI assistance:** TODO (updated at the end of the project).
@@ -523,6 +537,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-02 | Two Hexa Sort test names without `_when_` | `check-test-names.mjs` in the workspace | Code |
 | 2026-12-02 | A Hexa Fit test expected moves after the game had already been won | The test run in the workspace | Code |
 | 2026-12-02 | Untyped collection literal, an unneeded import and a missing `const` in the game views | `dart analyze` in the workspace | Code |
+| 2026-12-03 | An import out of alphabetical order | `dart analyze` in the workspace | Code |
 | 2026-12-02 | The adapters rule matched `hexablock_application` as if it were `hexablock_app`; E1 was pushed without running `check-architecture.mjs` | The `quality` check of PR #33 | Tooling |
 - **Impact on productivity and quality:** TODO.
 

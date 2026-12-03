@@ -37,7 +37,7 @@ void main() {
     final app = AppTestApi(tester).givenAFreshInstallation();
     await app.whenThePlayerStartsTheApp();
 
-    await app.whenThePlayerOpensTheGame('hexa-fit');
+    await app.whenThePlayerOpensTheGame('hexa-lines');
 
     app.thenTheGameScreenIsShown();
   });

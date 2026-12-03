@@ -80,6 +80,16 @@ class AppTestApi {
   Future<void> whenThePlayerPicksTheLightTheme() =>
       _tap(ScreenKeys.theme(ThemeChoice.light.name));
 
+  /// The player picks level [level] on the level select.
+  Future<void> whenThePlayerPicksTheLevel(int level) =>
+      _tap(ScreenKeys.level(level));
+
+  /// The player pauses and quits the level.
+  Future<void> whenThePlayerPausesAndQuits() async {
+    await _tap(ScreenKeys.pauseButton);
+    await _tap(ScreenKeys.pauseQuit);
+  }
+
   /// The player taps the middle of the board.
   Future<void> whenThePlayerTapsTheMiddleOfTheBoard() => _tap(ScreenKeys.board);
 
@@ -116,6 +126,11 @@ class AppTestApi {
   /// The settings screen is on top.
   void thenTheSettingsScreenIsShown() {
     expect(find.byKey(ScreenKeys.settings), findsOneWidget);
+  }
+
+  /// The level select of a level game is on top.
+  void thenTheLevelSelectIsShown() {
+    expect(find.byKey(ScreenKeys.levelSelect), findsOneWidget);
   }
 
   /// The screen of a game is on top.

@@ -1,6 +1,14 @@
 import 'package:hexablock_application/hexablock_application.dart';
 import 'package:hexablock_engine/hexablock_engine.dart';
 
+/// A level game the home screen can open: its number of levels, the hint of
+/// its level select and how to start a level (scaffolding until E2).
+typedef PreviewLevels = ({
+  int levelCount,
+  String hintKey,
+  Future<PreviewGame> Function(int level) open,
+});
+
 /// A game the screen can play before the game session of E2 exists.
 ///
 /// Scaffolding: it does what `GameSession` will do for the game screen (a
@@ -10,6 +18,9 @@ import 'package:hexablock_engine/hexablock_engine.dart';
 abstract interface class PreviewGame {
   /// What the screen draws.
   SessionView get view;
+
+  /// The stars of a won level (FIT-3, SORT-7); 0 while the level is not won.
+  int get starsEarned;
 
   /// Plays [intent]; false when the variant does not understand it or the
   /// rules refuse it.
@@ -41,15 +52,20 @@ class EnginePreviewGame<TCell, TMove, TState>
   EnginePreviewGame(
     AssembledGame<TCell, TMove, TState> assembled,
     IVariantPresenter<TMove, TState> presenter,
+    IClock clock,
   ) : _engine = assembled.engine,
       _capabilities = assembled.capabilities,
-      _presenter = presenter {
+      _progress = assembled.progressModel,
+      _presenter = presenter,
+      _clock = clock {
     _engine.addListener(this);
   }
 
   final GameEngine<TCell, TMove, TState> _engine;
   final CapabilitySet _capabilities;
+  final IProgressModel _progress;
   final IVariantPresenter<TMove, TState> _presenter;
+  final IClock _clock;
   final List<void Function()> _listeners = [];
 
   @override
@@ -65,6 +81,18 @@ class EnginePreviewGame<TCell, TMove, TState>
       _capabilities.canRedo,
       _capabilities.elapsedSeconds,
     );
+  }
+
+  @override
+  int get starsEarned {
+    var outcome = _engine.outcome;
+    if (_capabilities.isTimed) {
+      outcome = outcome.withSeconds(_capabilities.elapsedSeconds);
+    }
+    if (!_progress.earnsResult(outcome)) {
+      return 0;
+    }
+    return _progress.resultOf(outcome, _clock.now).stats['stars'] ?? 0;
   }
 
   @override
