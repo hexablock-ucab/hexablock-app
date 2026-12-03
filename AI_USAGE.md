@@ -59,6 +59,10 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-02 | [Level reading on the engine core and the final class model (E10)](#2026-12-02--level-reading-on-the-engine-core-and-the-final-class-model-e10-oddtasks0007-level-buildersmd) |
 | 2026-12-02 | [Hexa Sort rules on the engine (E5, part 1)](#2026-12-02--hexa-sort-rules-on-the-engine-e5-part-1-oddtasks0011-hexa-sort-rulesmd) |
 | 2026-12-02 | [Hexa Fit rules on the engine (E4, part 1)](#2026-12-02--hexa-fit-rules-on-the-engine-e4-part-1-oddtasks0012-hexa-fit-rulesmd) |
+| 2026-12-02 | [Game views, presenters, hex renderer and a playable preview (E4 and E5, part 2)](#2026-12-02--game-views-presenters-hex-renderer-and-a-playable-preview-e4-and-e5-part-2-oddtasks0013-game-viewsmd) |
+| 2026-12-03 | [Level select, end-of-level panel and pause in the game preview (E4 and E5)](#2026-12-03--level-select-end-of-level-panel-and-pause-in-the-game-preview-e4-and-e5-oddtasks0013-game-viewsmd) |
+| 2026-12-01 | [Home, settings, themes and languages (E1)](#2026-12-01--home-settings-themes-and-languages-e1-oddtasks0008-home-settings-navigationmd) |
+| 2026-12-02 | [Home and settings on the final class model (E1)](#2026-12-02--home-and-settings-on-the-final-class-model-e1-oddtasks0008-home-settings-navigationmd) |
 | 2026-11-25 | [App skeleton: pub workspace, composition root and CI](#2026-11-25--app-skeleton-pub-workspace-composition-root-and-ci-oddtasks0001-bootstrap-workspacemd) |
 | 2026-12-01 | [App skeleton ready for review](#2026-12-01--app-skeleton-ready-for-review-testing-rules-material_ui-and-adapter-placement-oddtasks0001-bootstrap-workspacemd) |
 
@@ -446,6 +450,64 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Errors and corrections:** A first test replayed the FIT-4 example and expected 4 moves, but with the test level the third move already covers the figure, so the game ends and undo, redo and remove are refused — the test run; the test now plays a sequence that does not win.
 - **Verification:** in the workspace, `dart format` clean, `dart analyze --fatal-infos` with no issues, engine 178 tests and adapters 20 pass; `check-architecture` and `check-test-names` pass.
 - **Lessons:** A test that plays the shipped solutions through the engine checks the levels and the rules together.
+### 2026-12-01 — Home, settings, themes and languages (E1) ([odd/tasks/0008-home-settings-navigation.md](odd/tasks/0008-home-settings-navigation.md))
+
+- **Author:** Valentina Maza
+- **Tool / model:** Claude (claude.ai agent session, configured model Claude Opus 5.5). It wrote the code in a workspace without Flutter; Valentina ran the checks on the MacBook Neo.
+- **Task:** E1 of the plan (CU-01 to CU-03), following the model of #30: home screen with one card per registered game, settings (music, effects, language, theme, tile symbols) stored on the device and applied at once, pause menu and leave confirmation, texts and colors from the mockups.
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - "Let's keep going with everything we can." (after E10 was pushed)
+- **Result:**
+  - Use cases: `Preferences`, `Language`, `ChangePreferencesUseCase`, `PreferencesService`, `IPreferencesRepository`, `IAudioOutput`, `VariantModule` (the members the home reads), `VariantRegistry`, `GameSummary`, `ListGamesUseCase`, `CatalogService.listGames`.
+  - Adapters: `ViewModel`, `HomeViewModel`, `SettingsViewModel`.
+  - App: `SharedPreferencesRepository`, `SilentAudioOutput`, the themes from the tokens, `AppStrings`, the home, settings and placeholder game screens, the pause menu and the leave confirmation, the composition root.
+  - Tooling: `tool/generate-ui.mjs`, which generates the strings and the colors from `docs/ui/`.
+- **Team modifications:** Ali and Eduard asked on #33 for the CI step of `generate-ui.mjs`, the theme with a system option, and the classes of the final model of #30; the next entry applies them.
+- **Errors and corrections:** One analyzer info (`prefer_initializing_formals` in the composition root) on the first run — `flutter analyze`; fixed with an initializing formal.
+- **Verification:**
+  - On the MacBook Neo with Flutter 3.47.8: 52 tests, 0 failed. By package: engine 24, application 7, adapters 11, app 10.
+  - Coverage: engine 91.3%, application 100%.
+  - `node tool/generate-ui.mjs --check` passes. `node tool/check-test-names.mjs` passes (52 tests).
+- **Lessons:** Generating the texts and colors from the mockup files keeps the app and the design from drifting apart without anyone copying values by hand.
+
+### 2026-12-02 — Home and settings on the final class model (E1) ([odd/tasks/0008-home-settings-navigation.md](odd/tasks/0008-home-settings-navigation.md))
+
+- **Author:** Valentina Maza
+- **Tool / model:** Claude (claude.ai agent session, configured model Claude Opus 5.5). The pure-Dart packages were formatted, analyzed and tested in the workspace with Dart 3.14 and a stand-in for `package:test`; the Flutter app has no SDK there, so its code and tests run in CI.
+- **Task:** Follow the reviews of Ali and Eduard on #33: the theme as light, dark or the system (`ThemeChoice`, open question 1 of task 0008), and the classes of the final model of #30 (ADR-0012 and the model audit).
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - "They opened more pull requests; let's review them to approve, comment and continue."
+- **Result:** in the application layer, `Preferences` with private attributes, `firstLaunch(deviceLanguage)` and `with…` copies; `ThemeChoice`; `GameSummary` with the eight values of the model; the input ports `IListGamesUseCase`, `IGetPreferencesUseCase` and `IChangePreferencesUseCase` and one use case each (`GetPreferencesUseCase` stores the first-launch preferences and applies the sound ones; `ChangePreferencesUseCase` applies and stores); `IPreferencesRepository` with `hasStored`; `IVariantModule` and `VariantRegistry` refusing a repeated game with `InvalidValueError`. In the adapters, `IKeyValueStore` and `KeyValuePreferencesRepository` (ADR-0012), and the view models with the operations of the model. In the app, `SharedPreferencesStore` over `SharedPreferencesAsync`, the theme picker with three options and `ThemeMode.system`, and the composition root wired to the use cases. The services `CatalogService` and `PreferencesService` and `SharedPreferencesRepository` are gone.
+- **Team modifications:** Pending review. Two parts of the model wait for classes that do not exist yet: `ListGamesUseCase` lists the registered games with no best result, saved game or last game until the progress and saved-game repositories exist, and `HomeViewModel` has no sync indicator until the sync use case exists. `IVariantModule` has the four members the home screen needs; the game tasks add the rest. `SilentAudioOutput` and `ListedGame` stay as scaffolding until the audio task and E3–E6.
+- **Errors and corrections:** A field set in an initializer list instead of an initializing formal in a test double — `dart analyze` (`prefer_initializing_formals`); changed.
+- **Verification:** in the workspace, `dart format` clean, `dart analyze --fatal-infos` with no issues, and the tests pass: engine 165, application 9, adapters 24; `check-architecture`, `check-test-names`, `generate-ui --check` and the tool tests pass. The widget tests and the test of `SharedPreferencesStore` run in CI and on the MacBook Neo.
+- **Lessons:** Splitting the preferences between a port in layer 3 and a small store in the app keeps the mapping testable without Flutter.
+
+### 2026-12-02 — Game views, presenters, hex renderer and a playable preview (E4 and E5, part 2) ([odd/tasks/0013-game-views.md](odd/tasks/0013-game-views.md))
+
+- **Author:** Valentina Maza
+- **Tool / model:** Claude (claude.ai agent session, configured model Claude Opus 5.5). The workspace analyzed the Flutter code against the sources of Flutter 3.47.8 and the packages the app uses, taken from their GitHub repositories, because pub.dev and the Flutter artifacts are not reachable from it; the pure-Dart tests ran there, the widget tests run in CI.
+- **Task:** Make Hexa Fit and Hexa Sort playable on the phone before the game session of E2: the neutral views of the game screen, the two presenters, the hex renderer and a preview screen (FR-03, FR-18, C-20).
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - "What you propose, let's do it right away."
+- **Result:** `Gesture`, `PlayerIntent`, `CellView`, `BoardView`, `PieceView`, `SessionView` and `IVariantPresenter` in the application layer; `SortPresenter` and `FitPresenter`; `HexBoardRenderer` with layers, labels and symbols, `BoardPalette` and `SystemClock` in the app; `PreviewGame` and `PreviewScreen` as scaffolding until E2, opened from the Fit and Sort cards.
+- **Team modifications:** Pending review. Open question 1 of task 0013: the scaffolding goes away when E2 brings the game session.
+- **Errors and corrections:** A collection literal with no type argument in a test (`inference_failure_on_collection_literal`), an unneeded import and a missing `const` — `dart analyze`; fixed. The application package would have lost coverage with views read only by the adapters' tests, so it got its own test of the views.
+- **Verification:** in the workspace, `dart analyze --fatal-infos` with no issues on the three packages and on `app/lib` and `app/test`; engine 195, application 12 and adapters 28 tests pass; `check-architecture`, `check-test-names`, `generate-ui --check` and the class-model check pass.
+- **Lessons:** Analyzing Flutter code without the SDK works from its sources; only running widget tests needs the engine.
+
+### 2026-12-03 — Level select, end-of-level panel and pause in the game preview (E4 and E5) ([odd/tasks/0013-game-views.md](odd/tasks/0013-game-views.md))
+
+- **Author:** Valentina Maza
+- **Tool / model:** Claude (claude.ai agent session, configured model Claude Opus 5.5); Flutter code analyzed in the workspace against the Flutter 3.47.8 sources, widget tests in CI.
+- **Task:** Make Fit and Sort complete from end to end for the milestone of 2026-12-04 while the game session of E2 is pending: choose a level, see the stars of a win or the defeat, retry, go to the next level, pause and quit (FR-04, FIT-3, SORT-7).
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - "Hi." (to start the agreed work of the day: level select, victory and defeat, pause)
+- **Result:** `LevelSelectScreen` (a honeycomb of the 15 Fit and 10 Sort levels with the hint of the mockup), a result panel with the stars from each variant's progress model, Next level, Retry and Levels, and the pause menu (resume, restart, quit) on the preview screen. `PreviewGame.starsEarned` asks the progress model, adding the seconds of a timed game.
+- **Team modifications:** Pending review. Locks and saved stars wait for the progress repository (E7).
+- **Errors and corrections:** One import out of alphabetical order — `dart analyze` (`directives_ordering`); fixed.
+- **Verification:** `dart analyze --fatal-infos` with no issues on `app/lib` and `app/test` in the workspace; `check-test-names` and `check-architecture` pass; the widget tests run in CI.
+- **Lessons:** Keeping the preview behind one interface (`PreviewGame`) let the level select and the panels grow without touching the presenters.
 
 ## Critical evaluation
 
@@ -474,6 +536,9 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-02 | A helper defined twice in the test support; upper-case check codes in test names | `dart analyze` and `check-test-names.mjs` in the workspace | Code |
 | 2026-12-02 | Two Hexa Sort test names without `_when_` | `check-test-names.mjs` in the workspace | Code |
 | 2026-12-02 | A Hexa Fit test expected moves after the game had already been won | The test run in the workspace | Code |
+| 2026-12-02 | Untyped collection literal, an unneeded import and a missing `const` in the game views | `dart analyze` in the workspace | Code |
+| 2026-12-03 | An import out of alphabetical order | `dart analyze` in the workspace | Code |
+| 2026-12-02 | The adapters rule matched `hexablock_application` as if it were `hexablock_app`; E1 was pushed without running `check-architecture.mjs` | The `quality` check of PR #33 | Tooling |
 - **Impact on productivity and quality:** TODO.
 
 ## Effective prompts

@@ -1,32 +1,178 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hexablock_adapters/hexablock_adapters.dart';
 import 'package:hexablock_app/composition_root.dart';
+import 'package:hexablock_app/l10n/app_strings.dart';
 import 'package:hexablock_app/screen_keys.dart';
+import 'package:hexablock_application/hexablock_application.dart';
+
+import 'in_memory_key_value_store.dart';
 
 /// Testing API of the app (AGENTS.md §5): the only place in the widget and
 /// navigation tests that knows the composition root, the fakes of the ports
-/// and how a screen is found.
-///
-/// When the composition root starts taking adapters, `givenThe...` methods
-/// pass in-memory fakes here, and an Object Mother builds the saved data
-/// they start with. A change in the wiring changes this file only.
+/// and how a screen is found. A change in the wiring changes this file only.
 class AppTestApi {
   AppTestApi(this._tester);
 
   final WidgetTester _tester;
-  CompositionRoot _root = const CompositionRoot();
+  final InMemoryKeyValueStore _store = InMemoryKeyValueStore();
+  Preferences? _saved;
 
-  /// A fresh installation: no saved progress, no session, default preferences.
+  KeyValuePreferencesRepository get _preferences =>
+      KeyValuePreferencesRepository(_store);
+
+  /// The games the home screen lists, in order.
+  static const List<String> games = [
+    'hexa-lines',
+    'hexa-fit',
+    'hexa-sort',
+    'hexa-merge',
+  ];
+
+  /// A fresh installation: nothing stored, a phone in Spanish.
   AppTestApi givenAFreshInstallation() {
-    _root = const CompositionRoot();
+    _saved = null;
     return this;
   }
 
+  /// Preferences saved earlier in [language] with [theme].
+  AppTestApi givenSavedPreferences({
+    required Language language,
+    ThemeChoice theme = ThemeChoice.dark,
+  }) {
+    _saved = Preferences(true, true, language, theme, false);
+    return this;
+  }
+
+  /// A phone of 360 × 780 dp, the smallest the app supports (NFR-07d).
+  AppTestApi givenASmallPhone() {
+    _tester.view.physicalSize = const Size(360, 780);
+    _tester.view.devicePixelRatio = 1;
+    addTearDown(_tester.view.reset);
+    return this;
+  }
+
+  /// The player opens the app.
   Future<void> whenThePlayerStartsTheApp() async {
-    await _tester.pumpWidget(_root.buildApp());
+    final saved = _saved;
+    if (saved != null) {
+      await _preferences.save(saved);
+    }
+    await _tester.pumpWidget(
+      CompositionRoot(store: _store, deviceLanguage: 'es').buildApp(),
+    );
     await _tester.pumpAndSettle();
   }
 
+  /// The player taps the settings button of the home screen.
+  Future<void> whenThePlayerOpensTheSettings() =>
+      _tap(ScreenKeys.settingsButton);
+
+  /// The player taps the card of [gameId].
+  Future<void> whenThePlayerOpensTheGame(String gameId) =>
+      _tap(ScreenKeys.gameCard(gameId));
+
+  /// The player picks the language of [languageCode].
+  Future<void> whenThePlayerPicksTheLanguage(String languageCode) =>
+      _tap(ScreenKeys.language(languageCode));
+
+  /// The player picks the light theme.
+  Future<void> whenThePlayerPicksTheLightTheme() =>
+      _tap(ScreenKeys.theme(ThemeChoice.light.name));
+
+  /// The player picks level [level] on the level select.
+  Future<void> whenThePlayerPicksTheLevel(int level) =>
+      _tap(ScreenKeys.level(level));
+
+  /// The player pauses and quits the level.
+  Future<void> whenThePlayerPausesAndQuits() async {
+    await _tap(ScreenKeys.pauseButton);
+    await _tap(ScreenKeys.pauseQuit);
+  }
+
+  /// The player taps the middle of the board.
+  Future<void> whenThePlayerTapsTheMiddleOfTheBoard() => _tap(ScreenKeys.board);
+
+  /// The player goes back.
+  Future<void> whenThePlayerGoesBack() async {
+    await _tester.pageBack();
+    await _tester.pumpAndSettle();
+  }
+
+  Future<void> _tap(Key key) async {
+    await _tester.ensureVisible(find.byKey(key));
+    await _tester.tap(find.byKey(key));
+    await _tester.pumpAndSettle();
+  }
+
+  /// The statistic [labelKey] of the game screen shows [value].
+  void thenTheStatShows(String labelKey, String value) {
+    final label = const AppStrings(Language.es).text(labelKey).toUpperCase();
+    final column = find.ancestor(
+      of: find.text(label),
+      matching: find.byType(Column),
+    );
+    expect(
+      find.descendant(of: column.first, matching: find.text(value)),
+      findsOneWidget,
+    );
+  }
+
+  /// The home screen is on top.
   void thenTheHomeScreenIsShown() {
     expect(find.byKey(ScreenKeys.home), findsOneWidget);
+  }
+
+  /// The settings screen is on top.
+  void thenTheSettingsScreenIsShown() {
+    expect(find.byKey(ScreenKeys.settings), findsOneWidget);
+  }
+
+  /// The level select of a level game is on top.
+  void thenTheLevelSelectIsShown() {
+    expect(find.byKey(ScreenKeys.levelSelect), findsOneWidget);
+  }
+
+  /// The screen of a game is on top.
+  void thenTheGameScreenIsShown() {
+    expect(find.byKey(ScreenKeys.gameEntry), findsOneWidget);
+  }
+
+  /// One card per game, in [games] order.
+  void thenEveryGameHasACard() {
+    final tops = [
+      for (final id in games)
+        _tester.getTopLeft(find.byKey(ScreenKeys.gameCard(id))).dy,
+    ];
+    expect(tops, orderedEquals([...tops]..sort()));
+  }
+
+  /// The settings title is in [language], and [language] is stored.
+  Future<void> thenTheSettingsAreIn(Language language) async {
+    final title = _tester.widget<Text>(find.byKey(ScreenKeys.settingsTitle));
+    expect(title.data, AppStrings(language).text('settingsTitle'));
+    expect((await _preferences.load()).language, language);
+  }
+
+  /// The light theme is stored.
+  Future<void> thenTheLightThemeIsStored() async {
+    expect((await _preferences.load()).theme, ThemeChoice.light);
+  }
+
+  /// A first launch stored the theme as the system.
+  Future<void> thenTheSystemThemeIsStored() async {
+    expect((await _preferences.load()).theme, ThemeChoice.system);
+  }
+
+  /// Nothing overflowed while drawing (NFR-07d, NFR-07e).
+  void thenNothingOverflows() {
+    expect(_tester.takeException(), isNull);
+  }
+
+  /// The settings button is at least 48 × 48 dp (NFR-07b).
+  void thenTheSettingsButtonIsLargeEnough() {
+    final size = _tester.getSize(find.byKey(ScreenKeys.settingsButton));
+    expect(size.width, greaterThanOrEqualTo(48));
+    expect(size.height, greaterThanOrEqualTo(48));
   }
 }

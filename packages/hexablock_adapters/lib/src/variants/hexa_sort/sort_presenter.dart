@@ -1,0 +1,56 @@
+import 'package:hexablock_application/hexablock_application.dart';
+import 'package:hexablock_engine/hexablock_engine.dart';
+
+/// Hexa Sort for the game screen (C-20, FR-51, FR-54).
+///
+/// A tap becomes a [SortMove]; the stacks are presented as fills bottom to
+/// top with the size of their top block as label, the offered stack as the
+/// one tray piece, and the goals, the score and the moves as statistics.
+class SortPresenter implements IVariantPresenter<SortMove, SortState> {
+  /// The presenter; it holds no state.
+  const SortPresenter();
+
+  @override
+  bool understands(PlayerIntent intent) => intent.gesture == Gesture.tap;
+
+  @override
+  SortMove toMove(PlayerIntent intent, SortState state) =>
+      (at: Coordinate(intent.cell));
+
+  @override
+  SessionView present(SortState state, PhaseKind phase) {
+    final board = state.board;
+    return SessionView(
+      BoardView([
+        for (final at in board.coordinates)
+          board.isEmptyAt(at)
+              ? CellView(_numbers(at), const [], '', const [])
+              : CellView(
+                  _numbers(at),
+                  [for (final color in board.cellAt(at).tiles) color.name],
+                  '${board.cellAt(at).topBlock.size}',
+                  const [],
+                ),
+      ]),
+      [
+        PieceView(0, const [
+          [0, 0],
+        ], state.offered.topBlock.color.name),
+      ],
+      [
+        (labelKey: 'statGoals', value: '${state.goals}'),
+        (labelKey: 'statScore', value: '${state.score}'),
+        (labelKey: 'statMovesShort', value: '${state.moves}'),
+      ],
+      phase,
+      false,
+      false,
+      false,
+      0,
+    );
+  }
+
+  static List<int> _numbers(Coordinate at) => [
+    for (var i = 0; i < at.dimension; i++) at.component(i),
+  ];
+}

@@ -1,6 +1,6 @@
 # 0008 — Home, settings, themes, languages and the pause menu (E1)
 
-- **Status:** Draft — specs waiting for a teammate's approval
+- **Status:** Verifying — on the final model of #30, on top of #32
 - **Owner:** Valentina Maza
 - **Branch / PR:** `feat/home-settings` · #<n>
 - **Requirements:** FR-01, FR-09, FR-10, FR-17, FR-18, C-25, NFR-03, NFR-04, NFR-07
@@ -56,6 +56,7 @@ The skeleton (#25) shows only a navigation placeholder. Every game task (E3–E6
 - `packages/hexablock_application/lib/**` (only the classes of the scope), `packages/hexablock_application/test/**`
 - `packages/hexablock_adapters/lib/src/presentation/{home,settings}_view_model.dart`, `packages/hexablock_adapters/test/**`
 - `app/lib/**` except `app/lib/game/**`, `app/test/**`, `app/pubspec.yaml`, `app/l10n.yaml`
+- `tool/generate-ui.mjs`, `package.json` (its two scripts), and the files it generates: `app/lib/l10n/app_strings.g.dart`, `app/lib/theme/design_tokens.g.dart`
 - `odd/tasks/0008-home-settings-navigation.md`, `AI_USAGE.md`
 
 ## Tasks
@@ -83,15 +84,15 @@ node tool/class-model/generate.mjs --check
 
 | Spec | Evidence | Verdict |
 |---|---|---|
-| S1 | | |
-| S2 | | |
-| S3 | | |
-| S4 | | |
-| S5 | | |
-| S6 | | |
-| S7 | | |
-| S8 | | |
-| S9 | | |
+| S1 | `app_start_test.dart`: four cards in registration order; `catalog_service_test.dart` | Pass |
+| S2 | `app_start_test.dart`: home → settings → back, home → game | Pass |
+| S3 | `settings_test.dart`: English and the light theme applied and stored | Pass |
+| S4 | `preferences_service_test.dart`, `settings_view_model_test.dart`, `shared_preferences_repository_test.dart` | Pass |
+| S5 | `shared_preferences_repository_test.dart`: device language on a first launch; texts from the ARB files | Pass |
+| S6 | `HexaBlockTheme` from `design_tokens.g.dart`; first launch follows the device brightness | Pass |
+| S7 | `pause_menu.dart` (no widget test yet) | Partial |
+| S8 | `settings_test.dart`: 360 × 780 in es and en, settings button ≥ 48 dp | Pass |
+| S9 | 52 tests named by the rule; application coverage 100% | Pass |
 
 ## Open questions
 
@@ -108,3 +109,12 @@ A teammate approves S1–S9 and answers the two open questions in the PR. T1 sta
 - 2026-11-28 — Valentina Maza with Claude (Opus 5.5, claude.ai): draft of the task from the plan (E1: CU-01 to CU-03), the mockups 01, 11, 16 and 17, `docs/domain-model.md` §15 and ADR-0007. Specs only; no code until they are approved.
 - 2026-12-01 — Valentina Maza (verbatim): "hola, hay q revisar todo, y ver que podemos ir haciendo"
 - 2026-12-01 — Valentina Maza with Claude: specs rewritten for the model of #30. Its `Preferences` now holds the theme and the tile symbols, and `SharedPreferencesRepository` lives in `app/`, which answers old questions 1 and 2. `material_ui` was adopted in #25, which answers old question 3. Two new questions are open: the "system" theme, and the first-launch language.
+- 2026-12-01 — Valentina Maza with Claude: code on `feat/home-settings`, stacked on #32. Decisions while writing it:
+  - The texts and colors are generated from `docs/ui/l10n/*.arb` and `docs/ui/tokens.json` by `tool/generate-ui.mjs`, not with `gen-l10n`. That avoids `flutter_localizations` and `intl` while Material moves to `material_ui`. The few ICU plural messages are not used yet.
+  - The home lists four `ListedGame` entries, which each game task replaces with its module.
+  - `SharedPreferencesRepository` uses the `SharedPreferences` API, so its test can use `setMockInitialValues`.
+  - Fonts (Fredoka, Nunito) are not bundled yet.
+- 2026-12-01 — Valentina on the MacBook Neo: 52 tests green, coverage engine 91.3% and application 100%, one analyzer info fixed.
+- 2026-12-02 — Valentina Maza (verbatim): "eduard acaba de montar unos comentarios, vuelve a ver todo y me llego como un error de algo a mi correo del workflow"
+- 2026-12-02 — Valentina Maza with Claude: CI failed on the rule `adapters-do-not-import-the-app`. Its pattern `package:hexablock_app` also matched `package:hexablock_application`, so the view models could not import their use cases. The pattern now ends in `/`, with tests in `tool/check-architecture.test.mjs`. CI also runs `tool/generate-ui.mjs --check`. The branch is rebased on `main` after #25. Eduard's answer on #27 to old question 1 (`ThemeChoice` with "system") came before #30, which keeps `darkTheme: bool`; the code follows #30.
+- 2026-12-02 — Valentina Maza with Claude: on top of the new #32, following the final model of #30. Open question 1 is closed: `ThemeChoice` (light, dark, system), the system theme on the first launch, and a picker with three options. `Preferences`, `GameSummary`, the three use cases with their input ports, `KeyValuePreferencesRepository` over `IKeyValueStore` in the adapters and `SharedPreferencesStore` in the app (ADR-0012) replace the services and `SharedPreferencesRepository`. `ListGamesUseCase` has no best result, saved game or last game, and `HomeViewModel` no sync indicator, until those ports exist.
