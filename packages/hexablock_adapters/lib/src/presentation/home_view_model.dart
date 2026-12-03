@@ -2,22 +2,25 @@ import 'package:hexablock_application/hexablock_application.dart';
 
 import 'view_model.dart';
 
-/// The home screen: one card per registered game (FR-01).
+/// The home screen: the game cards and Continue (FR-01, FR-15, FR-19).
 ///
-/// "Continue" (FR-19) and the sync when the app opens (FR-15) arrive with
-/// the saved game (E7) and the account (E8).
+/// The sync indicator comes in with the sync use case (ADR-0009).
 class HomeViewModel extends ViewModel {
-  /// Creates the view model.
-  HomeViewModel(this._listGames);
+  /// A view model over [listGames].
+  HomeViewModel(IListGamesUseCase listGames) : _listGames = listGames;
 
-  final ListGamesUseCase _listGames;
+  final IListGamesUseCase _listGames;
+  List<GameSummary> _games = const [];
 
-  /// The game cards, once [load] finishes.
-  List<GameSummary> games = const [];
+  /// The cards, in registration order.
+  List<GameSummary> get games => _games;
 
-  /// Reads the games.
+  /// Whether a card is the last game played, so Continue is shown.
+  bool get canContinue => _games.any((game) => game.isLastPlayed);
+
+  /// Lists the games and redraws.
   Future<void> load() async {
-    games = await _listGames.listGames();
+    _games = await _listGames.execute();
     notifyListeners();
   }
 }

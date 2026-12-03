@@ -1,25 +1,59 @@
-/// One card of the game selector (FR-01).
+/// One card of the game selector (FR-01, FR-08, FR-19, FR-17).
 ///
-/// The best result and the saved game arrive with progress (E7): until then
-/// [hasSavedGame] is false.
+/// A response model of primitives: the game, its name and the key of its
+/// rules, whether it has levels, its best as statistics (read only where
+/// [hasBest]), whether a saved game exists and whether it is the last one
+/// played.
 class GameSummary {
-  /// Creates the summary.
-  const GameSummary({
-    required this.gameId,
-    required this.nameKey,
-    required this.hasLevels,
-    this.hasSavedGame = false,
-  });
+  /// A card with every value given.
+  const GameSummary(
+    String gameId,
+    String nameKey,
+    String rulesKey,
+    bool hasLevels,
+    bool hasBest,
+    Map<String, int> best,
+    bool hasSavedGame,
+    bool isLastPlayed,
+  ) : _gameId = gameId,
+      _nameKey = nameKey,
+      _rulesKey = rulesKey,
+      _hasLevels = hasLevels,
+      _hasBest = hasBest,
+      _best = best,
+      _hasSavedGame = hasSavedGame,
+      _isLastPlayed = isLastPlayed;
 
-  /// The game.
-  final String gameId;
+  final String _gameId;
+  final String _nameKey;
+  final String _rulesKey;
+  final bool _hasLevels;
+  final bool _hasBest;
+  final Map<String, int> _best;
+  final bool _hasSavedGame;
+  final bool _isLastPlayed;
 
-  /// The translation key of the game's name.
-  final String nameKey;
+  /// The id of the game.
+  String get gameId => _gameId;
 
-  /// Whether the game is played level by level.
-  final bool hasLevels;
+  /// The key of its name in the texts of the app.
+  String get nameKey => _nameKey;
 
-  /// Whether a game in progress is saved (FR-16).
-  final bool hasSavedGame;
+  /// The key of its rules (How to play, FR-17).
+  String get rulesKey => _rulesKey;
+
+  /// Whether it is played by levels.
+  bool get hasLevels => _hasLevels;
+
+  /// Whether the player has a best result in it.
+  bool get hasBest => _hasBest;
+
+  /// The best result as statistics; read only where [hasBest].
+  Map<String, int> get best => _best;
+
+  /// Whether a saved game exists.
+  bool get hasSavedGame => _hasSavedGame;
+
+  /// Whether it is the last game played (Continue, FR-19).
+  bool get isLastPlayed => _isLastPlayed;
 }

@@ -8,7 +8,7 @@ void main() {
 
     await settings.whenThePlayerPicksEnglish();
 
-    settings.thenEnglishIsShownAndStored();
+    await settings.thenEnglishIsShownAndStored();
   });
 
   test(
@@ -18,7 +18,7 @@ void main() {
 
       await settings.whenThePlayerPicksTheLightThemeWithSymbols();
 
-      settings.thenTheLightThemeWithSymbolsIsStored();
+      await settings.thenTheLightThemeWithSymbolsIsStored();
     },
   );
 }

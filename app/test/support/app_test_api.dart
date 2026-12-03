@@ -1,11 +1,12 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hexablock_adapters/hexablock_adapters.dart';
 import 'package:hexablock_app/composition_root.dart';
 import 'package:hexablock_app/l10n/app_strings.dart';
 import 'package:hexablock_app/screen_keys.dart';
 import 'package:hexablock_application/hexablock_application.dart';
 
-import 'in_memory_preferences.dart';
+import 'in_memory_key_value_store.dart';
 
 /// Testing API of the app (AGENTS.md §5): the only place in the widget and
 /// navigation tests that knows the composition root, the fakes of the ports
@@ -14,9 +15,11 @@ class AppTestApi {
   AppTestApi(this._tester);
 
   final WidgetTester _tester;
-  InMemoryPreferences _preferences = InMemoryPreferences(
-    const Preferences.firstLaunch(language: Language.es, darkTheme: true),
-  );
+  final InMemoryKeyValueStore _store = InMemoryKeyValueStore();
+  Preferences? _saved;
+
+  KeyValuePreferencesRepository get _preferences =>
+      KeyValuePreferencesRepository(_store);
 
   /// The games the home screen lists, in order.
   static const List<String> games = [
@@ -26,26 +29,22 @@ class AppTestApi {
     'hexa-merge',
   ];
 
-  /// A fresh installation: no saved progress, no session, default preferences.
+  /// A fresh installation: nothing stored, a phone in Spanish.
   AppTestApi givenAFreshInstallation() {
-    _preferences = InMemoryPreferences(
-      const Preferences.firstLaunch(language: Language.es, darkTheme: true),
-    );
+    _saved = null;
     return this;
   }
 
-  /// Preferences saved earlier with [language] and [darkTheme].
+  /// Preferences saved earlier in [language] with [theme].
   AppTestApi givenSavedPreferences({
     required Language language,
-    bool darkTheme = true,
+    ThemeChoice theme = ThemeChoice.dark,
   }) {
-    _preferences = InMemoryPreferences(
-      Preferences.firstLaunch(language: language, darkTheme: darkTheme),
-    );
+    _saved = Preferences(true, true, language, theme, false);
     return this;
   }
 
-  /// A phone screen of 360 × 780 dp (NFR-07d).
+  /// A phone of 360 × 780 dp, the smallest the app supports (NFR-07d).
   AppTestApi givenASmallPhone() {
     _tester.view.physicalSize = const Size(360, 780);
     _tester.view.devicePixelRatio = 1;
@@ -53,25 +52,35 @@ class AppTestApi {
     return this;
   }
 
+  /// The player opens the app.
   Future<void> whenThePlayerStartsTheApp() async {
+    final saved = _saved;
+    if (saved != null) {
+      await _preferences.save(saved);
+    }
     await _tester.pumpWidget(
-      CompositionRoot(preferences: _preferences).buildApp(),
+      CompositionRoot(store: _store, deviceLanguage: 'es').buildApp(),
     );
     await _tester.pumpAndSettle();
   }
 
+  /// The player taps the settings button of the home screen.
   Future<void> whenThePlayerOpensTheSettings() =>
       _tap(ScreenKeys.settingsButton);
 
+  /// The player taps the card of [gameId].
   Future<void> whenThePlayerOpensTheGame(String gameId) =>
       _tap(ScreenKeys.gameCard(gameId));
 
+  /// The player picks the language of [languageCode].
   Future<void> whenThePlayerPicksTheLanguage(String languageCode) =>
       _tap(ScreenKeys.language(languageCode));
 
+  /// The player picks the light theme.
   Future<void> whenThePlayerPicksTheLightTheme() =>
-      _tap(ScreenKeys.theme(dark: false));
+      _tap(ScreenKeys.theme(ThemeChoice.light.name));
 
+  /// The player goes back.
   Future<void> whenThePlayerGoesBack() async {
     await _tester.pageBack();
     await _tester.pumpAndSettle();
@@ -83,14 +92,17 @@ class AppTestApi {
     await _tester.pumpAndSettle();
   }
 
+  /// The home screen is on top.
   void thenTheHomeScreenIsShown() {
     expect(find.byKey(ScreenKeys.home), findsOneWidget);
   }
 
+  /// The settings screen is on top.
   void thenTheSettingsScreenIsShown() {
     expect(find.byKey(ScreenKeys.settings), findsOneWidget);
   }
 
+  /// The screen of a game is on top.
   void thenTheGameScreenIsShown() {
     expect(find.byKey(ScreenKeys.gameEntry), findsOneWidget);
   }
@@ -105,14 +117,20 @@ class AppTestApi {
   }
 
   /// The settings title is in [language], and [language] is stored.
-  void thenTheSettingsAreIn(Language language) {
+  Future<void> thenTheSettingsAreIn(Language language) async {
     final title = _tester.widget<Text>(find.byKey(ScreenKeys.settingsTitle));
     expect(title.data, AppStrings(language).text('settingsTitle'));
-    expect(_preferences.stored.language, language);
+    expect((await _preferences.load()).language, language);
   }
 
-  void thenTheLightThemeIsStored() {
-    expect(_preferences.stored.darkTheme, isFalse);
+  /// The light theme is stored.
+  Future<void> thenTheLightThemeIsStored() async {
+    expect((await _preferences.load()).theme, ThemeChoice.light);
+  }
+
+  /// A first launch stored the theme as the system.
+  Future<void> thenTheSystemThemeIsStored() async {
+    expect((await _preferences.load()).theme, ThemeChoice.system);
   }
 
   /// Nothing overflowed while drawing (NFR-07d, NFR-07e).

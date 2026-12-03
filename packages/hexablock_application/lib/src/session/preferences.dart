@@ -1,66 +1,87 @@
 import 'language.dart';
+import 'theme_choice.dart';
 
-/// Sound, music, language, theme and tile-symbol preferences
-/// (FR-09, FR-10, FR-18).
+/// Sound, music, language, theme and tile-symbol preferences (FR-09, FR-10,
+/// FR-18).
+///
+/// Immutable: each `with…` answers a copy with one value changed. Every
+/// combination of values is valid.
 class Preferences {
-  /// Creates the preferences.
-  const Preferences({
-    required this.musicOn,
-    required this.effectsOn,
-    required this.language,
-    required this.darkTheme,
-    required this.tileSymbols,
-  });
+  /// Preferences with every value given.
+  const Preferences(
+    bool musicOn,
+    bool effectsOn,
+    Language language,
+    ThemeChoice theme,
+    bool tileSymbols,
+  ) : _musicOn = musicOn,
+      _effectsOn = effectsOn,
+      _language = language,
+      _theme = theme,
+      _tileSymbols = tileSymbols;
 
-  /// The preferences of a first launch: sound on, symbols off, and the
-  /// language and theme the device gives.
-  const Preferences.firstLaunch({
-    required this.language,
-    required this.darkTheme,
-  }) : musicOn = true,
-       effectsOn = true,
-       tileSymbols = false;
+  /// The preferences of the first launch: the phone's language when it is
+  /// Spanish or English, else Spanish; the theme as the system; music and
+  /// effects on; symbols off.
+  static Preferences firstLaunch(String deviceLanguage) => Preferences(
+    true,
+    true,
+    deviceLanguage == 'en' ? Language.en : Language.es,
+    ThemeChoice.system,
+    false,
+  );
 
-  /// Whether the background music plays.
-  final bool musicOn;
+  final bool _musicOn;
+  final bool _effectsOn;
+  final Language _language;
+  final ThemeChoice _theme;
+  final bool _tileSymbols;
+
+  /// Whether the music plays.
+  bool get musicOn => _musicOn;
 
   /// Whether the sound effects play.
-  final bool effectsOn;
+  bool get effectsOn => _effectsOn;
 
-  /// The language of every text.
-  final Language language;
+  /// The language of the texts.
+  Language get language => _language;
 
-  /// Whether the dark theme is used; otherwise the light one.
-  final bool darkTheme;
+  /// The theme the player chose.
+  ThemeChoice get theme => _theme;
 
-  /// Whether each tile shows the symbol of its color (NFR-07c).
-  final bool tileSymbols;
+  /// Whether tiles show a symbol besides their color.
+  bool get tileSymbols => _tileSymbols;
 
-  /// These preferences with the given values changed.
-  Preferences copyWith({
-    bool? musicOn,
-    bool? effectsOn,
-    Language? language,
-    bool? darkTheme,
-    bool? tileSymbols,
-  }) => Preferences(
-    musicOn: musicOn ?? this.musicOn,
-    effectsOn: effectsOn ?? this.effectsOn,
-    language: language ?? this.language,
-    darkTheme: darkTheme ?? this.darkTheme,
-    tileSymbols: tileSymbols ?? this.tileSymbols,
-  );
+  /// A copy with the music [on] or off.
+  Preferences withMusic(bool on) =>
+      Preferences(on, _effectsOn, _language, _theme, _tileSymbols);
+
+  /// A copy with the effects [on] or off.
+  Preferences withEffects(bool on) =>
+      Preferences(_musicOn, on, _language, _theme, _tileSymbols);
+
+  /// A copy in [language].
+  Preferences withLanguage(Language language) =>
+      Preferences(_musicOn, _effectsOn, language, _theme, _tileSymbols);
+
+  /// A copy with [theme].
+  Preferences withTheme(ThemeChoice theme) =>
+      Preferences(_musicOn, _effectsOn, _language, theme, _tileSymbols);
+
+  /// A copy with the tile symbols [on] or off.
+  Preferences withTileSymbols(bool on) =>
+      Preferences(_musicOn, _effectsOn, _language, _theme, on);
 
   @override
   bool operator ==(Object other) =>
       other is Preferences &&
-      other.musicOn == musicOn &&
-      other.effectsOn == effectsOn &&
-      other.language == language &&
-      other.darkTheme == darkTheme &&
-      other.tileSymbols == tileSymbols;
+      other._musicOn == _musicOn &&
+      other._effectsOn == _effectsOn &&
+      other._language == _language &&
+      other._theme == _theme &&
+      other._tileSymbols == _tileSymbols;
 
   @override
   int get hashCode =>
-      Object.hash(musicOn, effectsOn, language, darkTheme, tileSymbols);
+      Object.hash(_musicOn, _effectsOn, _language, _theme, _tileSymbols);
 }

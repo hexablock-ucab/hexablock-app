@@ -1,0 +1,58 @@
+import '../capabilities/timed.dart';
+import '../events/change_cause.dart';
+import '../events/state_change.dart';
+import '../events/state_listener.dart';
+import '../phases/phase_kind.dart';
+import 'clock.dart';
+
+/// The timer of a timed game (GoF Observer: concrete observer; FR-44,
+/// FIT-5, FIT-6, NFR-05).
+///
+/// It reads only the cause and the phase of each change: it starts on the
+/// first `moveApplied`, pauses on `paused`, resumes on `resumed` and stops
+/// for good when the phase is won or lost; it reports whole seconds,
+/// truncated. Generic only because [IStateListener] is; it never reads the
+/// state.
+class GameStopwatch<TState> implements ITimed, IStateListener<TState> {
+  /// A stopwatch that reads [clock]; it runs from the first move.
+  GameStopwatch(this._clock);
+
+  final IClock _clock;
+  // Absent while the stopwatch is not running.
+  DateTime? _startedAt;
+  Duration _accumulated = Duration.zero;
+  bool _started = false;
+  bool _stopped = false;
+
+  @override
+  int get elapsedSeconds => (_accumulated + _runningSpan()).inSeconds;
+
+  @override
+  void onStateChanged(StateChange<TState> change) {
+    switch (change.cause) {
+      case ChangeCause.moveApplied when !_started:
+        _started = true;
+        _startedAt = _clock.now;
+      case ChangeCause.paused:
+        _halt();
+      case ChangeCause.resumed when _started && !_stopped:
+        _startedAt ??= _clock.now;
+      default:
+        break;
+    }
+    if (change.phase == PhaseKind.won || change.phase == PhaseKind.lost) {
+      _halt();
+      _stopped = true;
+    }
+  }
+
+  Duration _runningSpan() {
+    final startedAt = _startedAt;
+    return startedAt == null ? Duration.zero : _clock.now.difference(startedAt);
+  }
+
+  void _halt() {
+    _accumulated += _runningSpan();
+    _startedAt = null;
+  }
+}

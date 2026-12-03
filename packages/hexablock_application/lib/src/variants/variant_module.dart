@@ -1,18 +1,18 @@
-/// The extension contract of a game (C-20, C-22, NFR-01).
+/// The extension contract of a variant (C-20, NFR-01); an output port,
+/// because the modules of layer 3 implement it.
 ///
-/// Each game registers one; the home screen reads only these members, so a
-/// fifth game adds a module and changes no screen. The engine task (E2) adds
-/// `startSession` and `resumeSession`.
-abstract interface class VariantModule {
-  /// The game, such as `hexa-fit`.
+/// This is the part the home screen needs. Starting, resuming and checking
+/// a level, and the RANK-1 order, come in with the game sessions (E3–E6).
+abstract interface class IVariantModule {
+  /// The id of the game.
   String get gameId;
 
-  /// The translation key of the game's name.
+  /// The key of its name in the texts of the app.
   String get nameKey;
 
-  /// The translation key of the game's rules summary.
+  /// The key of its rules (How to play, FR-17).
   String get rulesKey;
 
-  /// Whether the game is played level by level.
+  /// Whether it is played by levels.
   bool get hasLevels;
 }

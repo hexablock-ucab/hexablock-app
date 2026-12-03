@@ -1,6 +1,6 @@
 # 0008 — Home, settings, themes, languages and the pause menu (E1)
 
-- **Status:** Verifying — specs in review in #27; code written in parallel because of the 2026-12-04 milestone (C-17)
+- **Status:** Verifying — on the final model of #30, on top of #32
 - **Owner:** Valentina Maza
 - **Branch / PR:** `feat/home-settings` · #<n>
 - **Requirements:** FR-01, FR-09, FR-10, FR-17, FR-18, C-25, NFR-03, NFR-04, NFR-07
@@ -117,3 +117,4 @@ A teammate approves S1–S9 and answers the two open questions in the PR. T1 sta
 - 2026-12-01 — Valentina on the MacBook Neo: 52 tests green, coverage engine 91.3% and application 100%, one analyzer info fixed.
 - 2026-12-02 — Valentina Maza (verbatim): "eduard acaba de montar unos comentarios, vuelve a ver todo y me llego como un error de algo a mi correo del workflow"
 - 2026-12-02 — Valentina Maza with Claude: CI failed on the rule `adapters-do-not-import-the-app`. Its pattern `package:hexablock_app` also matched `package:hexablock_application`, so the view models could not import their use cases. The pattern now ends in `/`, with tests in `tool/check-architecture.test.mjs`. CI also runs `tool/generate-ui.mjs --check`. The branch is rebased on `main` after #25. Eduard's answer on #27 to old question 1 (`ThemeChoice` with "system") came before #30, which keeps `darkTheme: bool`; the code follows #30.
+- 2026-12-02 — Valentina Maza with Claude: on top of the new #32, following the final model of #30. Open question 1 is closed: `ThemeChoice` (light, dark, system), the system theme on the first launch, and a picker with three options. `Preferences`, `GameSummary`, the three use cases with their input ports, `KeyValuePreferencesRepository` over `IKeyValueStore` in the adapters and `SharedPreferencesStore` in the app (ADR-0012) replace the services and `SharedPreferencesRepository`. `ListGamesUseCase` has no best result, saved game or last game, and `HomeViewModel` no sync indicator, until those ports exist.

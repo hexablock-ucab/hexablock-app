@@ -34,9 +34,9 @@ abstract final class ScreenKeys {
   static ValueKey<String> language(String languageCode) =>
       ValueKey<String>('settings.language.$languageCode');
 
-  /// The dark or light option of the theme picker.
-  static ValueKey<String> theme({required bool dark}) =>
-      ValueKey<String>('settings.theme.${dark ? 'dark' : 'light'}');
+  /// The option [choice] (`light`, `dark` or `system`) of the theme picker.
+  static ValueKey<String> theme(String choice) =>
+      ValueKey<String>('settings.theme.$choice');
 
   /// The title of the settings screen.
   static const settingsTitle = ValueKey<String>('settings.title');

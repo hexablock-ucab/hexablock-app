@@ -51,10 +51,16 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-11-25 | [Requirements baseline](#2026-11-25--requirements-baseline-docs-no-task-document) |
 | 2026-11-25 | [ADRs of the app accepted](#2026-11-25--adrs-of-the-app-accepted-oddtasks0006-accept-adrsmd) |
 | 2026-11-24 | [Script that copies the levels from hexablock-api](#2026-11-24--script-that-copies-the-levels-from-hexablock-api-oddtasks0004-sync-levelsmd) |
+| 2026-12-01 | [Client without value objects (requirements and ADR-0010)](#2026-12-01--client-without-value-objects-requirements-and-adr-0010-oddtasks0009-domain-model-reviewmd) |
+| 2026-12-01 | [Domain model review: 198 classes, session in layer 2, generator as adapter](#2026-12-01--domain-model-review-198-classes-session-in-layer-2-generator-as-adapter-oddtasks0009-domain-model-reviewmd) |
+| 2026-12-02 | [Automatic check of the class model and the model corrected to pass it](#2026-12-02--automatic-check-of-the-class-model-and-the-model-corrected-to-pass-it-oddtasks0009-domain-model-reviewmd) |
+| 2026-12-02 | [Model audit applied: one class per use case, exceptions on the operation, repositories in layer 3](#2026-12-02--model-audit-applied-one-class-per-use-case-exceptions-on-the-operation-repositories-in-layer-3-oddtasks0009-domain-model-reviewmd) |
+| 2026-12-01 | [Level builders and level mappers (E10)](#2026-12-01--level-builders-and-level-mappers-e10-oddtasks0007-level-buildersmd) |
+| 2026-12-02 | [Level reading on the engine core and the final class model (E10)](#2026-12-02--level-reading-on-the-engine-core-and-the-final-class-model-e10-oddtasks0007-level-buildersmd) |
+| 2026-12-01 | [Home, settings, themes and languages (E1)](#2026-12-01--home-settings-themes-and-languages-e1-oddtasks0008-home-settings-navigationmd) |
+| 2026-12-02 | [Home and settings on the final class model (E1)](#2026-12-02--home-and-settings-on-the-final-class-model-e1-oddtasks0008-home-settings-navigationmd) |
 | 2026-11-25 | [App skeleton: pub workspace, composition root and CI](#2026-11-25--app-skeleton-pub-workspace-composition-root-and-ci-oddtasks0001-bootstrap-workspacemd) |
 | 2026-12-01 | [App skeleton ready for review](#2026-12-01--app-skeleton-ready-for-review-testing-rules-material_ui-and-adapter-placement-oddtasks0001-bootstrap-workspacemd) |
-| 2026-12-01 | [Level builders and level mappers (E10)](#2026-12-01--level-builders-and-level-mappers-e10-oddtasks0007-level-buildersmd) |
-| 2026-12-01 | [Home, settings, themes and languages (E1)](#2026-12-01--home-settings-themes-and-languages-e1-oddtasks0008-home-settings-navigationmd) |
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
 
@@ -313,6 +319,18 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** 4 tool tests on temporary folders (first copy, other files kept, only changed and stale levels touched, every difference listed); run against hexablock-api `main`: 25 levels copied, a `README.md` in the folder kept, an extra level reported and then removed.
 - **Lessons:** A script that writes into someone else's folder should touch only what it owns.
 
+### 2026-12-01 — Client without value objects: requirements and ADR-0010 (odd/tasks/0009-domain-model-review.md)
+
+- **Author:** Eduard Velasco
+- **Pull request:** `feat/client-without-value-objects`, paired with the pull request of the same slug in hexablock-api
+- **Tool / model:** Claude Code (VS Code extension), model Claude Opus 5.5.
+- **Task:** Apply the team's decisions of 2026-12-01 to the rules of the app: the new text of C-17, C-19 (a) and C-32, a proposed ADR that removes value objects from the client and decides the cell type of Hexa Merge, and the rules of `AGENTS.md`, `docs/diagrams/README.md` and `docs/game-rules.md` that asked for value objects (C-17, C-19, C-27, C-32).
+- **Prompts:** The full request is quoted verbatim in the task document's log. The parts that fixed this pull request: "cambia C-17, C-19(a) y C-32 en docs/requirements.md con el texto EXACTO de las decisiones", "añade ADR-0010 \"Model the client without value objects\" en estado Proposed, justificado solo con lógica de diseño y requisitos", "El ADR resuelve también el tipo de celda de Hexa Merge frente a la restricción IMergeable".
+- **Result:** The three rows and a revision-history row in `docs/requirements.md`; ADR-0010 (Proposed), which keeps a `NumberTile` class that implements `IMergeable<NumberTile>` instead of an `int` with an injected merge strategy; the value-object rules of `AGENTS.md`, `docs/diagrams/README.md`, `docs/game-rules.md` and the `architecture-reviewer` agent rewritten as "invariants checked at creation"; a status note in ADR-0003 and ADR-0004 that points to ADR-0010, because ADR-0001 forbids editing an accepted decision; the task document 0009.
+- **Team modifications:** The decisions (no value objects in the client, tactical DDD in the API, the dates of C-17) are the team's, recorded in the decisions file of 2026-12-01; the AI wrote the ADR and the rule text from them. Changes the teammates make in review are added here before merge.
+- **Errors and corrections:** None detected in this change.
+- **Verification:** Each requirement row was replaced by a script that fails when the text to replace is not found exactly once; the rows were compared with the decisions file; `grep` over the repository finds no rule that still asks for a value object outside the class model, which pull request 2 of the task changes. The Dart behavior the ADR relies on (an extension type may only implement its representation type, a supertype of it or another extension type) was checked in the Dart language guide through Context7.
+- **Lessons:** An accepted ADR changes through a new ADR; writing the superseding note in the old ADR's status line keeps both readable without editing the old decision.
 ### 2026-11-25 — App skeleton: pub workspace, composition root and CI (odd/tasks/0001-bootstrap-workspace.md)
 
 - **Author:** Eduard Velasco
@@ -341,6 +359,43 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** Format, `flutter analyze --fatal-infos --fatal-warnings`, `node tool/run-tests.mjs` (1 test ran), coverage, architecture and test-name checks, all exit 0 locally; CI on #25. The iOS project change was not built on a Mac.
 - **Lessons:** A test that reads the project structure duplicates a check the CI already runs; the skeleton's first real test is a story of the player, found by key, not by text.
 
+### 2026-12-01 — Domain model review: 198 classes, session in layer 2, generator as adapter (odd/tasks/0009-domain-model-review.md)
+
+- **Author:** Eduard Velasco
+- **Pull request:** `feat/domain-model-review`, stacked on #29
+- **Tool / model:** Claude Code (VS Code extension), model Claude Opus 5.5 for the main session; sub-agents `architecture-reviewer` and `odd-verify` with the models their agent files pin.
+- **Task:** Apply to the class model every decision of 2026-12-01 and every finding MD-01 to MD-22 of the domain-model review: no value objects, the game session and the full use cases in layer 2, constructors on every class, the missing use cases, the ports aligned with the API contract, the generator implementation in layer 3 with a shared test vector, and fewer than 200 classes (C-05, C-11, C-12, C-19 to C-22, C-27, C-32, FR-06, FR-07, FR-12, FR-14, FR-16, FR-18, FR-19, NFR-01, NFR-05).
+- **Prompts:** The full request is quoted verbatim in the task document's log. The parts that fixed this pull request: "aplica al modelo … TODAS las decisiones y TODOS los hallazgos MD-01 a MD-22", "Revisa cada caso de uso con las tres preguntas del archivo de decisiones y corrige los que hagan de más o de menos", "poda a menos de 200 clases sin perder nada que pida el enunciado", "Regenera los diagramas con el generador actual", "Si encuentras algo que contradice las decisiones, para y explícalo".
+- **Result:** `class-model.json` rebuilt from a definition script kept outside the repository (299 → 198 classes, 109 → 0 value objects, a «create» constructor on every concrete class); the 13 views, the generated sections of `docs/domain-model.md` and the explorer regenerated with the current generator; the hand sections of `docs/domain-model.md` rewritten (extension point per dimension of §1.5, the use cases with their three questions, the invariants table, the generator and its test vector); `docs/EXTENSIBILITY.md` rewritten; ADR-0011 (Proposed); the generator rules of `AGENTS.md`; two new checks in `tool/architecture-rules.json`; one generator test updated for the new model.
+- **Team modifications:** The decisions are the team's (decisions file of 2026-12-01). The AI took the design choices the file left to the design, all logged in the task document: `TileColor` as an enum from the API palette, one `IVariantPresenter` port, Prototype instead of a generator factory, the seed from the clock, one renderer per topology instead of per-variant painters, records for data without behavior. Changes the teammates make in review are added here before merge.
+- **Errors and corrections:**
+  - The AI's model build script mis-parsed the 21 operations that return a Dart record (their return type went into the last parameter) and read `GameAssembler.newGame` as a constructor. `architecture-reviewer` found it in the JSON; the parser was fixed and the model regenerated.
+  - The first design left three application rules and one game rule in the wrong place: use cases returned the running session (so the screen could skip `ApplyMoveUseCase`), a lost Sort level would have been saved and unlocked the next level, FIT-6 was decided in layer 2 from "has a timer", and the screen listener made the service's construction circular. `architecture-reviewer` found all four; all were fixed as its report suggested.
+  - The first model had 200 classes, one over the target; a data-only class became a record.
+  - A generator test still asserted the removed `Score` value object; `odd-verify` found it. The test now checks stored constructors on the real model and keeps the value-object derivation on a fixture.
+- **Verification:** `node tool/class-model/generate.mjs --check` (15 files match, no model error or warning); `node --test "tool/class-model/generate.test.mjs"` 7 of 7; `node tool/check-architecture.mjs` OK; a script over the JSON: 198 classes, 0 value objects, no concrete class without a constructor, no broken operation; the Mulberry32 test vector reproduced independently by `odd-verify`; `architecture-reviewer` (request changes, six blockers, all fixed) and `odd-verify` (one blocker, fixed). Not done: the PNG and SVG images, because downloading PlantUML was not allowed in the session.
+- **Lessons:** An independent reviewer read the generated JSON, not only the documents, and found a parser error that every document check had passed. Returning views instead of the running session is what keeps an application rule from leaking to the screen.
+
+### 2026-12-02 — Automatic check of the class model and the model corrected to pass it (odd/tasks/0009-domain-model-review.md)
+
+- **Tool and model:** Claude Code, Claude Opus 5.5.
+- **Prompt:** Eduard asked to implement decision 20 of the diagram corrections of 2026-12-01 first (an automatic check of the model in the generator, run by CI), then to correct `class-model.json` and the documents that describe it until it passes, applying decisions 1, 2, 3, 5, 7 and 13 to 20 (private attributes, no `readOnly`, interfaces with operations only, business-named queries only where read, associations instead of dependencies, no `?` or `[0..1]`, constructors without `«create»`, no `«Entity»`, no empty or anemic class, Commands with `execute` and `undo`). The full prompt is in the task log.
+- **Result:** `modelViolations` in `tool/class-model/generate.mjs` with 22 tests written first; `--check` fails on every rule of decision 20. The model went from 198 classes to 187 classes and 7 named records, with zero violations. The 42 classes with data and no behavior are classified in the PR: 3 entities with new operations, 22 boundary data, events, snapshots and errors with an explaining stereotype, 7 records, 5 intents folded into one request model, and 5 classes that received their behavior. `AGENTS.md`, `docs/domain-model.md`, `docs/diagrams/README.md`, `docs/EXTENSIBILITY.md` and ADR-0010 state the new rules.
+- **Team modifications:** The decisions are Eduard's. The AI chose between the two options decision 17 leaves (behavior or record) for each class and logged each choice with its reason in the task document.
+- **Errors and corrections:** A first edit script in Python mangled the escaped backticks of the generator and wrote nothing; the edits were redone one by one. The first migration left `GamePhase` with its old attributes next to the new queries and drew the Fit moves as abstract instead of sealed; both were fixed before the check passed.
+- **Verification:** `node tool/class-model/generate.mjs --check` (15 files match, no model error); `node --test tool/class-model/generate.test.mjs tool/class-model/rules.test.mjs` 29 of 29; `node tool/check-architecture.mjs` and `node tool/check-test-names.mjs` OK.
+- **Lessons:** A rule written in a document was not enforced: the earlier audits checked "no public attribute that is not read-only" because that was the rule, not "no public attribute". A program that checks the model makes a rule hold every time.
+
+### 2026-12-02 — Model audit applied: one class per use case, exceptions on the operation, repositories in layer 3 (odd/tasks/0009-domain-model-review.md)
+
+- **Tool and model:** Claude Code (VS Code extension), Claude Opus 5.5.
+- **Prompt:** Eduard asked to merge `main` into the branch after app #29, to read in order his decisions of 2026-12-02 (D-1 to D-8 and the decisions on pass C), the diagram corrections of 2026-12-01, the model audit of 2026-12-02 and items M1–M13 of the PR status, and to mark every finding as done by pass C, apply it, or reject it with a requirement, the assignment or a book; to extend `generate.mjs --check` with every new rule a program can check; to apply D-4 with an ADR that amends ADR-0007 and D-5 in `AGENTS.md` §4. During the session he added: drop Template Method, apply the items of the deliverables audit that belong to app #30 (EXTENSIBILITY, the table of assignment names, the "course convention" legend, P-1) and accept ADR-0010. The prompts are quoted verbatim in the task document's log.
+- **Result:** 24 new rules in `modelViolations`, written test first (24 failing tests, then 49 of 49); the model went from 187 classes and 7 records to 229 classes and 21 named records with no violation: one class per use case with `execute` behind `I<Name>UseCase` (20), `SessionManager` and `CurrentPlayer`, `{exception InvalidValueError}` on the raising operations instead of 37 lines, levels and Fit pieces that protect their own rules, Merge's merge in `resolve`, results as statistics the core does not read (P-1), response models without domain objects, progress per owner with a pending mark and a connectivity port (ADR-0009), ADR-0012 for the repositories, the screens and the `ViewModel` base. `domain-model.md` §1–§14, `EXTENSIBILITY.md`, `docs/diagrams/README.md`, `AGENTS.md` §3–§4 and the patterns of the README rewritten.
+- **Team modifications:** The decisions are Eduard's (D-1 to D-8, P1 to P5, the deliverables audit). The AI chose where a decision left two options, each logged with its reason in the task document and the PR table: no common builder interface, the Prototype claim dropped, the leaderboard totals kept under one name, `CellView.marks` kept for NFR-01.
+- **Errors and corrections:** The first version of the "class without relations" rule flagged the classes that D-1 itself leaves without a line (a type seen only in a signature), and the type check read the field names of the records as types; both rules were corrected and their tests kept. Two shell heredocs broke on quotes; the edits were redone from script files.
+- **Verification:** `node tool/class-model/generate.mjs --check` (16 files match, no model error); `node --test "tool/**/*.test.mjs"` 59 of 60, the one failure being `tool/sync-levels.test.mjs` on Windows only, as on `main`; `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs` and `flutter analyze --fatal-infos` clean.
+- **Lessons:** A rule is only as good as its exemptions: the first check of isolated classes contradicted the decision it was written for. Writing each rule's "accept" test next to its "report" test caught it.
+
 ### 2026-12-01 — Level builders and level mappers (E10) ([odd/tasks/0007-level-builders.md](odd/tasks/0007-level-builders.md))
 
 - **Author:** Valentina Maza
@@ -349,10 +404,23 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Prompts (faithful paraphrase; original in Spanish):**
   - "Can't I do more? What is everything I have to do?" — answered with the plan to write E10 now, because of the complete version due on 2026-12-04 (C-17).
 - **Result:** the `core/` classes that reading a level needs (`Coordinate`, `ITopology` with the members a level uses, `HexTopology`, `TopologyRegistry`, `Shape`, `TileColor`, `InvalidValueError`), `LevelHeader`, `FitLevel`, `FitPiece`, `FitLevelBuilder`, `SortLevel`, `SortLevelBuilder`; in the adapters `LevelDto`, `LevelMapper`, `IAssetReader`, `FitLevelMapper`, `SortLevelMapper`; `FlutterAssetReader` in the app; the 25 levels in `app/assets/levels/` through `tool/sync-levels.mjs`. Tests: each check of the format (L1, L2, F1–F4, S1, S2, board.topology), the 25 bundled levels, the solution of every Fit level (F5), the 10 invalid fixtures of the API, and the asset reader.
-- **Team modifications:** Pending review. Open question 1 of task 0007 (who writes the `core/` classes) was answered with option (b) pending Eduard's confirmation.
+- **Team modifications:** Eduard's review of #27 and #32 moved the `core/` classes to the engine core of E2 (#34); the next entry rebuilds this work on top of it.
 - **Errors and corrections:** The first version did not compile: a static constant and a field of `SortLevelBuilder` had the same name — `flutter test` on the Mac; renamed. Several one-line `if` statements broke `curly_braces_in_flow_control_structures` once `dart format` split them — `flutter analyze`; braces added.
 - **Verification:** on the MacBook Neo with Flutter 3.47.8: `flutter analyze --fatal-infos --fatal-warnings` → No issues found; `node tool/run-tests.mjs` → 34 tests, 0 failed (engine 24, adapters 8, app 2); `node tool/check-architecture.mjs` and `node tool/check-test-names.mjs` pass.
 - **Lessons:** Writing Dart without a compiler at hand costs one round trip per mistake; the analyzer found both in one run.
+
+### 2026-12-02 — Level reading on the engine core and the final class model (E10) ([odd/tasks/0007-level-builders.md](odd/tasks/0007-level-builders.md))
+
+- **Author:** Valentina Maza
+- **Tool / model:** Claude (claude.ai agent session, configured model Claude Opus 5.5). The workspace now has a Dart 3.14 SDK; the pure-Dart packages were formatted, analyzed and tested there with a minimal stand-in for `package:test`, because pub.dev is not reachable from it. CI runs the real toolchain.
+- **Task:** Follow the reviews of Ali and Eduard on #32: drop the `core/` classes of this branch in favour of the engine core of #34, and adapt `FitLevel`, `FitPiece`, `SortLevel` and their builders to the final model of #30 (private attributes, rules checked by the level itself, `emptyBoard`, `pieceSource`, `trayFrom`, `starsFor`, `isGoalMet`).
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - "They opened more pull requests; let's review them to approve, comment and continue."
+- **Result:** `FitLevel` checks F1 (holes, through `Shape.hasHoles`), F3 and F4; `FitLevelBuilder` resolves the topology, refuses a cell outside it (L2) and turns a `Shape` refusal into F1 or F2. `FitPiece` turns itself and says which cells it covers. `SortLevel` checks the board, the goal, the seed, the colors, S1 and S2, builds its empty board and hands out its tray through a `SeededPieceSource` over a library-private `StackRecipe`; `ColorStack` and `TopBlock` as the model defines them. The mappers follow the positional builder signatures. Tests: each check, the board and pieces a level hands out, the stars, a tray that does not depend on the player's seed, and, in the adapters, the shared tray vector drawn from the bundled `hexa-sort-001` with `Mulberry32`, plus the solution of every Fit level through `FitPiece.rotated` and `cellsAt`.
+- **Team modifications:** Pending review.
+- **Errors and corrections:** `throwsCheck` was defined twice in the engine test support (it already existed in `board_mother.dart`) — `dart analyze`; the copy was removed. Test names with an upper-case check code (`should_refuse_with_F1_…`) broke the naming rule — `tool/check-test-names.mjs`; lowered.
+- **Verification:** `dart format` clean, `dart analyze --fatal-infos` with no issues, engine 165 tests and adapters 19 tests pass in the workspace; `check-architecture`, `check-test-names`, `sync-levels --check`, the tool tests and `class-model/generate.mjs --check` pass. The app test of `FlutterAssetReader` runs only in CI.
+- **Lessons:** A compiler in the workspace turned a round trip per mistake into seconds; the stand-in test package is enough to run the logic, while CI keeps the real one.
 
 ### 2026-12-01 — Home, settings, themes and languages (E1) ([odd/tasks/0008-home-settings-navigation.md](odd/tasks/0008-home-settings-navigation.md))
 
@@ -366,13 +434,26 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
   - Adapters: `ViewModel`, `HomeViewModel`, `SettingsViewModel`.
   - App: `SharedPreferencesRepository`, `SilentAudioOutput`, the themes from the tokens, `AppStrings`, the home, settings and placeholder game screens, the pause menu and the leave confirmation, the composition root.
   - Tooling: `tool/generate-ui.mjs`, which generates the strings and the colors from `docs/ui/`.
-- **Team modifications:** Pending review.
+- **Team modifications:** Ali and Eduard asked on #33 for the CI step of `generate-ui.mjs`, the theme with a system option, and the classes of the final model of #30; the next entry applies them.
 - **Errors and corrections:** One analyzer info (`prefer_initializing_formals` in the composition root) on the first run — `flutter analyze`; fixed with an initializing formal.
 - **Verification:**
   - On the MacBook Neo with Flutter 3.47.8: 52 tests, 0 failed. By package: engine 24, application 7, adapters 11, app 10.
   - Coverage: engine 91.3%, application 100%.
   - `node tool/generate-ui.mjs --check` passes. `node tool/check-test-names.mjs` passes (52 tests).
 - **Lessons:** Generating the texts and colors from the mockup files keeps the app and the design from drifting apart without anyone copying values by hand.
+
+### 2026-12-02 — Home and settings on the final class model (E1) ([odd/tasks/0008-home-settings-navigation.md](odd/tasks/0008-home-settings-navigation.md))
+
+- **Author:** Valentina Maza
+- **Tool / model:** Claude (claude.ai agent session, configured model Claude Opus 5.5). The pure-Dart packages were formatted, analyzed and tested in the workspace with Dart 3.14 and a stand-in for `package:test`; the Flutter app has no SDK there, so its code and tests run in CI.
+- **Task:** Follow the reviews of Ali and Eduard on #33: the theme as light, dark or the system (`ThemeChoice`, open question 1 of task 0008), and the classes of the final model of #30 (ADR-0012 and the model audit).
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - "They opened more pull requests; let's review them to approve, comment and continue."
+- **Result:** in the application layer, `Preferences` with private attributes, `firstLaunch(deviceLanguage)` and `with…` copies; `ThemeChoice`; `GameSummary` with the eight values of the model; the input ports `IListGamesUseCase`, `IGetPreferencesUseCase` and `IChangePreferencesUseCase` and one use case each (`GetPreferencesUseCase` stores the first-launch preferences and applies the sound ones; `ChangePreferencesUseCase` applies and stores); `IPreferencesRepository` with `hasStored`; `IVariantModule` and `VariantRegistry` refusing a repeated game with `InvalidValueError`. In the adapters, `IKeyValueStore` and `KeyValuePreferencesRepository` (ADR-0012), and the view models with the operations of the model. In the app, `SharedPreferencesStore` over `SharedPreferencesAsync`, the theme picker with three options and `ThemeMode.system`, and the composition root wired to the use cases. The services `CatalogService` and `PreferencesService` and `SharedPreferencesRepository` are gone.
+- **Team modifications:** Pending review. Two parts of the model wait for classes that do not exist yet: `ListGamesUseCase` lists the registered games with no best result, saved game or last game until the progress and saved-game repositories exist, and `HomeViewModel` has no sync indicator until the sync use case exists. `IVariantModule` has the four members the home screen needs; the game tasks add the rest. `SilentAudioOutput` and `ListedGame` stay as scaffolding until the audio task and E3–E6.
+- **Errors and corrections:** A field set in an initializer list instead of an initializing formal in a test double — `dart analyze` (`prefer_initializing_formals`); changed.
+- **Verification:** in the workspace, `dart format` clean, `dart analyze --fatal-infos` with no issues, and the tests pass: engine 165, application 9, adapters 24; `check-architecture`, `check-test-names`, `generate-ui --check` and the tool tests pass. The widget tests and the test of `SharedPreferencesStore` run in CI and on the MacBook Neo.
+- **Lessons:** Splitting the preferences between a port in layer 3 and a small store in the app keeps the mapping testable without Flutter.
 
 ## Critical evaluation
 
@@ -398,6 +479,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-11-24 | `sync-levels.mjs` deleted the whole destination folder and the CI only warned | Eduard's review of #20 | Tooling |
 | 2026-11-25 | The test-name check skipped tests whose name `dart format` moved to the next line | The count it printed (2) did not match the tests that ran (4) | Tooling |
 | 2026-12-01 | A static constant and a field with the same name in `SortLevelBuilder`; one-line `if` statements against the lint set | `flutter test` and `flutter analyze` on the MacBook Neo | Code |
+| 2026-12-02 | A helper defined twice in the test support; upper-case check codes in test names | `dart analyze` and `check-test-names.mjs` in the workspace | Code |
 | 2026-12-02 | The adapters rule matched `hexablock_application` as if it were `hexablock_app`; E1 was pushed without running `check-architecture.mjs` | The `quality` check of PR #33 | Tooling |
 - **Impact on productivity and quality:** TODO.
 

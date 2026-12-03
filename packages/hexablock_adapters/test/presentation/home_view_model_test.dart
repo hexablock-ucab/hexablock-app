@@ -7,26 +7,32 @@ void main() {
     final registry = VariantRegistry()
       ..register(_TestGame('game-a'))
       ..register(_TestGame('game-b'));
-    final home = HomeViewModel(CatalogService(registry));
+    final home = HomeViewModel(ListGamesUseCase(registry));
+    var redraws = 0;
+    home.addListener(() => redraws++);
 
     await home.load();
 
     expect(home.games.map((g) => g.gameId), ['game-a', 'game-b']);
+    expect(home.canContinue, isFalse);
+    expect(redraws, 1);
   });
 }
 
-class _TestGame implements VariantModule {
-  _TestGame(this.gameId);
+class _TestGame implements IVariantModule {
+  _TestGame(this._gameId);
+
+  final String _gameId;
 
   @override
-  final String gameId;
+  String get gameId => _gameId;
 
   @override
   bool get hasLevels => false;
 
   @override
-  String get nameKey => 'name.$gameId';
+  String get nameKey => 'name.$_gameId';
 
   @override
-  String get rulesKey => 'rules.$gameId';
+  String get rulesKey => 'rules.$_gameId';
 }

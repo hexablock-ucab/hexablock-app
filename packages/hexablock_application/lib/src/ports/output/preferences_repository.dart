@@ -1,8 +1,12 @@
 import '../../session/preferences.dart';
 
-/// Stored preferences (output port, NFR-02).
+/// The stored preferences (FR-09, FR-10, FR-18, NFR-02).
 abstract interface class IPreferencesRepository {
-  /// The stored preferences, or those of a first launch.
+  /// Whether preferences were stored; nothing is before the first launch
+  /// ends.
+  Future<bool> hasStored();
+
+  /// The stored preferences; only while [hasStored].
   Future<Preferences> load();
 
   /// Stores [preferences].

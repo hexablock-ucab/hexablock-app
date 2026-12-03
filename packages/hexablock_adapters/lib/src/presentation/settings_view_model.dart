@@ -2,51 +2,53 @@ import 'package:hexablock_application/hexablock_application.dart';
 
 import 'view_model.dart';
 
-/// Sound, music, language, theme and tile-symbol settings
-/// (FR-09, FR-10, FR-18).
+/// Sound, music, language, theme and tile-symbol settings (FR-09, FR-10,
+/// FR-18).
 ///
-/// The app's root also listens to it, so a new language or theme applies
-/// to every screen at once.
+/// Each change asks the current [Preferences] for a copy and hands it to the
+/// use case; the screen redraws at once.
 class SettingsViewModel extends ViewModel {
-  /// Creates the view model.
-  SettingsViewModel(this._preferences);
+  /// A view model over the two preference use cases.
+  SettingsViewModel(
+    IGetPreferencesUseCase getPreferences,
+    IChangePreferencesUseCase changePreferences,
+  ) : _getPreferences = getPreferences,
+      _changePreferences = changePreferences;
 
-  final ChangePreferencesUseCase _preferences;
+  final IGetPreferencesUseCase _getPreferences;
+  final IChangePreferencesUseCase _changePreferences;
+  Preferences _current = Preferences.firstLaunch('es');
 
-  /// The preferences in use, once [load] finishes.
-  Preferences? current;
+  /// The preferences on screen.
+  Preferences get current => _current;
 
-  /// Reads the preferences.
+  /// Reads the preferences and redraws.
   Future<void> load() async {
-    current = await _preferences.current();
+    _current = await _getPreferences.execute();
     notifyListeners();
   }
 
-  /// Switches the background music.
-  Future<void> changeMusic({required bool on}) =>
-      _change((p) => p.copyWith(musicOn: on));
+  /// Switches the music.
+  Future<void> changeMusic(bool on) => _change(_current.withMusic(on));
 
-  /// Switches the sound effects.
-  Future<void> changeEffects({required bool on}) =>
-      _change((p) => p.copyWith(effectsOn: on));
+  /// Switches the effects.
+  Future<void> changeEffects(bool on) => _change(_current.withEffects(on));
 
-  /// Picks the language of every text.
+  /// Picks the language.
   Future<void> changeLanguage(Language language) =>
-      _change((p) => p.copyWith(language: language));
+      _change(_current.withLanguage(language));
 
-  /// Picks the dark or the light theme.
-  Future<void> changeTheme({required bool dark}) =>
-      _change((p) => p.copyWith(darkTheme: dark));
+  /// Picks the theme: light, dark or as the system.
+  Future<void> changeTheme(ThemeChoice theme) =>
+      _change(_current.withTheme(theme));
 
-  /// Switches the symbols on the tiles.
-  Future<void> changeTileSymbols({required bool on}) =>
-      _change((p) => p.copyWith(tileSymbols: on));
+  /// Switches the tile symbols.
+  Future<void> changeTileSymbols(bool on) =>
+      _change(_current.withTileSymbols(on));
 
-  Future<void> _change(Preferences Function(Preferences) edit) async {
-    final before = current ?? await _preferences.current();
-    final after = edit(before);
-    current = after;
+  Future<void> _change(Preferences next) async {
+    _current = next;
     notifyListeners();
-    await _preferences.update(after);
+    await _changePreferences.execute(next);
   }
 }

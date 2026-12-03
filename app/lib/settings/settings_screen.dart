@@ -54,85 +54,79 @@ class _SettingsScreenState extends State<SettingsScreen> {
           key: ScreenKeys.settingsTitle,
         ),
       ),
-      body: current == null
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              children: [
-                header('settingsSound'),
-                SwitchListTile(
-                  key: ScreenKeys.musicSwitch,
-                  title: Text(strings.text('settingsMusic')),
-                  subtitle: Text(strings.text('settingsMusicBody')),
-                  value: current.musicOn,
-                  onChanged: (on) => vm.changeMusic(on: on),
+      body: ListView(
+        children: [
+          header('settingsSound'),
+          SwitchListTile(
+            key: ScreenKeys.musicSwitch,
+            title: Text(strings.text('settingsMusic')),
+            subtitle: Text(strings.text('settingsMusicBody')),
+            value: current.musicOn,
+            onChanged: vm.changeMusic,
+          ),
+          SwitchListTile(
+            key: ScreenKeys.effectsSwitch,
+            title: Text(strings.text('settingsEffects')),
+            subtitle: Text(strings.text('settingsEffectsBody')),
+            value: current.effectsOn,
+            onChanged: vm.changeEffects,
+          ),
+          header('settingsDisplay'),
+          ListTile(title: Text(strings.text('settingsLanguage'))),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: SegmentedButton<Language>(
+              segments: [
+                ButtonSegment(
+                  value: Language.es,
+                  label: Text('Español', key: ScreenKeys.language('es')),
                 ),
-                SwitchListTile(
-                  key: ScreenKeys.effectsSwitch,
-                  title: Text(strings.text('settingsEffects')),
-                  subtitle: Text(strings.text('settingsEffectsBody')),
-                  value: current.effectsOn,
-                  onChanged: (on) => vm.changeEffects(on: on),
+                ButtonSegment(
+                  value: Language.en,
+                  label: Text('English', key: ScreenKeys.language('en')),
                 ),
-                header('settingsDisplay'),
-                ListTile(title: Text(strings.text('settingsLanguage'))),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: SegmentedButton<Language>(
-                    segments: [
-                      ButtonSegment(
-                        value: Language.es,
-                        label: Text('Español', key: ScreenKeys.language('es')),
-                      ),
-                      ButtonSegment(
-                        value: Language.en,
-                        label: Text('English', key: ScreenKeys.language('en')),
-                      ),
-                    ],
-                    selected: {current.language},
-                    onSelectionChanged: (picked) =>
-                        vm.changeLanguage(picked.first),
-                  ),
-                ),
-                ListTile(title: Text(strings.text('settingsTheme'))),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: SegmentedButton<bool>(
-                    segments: [
-                      ButtonSegment(
-                        value: true,
-                        label: Text(
-                          strings.text('settingsThemeDark'),
-                          key: ScreenKeys.theme(dark: true),
-                        ),
-                      ),
-                      ButtonSegment(
-                        value: false,
-                        label: Text(
-                          strings.text('settingsThemeLight'),
-                          key: ScreenKeys.theme(dark: false),
-                        ),
-                      ),
-                    ],
-                    selected: {current.darkTheme},
-                    onSelectionChanged: (picked) =>
-                        vm.changeTheme(dark: picked.first),
-                  ),
-                ),
-                SwitchListTile(
-                  key: ScreenKeys.symbolsSwitch,
-                  title: Text(strings.text('settingsGlyphs')),
-                  subtitle: Text(strings.text('settingsGlyphsBody')),
-                  value: current.tileSymbols,
-                  onChanged: (on) => vm.changeTileSymbols(on: on),
-                ),
-                header('settingsAbout'),
-                ListTile(
-                  title: Text(strings.text('settingsCredits')),
-                  subtitle: Text(strings.text('settingsCreditsBody')),
-                ),
-                const SizedBox(height: 24),
               ],
+              selected: {current.language},
+              onSelectionChanged: (picked) => vm.changeLanguage(picked.first),
             ),
+          ),
+          ListTile(title: Text(strings.text('settingsTheme'))),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: SegmentedButton<ThemeChoice>(
+              segments: [
+                for (final (choice, key) in const [
+                  (ThemeChoice.light, 'settingsThemeLight'),
+                  (ThemeChoice.dark, 'settingsThemeDark'),
+                  (ThemeChoice.system, 'settingsThemeSystem'),
+                ])
+                  ButtonSegment(
+                    value: choice,
+                    label: Text(
+                      strings.text(key),
+                      key: ScreenKeys.theme(choice.name),
+                    ),
+                  ),
+              ],
+              selected: {current.theme},
+              onSelectionChanged: (picked) => vm.changeTheme(picked.first),
+            ),
+          ),
+          SwitchListTile(
+            key: ScreenKeys.symbolsSwitch,
+            title: Text(strings.text('settingsGlyphs')),
+            subtitle: Text(strings.text('settingsGlyphsBody')),
+            value: current.tileSymbols,
+            onChanged: vm.changeTileSymbols,
+          ),
+          header('settingsAbout'),
+          ListTile(
+            title: Text(strings.text('settingsCredits')),
+            subtitle: Text(strings.text('settingsCreditsBody')),
+          ),
+          const SizedBox(height: 24),
+        ],
+      ),
     );
   }
 }

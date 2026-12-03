@@ -44,7 +44,7 @@ When the assignment is ambiguous, or a choice affects grading and is not the tea
 
 ## 3. Architecture rules (Clean Architecture)
 
-> **Decision status.** The assignment fixes Clean Architecture and the Dependency Rule (C-05). The team accepted Flutter and Dart (ADR-0002), one Dart package per layer (ADR-0003), the grid-topology extension point (ADR-0004), the board and level builders (ADR-0006), local data with drift and view models in plain Dart (ADR-0007) and the iOS installation from a Mac (ADR-0008). All of these are binding.
+> **Decision status.** The assignment fixes Clean Architecture and the Dependency Rule (C-05). The team accepted Flutter and Dart (ADR-0002), one Dart package per layer (ADR-0003), the grid-topology extension point (ADR-0004), the board and level builders (ADR-0006), local data with drift and view models in plain Dart (ADR-0007), the iOS installation from a Mac (ADR-0008) and a client without value objects (ADR-0010). All of these are binding. ADR-0011 (proposed) moves the generator's implementation to the adapters and ADR-0012 (proposed) puts every repository in the adapters layer; the rules below already follow them.
 
 Four concentric layers. Source code dependencies point inward only (the Dependency Rule).
 
@@ -60,10 +60,10 @@ Layout (ADR-0003):
 Binding rules (C-05, C-19 to C-22, NFR-02 to NFR-05):
 
 - The domain and the use cases are **pure Dart** (`hexablock_engine` and `hexablock_application`). They never import `package:flutter`, a database, `http`, or a random-number library. The package boundary enforces this: a forbidden import does not compile.
-- Ports (interfaces) are declared in the inner layer that **uses** them. Adapters implement them in an outer layer. The interfaces the domain itself calls (piece source, random generator) live in `hexablock_engine`; the I/O ports (repositories, remote API, session storage, system clock) live in `hexablock_application` (ADR-0003).
+- Ports (interfaces) are declared in the inner layer that **uses** them. Adapters implement them in an outer layer. The interfaces the domain itself calls (piece source, random source) live in `hexablock_engine`; the I/O ports (repositories, remote API, session storage) live in `hexablock_application` (ADR-0003); the clock port (`IClock`) lives in `hexablock_engine`, because the domain's stopwatch calls it. Every repository implementation is an adapter in `hexablock_adapters`; a Flutter plugin it needs sits in `app/` behind a port of layer 3 (`IAssetReader`, `IKeyValueStore`, `ISecureStorage`; ADR-0012).
 - The engine never contains a condition on the variant type (`if (rules is HexaSortRules)`). Variation lives behind interfaces.
 - Data crosses layer boundaries as domain types inward and as DTOs or view models outward. Mappers live in layer 3.
-- Randomness, time and IDs are injected, never created inside the domain. The domain's random generator is its own pure algorithm with its state as a value object, never the platform's `Random` (ADR-0003). Tests use seeded sources.
+- Randomness, time and IDs are injected, never created inside the domain. The domain depends on `IRandomSource`, whose state is a 32-bit integer; the algorithm (`Mulberry32`) is an adapter in `hexablock_adapters`, and the domain never uses the platform's `Random` (ADR-0003, ADR-0010, ADR-0011). Tests use seeded sources.
 - Rendering, persistence and the remote API are replaceable details behind ports (NFR-02). Grid geometry is an extension point (ADR-0004). Do not hard-code a widget or an HTTP detail inside the domain.
 - **Do not over-engineer.** Add an abstraction only when a requirement, an ADR or a second real implementation needs it. Abstractions declared in an ADR are requirements, not speculation.
 
@@ -73,11 +73,11 @@ Low-level details are replaceable: the database, the board shape (for example sq
 
 - Everything in the repository is **English**: code, identifiers, comments, docs, commit messages, PR text. Team chat and `odd/tasks` logs may be Spanish.
 - Names say what a thing is in the domain: `HexCoord`, `ColorStack`, `LineClearRule`. No `Manager`, `Helper`, `Util` or `Data` suffix without a real reason.
-- **No primitive obsession** (C-32): the domain and the use cases model their concepts as value objects, not as bare numbers or strings: coordinates, identifiers, scores, colors, tile values, `gameId`. Booleans are acceptable, and so is an integer the team justifies as needing no value object of its own (C-32). Primitives appear only at the boundaries (DTOs, persistence, UI) and the mappers in layer 3 convert them. A value object validates itself when created and compares by value.
-- **Names say the role and the layer** (course convention): input ports are interfaces named after the use case (`StartGameUseCase`, `ApplyMoveUseCase`); the application class that implements them is a service (`GameSessionService`); output ports name what the inner layer needs (`ProgressRepository`, `PieceSource`, `Clock`); adapters name the technology and the role (`SqliteProgressRepository`, `HttpLeaderboardGateway`); presentation classes name their screen (`GameViewModel`). Repositories, factories, builders and value objects carry those names too.
+- **No value objects in the client** (C-32, ADR-0010): no class exists only to wrap one primitive, and no class carries the `«Value Object»` stereotype. A single value is a primitive or a core type (`int`, `String`, `DateTime`, `Duration`), a closed set is an `enum`, and a small group of values without behavior is a record. The class that owns a rule checks its invariant when the object is created, in its constructor, named constructor or builder, and raises a domain error when a value is out of range. A class with behavior stays a class, even when it holds one value (`NumberTile` carries the merge capability that `IMergeable` bounds).
+- **Names say the role and the layer.** Every interface starts with `I` and a capital, like the assignment's (`IGameRules`, `IPieceSource`). **One class per use case** (assignment §3.4, §3.5): the class is named after the use case and offers one operation, `execute(…)` (`ApplyMoveUseCase.execute(intent)`), and implements its input port `I<Name>UseCase` (`IApplyMoveUseCase`); what several use cases share is a service of layer 2 (`SessionManager`, `CurrentPlayer`). Output ports name what the inner layer needs (`IProgressRepository`, `IPieceSource`, `IClock`); adapters name the technology and the role (`DriftProgressRepository`, `HttpLeaderboardGateway`); presentation classes name their screen (`GameViewModel`). Repositories, factories and builders carry those names too.
 - One reason to change per class (SRP). Small interfaces (ISP). Depend on abstractions (DIP).
 - Use bounded generics when the engine needs a capability of the cell content (for example `TCell extends Mergeable<TCell>`). Document each bound in the README *Generic Engine* section.
-- Prefer composition over inheritance. Use inheritance only for a real *is-a* relation or a Template Method.
+- Prefer composition over inheritance. Use inheritance only for a real *is-a* relation.
 - Comments explain *why*, not *what*. Short sentences, active voice, present tense.
 - Prefer the Dart and Flutter SDKs and already-installed packages. A new dependency needs a one-line justification in the PR and must be a mainstream, maintained package.
 - Run `dart format` and `flutter analyze --fatal-infos` before you finish; CI fails on any finding.
@@ -86,33 +86,34 @@ Low-level details are replaceable: the database, the board shape (for example sq
 
 Sources: Martin, *Clean Architecture* (2017), chapter 20 (entities hold the critical business rules); Gamma et al., *Design Patterns* (1994), *Memento* and *Observer*; Esposito, *Clean Architecture with .NET* (2024), chapter 6 (the anemic model). `docs/domain-model.md` (deliverable D1) lists every domain class with its role; update it in the same PR as the code.
 
-Why these rules and no others: the scope has no invariant that spans several objects and no other part of the system that reacts to domain events, so aggregates, domain services and domain events would add structure without meeting any requirement. Each rule below has its own reason: value objects come from C-32; behavior in the domain comes from the Dependency Rule and the isolated engine tests (NFR-03, C-23a); immutable state and Memento come from FR-45, FR-66, SCORE-2 and the undo rules of `docs/game-rules.md`.
+Why these rules and no others: the scope has no invariant that spans several objects and no other part of the system that reacts to domain events, so aggregates, domain services and domain events would add structure without meeting any requirement. Each rule below has its own reason: invariants checked at creation come from C-32 and ADR-0010; behavior in the domain comes from the Dependency Rule and the isolated engine tests (NFR-03, C-23a); immutable state and Memento come from FR-45, FR-66, SCORE-2 and the undo rules of `docs/game-rules.md`.
 
 - **One name per concept.** Every concept has one name, recorded in the glossary of `docs/domain-model.md` with its Spanish term. Code, tests, diagrams and documents use that name and no synonym; renaming a concept renames the code in the same PR.
 - **Behavior lives with its data.** The rules of each variant live in domain classes, which expose operations named after the player's action (`placePiece`, `slide`, `undoLastMove`) and questions the rules ask (`isSolved()`, `canPlace(piece, at)`). Use cases load, call, save and notify; they never decide a game rule. When a use case reads a domain object, decides and writes the result back, the decision belongs inside the domain object (*tell, don't ask*). This is how the code avoids the anemic model.
 - **Immutable game state.** The state of a game is immutable: each action returns a new state. No setters and no public fields that can change.
-- **Read-only getters.** A read-only getter is allowed where something outside needs the value (a screen, a mapper, a test) and cannot change the object through it. Whoever reads a value never takes a decision that belongs to the domain; if it does, move the decision into the domain.
-- **Value objects** are immutable (an operation returns a new value: `score.add(points)`), compare by value (`==` and `hashCode`), validate themselves when created, and carry the behavior of their concept.
-- **Classes with identity** (a game session, a level) compare by their identity, which is a value object (`LevelId`).
+- **Private attributes, queries with a business name.** Every attribute is private. A value another class needs (a screen, a mapper, a use case) is read through a query named after what the reader needs (`remainingMoves()`, `isSolved()`; in Dart, a getter), and only where some class reads it: no getter per attribute, no `getX()` or `setX()`, no setter. Whoever reads a value never takes a decision that belongs to the domain; if it does, move the decision into the domain.
+- **Invariants at creation.** A constructor, named constructor or builder refuses a value out of range, so no object exists in an invalid state; after that, every transition returns a new object that keeps the invariant (`state.withPointsAdded(points)`). A class defines `==` and `hashCode` only where a collection or a rule compares two instances by content (`Coordinate` as a map key).
+- **Classes with identity** (a level, a Fit piece) compare by their identity, a `String` or `int` id that the class checks when created (`levelId`).
 - **Undo and saved games.** GoF Memento: each variant decides what goes into its snapshot (board, score, random generator state). The snapshot is immutable, and the state comes back through a named constructor (`restore(snapshot)`).
-- **Random generator.** The domain holds its own pure random algorithm, with its state as a value object, and receives it injected (seeded in tests). It never uses the platform's generator (`dart:math` `Random`), so a snapshot can save and restore the sequence.
+- **Random generator.** The domain depends on `IRandomSource`, an immutable generator whose state is an integer, and receives it injected (seeded in tests). Its implementation is an adapter (ADR-0011) whose sequence is fixed by a shared test vector (`docs/domain-model.md` §9). The domain never uses the platform's generator (`dart:math` `Random`), so a snapshot can save and restore the sequence.
 - **Game events.** GoF Observer: the engine publishes events with past-tense names (`LinesCleared`, `LevelCompleted`) to registered listeners. The engine does not know who listens (sound, screen, persistence).
 - **Label each class with the role it really plays**, in code names, docs and diagrams:
 
 | Class or kind | Role |
 |---|---|
-| `HexCoord`, `Score`, `GameId`, `LevelId` | Value object |
+| `FitLevel`, `SortLevel`, `FitPiece` | Entity with identity: compares by its id |
 | Factory per variant (ADR-0006) | GoF Abstract Factory: builds one variant's family of objects |
 | Board and level builder (ADR-0006) | GoF Builder |
 | Rule per variant (`LineClearRule`) | GoF Strategy |
-| Game and menu states | GoF State |
+| Game phases (`GamePhase`) | GoF State |
 | Game snapshot | GoF Memento |
 | Game event listeners | GoF Observer |
-| `GameSessionService` | Service that implements a use case (layer 2) |
-| `ProgressRepository` | Repository: the port lives in layer 2, where it is used (section 3); its adapter in layer 3 |
+| `ApplyMoveUseCase` and every `<Name>UseCase` | One use case: `execute`, behind its input port `I<Name>UseCase` (layer 2) |
+| `SessionManager`, `AudioManager` | GoF Singleton by injection with a single scope (assignment §3.3): created once by the composition root, no static accessor |
+| `IProgressRepository` | Repository: the port lives in layer 2, where it is used (section 3); its adapter in layer 3 |
 | DTOs, mappers, view models | Boundary types of layers 3 and 4 |
 
-In the class diagram, value objects and classes with identity carry their stereotype and every other class keeps its own role, as `docs/diagrams/README.md` states.
+No class carries an `«Entity»` stereotype: in Clean Architecture every class of layer 1 is an entity (Martin, ch. 20), and the layer already says so. `docs/domain-model.md` §1 names the classes with identity. A class with data and no behavior shows why with its stereotype (`«DTO»`, `«Request Model»`, `«Response Model»`, `«Event»`, `«Memento»`, `«Error»`); any other group of values without behavior is a named record. Undo and redo are Memento, not Command: the states are immutable and a Command's `undo` would have to keep the whole state anyway (`docs/domain-model.md` §8). The behavioral patterns of the model are Strategy, Observer, State and Memento. `node tool/class-model/generate.mjs --check` enforces these rules on the class model (`docs/diagrams/README.md`).
 
 ## 5. Tests
 
@@ -173,7 +174,7 @@ flutter test --coverage                     # tests of the current package
 node tool/check-architecture.mjs            # Clean Architecture import rules
 node tool/check-test-names.mjs              # should_<result>_when_<condition>
 node tool/check-coverage.mjs                # 90% minimum in domain and use cases
-node tool/class-model/generate.mjs [--check] # class diagram views, D1 tables and explorer from class-model.json
+node tool/class-model/generate.mjs [--check] # class diagram views, D1 tables and explorer from class-model.json; --check also enforces the model rules
 node --test "tool/**/*.test.mjs"             # tests of the tools
 ```
 

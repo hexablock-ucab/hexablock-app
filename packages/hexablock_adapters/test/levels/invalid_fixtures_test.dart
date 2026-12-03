@@ -18,10 +18,7 @@ void main() {
       'sort-min-gt-max.json': (sort.toLevel, _check('S1')),
       'sort-thresholds-ascending.json': (sort.toLevel, _check('S2')),
       'unknown-topology.json': (sort.toLevel, _check('board.topology')),
-      'sort-unknown-color.json': (
-        sort.toLevel,
-        throwsA(isA<InvalidValueError>()),
-      ),
+      'sort-unknown-color.json': (sort.toLevel, _check('payload.tray.colors')),
       'not-json.json': (fit.toLevel, throwsA(isA<FormatException>())),
     };
 

@@ -13,7 +13,7 @@ void main() {
 
     await app.whenThePlayerPicksTheLanguage('en');
 
-    app.thenTheSettingsAreIn(Language.en);
+    await app.thenTheSettingsAreIn(Language.en);
   });
 
   testWidgets('should_keep_the_light_theme_when_the_player_picks_it', (
@@ -25,8 +25,19 @@ void main() {
 
     await app.whenThePlayerPicksTheLightTheme();
 
-    app.thenTheLightThemeIsStored();
+    await app.thenTheLightThemeIsStored();
   });
+
+  testWidgets(
+    'should_follow_the_system_theme_when_the_app_starts_for_the_first_time',
+    (tester) async {
+      final app = AppTestApi(tester).givenAFreshInstallation();
+
+      await app.whenThePlayerStartsTheApp();
+
+      await app.thenTheSystemThemeIsStored();
+    },
+  );
 
   testWidgets('should_fit_360_by_780_when_the_screens_are_in_spanish', (
     tester,

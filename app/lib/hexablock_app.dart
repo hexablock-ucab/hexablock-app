@@ -54,16 +54,18 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
   @override
   Widget build(BuildContext context) {
     final preferences = widget.settings.current;
-    final language = preferences?.language ?? Language.es;
-    final dark = preferences?.darkTheme ?? true;
     return MaterialApp(
       navigatorKey: _navigator,
       title: 'HexaBlock Suite',
       theme: HexaBlockTheme.light(),
       darkTheme: HexaBlockTheme.dark(),
-      themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+      themeMode: switch (preferences.theme) {
+        ThemeChoice.light => ThemeMode.light,
+        ThemeChoice.dark => ThemeMode.dark,
+        ThemeChoice.system => ThemeMode.system,
+      },
       builder: (context, child) => StringsScope(
-        strings: AppStrings(language),
+        strings: AppStrings(preferences.language),
         child: child ?? const SizedBox(),
       ),
       home: HomeScreen(

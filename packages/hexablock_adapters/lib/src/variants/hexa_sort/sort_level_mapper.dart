@@ -36,12 +36,12 @@ class SortLevelMapper {
         .withBoard(shape.integer('radius'))
         .withGoal(payload.integer('goal'))
         .withTray(
-          seed: tray.integer('seed'),
-          colors: [for (final name in tray.strings('colors')) _color(name)],
-          minStackSize: size.integer('min'),
-          maxStackSize: size.integer('max'),
+          tray.integer('seed'),
+          [for (final name in tray.strings('colors')) _color(name)],
+          size.integer('min'),
+          size.integer('max'),
         )
-        .withThresholds(first: thresholds[0], second: thresholds[1])
+        .withThresholds(thresholds[0], thresholds[1])
         .build();
   }
 
@@ -51,6 +51,9 @@ class SortLevelMapper {
         return color;
       }
     }
-    throw InvalidValueError('"$name" is not a color of the palette');
+    throw InvalidValueError(
+      '"$name" is not a color of the palette',
+      'payload.tray.colors',
+    );
   }
 }

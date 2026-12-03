@@ -1,6 +1,6 @@
 # 0007 — Level builders and level mappers (E10)
 
-- **Status:** Verifying — specs in review in #27; code written in parallel because of the 2026-12-04 milestone (C-17)
+- **Status:** Verifying — rebuilt on the engine core of #34 and the final model of #30
 - **Owner:** Valentina Maza
 - **Branch / PR:** `feat/level-builders` · #<n>
 - **Requirements:** FR-04, FR-14, FR-40, FR-43, FR-50, C-23a, C-23d, C-23f, C-32, NFR-02, NFR-03
@@ -98,15 +98,15 @@ The classes are fixed in `docs/domain-model.md` as task 0009 (#30) rebuilt it wi
 
 ## Tasks
 
-- [ ] **T1** (S3) `LevelHeader` and its L1 check, test first.
-- [ ] **T2** (S3, S5) `FitLevelBuilder`, `FitLevel` and `FitPiece`.
-- [ ] **T3** (S3) `SortLevelBuilder` and `SortLevel`.
-- [ ] **T4** (S6) `LevelDto` and `LevelMapper`.
-- [ ] **T5** (S1, S4) `FitLevelMapper`, `SortLevelMapper`, the test over the bundled levels and the test over the fixtures.
-- [ ] **T6** (S2) Test of the solutions of the bundled Fit levels.
-- [ ] **T7** (S7) `FlutterAssetReader` and the assets in `app/pubspec.yaml`.
+- [x] **T1** (S3) `LevelHeader` and its L1 check, test first (in #34).
+- [x] **T2** (S3, S5) `FitLevelBuilder`, `FitLevel` and `FitPiece`.
+- [x] **T3** (S3) `SortLevelBuilder` and `SortLevel`.
+- [x] **T4** (S6) `LevelDto` and `LevelMapper`.
+- [x] **T5** (S1, S4) `FitLevelMapper`, `SortLevelMapper`, the test over the bundled levels and the test over the fixtures.
+- [x] **T6** (S2) Test of the solutions of the bundled Fit levels.
+- [x] **T7** (S7) `FlutterAssetReader` and the assets in `app/pubspec.yaml`.
 - [x] **T8** README *Levels* section.
-- [ ] **T9** `log-ai-usage` entry.
+- [x] **T9** `log-ai-usage` entry.
 
 ## Verification
 
@@ -157,3 +157,5 @@ A teammate approves S1–S8 and answers the two open questions in the PR. Then T
 - 2026-12-01 — Valentina on the MacBook Neo: analyze clean and 34 tests green after one correction (a name clash in `SortLevelBuilder` and missing braces).
 - 2026-12-02 — Eduard answered the first draft on #27, before #30. Question 1: option (a), with the `core/` classes in a short E2 pull request that goes first. Question 2: ignore the unknown field but refuse a color outside the palette, which this branch already does (`sort-unknown-color.json`). Old question 3: the builder gets the raw values and gives S1 and S2, as here. The `core/` classes are already written in this branch exactly as §15 of #30 defines them, so the proposal to the team is to move them to that E2 pull request instead of writing them again.
 - 2026-12-02 — Reviews of Ali and Eduard on #32. Done: rebased on `main` after #27 (this branch's 0007 kept); levels copied again from api `main` 41eec01, after api #30 retuned the 10 Hexa Sort levels; README *Levels* written (T8). Waiting: the final model of #30 (private attributes, `FitLevel`, `SortLevel` and `FitPiece` with their own behavior), and the short pull request with only `core/` that goes first, agreed by Eduard on #32.
+- 2026-12-02 — Valentina Maza (verbatim): "han hecho mas pr, veamos para aceptar, comentar y continuar"
+- 2026-12-02 — Valentina Maza with Claude: #34 brought the engine core (E2) with the `core/` classes, so this branch drops its own and sits on top of it. `FitLevel`, `FitPiece`, `SortLevel` and the builders follow the final model of #30: private attributes; the level checks its own rules (F1 holes, F3, F4; S1, S2) and the builder only resolves the topology, refuses cells outside it (L2) and turns a `Shape` refusal into F1 or F2; `emptyBoard`, `pieceSource`, `trayFrom`, `isGoalMet`, `starsFor`. `ColorStack`, `TopBlock` and `StackRecipe` came in because `trayFrom` needs them. A new adapters test draws the shared tray vector from the bundled `hexa-sort-001`. The branch is merged with #34 instead of rebased, because `AGENTS.md` §6 forbids a force push.

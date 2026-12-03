@@ -2,9 +2,9 @@ import 'package:hexablock_application/hexablock_application.dart';
 
 /// A game the home screen lists before its module exists (E3 to E6).
 ///
-/// Each game task replaces its entry in the composition root with the real
-/// module; no screen changes.
-class ListedGame implements VariantModule {
+/// Scaffolding: each game task replaces its entry in the composition root
+/// with the real module; no screen changes.
+class ListedGame implements IVariantModule {
   /// Creates the entry.
   const ListedGame({
     required this.gameId,
