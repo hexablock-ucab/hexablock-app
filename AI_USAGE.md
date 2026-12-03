@@ -52,6 +52,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-11-25 | [Requirements baseline](#2026-11-25--requirements-baseline-docs-no-task-document) |
 | 2026-11-25 | [ADRs of the app accepted](#2026-11-25--adrs-of-the-app-accepted-oddtasks0006-accept-adrsmd) |
 | 2026-11-24 | [Script that copies the levels from hexablock-api](#2026-11-24--script-that-copies-the-levels-from-hexablock-api-oddtasks0004-sync-levelsmd) |
+| 2026-12-01 | [Client without value objects (requirements and ADR-0010)](#2026-12-01--client-without-value-objects-requirements-and-adr-0010-oddtasks0009-domain-model-reviewmd) |
 | 2026-11-25 | [App skeleton: pub workspace, composition root and CI](#2026-11-25--app-skeleton-pub-workspace-composition-root-and-ci-oddtasks0001-bootstrap-workspacemd) |
 | 2026-11-28 | [Offline play and synchronization ADR (D6)](#2026-11-28--offline-play-and-synchronization-adr-d6-docs-no-task-document) |
 | 2026-12-01 | [App skeleton ready for review](#2026-12-01--app-skeleton-ready-for-review-testing-rules-material_ui-and-adapter-placement-oddtasks0001-bootstrap-workspacemd) |
@@ -313,6 +314,18 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** 4 tool tests on temporary folders (first copy, other files kept, only changed and stale levels touched, every difference listed); run against hexablock-api `main`: 25 levels copied, a `README.md` in the folder kept, an extra level reported and then removed.
 - **Lessons:** A script that writes into someone else's folder should touch only what it owns.
 
+### 2026-12-01 — Client without value objects: requirements and ADR-0010 (odd/tasks/0009-domain-model-review.md)
+
+- **Author:** Eduard Velasco
+- **Pull request:** `feat/client-without-value-objects`, paired with the pull request of the same slug in hexablock-api
+- **Tool / model:** Claude Code (VS Code extension), model Claude Opus 5.5.
+- **Task:** Apply the team's decisions of 2026-12-01 to the rules of the app: the new text of C-17, C-19 (a) and C-32, a proposed ADR that removes value objects from the client and decides the cell type of Hexa Merge, and the rules of `AGENTS.md`, `docs/diagrams/README.md` and `docs/game-rules.md` that asked for value objects (C-17, C-19, C-27, C-32).
+- **Prompts:** The full request is quoted verbatim in the task document's log. The parts that fixed this pull request: "cambia C-17, C-19(a) y C-32 en docs/requirements.md con el texto EXACTO de las decisiones", "añade ADR-0010 \"Model the client without value objects\" en estado Proposed, justificado solo con lógica de diseño y requisitos", "El ADR resuelve también el tipo de celda de Hexa Merge frente a la restricción IMergeable".
+- **Result:** The three rows and a revision-history row in `docs/requirements.md`; ADR-0010 (Proposed), which keeps a `NumberTile` class that implements `IMergeable<NumberTile>` instead of an `int` with an injected merge strategy; the value-object rules of `AGENTS.md`, `docs/diagrams/README.md`, `docs/game-rules.md` and the `architecture-reviewer` agent rewritten as "invariants checked at creation"; a status note in ADR-0003 and ADR-0004 that points to ADR-0010, because ADR-0001 forbids editing an accepted decision; the task document 0009.
+- **Team modifications:** The decisions (no value objects in the client, tactical DDD in the API, the dates of C-17) are the team's, recorded in the decisions file of 2026-12-01; the AI wrote the ADR and the rule text from them. Changes the teammates make in review are added here before merge.
+- **Errors and corrections:** None detected in this change.
+- **Verification:** Each requirement row was replaced by a script that fails when the text to replace is not found exactly once; the rows were compared with the decisions file; `grep` over the repository finds no rule that still asks for a value object outside the class model, which pull request 2 of the task changes. The Dart behavior the ADR relies on (an extension type may only implement its representation type, a supertype of it or another extension type) was checked in the Dart language guide through Context7.
+- **Lessons:** An accepted ADR changes through a new ADR; writing the superseding note in the old ADR's status line keeps both readable without editing the old decision.
 ### 2026-11-25 — App skeleton: pub workspace, composition root and CI (odd/tasks/0001-bootstrap-workspace.md)
 
 - **Author:** Eduard Velasco

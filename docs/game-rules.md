@@ -8,7 +8,7 @@ This document records one decision for each open rule, so the engine, the rule t
   Each example is written so that a rule test can reuse it as its Arrange – Act – Assert data (C-23b).
 - **Topology:** the rules speak of "the topology's axes and neighbors", not of hexagons, because the grid geometry may change (ADR-0004).
   Values that hold only for the current hexagonal topology are marked **[hex]**.
-- **Value objects:** scores, stars, moves, time and goals are domain concepts (`Score`, `StarCount`, `MoveCount`, `ElapsedTime`, `GoalCount`), not bare numbers.
+- **Values:** scores, stars, moves, time and goals are integers and durations; the class that owns each rule checks its range when it creates its object (C-32, ADR-0010).
   This document names them only; it does not design the classes.
 
 Rules are labeled (`SORT-1`, `LINES-1`, ...) so tests and the final table can refer to them.
