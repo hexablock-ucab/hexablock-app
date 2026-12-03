@@ -7,7 +7,7 @@ The team cites every source of code, algorithms, assets and tools that it did no
 | Source | Used for | Where |
 |---|---|---|
 | Red Blob Games, *Hexagonal Grids* — https://www.redblobgames.com/grids/hexagons/ | Axial coordinates, neighbors, rotation and lines on hex grids (reference for algorithms) | TODO: files that adapt it, each with an `// Adapted from:` comment |
-| Tommy Ettinger, *Mulberry32* (2017, public domain, CC0) — https://gist.github.com/tommyettinger/46a874533244883189143505d203312c | The seeded random generator of the domain (NFR-05) | `docs/domain-model.md` §9; the generator class once it is written |
+| Tommy Ettinger, *Mulberry32* (2017, public domain, CC0) — https://gist.github.com/tommyettinger/46a874533244883189143505d203312c | The seeded random generator of the domain (NFR-05) | `docs/domain-model.md` §9; `packages/hexablock_adapters/lib/src/random/mulberry32.dart` |
 
 ## Development tools (not shipped in the app)
 
