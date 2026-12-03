@@ -110,7 +110,7 @@ package "hexablock_engine / core/pieces" {
     +cursor() : int
     +isExhausted() : bool
     +next() : PieceDraw<TPiece>
-    +restoredAt(cursor : int) : IPieceSource<TPiece>
+    +restoredAt(cursor : int) : IPieceSource<TPiece> {exception InvalidValueError}
   }
 }
 package "hexablock_engine / core/time" {

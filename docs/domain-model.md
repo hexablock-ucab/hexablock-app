@@ -542,7 +542,7 @@ domain · `hexablock_engine` · `core/board` · Builder (builder) · Traces: ADR
 
 Builds a valid Board step by step: a regular board of a radius (configuration: 4 for Lines, 2 for Sort and Merge) or an arbitrary set of cells (a Fit figure), then initial contents. A radius below 0 or a content outside the board raises InvalidValueError.
 
-- **Invariant:** a radius >= 0; every cell valid in the topology; contents only on board cells.
+- **Invariant:** at least one cell (a radius below 0 gives none, so build() refuses it: check board-empty); every cell valid in the topology; contents only on board cells.
 - **Attributes:** `-topology: ITopology`, `-cells: Set<Coordinate>`, `-contents: Map<Coordinate, TCell>`
 - **Operations:** `+BoardBuilder(topology : ITopology)`, `+regular(radius : int) : BoardBuilder<TCell>`, `+cells(cells : Iterable<Coordinate>) : BoardBuilder<TCell>`, `+withCell(at : Coordinate, cell : TCell) : BoardBuilder<TCell>`, `+build() : Board<TCell> {exception InvalidValueError}`
 - **Relations:** association `ITopology` [1] topology; association `Board` (creates)
@@ -793,7 +793,7 @@ A state that exports what undo must bring back and rebuilds itself from it. TSel
 
 domain · `hexablock_engine` · `core/memento` · Memento (caretaker), Observer (concrete observer) · Traces: FR-45, FR-66, FIT-4, SCORE-2, MERGE-4, C-21
 
-Caretaker. Listens to the engine and refreshes latest on every change, restores included. When the cause is moveApplied it also keeps before.toSnapshot(), dropping the oldest beyond limit (Fit: unlimited; Merge: 1). undo restores latest.restoredFrom(the last snapshot) into the engine. Never reads a snapshot.
+Caretaker. Listens to the engine and refreshes latest on every change, restores included. When the cause is moveApplied it also keeps before.toSnapshot(), dropping the oldest beyond limit (Fit: unlimited; Merge: 1). undo restores latest.restoredFrom(the last snapshot) into the engine. Never reads a snapshot. The engine takes a restore only while the game accepts moves; when it does not (a paused game), undo keeps the snapshot.
 
 - **Invariant:** limit >= 1 when given (without it the history is unlimited).
 - **Attributes:** `-target: IRestorable<TState>`, `-limit: int`, `-past: List<TSnapshot>`, `-latest: TState`
@@ -852,11 +852,11 @@ A piece source driven by a random source and a recipe. Same seed and recipe give
 
 domain · `hexablock_engine` · `core/pieces` · Traces: FR-40, C-19d
 
-A piece source over a fixed list, delivered in order; cursor is the index of the next piece and isExhausted tells when none is left. A Fit level creates one over its pieces (FitLevel.pieceSource(); §1.5: pieces defined by the level), and FitState.start takes them all.
+A piece source over a fixed list, delivered in order; cursor is the index of the next piece and isExhausted tells when none is left. A Fit level creates one over its pieces (FitLevel.pieceSource(); §1.5: pieces defined by the level), and FitState.start takes them all. restoredAt refuses a cursor outside 0 .. number of pieces (check piece-cursor).
 
 - **Invariant:** at least one piece; 0 <= position <= number of pieces.
 - **Attributes:** `-pieces: List<TPiece>`, `-position: int`
-- **Operations:** `+FixedPieceSource(pieces : List<TPiece>) {exception InvalidValueError}`, `+cursor() : int`, `+isExhausted() : bool`, `+next() : PieceDraw<TPiece>`, `+restoredAt(cursor : int) : IPieceSource<TPiece>`
+- **Operations:** `+FixedPieceSource(pieces : List<TPiece>) {exception InvalidValueError}`, `+cursor() : int`, `+isExhausted() : bool`, `+next() : PieceDraw<TPiece>`, `+restoredAt(cursor : int) : IPieceSource<TPiece> {exception InvalidValueError}`
 - **Relations:** realization `IPieceSource`
 
 **Folder `core/time`**
