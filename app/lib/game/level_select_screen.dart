@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../common/how_to_play.dart';
 import '../l10n/app_strings.dart';
 import '../screen_keys.dart';
 
@@ -12,14 +13,19 @@ import '../screen_keys.dart';
 /// done; then the screen shows the stars and the locks.
 class LevelSelectScreen extends StatelessWidget {
   /// The [levelCount] levels of the game named by [nameKey], with the hint
-  /// of [hintKey]; [onPlay] opens a level by its number.
+  /// of [hintKey] and how to play it ([howTo]); [onPlay] opens a level by
+  /// its number.
   const LevelSelectScreen({
     required this.nameKey,
     required this.hintKey,
     required this.levelCount,
+    required this.howTo,
     required this.onPlay,
     super.key,
   });
+
+  /// How the game is played (FR-17).
+  final HowToPlay? howTo;
 
   /// The translation key of the game's name.
   final String nameKey;
@@ -40,7 +46,10 @@ class LevelSelectScreen extends StatelessWidget {
     final colors = theme.colorScheme;
     return Scaffold(
       key: ScreenKeys.levelSelect,
-      appBar: AppBar(title: Text(strings.text(nameKey))),
+      appBar: AppBar(
+        title: Text(strings.text(nameKey)),
+        actions: [if (howTo case final howTo?) HowToPlayButton(howTo)],
+      ),
       body: SafeArea(
         child: Column(
           children: [
