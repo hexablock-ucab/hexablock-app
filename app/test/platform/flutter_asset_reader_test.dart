@@ -12,17 +12,26 @@ void main() {
       final topologies = TopologyRegistry()..register(HexTopology());
       const reader = FlutterAssetReader();
 
-      final fit = FitLevelMapper(topologies, const LevelMapper()).toLevel(
-        await reader.readText('assets/levels/hexa-fit/hexa-fit-001.json'),
+      final fitText = await reader.readText(
+        'assets/levels/hexa-fit/hexa-fit-001.json',
       );
-      final sort = SortLevelMapper(topologies, const LevelMapper()).toLevel(
-        await reader.readText('assets/levels/hexa-sort/hexa-sort-001.json'),
+      final sortText = await reader.readText(
+        'assets/levels/hexa-sort/hexa-sort-001.json',
       );
 
-      expect(
-        [fit.header.id, sort.header.id],
-        ['hexa-fit-001', 'hexa-sort-001'],
-      );
+      final fit = FitLevelMapper(
+        topologies,
+        const LevelMapper(),
+      ).toLevel(fitText);
+      final sort = SortLevelMapper(
+        topologies,
+        const LevelMapper(),
+      ).toLevel(sortText);
+
+      expect(const LevelMapper().parse(fitText).levelId, 'hexa-fit-001');
+      expect(const LevelMapper().parse(sortText).levelId, 'hexa-sort-001');
+      expect(fit.emptyBoard().coordinates, isNotEmpty);
+      expect(sort.emptyBoard().coordinates, hasLength(19));
     },
   );
 }
