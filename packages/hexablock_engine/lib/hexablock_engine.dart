@@ -48,3 +48,8 @@ export 'src/core/rules/mergeable.dart';
 export 'src/core/rules/slide_merge_rule.dart';
 export 'src/core/time/clock.dart';
 export 'src/core/time/game_stopwatch.dart';
+export 'src/variants/hexa_fit/fit_level.dart';
+export 'src/variants/hexa_fit/fit_piece.dart';
+export 'src/variants/hexa_sort/color_stack.dart';
+export 'src/variants/hexa_sort/sort_level.dart';
+export 'src/variants/hexa_sort/top_block.dart';

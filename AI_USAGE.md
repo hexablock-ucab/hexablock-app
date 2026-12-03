@@ -55,6 +55,8 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-01 | [Domain model review: 198 classes, session in layer 2, generator as adapter](#2026-12-01--domain-model-review-198-classes-session-in-layer-2-generator-as-adapter-oddtasks0009-domain-model-reviewmd) |
 | 2026-12-02 | [Automatic check of the class model and the model corrected to pass it](#2026-12-02--automatic-check-of-the-class-model-and-the-model-corrected-to-pass-it-oddtasks0009-domain-model-reviewmd) |
 | 2026-12-02 | [Model audit applied: one class per use case, exceptions on the operation, repositories in layer 3](#2026-12-02--model-audit-applied-one-class-per-use-case-exceptions-on-the-operation-repositories-in-layer-3-oddtasks0009-domain-model-reviewmd) |
+| 2026-12-01 | [Level builders and level mappers (E10)](#2026-12-01--level-builders-and-level-mappers-e10-oddtasks0007-level-buildersmd) |
+| 2026-12-02 | [Level reading on the engine core and the final class model (E10)](#2026-12-02--level-reading-on-the-engine-core-and-the-final-class-model-e10-oddtasks0007-level-buildersmd) |
 | 2026-11-25 | [App skeleton: pub workspace, composition root and CI](#2026-11-25--app-skeleton-pub-workspace-composition-root-and-ci-oddtasks0001-bootstrap-workspacemd) |
 | 2026-12-01 | [App skeleton ready for review](#2026-12-01--app-skeleton-ready-for-review-testing-rules-material_ui-and-adapter-placement-oddtasks0001-bootstrap-workspacemd) |
 
@@ -392,6 +394,32 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** `node tool/class-model/generate.mjs --check` (16 files match, no model error); `node --test "tool/**/*.test.mjs"` 59 of 60, the one failure being `tool/sync-levels.test.mjs` on Windows only, as on `main`; `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs` and `flutter analyze --fatal-infos` clean.
 - **Lessons:** A rule is only as good as its exemptions: the first check of isolated classes contradicted the decision it was written for. Writing each rule's "accept" test next to its "report" test caught it.
 
+### 2026-12-01 — Level builders and level mappers (E10) ([odd/tasks/0007-level-builders.md](odd/tasks/0007-level-builders.md))
+
+- **Author:** Valentina Maza
+- **Tool / model:** Claude (claude.ai agent session, configured model Claude Opus 5.5). The code was written in Claude's workspace, which has no Flutter SDK; Valentina ran `flutter analyze` and the tests on the MacBook Neo and pasted the output back.
+- **Task:** E10 of the plan: read every bundled level file of Hexa Fit and Hexa Sort into a checked `FitLevel` or `SortLevel`, and refuse an invalid one with the check of the level format that failed (FR-04, ADR-0006), following the model of #30 (ADR-0010, no value objects).
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - "Can't I do more? What is everything I have to do?" — answered with the plan to write E10 now, because of the complete version due on 2026-12-04 (C-17).
+- **Result:** the `core/` classes that reading a level needs (`Coordinate`, `ITopology` with the members a level uses, `HexTopology`, `TopologyRegistry`, `Shape`, `TileColor`, `InvalidValueError`), `LevelHeader`, `FitLevel`, `FitPiece`, `FitLevelBuilder`, `SortLevel`, `SortLevelBuilder`; in the adapters `LevelDto`, `LevelMapper`, `IAssetReader`, `FitLevelMapper`, `SortLevelMapper`; `FlutterAssetReader` in the app; the 25 levels in `app/assets/levels/` through `tool/sync-levels.mjs`. Tests: each check of the format (L1, L2, F1–F4, S1, S2, board.topology), the 25 bundled levels, the solution of every Fit level (F5), the 10 invalid fixtures of the API, and the asset reader.
+- **Team modifications:** Eduard's review of #27 and #32 moved the `core/` classes to the engine core of E2 (#34); the next entry rebuilds this work on top of it.
+- **Errors and corrections:** The first version did not compile: a static constant and a field of `SortLevelBuilder` had the same name — `flutter test` on the Mac; renamed. Several one-line `if` statements broke `curly_braces_in_flow_control_structures` once `dart format` split them — `flutter analyze`; braces added.
+- **Verification:** on the MacBook Neo with Flutter 3.47.8: `flutter analyze --fatal-infos --fatal-warnings` → No issues found; `node tool/run-tests.mjs` → 34 tests, 0 failed (engine 24, adapters 8, app 2); `node tool/check-architecture.mjs` and `node tool/check-test-names.mjs` pass.
+- **Lessons:** Writing Dart without a compiler at hand costs one round trip per mistake; the analyzer found both in one run.
+
+### 2026-12-02 — Level reading on the engine core and the final class model (E10) ([odd/tasks/0007-level-builders.md](odd/tasks/0007-level-builders.md))
+
+- **Author:** Valentina Maza
+- **Tool / model:** Claude (claude.ai agent session, configured model Claude Opus 5.5). The workspace now has a Dart 3.14 SDK; the pure-Dart packages were formatted, analyzed and tested there with a minimal stand-in for `package:test`, because pub.dev is not reachable from it. CI runs the real toolchain.
+- **Task:** Follow the reviews of Ali and Eduard on #32: drop the `core/` classes of this branch in favour of the engine core of #34, and adapt `FitLevel`, `FitPiece`, `SortLevel` and their builders to the final model of #30 (private attributes, rules checked by the level itself, `emptyBoard`, `pieceSource`, `trayFrom`, `starsFor`, `isGoalMet`).
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - "They opened more pull requests; let's review them to approve, comment and continue."
+- **Result:** `FitLevel` checks F1 (holes, through `Shape.hasHoles`), F3 and F4; `FitLevelBuilder` resolves the topology, refuses a cell outside it (L2) and turns a `Shape` refusal into F1 or F2. `FitPiece` turns itself and says which cells it covers. `SortLevel` checks the board, the goal, the seed, the colors, S1 and S2, builds its empty board and hands out its tray through a `SeededPieceSource` over a library-private `StackRecipe`; `ColorStack` and `TopBlock` as the model defines them. The mappers follow the positional builder signatures. Tests: each check, the board and pieces a level hands out, the stars, a tray that does not depend on the player's seed, and, in the adapters, the shared tray vector drawn from the bundled `hexa-sort-001` with `Mulberry32`, plus the solution of every Fit level through `FitPiece.rotated` and `cellsAt`.
+- **Team modifications:** Pending review.
+- **Errors and corrections:** `throwsCheck` was defined twice in the engine test support (it already existed in `board_mother.dart`) — `dart analyze`; the copy was removed. Test names with an upper-case check code (`should_refuse_with_F1_…`) broke the naming rule — `tool/check-test-names.mjs`; lowered. The app test of `FlutterAssetReader` still read `level.header`, which the final model makes private; the workspace has no Flutter to analyze `app/` — `flutter analyze` in the CI of #33; the test now reads the id from the `LevelDto` and checks the boards.
+- **Verification:** `dart format` clean, `dart analyze --fatal-infos` with no issues, engine 165 tests and adapters 19 tests pass in the workspace; `check-architecture`, `check-test-names`, `sync-levels --check`, the tool tests and `class-model/generate.mjs --check` pass. The app test of `FlutterAssetReader` runs only in CI.
+- **Lessons:** A compiler in the workspace turned a round trip per mistake into seconds; the stand-in test package is enough to run the logic, while CI keeps the real one.
+
 ## Critical evaluation
 
 - **Approximate share of code with AI assistance:** TODO (updated at the end of the project).
@@ -415,6 +443,8 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-11-25 | PlantUML files that did not parse, and PNGs cut at 4096 px | `plantuml -checkonly` and inspection of the PNGs | Tooling |
 | 2026-11-24 | `sync-levels.mjs` deleted the whole destination folder and the CI only warned | Eduard's review of #20 | Tooling |
 | 2026-11-25 | The test-name check skipped tests whose name `dart format` moved to the next line | The count it printed (2) did not match the tests that ran (4) | Tooling |
+| 2026-12-01 | A static constant and a field with the same name in `SortLevelBuilder`; one-line `if` statements against the lint set | `flutter test` and `flutter analyze` on the MacBook Neo | Code |
+| 2026-12-02 | A helper defined twice in the test support; upper-case check codes in test names | `dart analyze` and `check-test-names.mjs` in the workspace | Code |
 - **Impact on productivity and quality:** TODO.
 
 ## Effective prompts
