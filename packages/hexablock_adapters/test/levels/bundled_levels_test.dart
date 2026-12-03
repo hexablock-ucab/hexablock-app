@@ -1,9 +1,11 @@
 import 'dart:convert';
 
+import 'package:hexablock_adapters/hexablock_adapters.dart';
 import 'package:hexablock_engine/hexablock_engine.dart';
 import 'package:test/test.dart';
 
 import '../support/level_file_mother.dart';
+import '../support/random_mother.dart';
 
 void main() {
   test('should_build_every_bundled_hexa_fit_level_when_the_files_are_read', () {
@@ -15,8 +17,10 @@ void main() {
     ];
 
     expect(levels, hasLength(15));
-    expect(levels.map((l) => l.header.number), List.generate(15, (i) => i + 1));
-    expect(levels.map((l) => '${l.header.id}.json'), files.keys);
+    expect(levels.toSet(), hasLength(15));
+    expect([
+      for (final d in files.values) const LevelMapper().parse(d).number,
+    ], List.generate(15, (i) => i + 1));
   });
 
   test(
@@ -30,11 +34,35 @@ void main() {
       ];
 
       expect(levels, hasLength(10));
-      expect(
-        levels.map((l) => l.header.number),
-        List.generate(10, (i) => i + 1),
-      );
-      expect(levels.map((l) => l.seed).toSet(), hasLength(10));
+      expect(levels.toSet(), hasLength(10));
+      expect([
+        for (final d in files.values) const LevelMapper().parse(d).number,
+      ], List.generate(10, (i) => i + 1));
+    },
+  );
+
+  test(
+    'should_draw_the_shared_test_vector_when_the_first_sort_level_is_played',
+    () {
+      final document = LevelFileMother.bundled(
+        'hexa-sort',
+      )['hexa-sort-001.json']!;
+      final level = LevelFileMother.sortMapper().toLevel(document);
+
+      var tray = level.trayFrom(RandomMother.seeded());
+      final stacks = <List<TileColor>>[];
+      for (var i = 0; i < 3; i++) {
+        final draw = tray.next();
+        stacks.add(draw.piece.tiles);
+        tray = draw.rest;
+      }
+
+      expect(stacks, [
+        [TileColor.red],
+        [TileColor.cyan, TileColor.red, TileColor.red],
+        [TileColor.cyan, TileColor.red],
+      ]);
+      expect(tray.cursor, 3599191430);
     },
   );
 
@@ -50,20 +78,26 @@ void main() {
               as Map<String, Object?>;
       final solution = (payload['solution']! as List<Object?>)
           .cast<Map<String, Object?>>();
+      final figure = level.emptyBoard().coordinates.toSet();
       final covered = <Coordinate>[];
-      for (final (i, placement) in solution.indexed) {
+      var source = level.pieceSource();
+      for (final placement in solution) {
+        if (source.isExhausted) {
+          covered.clear();
+          break;
+        }
+        final draw = source.next();
+        source = draw.rest;
         final at = Coordinate((placement['at']! as List<Object?>).cast<int>());
         covered.addAll(
-          level.pieces[i].shape
-              .rotated(placement['rotation']! as int)
-              .placedAt(at),
+          draw.piece.rotated(placement['rotation']! as int).cellsAt(at),
         );
       }
       final exact =
-          solution.length == level.pieces.length &&
+          source.isExhausted &&
           covered.length == covered.toSet().length &&
-          covered.toSet().containsAll(level.figure) &&
-          level.figure.containsAll(covered);
+          covered.toSet().containsAll(figure) &&
+          figure.containsAll(covered);
       if (!exact) {
         failures.add(name);
       }

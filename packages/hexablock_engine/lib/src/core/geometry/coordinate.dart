@@ -1,30 +1,38 @@
-/// A cell position as a list of integers (ADR-0004).
+import '../errors/invalid_value_error.dart';
+
+/// A cell position as a list of integers (ADR-0004, C-31).
 ///
-/// Immutable and compared by content, because boards and sets key their
-/// cells by it (ADR-0010). Only a topology interprets the numbers.
+/// Immutable and compared by content, because a board keys its cells by it
+/// (ADR-0010). Only a topology interprets the numbers; the topology that
+/// receives a coordinate checks its length and range (`ITopology.isValid`).
 class Coordinate {
-  /// Creates a coordinate; it needs at least one component.
+  /// Creates a coordinate; it needs at least one component
+  /// (check `coordinate-empty`).
   Coordinate(List<int> components)
-    : components = List.unmodifiable(components) {
-    if (components.isEmpty) {
-      throw ArgumentError.value(
-        components,
-        'components',
-        'needs at least one component',
+    : _components = List.unmodifiable(components) {
+    if (_components.isEmpty) {
+      throw InvalidValueError(
+        'a coordinate needs at least one component',
+        'coordinate-empty',
       );
     }
   }
 
-  /// The integers of this position, in the order its topology defines.
-  final List<int> components;
+  final List<int> _components;
+
+  /// The component at [index], in the order its topology defines.
+  int component(int index) => _components[index];
+
+  /// The number of components.
+  int get dimension => _components.length;
 
   @override
   bool operator ==(Object other) {
-    if (other is! Coordinate || other.components.length != components.length) {
+    if (other is! Coordinate || other.dimension != dimension) {
       return false;
     }
-    for (var i = 0; i < components.length; i++) {
-      if (other.components[i] != components[i]) {
+    for (var i = 0; i < dimension; i++) {
+      if (other._components[i] != _components[i]) {
         return false;
       }
     }
@@ -32,8 +40,8 @@ class Coordinate {
   }
 
   @override
-  int get hashCode => Object.hashAll(components);
+  int get hashCode => Object.hashAll(_components);
 
   @override
-  String toString() => '[${components.join(', ')}]';
+  String toString() => '[${_components.join(', ')}]';
 }

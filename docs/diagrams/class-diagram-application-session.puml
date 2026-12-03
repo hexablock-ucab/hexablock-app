@@ -16,291 +16,357 @@ skinparam note {
   BorderColor #999999
   FontSize 10
 }
-title Use cases — variant contract and neutral session data (hexablock_application)
+title Use cases — variant contract, request and response models (hexablock_application)
 
 package "hexablock_application / variants" {
-  interface VariantModule << (■,#7E57C2) interface >> #ECE2F7 {
-    +gameId : GameId {readOnly}
-    +texts : VariantTexts {readOnly}
-    +resumable : IResumableVariant [0..1] {readOnly}
+  interface IVariantModule << (►,#7E57C2) interface >> #ECE2F7 {
     --
-    +startSession(request : SessionRequest) : Future<PlayableSession>
-  }
-  interface IResumableVariant << (■,#7E57C2) interface >> #ECE2F7 {
-    --
-    +resumeSession(saved : SavedGame) : PlayableSession
+    +gameId() : String
+    +nameKey() : String
+    +rulesKey() : String
+    +hasLevels() : bool
+    +savesGames() : bool
+    +startSession(levelDocument : String, seed : int) : IPlayableSession
+    +resumeSession(saved : SavedGame) : IPlayableSession
+    +checkLevel(document : String) : bool
+    +isBetter(candidate : GameResult, best : GameResult) : bool
   }
   class VariantRegistry << (■,#7E57C2) >> #ECE2F7 {
-    -modules : Map<GameId, VariantModule>
     --
-    +register(module : VariantModule)
-    +moduleFor(gameId : GameId) : VariantModule
-    +all() : List<VariantModule>
+    +VariantRegistry()
+    +register(module : IVariantModule) : void {exception InvalidValueError}
+    +moduleFor(gameId : String) : IVariantModule
+    +all() : List<IVariantModule>
   }
-  class VariantTexts << (■,#7E57C2) Value Object >> #ECE2F7 {
-    +nameKey : String {readOnly}
-    +rulesKey : String {readOnly}
+  interface IPlayableSession << (►,#7E57C2) interface >> #ECE2F7 {
     --
-    +«create» VariantTexts(nameKey : String, rulesKey : String)
-  }
-  interface PlayableSession << (■,#7E57C2) interface >> #ECE2F7 {
-    +gameId : GameId {readOnly}
-    +levelId : LevelId [0..1] {readOnly}
-    +/view : SessionView {readOnly}
-    +capabilities : CapabilitySet {readOnly}
-    +progressModel : IProgressModel {readOnly}
-    +saving : ISaveableSession [0..1] {readOnly}
-    +updates : Stream<SessionUpdate> {readOnly}
-    --
-    +submit(intent : PlayerIntent) : MoveValidation
-    +pause()
-    +resume()
-    +outcome() : GameOutcome
-  }
-  interface ISaveableSession << (■,#7E57C2) interface >> #ECE2F7 {
-    --
+    +gameId() : String
+    +levelId() : String
+    +view() : SessionView
+    +isOver() : bool
+    +canBeSaved() : bool
+    +earnsResult() : bool
+    +resultAt(at : DateTime) : GameResult
+    +beats(best : GameResult) : bool
+    +undo() : bool
+    +redo() : bool
+    +submit(intent : PlayerIntent) : bool
+    +pause() : void
+    +resume() : void
     +save() : SavedGame
-  }
-  class StartGameRequest << (■,#7E57C2) Value Object >> #ECE2F7 {
-    +gameId : GameId {readOnly}
-    +levelId : LevelId [0..1] {readOnly}
-    +seed : Seed [0..1] {readOnly}
-    --
-    +«create» StartGameRequest(gameId : GameId, levelId : LevelId [0..1], seed : Seed [0..1])
-  }
-  class SessionRequest << (■,#7E57C2) Value Object >> #ECE2F7 {
-    +gameId : GameId {readOnly}
-    +levelId : LevelId [0..1] {readOnly}
-    +seed : Seed {readOnly}
-    --
-    +«create» SessionRequest(gameId : GameId, levelId : LevelId [0..1], seed : Seed)
+    +addListener(listener : ISessionListener) : void
   }
 }
 package "hexablock_application / session" {
-  abstract class PlayerIntent << (■,#7E57C2) >> #ECE2F7 {
+  class GameSession<TCell, TMove, TState> << (■,#7E57C2) >> #ECE2F7 {
+    -gameId : String
+    -levelId : String
     --
+    +GameSession(gameId : String, levelId : String, engine : GameEngine<TCell, TMove, TState>, capabilities : CapabilitySet, progressModel : IProgressModel, presenter : IVariantPresenter<TMove, TState>, codec : IStateCodec<TState>)
+    +gameId() : String
+    +levelId() : String
+    +view() : SessionView
+    +isOver() : bool
+    +canBeSaved() : bool
+    +earnsResult() : bool
+    +resultAt(at : DateTime) : GameResult
+    +beats(best : GameResult) : bool
+    +undo() : bool
+    +redo() : bool
+    +submit(intent : PlayerIntent) : bool
+    +pause() : void
+    +resume() : void
+    +save() : SavedGame
+    +addListener(listener : ISessionListener) : void
+    +onStateChanged(change : StateChange<TState>) : void
+    -outcome() : GameOutcome
   }
-  class TapCell << (■,#7E57C2) Value Object >> #ECE2F7 {
-    +at : Coordinate {readOnly}
+  class PlayerIntent << (■,#7E57C2) Request Model >> #ECE2F7 {
+    -gesture : Gesture
+    -cell : List<int>
+    -slot : int
+    -direction : int
     --
-    +«create» TapCell(at : Coordinate)
+    {static} +tap(cell : List<int>) : PlayerIntent
+    {static} +drop(slot : int, cell : List<int>) : PlayerIntent {exception InvalidValueError}
+    {static} +swipe(direction : int) : PlayerIntent {exception InvalidValueError}
+    {static} +rotate(slot : int) : PlayerIntent {exception InvalidValueError}
+    {static} +lift(cell : List<int>) : PlayerIntent
+    +gesture() : Gesture
+    +cell() : List<int>
+    +slot() : int
+    +direction() : int
   }
-  class DropPiece << (■,#7E57C2) Value Object >> #ECE2F7 {
-    +piece : PieceRef {readOnly}
-    +at : Coordinate {readOnly}
-    --
-    +«create» DropPiece(piece : PieceRef, at : Coordinate)
+  enum Gesture << (■,#7E57C2) >> #ECE2F7 {
+    tap
+    drop
+    swipe
+    rotate
+    lift
   }
-  class Swipe << (■,#7E57C2) Value Object >> #ECE2F7 {
-    +direction : Direction {readOnly}
+  class SessionView << (■,#7E57C2) Response Model >> #ECE2F7 {
+    -stats : List<StatLine>
+    -phase : PhaseKind
+    -boardHidden : bool
+    -canUndo : bool
+    -canRedo : bool
+    -elapsedSeconds : int
     --
-    +«create» Swipe(direction : Direction)
+    +SessionView(board : BoardView, tray : List<PieceView>, stats : List<StatLine>, phase : PhaseKind, boardHidden : bool, canUndo : bool, canRedo : bool, elapsedSeconds : int)
+    +board() : BoardView
+    +tray() : List<PieceView>
+    +stats() : List<StatLine>
+    +phase() : PhaseKind
+    +boardHidden() : bool
+    +canUndo() : bool
+    +canRedo() : bool
+    +elapsedSeconds() : int
   }
-  class RotatePiece << (■,#7E57C2) Value Object >> #ECE2F7 {
-    +piece : PieceRef {readOnly}
+  class BoardView << (■,#7E57C2) Response Model >> #ECE2F7 {
     --
-    +«create» RotatePiece(piece : PieceRef)
+    +BoardView(cells : List<CellView>)
+    +cells() : List<CellView>
   }
-  class LiftPiece << (■,#7E57C2) Value Object >> #ECE2F7 {
-    +at : Coordinate {readOnly}
+  class CellView << (■,#7E57C2) Response Model >> #ECE2F7 {
+    -position : List<int>
+    -fills : List<String>
+    -label : String
+    -marks : List<String>
     --
-    +«create» LiftPiece(at : Coordinate)
+    +CellView(position : List<int>, fills : List<String>, label : String, marks : List<String>)
+    +position() : List<int>
+    +fills() : List<String>
+    +label() : String
+    +marks() : List<String>
   }
-  class PieceRef << (■,#7E57C2) Value Object >> #ECE2F7 {
-    +index : int {readOnly}
+  class PieceView << (■,#7E57C2) Response Model >> #ECE2F7 {
+    -slot : int
+    -cells : List<List<int>>
+    -fill : String
     --
-    +«create» PieceRef(index : int)
+    +PieceView(slot : int, cells : List<List<int>>, fill : String)
+    +slot() : int
+    +cells() : List<List<int>>
+    +fill() : String
   }
-  class SessionView << (■,#7E57C2) Value Object >> #ECE2F7 {
-    +board : BoardView {readOnly}
-    +tray : List<PieceView> {readOnly}
-    +stats : List<StatLine> {readOnly}
-    +phase : PhaseKind {readOnly}
+  class SessionUpdate << (■,#7E57C2) Response Model >> #ECE2F7 {
+    -effects : List<Effect>
+    -rejection : String
     --
-    +«create» SessionView(board : BoardView, tray : List<PieceView>, stats : List<StatLine>, phase : PhaseKind)
+    +SessionUpdate(view : SessionView, effects : List<Effect>, rejection : String)
+    +view() : SessionView
+    +effects() : List<Effect>
+    +rejection() : String
   }
-  class BoardView << (■,#7E57C2) Value Object >> #ECE2F7 {
-    +topology : ITopology {readOnly}
-    +cells : List<CellView> {readOnly}
+  class GameSummary << (■,#7E57C2) Response Model >> #ECE2F7 {
+    -gameId : String
+    -nameKey : String
+    -rulesKey : String
+    -hasLevels : bool
+    -hasBest : bool
+    -best : Map<String, int>
+    -hasSavedGame : bool
+    -isLastPlayed : bool
     --
-    +«create» BoardView(topology : ITopology, cells : List<CellView>)
+    +GameSummary(gameId : String, nameKey : String, rulesKey : String, hasLevels : bool, hasBest : bool, best : Map<String, int>, hasSavedGame : bool, isLastPlayed : bool)
+    +gameId() : String
+    +nameKey() : String
+    +rulesKey() : String
+    +hasLevels() : bool
+    +hasBest() : bool
+    +best() : Map<String, int>
+    +hasSavedGame() : bool
+    +isLastPlayed() : bool
   }
-  class CellView << (■,#7E57C2) Value Object >> #ECE2F7 {
-    +coordinate : Coordinate {readOnly}
-    +fills : List<ColorToken> {readOnly}
-    +label : String [0..1] {readOnly}
+  class MoveResult << (■,#7E57C2) Response Model >> #ECE2F7 {
+    -end : GameEnd
+    -stats : Map<String, int>
+    -isNewBest : bool
+    -nextLevelId : String
     --
-    +«create» CellView(coordinate : Coordinate, fills : List<ColorToken>, label : String [0..1])
+    +MoveResult(end : GameEnd, stats : Map<String, int>, isNewBest : bool, nextLevelId : String)
+    +isOver() : bool
+    +end() : GameEnd
+    +stats() : Map<String, int>
+    +isNewBest() : bool
+    +hasNextLevel() : bool
+    +nextLevelId() : String
   }
-  class ColorToken << (■,#7E57C2) Value Object >> #ECE2F7 {
-    +key : String {readOnly}
+  class StartResult << (■,#7E57C2) Response Model >> #ECE2F7 {
+    -isLocked : bool
     --
-    +«create» ColorToken(key : String)
+    +StartResult(isLocked : bool, view : SessionView)
+    +isLocked() : bool
+    +view() : SessionView
   }
-  class PieceView << (■,#7E57C2) Value Object >> #ECE2F7 {
-    +ref : PieceRef {readOnly}
-    +cells : Set<Coordinate> {readOnly}
-    +fill : ColorToken {readOnly}
+  class LevelSummary << (■,#7E57C2) Response Model >> #ECE2F7 {
+    -levelId : String
+    -number : int
+    -difficulty : int
+    -unlocked : bool
+    -hasBest : bool
+    -best : Map<String, int>
     --
-    +«create» PieceView(ref : PieceRef, cells : Set<Coordinate>, fill : ColorToken)
+    +LevelSummary(levelId : String, number : int, difficulty : int, unlocked : bool, hasBest : bool, best : Map<String, int>)
+    +levelId() : String
+    +number() : int
+    +difficulty() : int
+    +unlocked() : bool
+    +hasBest() : bool
+    +best() : Map<String, int>
   }
-  class StatLine << (■,#7E57C2) Value Object >> #ECE2F7 {
-    +labelKey : String {readOnly}
-    +value : String {readOnly}
+  class LeaderboardEntry << (■,#7E57C2) Response Model >> #ECE2F7 {
+    -rank : int
+    -userId : String
+    -username : String
+    -score : int
+    -stars : int
+    -levelsCompleted : int
+    -moves : int
+    -seconds : int
+    -achievedAt : DateTime
+    -isMine : bool
     --
-    +«create» StatLine(labelKey : String, value : String)
+    +LeaderboardEntry(rank : int, userId : String, username : String, score : int, stars : int, levelsCompleted : int, moves : int, seconds : int, achievedAt : DateTime, isMine : bool) {exception InvalidValueError}
+    +rank() : int
+    +userId() : String
+    +username() : String
+    +score() : int
+    +stars() : int
+    +levelsCompleted() : int
+    +moves() : int
+    +seconds() : int
+    +achievedAt() : DateTime
+    +isMine() : bool
   }
-  class SessionUpdate << (■,#7E57C2) Value Object >> #ECE2F7 {
-    +view : SessionView {readOnly}
-    +effects : List<SessionEffect> {readOnly}
-    +phase : PhaseKind {readOnly}
+  class Credentials << (■,#7E57C2) Request Model >> #ECE2F7 {
+    -email : String
+    -password : String
+    -username : String
     --
-    +«create» SessionUpdate(view : SessionView, effects : List<SessionEffect>, phase : PhaseKind)
+    {static} +forSignIn(email : String, password : String) : Credentials {exception InvalidValueError}
+    {static} +forRegistration(email : String, username : String, password : String) : Credentials {exception InvalidValueError}
+    +email() : String
+    +password() : String
+    +username() : String
   }
-  class SessionEffect << (■,#7E57C2) Value Object >> #ECE2F7 {
-    +kind : EventKind {readOnly}
-    +cells : List<Coordinate> {readOnly}
+  class AuthSession << (■,#7E57C2) >> #ECE2F7 {
+    -userId : String
+    -username : String
+    -accessToken : String
+    -expiresAt : DateTime
     --
-    +«create» SessionEffect(kind : EventKind, cells : List<Coordinate>)
+    +AuthSession(userId : String, username : String, accessToken : String, expiresAt : DateTime) {exception InvalidValueError}
+    +userId() : String
+    +username() : String
+    +accessToken() : String
+    +expiresAt() : DateTime
+    +isValidAt(now : DateTime) : bool
+    +owner() : ProgressOwner
   }
-  class SavedGame << (■,#7E57C2) Value Object >> #ECE2F7 {
-    +gameId : GameId {readOnly}
-    +payload : String {readOnly}
+  class AccountView << (■,#7E57C2) Response Model >> #ECE2F7 {
+    -isSignedIn : bool
+    -username : String
     --
-    +«create» SavedGame(gameId : GameId, payload : String)
+    +AccountView(isSignedIn : bool, username : String)
+    +isSignedIn() : bool
+    +username() : String
   }
-  class ProgressRecord << (■,#7E57C2) Value Object >> #ECE2F7 {
-    +gameId : GameId {readOnly}
-    +levelId : LevelId [0..1] {readOnly}
-    +best : GameResult {readOnly}
-    +synced : bool {readOnly}
+  class ProgressOwner << (■,#7E57C2) >> #ECE2F7 {
+    -userId : String
     --
-    +«create» ProgressRecord(gameId : GameId, levelId : LevelId [0..1], best : GameResult, synced : bool)
+    {static} +guest() : ProgressOwner
+    {static} +account(userId : String) : ProgressOwner {exception InvalidValueError}
+    +isGuest() : bool
+    +userId() : String
+    +operator ==(other : Object) : bool
+    +hashCode() : int
   }
-  class SaveProgressResult << (■,#7E57C2) Value Object >> #ECE2F7 {
-    +record : ProgressRecord {readOnly}
-    +isNewBest : bool {readOnly}
-    --
-    +«create» SaveProgressResult(record : ProgressRecord, isNewBest : bool)
+  enum Language << (■,#7E57C2) >> #ECE2F7 {
+    es
+    en
   }
-  class DownloadedLevel << (■,#7E57C2) Value Object >> #ECE2F7 {
-    +header : LevelHeader {readOnly}
-    +payload : String {readOnly}
-    --
-    +«create» DownloadedLevel(header : LevelHeader, payload : String)
+  enum ThemeChoice << (■,#7E57C2) >> #ECE2F7 {
+    light
+    dark
+    system
   }
-  class LeaderboardEntry << (■,#7E57C2) Value Object >> #ECE2F7 {
-    +position : int {readOnly}
-    +userId : UserId {readOnly}
-    +displayName : String {readOnly}
-    +result : GameResult {readOnly}
+  class Preferences << (■,#7E57C2) >> #ECE2F7 {
+    -musicOn : bool
+    -effectsOn : bool
+    -language : Language
+    -theme : ThemeChoice
+    -tileSymbols : bool
     --
-    +«create» LeaderboardEntry(position : int, userId : UserId, displayName : String, result : GameResult)
+    +Preferences(musicOn : bool, effectsOn : bool, language : Language, theme : ThemeChoice, tileSymbols : bool)
+    {static} +firstLaunch(deviceLanguage : String) : Preferences
+    +musicOn() : bool
+    +effectsOn() : bool
+    +language() : Language
+    +theme() : ThemeChoice
+    +tileSymbols() : bool
+    +withMusic(on : bool) : Preferences
+    +withEffects(on : bool) : Preferences
+    +withLanguage(language : Language) : Preferences
+    +withTheme(theme : ThemeChoice) : Preferences
+    +withTileSymbols(on : bool) : Preferences
   }
-  class UserId << (■,#7E57C2) Value Object >> #ECE2F7 {
-    +value : String {readOnly}
-    --
-    +«create» UserId(value : String)
-  }
-  class Credentials << (■,#7E57C2) Value Object >> #ECE2F7 {
-    +email : Email {readOnly}
-    +password : Password {readOnly}
-    --
-    +«create» Credentials(email : Email, password : Password)
-  }
-  class Email << (■,#7E57C2) Value Object >> #ECE2F7 {
-    +value : String {readOnly}
-    --
-    +«create» Email(value : String)
-  }
-  class Password << (■,#7E57C2) Value Object >> #ECE2F7 {
-    +value : String {readOnly}
-    --
-    +«create» Password(value : String)
-  }
-  class AuthSession << (■,#7E57C2) Value Object >> #ECE2F7 {
-    +userId : UserId {readOnly}
-    +token : AccessToken {readOnly}
-    --
-    +«create» AuthSession(userId : UserId, token : AccessToken)
-  }
-  class AccessToken << (■,#7E57C2) Value Object >> #ECE2F7 {
-    +value : String {readOnly}
-    --
-    +«create» AccessToken(value : String)
-  }
-  class Preferences << (■,#7E57C2) Value Object >> #ECE2F7 {
-    +musicOn : bool {readOnly}
-    +effectsOn : bool {readOnly}
-    +language : LanguageCode {readOnly}
-    --
-    +«create» Preferences(musicOn : bool, effectsOn : bool, language : LanguageCode)
-  }
-  class LanguageCode << (■,#7E57C2) Value Object >> #ECE2F7 {
-    +value : String {readOnly}
-    --
-    +«create» LanguageCode(value : String)
+  enum SyncStatus << (■,#7E57C2) >> #ECE2F7 {
+    synced
+    pending
+    offline
   }
 }
+package "hexablock_engine / core/events" {
+  interface IStateListener<TState> << (►,#D4A300) interface >> #FFF4C2
+}
+package "hexablock_engine / core/engine" {
+  class GameEngine<TCell, TMove, TState> << (▲,#D4A300) >> #FFF4C2
+}
+package "hexablock_application / ports/output" {
+  interface IVariantPresenter<TMove, TState> << (►,#7E57C2) interface >> #ECE2F7
+  interface IStateCodec<TState> << (►,#7E57C2) interface >> #ECE2F7
+  interface ISessionListener << (►,#7E57C2) interface >> #ECE2F7
+}
 package "hexablock_engine / core/capabilities" {
-  class CapabilitySet << (▲,#D4A300) Value Object >> #FFF4C2
+  class CapabilitySet << (▲,#D4A300) >> #FFF4C2
 }
 package "hexablock_engine / core/progress" {
   interface IProgressModel << (▲,#D4A300) interface >> #FFF4C2
-  class GameResult << (▲,#D4A300) Value Object >> #FFF4C2
-}
-package "hexablock_engine / core/events" {
-  class EventKind << (▲,#D4A300) Value Object >> #FFF4C2
 }
 
+hide IStateListener members
+hide GameEngine members
+hide IVariantPresenter members
+hide IStateCodec members
 hide CapabilitySet members
 hide IProgressModel members
-hide EventKind members
-hide GameResult members
-VariantModule --> "1" VariantTexts : texts
-VariantModule --> "0..1" IResumableVariant : resumable
-VariantModule ..> PlayableSession : <<create>>
-VariantRegistry o--> "0..*" VariantModule : modules
-PlayableSession --> "1" CapabilitySet : capabilities
-PlayableSession --> "1" IProgressModel : progressModel
-PlayableSession --> "0..1" ISaveableSession : saving
-PlayableSession ..> SessionView : <<use>>
-PlayableSession ..> SessionUpdate : <<use>>
-PlayableSession ..> PlayerIntent : <<use>>
-TapCell --|> PlayerIntent
-DropPiece --|> PlayerIntent
-DropPiece --> "1" PieceRef : piece
-Swipe --|> PlayerIntent
-RotatePiece --|> PlayerIntent
-RotatePiece --> "1" PieceRef : piece
-LiftPiece --|> PlayerIntent
+hide ISessionListener members
+VariantRegistry o--> "*" IVariantModule : modules
+GameSession ..|> IPlayableSession
+GameSession ..|> IStateListener
+GameSession --> "1" GameEngine : engine
+GameSession --> "1" IVariantPresenter : presenter
+GameSession --> IStateCodec : codec
+GameSession --> "1" CapabilitySet : capabilities
+GameSession --> "1" IProgressModel : progressModel
+GameSession --> "*" ISessionListener : listeners
+GameSession --> SessionUpdate : creates >
 SessionView *--> "1" BoardView : board
-SessionView *--> "0..*" PieceView : tray
-SessionView *--> "0..*" StatLine : stats
-BoardView *--> "1..*" CellView : cells
-CellView o--> "0..*" ColorToken : fills
-PieceView --> "1" PieceRef : ref
+SessionView *--> "*" PieceView : tray
+BoardView *--> "*" CellView : cells
 SessionUpdate --> "1" SessionView : view
-SessionUpdate *--> "0..*" SessionEffect : effects
-SessionEffect --> "1" EventKind : kind
-ProgressRecord --> "1" GameResult : best
-SaveProgressResult --> "1" ProgressRecord : record
-LeaderboardEntry --> "1" UserId : userId
-LeaderboardEntry --> "1" GameResult : result
-Credentials --> "1" Email : email
-Credentials --> "1" Password : password
-AuthSession --> "1" UserId : userId
-AuthSession --> "1" AccessToken : token
-Preferences --> "1" LanguageCode : language
+StartResult *--> "1" SessionView : view
 
-note right of VariantRegistry : Single instance: single instance
-note right of PlayableSession : Adapter: target
+note right of IPlayableSession : Adapter: target
+note right of GameSession : Adapter: adapter\nStrategy: context\nObserver: concrete observer\nObserver: concrete subject
 
 legend right
   <b>Layer</b> (docs/diagrams/README.md)
   <color:#D4A300>▲</color> domain   <color:#7E57C2>■</color> application
-  <color:#2E8B57>◄</color> input port   <color:#2E8B57>►</color> output port
-  <color:#2F6DB5>●</color> interface adapters and frameworks
+  <color:#2F6DB5>●</color> interface adapters   <color:#5F6B7A>◆</color> frameworks and drivers
+  ◄ input port   ► output port (in the color of its layer)
+  {exception E}: the operation raises E. An attribute drawn as a line is not repeated.
   A class without members belongs to another view.
   Generated from class-model.json; do not edit by hand.
 endlegend

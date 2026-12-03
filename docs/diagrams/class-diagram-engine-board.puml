@@ -19,164 +19,138 @@ skinparam note {
 title Generic engine — geometry, board and errors (hexablock_engine)
 
 package "hexablock_engine / core/geometry" {
-  class Coordinate << (▲,#D4A300) Value Object >> #FFF4C2 {
-    +components : List<int> {readOnly}
+  class Coordinate << (▲,#D4A300) >> #FFF4C2 {
+    -components : List<int>
     --
-    +«create» Coordinate(components : List<int>)
+    +Coordinate(components : List<int>) {exception InvalidValueError}
+    +component(index : int) : int
+    +dimension() : int
+    +operator ==(other : Object) : bool
+    +hashCode() : int
   }
   interface ITopology << (▲,#D4A300) interface >> #FFF4C2 {
-    +id : TopologyId {readOnly}
-    +origin : Coordinate {readOnly}
-    +directions : List<Direction> {readOnly}
-    +axes : List<Axis> {readOnly}
-    +fullTurn : RotationSteps {readOnly}
     --
+    +id() : String
+    +directionCount() : int
+    +axisCount() : int
     +isValid(at : Coordinate) : bool
     +neighborsOf(at : Coordinate) : List<Coordinate>
-    +step(from : Coordinate, towards : Direction) : Coordinate
+    +step(from : Coordinate, towards : int) : Coordinate
     +translate(cell : Coordinate, by : Coordinate) : Coordinate
-    +rotate(cell : Coordinate, by : RotationSteps) : Coordinate
-    +rowsAlong(axis : Axis, cells : Set<Coordinate>) : List<CellLine>
+    +rotate(cell : Coordinate, steps : int) : Coordinate
+    +rowsAlong(axis : int, cells : Set<Coordinate>) : List<List<Coordinate>>
     +inFixedOrder(cells : Iterable<Coordinate>) : List<Coordinate>
-    +orderedTowards(towards : Direction, cells : Iterable<Coordinate>) : List<Coordinate>
-    +regularShape(radius : Radius) : Set<Coordinate>
+    +orderedTowards(towards : int, cells : Iterable<Coordinate>) : List<Coordinate>
+    +regularShape(radius : int) : Set<Coordinate>
   }
   class HexTopology << (▲,#D4A300) >> #FFF4C2 {
-    -unitDirections : List<Coordinate> {readOnly}
+    -unitDirections : List<Coordinate>
     --
-    -q(at : Coordinate) : int
-    -r(at : Coordinate) : int
-  }
-  class TopologyId << (▲,#D4A300) Value Object >> #FFF4C2 {
-    +name : String {readOnly}
-    --
-    +«create» TopologyId(name : String)
+    +HexTopology()
+    +id() : String
+    +directionCount() : int
+    +axisCount() : int
+    +isValid(at : Coordinate) : bool
+    +neighborsOf(at : Coordinate) : List<Coordinate>
+    +step(from : Coordinate, towards : int) : Coordinate
+    +translate(cell : Coordinate, by : Coordinate) : Coordinate
+    +rotate(cell : Coordinate, steps : int) : Coordinate
+    +rowsAlong(axis : int, cells : Set<Coordinate>) : List<List<Coordinate>>
+    +inFixedOrder(cells : Iterable<Coordinate>) : List<Coordinate>
+    +orderedTowards(towards : int, cells : Iterable<Coordinate>) : List<Coordinate>
+    +regularShape(radius : int) : Set<Coordinate>
   }
   class TopologyRegistry << (▲,#D4A300) >> #FFF4C2 {
-    -topologies : Map<TopologyId, ITopology> {readOnly}
     --
-    +register(topology : ITopology)
-    +isRegistered(id : TopologyId) : bool
-    +resolve(id : TopologyId) : ITopology
+    +TopologyRegistry()
+    +register(topology : ITopology) : void {exception InvalidValueError}
+    +isRegistered(id : String) : bool
+    +resolve(id : String) : ITopology {exception InvalidValueError}
   }
-  class Direction << (▲,#D4A300) Value Object >> #FFF4C2 {
-    +index : int {readOnly}
+  class Shape << (▲,#D4A300) >> #FFF4C2 {
     --
-    +«create» Direction(index : int)
-  }
-  class Axis << (▲,#D4A300) Value Object >> #FFF4C2 {
-    +index : int {readOnly}
-    --
-    +«create» Axis(index : int)
-  }
-  class RotationSteps << (▲,#D4A300) Value Object >> #FFF4C2 {
-    +count : int {readOnly}
-    --
-    +«create» RotationSteps(count : int)
-    +plus(other : RotationSteps) : RotationSteps
-    +within(fullTurn : RotationSteps) : RotationSteps
-  }
-  class Radius << (▲,#D4A300) Value Object >> #FFF4C2 {
-    +value : int {readOnly}
-    --
-    +«create» Radius(value : int)
-  }
-  class Shape << (▲,#D4A300) Value Object >> #FFF4C2 {
-    +cells : Set<Coordinate> {readOnly}
-    +/size : int {readOnly}
-    -topology : ITopology {readOnly}
-    --
-    +«create» Shape(cells : Set<Coordinate>, topology : ITopology)
+    +Shape(cells : Set<Coordinate>, topology : ITopology) {exception InvalidValueError}
+    +cells() : Set<Coordinate>
+    +size() : int
     +placedAt(anchor : Coordinate) : Set<Coordinate>
-    +rotated(by : RotationSteps) : Shape
-  }
-  class CellLine << (▲,#D4A300) Value Object >> #FFF4C2 {
-    +axis : Axis {readOnly}
-    +cells : List<Coordinate> {readOnly}
-    --
-    +«create» CellLine(axis : Axis, cells : List<Coordinate>)
+    +rotated(steps : int) : Shape
+    +hasHoles() : bool
   }
 }
 package "hexablock_engine / core/board" {
-  class Board<TCell> << (▲,#D4A300) Value Object >> #FFF4C2 {
-    +topology : ITopology {readOnly}
-    +coordinates : List<Coordinate> {readOnly}
-    -contents : Map<Coordinate, TCell> {readOnly}
+  enum TileColor << (▲,#D4A300) >> #FFF4C2 {
+    red
+    orange
+    yellow
+    green
+    cyan
+    violet
+  }
+  class Board<TCell> << (▲,#D4A300) >> #FFF4C2 {
+    -contents : Map<Coordinate, TCell>
     --
-    ~«create» Board(topology : ITopology, coordinates : List<Coordinate>, contents : Map<Coordinate, TCell>)
+    ~Board(topology : ITopology, coordinates : List<Coordinate>, contents : Map<Coordinate, TCell>) {exception InvalidValueError}
+    +coordinates() : List<Coordinate>
     +contains(at : Coordinate) : bool
-    +cellAt(at : Coordinate) : TCell [0..1]
+    +cellAt(at : Coordinate) : TCell
     +isEmptyAt(at : Coordinate) : bool
     +isFull() : bool
     +emptyCoordinates() : List<Coordinate>
     +occupied() : Map<Coordinate, TCell>
     +neighborsOf(at : Coordinate) : List<Coordinate>
-    +neighborTowards(from : Coordinate, towards : Direction) : Coordinate [0..1]
-    +rows() : List<CellLine>
+    +neighborTowards(from : Coordinate, towards : int) : Coordinate
+    +hasNeighborTowards(from : Coordinate, towards : int) : bool
+    +rows() : List<List<Coordinate>>
+    +directionCount() : int
+    +orderedTowards(towards : int) : List<Coordinate>
+    +inFixedOrder(cells : Iterable<Coordinate>) : List<Coordinate>
     +canPlace(cells : Set<Coordinate>) : bool
-    +withCell(at : Coordinate, cell : TCell) : Board<TCell>
-    +withCells(cells : Map<Coordinate, TCell>) : Board<TCell>
+    +withCell(at : Coordinate, cell : TCell) : Board<TCell> {exception InvalidValueError}
+    +withCells(cells : Map<Coordinate, TCell>) : Board<TCell> {exception InvalidValueError}
     +withoutCells(cells : Iterable<Coordinate>) : Board<TCell>
   }
   class BoardBuilder<TCell> << (▲,#D4A300) >> #FFF4C2 {
-    -topology : ITopology {readOnly}
     -cells : Set<Coordinate>
     -contents : Map<Coordinate, TCell>
     --
-    +regular(radius : Radius) : BoardBuilder<TCell>
+    +BoardBuilder(topology : ITopology)
+    +regular(radius : int) : BoardBuilder<TCell>
     +cells(cells : Iterable<Coordinate>) : BoardBuilder<TCell>
     +withCell(at : Coordinate, cell : TCell) : BoardBuilder<TCell>
-    +build() : Board<TCell>
+    +build() : Board<TCell> {exception InvalidValueError}
   }
 }
 package "hexablock_engine / core/errors" {
-  abstract class DomainError << (▲,#D4A300) >> #FFF4C2 {
-    +message : String {readOnly}
+  class InvalidValueError << (▲,#D4A300) Error >> #FFF4C2 {
+    -message : String
+    -check : String
     --
-  }
-  class InvalidValueError << (▲,#D4A300) >> #FFF4C2 {
-    --
-  }
-  class InvalidBoardError << (▲,#D4A300) >> #FFF4C2 {
-    --
-  }
-  class InvalidLevelError << (▲,#D4A300) >> #FFF4C2 {
-    +check : String {readOnly}
-    --
+    +InvalidValueError(message : String, check : String)
+    +message() : String
+    +check() : String
   }
 }
 
-ITopology --> "1" TopologyId : id
-ITopology ..> Coordinate : <<use>>
-ITopology ..> CellLine : <<create>>
 HexTopology ..|> ITopology
-TopologyRegistry o--> "1..*" ITopology : topologies
-TopologyRegistry ..> TopologyId : <<use>>
-TopologyRegistry ..> InvalidValueError : <<create>>
+TopologyRegistry o--> "*" ITopology : topologies
 Shape --> "1" ITopology : topology
-Shape o--> "1..*" Coordinate : cells
-CellLine --> "1" Axis : axis
-CellLine o--> "1..*" Coordinate : cells
+Shape o--> "*" Coordinate : cells
 Board --> "1" ITopology : topology
-Board o--> "1..*" Coordinate : coordinates
+Board o--> "*" Coordinate : coordinates
 BoardBuilder --> "1" ITopology : topology
-BoardBuilder ..> Board : <<create>>
-BoardBuilder ..> InvalidBoardError : <<create>>
-InvalidValueError --|> DomainError
-InvalidBoardError --|> DomainError
-InvalidLevelError --|> DomainError
+BoardBuilder --> Board : creates >
 
 note right of ITopology : Strategy: strategy
-note right of HexTopology : Strategy: concrete strategy\nSingle instance: single instance
-note right of TopologyRegistry : Single instance: single instance
+note right of HexTopology : Strategy: concrete strategy
 note right of Board : Strategy: context
 note right of BoardBuilder : Builder: builder
 
 legend right
   <b>Layer</b> (docs/diagrams/README.md)
   <color:#D4A300>▲</color> domain   <color:#7E57C2>■</color> application
-  <color:#2E8B57>◄</color> input port   <color:#2E8B57>►</color> output port
-  <color:#2F6DB5>●</color> interface adapters and frameworks
+  <color:#2F6DB5>●</color> interface adapters   <color:#5F6B7A>◆</color> frameworks and drivers
+  ◄ input port   ► output port (in the color of its layer)
+  {exception E}: the operation raises E. An attribute drawn as a line is not repeated.
   A class without members belongs to another view.
   Generated from class-model.json; do not edit by hand.
 endlegend

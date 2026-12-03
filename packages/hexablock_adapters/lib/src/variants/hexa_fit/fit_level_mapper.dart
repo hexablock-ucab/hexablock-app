@@ -27,7 +27,7 @@ class FitLevelMapper {
         .withHeader(_levels.toHeader(dto))
         .withTopology(dto.topology)
         .withFigure(_coordinates(shape.integerLists('cells')))
-        .withPar(moves: par.integer('moves'), seconds: par.integer('seconds'));
+        .withPar(par.integer('moves'), par.integer('seconds'));
     for (final piece in payload.objects('pieces')) {
       builder.withPiece(_coordinates(piece.integerLists('cells')));
     }
