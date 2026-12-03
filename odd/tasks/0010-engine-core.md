@@ -65,10 +65,10 @@ Every note follows the model; where Dart forces a choice, the choice is the one 
 
 - [x] **T1** (S1, S2) Geometry, board, errors: `Coordinate`, `ITopology`, `HexTopology`, `TopologyRegistry`, `Shape`, `TileColor`, `Board`, `BoardBuilder`, `InvalidValueError` (from #32, adapted to the model). Commit 1d9e18c.
 - [x] **T2** (S3, S4) Reusable rules: `LineClearRule`, `IMergeable`, `SlideMergeRule`, records `ClearedRows`, `MergedBoard`. Commit 1d9e18c.
-- [ ] **T3** (S5, S6, S12) Engine, phases, events: `IGameRules`, `GameEngine`, `IRestorable`, `GameEnd`, `GameOutcome`, `IGameFactory`, `GameAssembler`, the phases, `GameEvent`, `IStateListener`, `StateChange`, `ChangeCause`, records `Validation`, `Resolution`, `AssembledGame`; the test variant in `test/support`.
-- [ ] **T4** (S7, S8) Capabilities, memento, time: `IUndoable`, `IRedoable`, `ITimed`, `CapabilitySet`, `ISnapshotable`, `SnapshotHistory`, `RedoableSnapshotHistory`, `IClock`, `GameStopwatch`.
-- [ ] **T5** (S9, S10) Random and pieces: `IRandomSource`, `Draw`, `IPieceSource`, `IPieceRecipe`, `SeededPieceSource`, `FixedPieceSource`, `PieceDraw`; the replay test.
-- [ ] **T6** (S11, S13) Progress and levels: `IScoringPolicy`, `IProgressModel`, `HighScoreProgress`, `GameResult`, `LevelHeader` (from #32), `LevelCatalog`. Levels half done (1d9e18c, S13); progress half pending.
+- [x] **T3** (S5, S6, S12) Engine, phases, events: `IGameRules`, `GameEngine`, `IRestorable`, `GameEnd`, `GameOutcome`, `IGameFactory`, `GameAssembler`, the phases, `GameEvent`, `IStateListener`, `StateChange`, `ChangeCause`, records `Validation`, `Resolution`, `AssembledGame`; the test variant in `test/support`. Commit 7103783.
+- [x] **T4** (S7, S8) Capabilities, memento, time: `IUndoable`, `IRedoable`, `ITimed`, `CapabilitySet`, `ISnapshotable`, `SnapshotHistory`, `RedoableSnapshotHistory`, `IClock`, `GameStopwatch`. Commit 7103783.
+- [x] **T5** (S9, S10) Random and pieces: `IRandomSource`, `Draw`, `IPieceSource`, `IPieceRecipe`, `SeededPieceSource`, `FixedPieceSource`, `PieceDraw`; the replay test. Commit 7103783.
+- [x] **T6** (S11, S13) Progress and levels: `IScoringPolicy`, `IProgressModel`, `HighScoreProgress`, `GameResult`, `LevelHeader` (from #32), `LevelCatalog`. Levels in 1d9e18c, progress in 7103783.
 - [x] **T7** (S14) `Mulberry32` in `hexablock_adapters` with the shared vector. 10 tests pass (seeds 0 and 1001, `hexa-sort-001` stacks, immutability, range). Commit 40c5a30.
 - [x] **T8** (S16) Model: locked level in the response model (`StartResult`, `GameViewModel.levelLocked`); regenerated; four views re-rendered; `--check` green. Commit 2676272.
 - [ ] **T9** (S15) Verification, README *Generic engine* bounds, `log-ai-usage`, draft PR.
@@ -90,7 +90,22 @@ node --test "tool/**/*.test.mjs"
 
 | Spec | Evidence | Verdict |
 |---|---|---|
-| S1 | | |
+| S1 | `geometry_test.dart`, `board_test.dart`: 61 cells, 27 rows (9 per axis), 6 neighbors, rotation | Pass |
+| S2 | every refusal asserts its check (`throwsCheck`): coordinate, shape, board, header, catalog, outcome, state change, capabilities, history, pieces, result | Pass |
+| S3 | `line_clear_rule_test.dart`: LINES-2 example, 2 lines, 13 cells | Pass |
+| S4 | `slide_merge_rule_test.dart`: `2,2,4` → `_,4,4`; `2,2,2` → `_,2,4`; no-change swipe; jammed board | Pass |
+| S5 | `game_engine_test.dart` with the test variant (TestTile) | Pass |
+| S6 | `game_phase_test.dart` | Pass |
+| S7 | `snapshot_history_test.dart` (limit 1, redo cleared by a move, undo while paused keeps the snapshot) | Pass |
+| S8 | `game_stopwatch_test.dart`: FIT-5 example → 61 s, `seconds` 61 | Pass |
+| S9 | `piece_source_test.dart` | Pass |
+| S10 | `replay_test.dart`: same seed and moves → same board, score, phase | Pass |
+| S11 | `progress_test.dart` | Pass |
+| S12 | `game_engine_test.dart` (assembler, new and resumed game) | Pass |
+| S13 | `level_catalog_test.dart` | Pass |
+| S14 | `hexablock_adapters/test/random/mulberry32_test.dart`: seeds 0 and 1001, `hexa-sort-001` | Pass |
+| S15 | Claude's run on 7103783: format 0 changed; analyze no issues; 130 engine tests and 10 adapter tests pass; architecture OK; 141 test names OK; coverage `hexablock_engine/lib` 98.6 %; `core/` names no variant (grep) | Pass |
+| S16 | `generate.mjs --check` green; class-model tool tests 56 pass | Pass |
 
 ## Open questions
 
@@ -98,7 +113,7 @@ None yet.
 
 ## Next step
 
-Delegate part 2 (T3, T4, T5, the progress half of T6) to `odd-worker` with the same brief style as part 1: model dump in the session scratchpad (`core-model.txt`, regenerate it with `dump.js` if lost), Design notes 3, 5, 10, the test variant in `test/support/` (test cell, state implementing `ISnapshotable`, rules using `LineClearRule`, factory with optional capabilities, fake random source, fake clock), and the S8 and S10 examples.
+T9: README *Generic engine* (the three bounds of domain-model §3.1), `log-ai-usage`, CI green on #34, mark it ready; when #30 is on `main`, merge `origin/main` and change the base of #34 to `main`.
 
 ## Log
 
@@ -130,3 +145,5 @@ Commits pequeños y PR temprano en borrador. CI en verde. Registra en AI_USAGE.m
 - 2026-12-02 — Eduard (prompt): "Continúa la tarea 0010 desde odd/tasks/0010-engine-core.md: verifica y haz commit de Mulberry32 con el vector compartido, y después la parte 2 (GameEngine, fases, eventos, historial, temporizador, fuentes de piezas, HighScoreProgress y la prueba de repetición con la misma semilla, NFR-05). Acepto StartResult y GameViewModel.levelLocked, y las notas de diseño 1–10. Cuando app #30 esté en main, haz merge de origin/main y cambia la base del PR #34 a main."
 - 2026-12-02 — Eduard (decision): accepts `StartResult`, `GameViewModel.levelLocked` and Design notes 1–10.
 - 2026-12-02 — Claude: delegated part 2 (T3, T4, T5, progress half of T6) to odd-worker. Model wording for notes 9 and 10 and `{exception InvalidValueError}` on `FixedPieceSource.restoredAt` (check `piece-cursor`); regenerated, capabilities view re-rendered, `--check` green. #30 still open, so #34 keeps its base.
+- 2026-12-02 — odd-worker (part 2, T3–T6): verdict done; 130 engine tests, coverage 98.6 %. Deviations accepted by Claude: a private `_started` flag in `GameStopwatch` (tells "never started" from "paused after a 0 s first move"); named parameters in the constructors of `CapabilitySet` and `StateChange` (same names, types and order as the model); `RedoableSnapshotHistory` is a `part` of `snapshot_history.dart`; `CapabilitySet.undo()` answers true when the history can undo even if the engine refuses the restore (`IUndoable.undo` is `void` in the model; the use cases undo only while playing). Process note: the worker wrote the library before the behavior tests of this part, so there was no RED per rule; it showed the tests catch faults with three temporary mutations (5 tests failed, then reverted). Part 1 and T7 were test first.
+- 2026-12-02 — Claude: re-ran every check on 7103783 (S15 evidence). Removed the variant names from the doc comment of `TileColor` so `core/` names no variant even in comments. Commit 7103783 with Valentina Maza as co-author (the test variant uses her adapted classes).
