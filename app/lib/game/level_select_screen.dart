@@ -1,5 +1,8 @@
+import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:hexablock_adapters/hexablock_adapters.dart';
+import 'package:hexablock_application/hexablock_application.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../common/how_to_play.dart';
@@ -7,22 +10,21 @@ import '../l10n/app_strings.dart';
 import '../screen_keys.dart';
 
 /// The levels of a level game as a honeycomb of numbered hexagons (mockups
-/// 03 and 03b, FR-04).
-///
-/// Every level is open until the progress of E7 records which ones are
-/// done; then the screen shows the stars and the locks.
-class LevelSelectScreen extends StatelessWidget {
-  /// The [levelCount] levels of the game named by [nameKey], with the hint
-  /// of [hintKey] and how to play it ([howTo]); [onPlay] opens a level by
-  /// its number.
+/// 03 and 03b, FR-02, FR-04, LEVEL-1).
+class LevelSelectScreen extends StatefulWidget {
+  /// Creates the level selector for [gameId] backed by [viewModel].
   const LevelSelectScreen({
+    required this.gameId,
     required this.nameKey,
     required this.hintKey,
-    required this.levelCount,
+    required this.viewModel,
     required this.howTo,
     required this.onPlay,
     super.key,
   });
+
+  /// The id of the game whose levels are listed.
+  final String gameId;
 
   /// How the game is played (FR-17).
   final HowToPlay? howTo;
@@ -33,70 +35,117 @@ class LevelSelectScreen extends StatelessWidget {
   /// The translation key of the hint card.
   final String hintKey;
 
-  /// How many levels the game has.
-  final int levelCount;
+  /// The view model loading the levels and progress.
+  final LevelSelectViewModel viewModel;
 
-  /// Opens the level of that number.
-  final void Function(int level) onPlay;
+  /// Opens [level] when unlocked.
+  final void Function(LevelSummary level) onPlay;
+
+  @override
+  State<LevelSelectScreen> createState() => _LevelSelectScreenState();
+}
+
+class _LevelSelectScreenState extends State<LevelSelectScreen> {
+  @override
+  void initState() {
+    super.initState();
+    widget.viewModel.addListener(_redraw);
+    unawaited(widget.viewModel.load(widget.gameId));
+  }
+
+  @override
+  void dispose() {
+    widget.viewModel.removeListener(_redraw);
+    super.dispose();
+  }
+
+  void _redraw() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final levels = widget.viewModel.levels;
     return Scaffold(
       key: ScreenKeys.levelSelect,
       appBar: AppBar(
-        title: Text(strings.text(nameKey)),
-        actions: [if (howTo case final howTo?) HowToPlayButton(howTo)],
+        title: Text(strings.text(widget.nameKey)),
+        actions: [if (widget.howTo case final howTo?) HowToPlayButton(howTo)],
       ),
       body: SafeArea(
         child: Column(
           children: [
             Expanded(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final size = math.min(
-                    104.0,
-                    (constraints.maxWidth - 32) / 3.2,
-                  );
-                  return SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    child: Center(
-                      child: Wrap(
-                        alignment: WrapAlignment.center,
-                        spacing: 8,
-                        runSpacing: 4,
-                        children: [
-                          for (var level = 1; level <= levelCount; level++)
-                            _LevelHex(
-                              level: level,
-                              size: size,
-                              label: strings.text('levelNumber', {
-                                'level': level,
-                              }),
-                              onTap: () => onPlay(level),
+              child: widget.viewModel.isLoading && levels.isEmpty
+                  ? const SizedBox.shrink()
+                  : LayoutBuilder(
+                      builder: (context, constraints) {
+                        final size = math.min(
+                          104.0,
+                          (constraints.maxWidth - 32) / 3.2,
+                        );
+                        return SingleChildScrollView(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          child: Center(
+                            child: Wrap(
+                              alignment: WrapAlignment.center,
+                              spacing: 8,
+                              runSpacing: 4,
+                              children: [
+                                for (final summary in levels)
+                                  _LevelHex(
+                                    summary: summary,
+                                    size: size,
+                                    label: strings.text('levelNumber', {
+                                      'level': summary.number,
+                                    }),
+                                    onTap: () {
+                                      if (summary.unlocked) {
+                                        widget.onPlay(summary);
+                                        return;
+                                      }
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                            SnackBar(
+                                              content: Text(
+                                                strings.text('levelLocked', {
+                                                  'level': summary.number,
+                                                  'required': math.max(
+                                                    1,
+                                                    summary.number - 1,
+                                                  ),
+                                                }),
+                                              ),
+                                            ),
+                                          );
+                                    },
+                                  ),
+                              ],
                             ),
-                        ],
-                      ),
+                          ),
+                        );
+                      },
                     ),
-                  );
-                },
-              ),
             ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Card(
-                color: colors.surfaceContainerHigh,
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Text(
-                    strings.text(hintKey),
-                    style: theme.textTheme.bodyLarge,
+            if (widget.hintKey.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Card(
+                  color: colors.surfaceContainerHigh,
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Text(
+                      strings.text(widget.hintKey),
+                      style: theme.textTheme.bodyLarge,
+                    ),
                   ),
                 ),
               ),
-            ),
           ],
         ),
       ),
@@ -106,13 +155,13 @@ class LevelSelectScreen extends StatelessWidget {
 
 class _LevelHex extends StatelessWidget {
   const _LevelHex({
-    required this.level,
+    required this.summary,
     required this.size,
     required this.label,
     required this.onTap,
   });
 
-  final int level;
+  final LevelSummary summary;
   final double size;
   final String label;
   final VoidCallback onTap;
@@ -121,26 +170,55 @@ class _LevelHex extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final unlocked = summary.unlocked;
+    final stars = summary.best['stars'] ?? 0;
     return Semantics(
       button: true,
+      enabled: unlocked,
       label: label,
       child: SizedBox(
         width: size,
         height: size * 1.1,
         child: Material(
-          key: ScreenKeys.level(level),
-          color: colors.surfaceContainerHigh,
-          shape: _HexBorder(BorderSide(color: colors.primary, width: 2)),
+          key: ScreenKeys.level(summary.number),
+          color: unlocked ? colors.surfaceContainerHigh : colors.surface,
+          shape: _HexBorder(
+            BorderSide(
+              color: unlocked ? colors.primary : colors.outline,
+              width: unlocked ? 2 : 1,
+            ),
+          ),
           child: InkWell(
             customBorder: const _HexBorder(BorderSide.none),
             onTap: onTap,
             child: Center(
-              child: Text(
-                '$level',
-                style: theme.textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
+              child: unlocked
+                  ? Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '${summary.number}',
+                          style: theme.textTheme.headlineMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        if (summary.hasBest && stars > 0)
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              for (var i = 1; i <= 3; i++)
+                                Icon(
+                                  i <= stars ? Icons.star : Icons.star_border,
+                                  size: 14,
+                                  color: i <= stars
+                                      ? colors.primary
+                                      : colors.outline,
+                                ),
+                            ],
+                          ),
+                      ],
+                    )
+                  : Icon(Icons.lock, color: colors.onSurfaceVariant),
             ),
           ),
         ),

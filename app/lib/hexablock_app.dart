@@ -5,10 +5,8 @@ import 'package:hexablock_application/hexablock_application.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'common/how_to_play.dart';
+import 'game/game_screen.dart';
 import 'game/level_select_screen.dart';
-import 'game/preview_game.dart';
-import 'game/preview_screen.dart';
-import 'home/game_entry_screen.dart';
 import 'home/home_screen.dart';
 import 'l10n/app_strings.dart';
 import 'settings/settings_screen.dart';
@@ -21,7 +19,9 @@ class HexaBlockApp extends StatefulWidget {
   const HexaBlockApp({
     required this.settings,
     required this.home,
-    this.previews = const {},
+    required this.levelSelect,
+    required this.game,
+    this.levelSelectHints = const {},
     this.howTo = const {},
     super.key,
   });
@@ -29,15 +29,20 @@ class HexaBlockApp extends StatefulWidget {
   /// How each game is played, by game id (FR-17).
   final Map<String, HowToPlay> howTo;
 
+  /// The hint translation key on the level select of each level game.
+  final Map<String, String> levelSelectHints;
+
   /// The preferences.
   final SettingsViewModel settings;
 
   /// The game cards.
   final HomeViewModel home;
 
-  /// The games the screen can already play, by game id (scaffolding until
-  /// the game session of E2).
-  final Map<String, PreviewLevels> previews;
+  /// The level selector of level-based games.
+  final LevelSelectViewModel levelSelect;
+
+  /// The active game session view model.
+  final GameViewModel game;
 
   @override
   State<HexaBlockApp> createState() => _HexaBlockAppState();
@@ -62,36 +67,77 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
 
   void _redraw() => setState(() {});
 
-  void _push(Widget screen) => unawaited(
-    _navigator.currentState?.push(
+  Future<void> _push(Widget screen) async {
+    await _navigator.currentState?.push(
       MaterialPageRoute<void>(builder: (_) => screen),
-    ),
-  );
+    );
+  }
 
-  /// Opens [level]; the next level replaces it, so Back returns to the
-  /// level select.
-  void _play(
-    String nameKey,
-    PreviewLevels levels,
-    HowToPlay? howTo,
-    int level, {
-    bool replace = false,
-  }) {
-    final route = MaterialPageRoute<void>(
-      builder: (_) => PreviewScreen(
+  Future<void> _openSettings() =>
+      _push(SettingsScreen(viewModel: widget.settings));
+
+  Future<void> _openGameSession({
+    required String gameId,
+    required String nameKey,
+    String levelId = '',
+    int? levelNumber,
+    bool continueSaved = false,
+  }) async {
+    await _push(
+      GameScreen(
+        viewModel: widget.game,
+        gameId: gameId,
         nameKey: nameKey,
-        level: level,
-        levelCount: levels.levelCount,
-        open: levels.open,
-        onNextLevel: (next) =>
-            _play(nameKey, levels, howTo, next, replace: true),
+        levelId: levelId,
+        levelNumber: levelNumber,
+        continueSaved: continueSaved,
         symbols: widget.settings.current.tileSymbols,
-        howTo: howTo,
+        howTo: widget.howTo[gameId],
+        onOpenSettings: () => unawaited(_openSettings()),
       ),
     );
-    final navigator = _navigator.currentState;
-    unawaited(
-      replace ? navigator?.pushReplacement(route) : navigator?.push(route),
+    await widget.home.load();
+  }
+
+  Future<void> _openGame(GameSummary game) async {
+    if (!game.hasLevels) {
+      await _openGameSession(
+        gameId: game.gameId,
+        nameKey: game.nameKey,
+        continueSaved: game.hasSavedGame,
+      );
+      return;
+    }
+    await _push(
+      LevelSelectScreen(
+        gameId: game.gameId,
+        nameKey: game.nameKey,
+        hintKey: widget.levelSelectHints[game.gameId] ?? '',
+        viewModel: widget.levelSelect,
+        howTo: widget.howTo[game.gameId],
+        onPlay: (level) async {
+          await _openGameSession(
+            gameId: game.gameId,
+            nameKey: game.nameKey,
+            levelId: level.levelId,
+            levelNumber: level.number,
+          );
+          await widget.levelSelect.load(game.gameId);
+        },
+      ),
+    );
+    await widget.home.load();
+  }
+
+  Future<void> _continueLastGame() async {
+    final last = widget.home.lastPlayed;
+    if (last == null) {
+      return;
+    }
+    await _openGameSession(
+      gameId: last.gameId,
+      nameKey: last.nameKey,
+      continueSaved: true,
     );
   }
 
@@ -114,29 +160,9 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
       ),
       home: HomeScreen(
         viewModel: widget.home,
-        onOpenSettings: () => _push(SettingsScreen(viewModel: widget.settings)),
-        onOpenGame: (game) {
-          final levels = widget.previews[game.gameId];
-          if (levels == null) {
-            _push(
-              GameEntryScreen(
-                nameKey: game.nameKey,
-                howTo: widget.howTo[game.gameId],
-              ),
-            );
-            return;
-          }
-          _push(
-            LevelSelectScreen(
-              nameKey: game.nameKey,
-              hintKey: levels.hintKey,
-              levelCount: levels.levelCount,
-              howTo: widget.howTo[game.gameId],
-              onPlay: (level) =>
-                  _play(game.nameKey, levels, widget.howTo[game.gameId], level),
-            ),
-          );
-        },
+        onOpenSettings: () => unawaited(_openSettings()),
+        onOpenGame: (game) => unawaited(_openGame(game)),
+        onContinue: () => unawaited(_continueLastGame()),
       ),
     );
   }

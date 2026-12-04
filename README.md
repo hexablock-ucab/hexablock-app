@@ -7,7 +7,7 @@
 > Semester project — *Desarrollo de Software*, Universidad Católica Andrés Bello (UCAB), 2026-2.
 > Team: Valentina Maza · Ali Dahouk · Eduard Velasco — see [Team](#team).
 
-> **Project status:** foundation stage. The requirements are in *Baseline*, the architecture decisions are *Accepted* and the quality gates are in place; development starts with the domain model and the workspace bootstrap. Sections marked *TODO* are filled as the work lands.
+> **Project status:** all four variants (Hexa Lines, Hexa Fit, Hexa Sort, Hexa Merge) are playable end-to-end across all four Clean Architecture layers with local SQLite persistence (drift), session management, and unit, integration, and widget test suites. Backend sync and leaderboards follow next; sections marked *TODO* are filled as that work lands.
 
 ## Description
 
@@ -43,15 +43,40 @@ The project follows Clean Architecture (Martin, 2017): four concentric layers wh
 
 | Layer | Package | Contents | Must not depend on |
 |---|---|---|---|
-| Entities | `hexablock_engine` | TODO | Any other package; Flutter, `dart:io`, storage or network libraries. The random generator and the clock come in through ports (`IRandomSource`, `IClock`); the algorithm is an adapter ([ADR-0011](docs/adr/0011-seeded-generator-as-an-adapter.md)). |
-| Use cases | `hexablock_application` | TODO | `hexablock_adapters`, `app`; Flutter, `dart:io`, storage or network libraries |
-| Interface adapters | `hexablock_adapters` | TODO | `app` |
-| Frameworks & drivers | `app` | TODO | — (outermost layer) |
+| Entities | `hexablock_engine` | Generic `Board<TCell>`, `ITopology` / `HexTopology`, `GameEngine`, `GameAssembler`, `GamePhase`, `SnapshotHistory`, `GameStopwatch`, reusable rules (`LineClearRule`, `SlideMergeRule`), and the four variant domains (`hexa_lines`, `hexa_fit`, `hexa_sort`, `hexa_merge`). | Any other package; Flutter, `dart:io`, storage or network libraries. The random generator and the clock come in through ports (`IRandomSource`, `IClock`); the algorithm is an adapter ([ADR-0011](docs/adr/0011-seeded-generator-as-an-adapter.md)). |
+| Use cases | `hexablock_application` | `GameSession`, `SessionManager`, `CurrentPlayer`, `IPlayableSession`, `IVariantModule`, output ports (`IProgressRepository`, `ILevelRepository`, `ISavedGameRepository`, `ISessionStore`, `IPreferencesRepository`, `ISessionListener`, `IStateCodec`), and one-class-per-use-case operations (`StartGameUseCase`, `ContinueGameUseCase`, `RetryGameUseCase`, `PlayNextLevelUseCase`, `LeaveGameUseCase`, `ApplyMoveUseCase`, `UndoMoveUseCase`, `RedoMoveUseCase`, `PauseGameUseCase`, `ResumeGameUseCase`, `ListLevelsUseCase`, `ListGamesUseCase`, preferences). | `hexablock_adapters`, `app`; Flutter, `dart:io`, storage or network libraries |
+| Interface adapters | `hexablock_adapters` | Drift local database (`AppDatabase`, `DriftProgressRepository`, `DriftSavedGameRepository`, `LocalLevelRepository`), `KeyValuePreferencesRepository`, `SecureSessionStore`, `Mulberry32`, saved-state codecs (`LinesStateCodec`, `MergeStateCodec`), presenters and `IVariantModule` implementations for all 4 variants, level mappers, and plain-Dart view models (`HomeViewModel`, `LevelSelectViewModel`, `GameViewModel`, `SettingsViewModel`). | `app` |
+| Frameworks & drivers | `app` | `CompositionRoot`, unified 4-variant `GameScreen`, `HomeScreen` (with Continue card), `LevelSelectScreen`, `SettingsScreen`, `HowToPlay`, `HexBoardRenderer`, and Flutter platform drivers (`FlutterAssetReader`, `SharedPreferencesStore`, `FlutterSecureStore`, `SystemClock`). | — (outermost layer) |
 
 Placements that are not obvious:
 
 - **Composition root:** `app/` is the only place that creates concrete classes and wires them to ports (ADR-0003).
 - **Repository implementations and storage drivers:** every repository is an adapter in `hexablock_adapters`, behind a port of `hexablock_application`: over drift for progress, levels and the saved game, and over two small ports of its own for the preferences and the token, which the `shared_preferences` and `flutter_secure_storage` drivers of `app/` implement ([ADR-0007](docs/adr/0007-local-data-and-view-models.md), [ADR-0012](docs/adr/0012-repositories-in-the-adapters-layer.md)).
+
+### Application Layer (Layer 2) — Sessions and Use Cases
+
+`packages/hexablock_application` coordinates gameplay without knowing concrete variant types or storage technologies:
+
+- **`GameSession<TCell, TMove, TState>`** adapts a typed `AssembledGame` + `IVariantPresenter` + optional `IStateCodec` into the untyped `IPlayableSession` interface, translating `PlayerIntent` gestures into domain moves, projecting immutable `SessionView` snapshots, and publishing `SessionUpdate` notifications to `ISessionListener`.
+- **`SessionManager`** (single-scoped service) holds the active `IPlayableSession`, tracks the current game/level identity, and bridges `StartGameUseCase`, `ContinueGameUseCase`, `RetryGameUseCase`, `PlayNextLevelUseCase`, `LeaveGameUseCase`, `ApplyMoveUseCase`, `UndoMoveUseCase`, `RedoMoveUseCase`, `PauseGameUseCase`, and `ResumeGameUseCase`.
+- **Progress and Continue:** `ApplyMoveUseCase` evaluates end-of-game results, persists new personal bests via `IProgressRepository` (never worsening stored progress), unlocks subsequent levels in `ListLevelsUseCase`, and clears finished saved games. `LeaveGameUseCase` saves serializable endless games (Hexa Lines, Hexa Merge) via `ISavedGameRepository` so `ContinueGameUseCase` restores them on demand.
+
+### Local Persistence (Layer 3) — Drift Repositories
+
+`packages/hexablock_adapters` implements local persistence in plain Dart over SQLite (`drift`, [ADR-0007](docs/adr/0007-local-data-and-view-models.md), [ADR-0012](docs/adr/0012-repositories-in-the-adapters-layer.md)):
+
+- **`AppDatabase`** defines tables for progress, saved games, and downloaded/cached levels, and supports `AppDatabase.inMemory()` (`NativeDatabase.memory()`) for integration and widget tests (C-24a, C-24c).
+- **`DriftProgressRepository`** persists level completions, stars, best moves/time, and endless high scores with never-worsen merge semantics and pending-sync tracking.
+- **`DriftSavedGameRepository`** stores and restores encoded snapshots produced by `LinesStateCodec` and `MergeStateCodec`.
+- **`LocalLevelRepository`** merges bundled levels (read through `IAssetReader`) with locally stored levels and builds domain level objects through `FitLevelMapper` and `SortLevelMapper`.
+
+### Playable 4-Variant UI (Layer 4)
+
+`app/` renders all four variants through one generic `GameScreen` backed by `GameViewModel` (C-20, C-22):
+
+- **Home & Continue:** `HomeScreen` lists all registered games from `HomeViewModel` and displays a Continue card (`FR-19`) when a previous session or saved game exists.
+- **Level Select:** `LevelSelectScreen` displays real unlock progression and earned stars from `ListLevelsUseCase` for level-based variants (Hexa Fit, Hexa Sort).
+- **Unified `GameScreen`:** handles cell taps (Sort), tray pick/rotate/drop/lift (Fit, Lines), and 6-direction swipes (Merge) via `HexBoardRenderer`; displays variant stats, undo/redo/rotate controls, timed pause with hidden board (`FIT-6`), how-to-play modals (`FR-17`), and victory/defeat result panels (`FR-06` to `FR-08`).
 
 ## Generic Engine
 

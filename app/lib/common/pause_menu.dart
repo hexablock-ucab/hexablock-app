@@ -24,6 +24,8 @@ Future<PauseChoice> showPauseMenu(BuildContext context) async {
         ])
           SimpleDialogOption(
             key: switch (choice) {
+              PauseChoice.resume => ScreenKeys.pauseResume,
+              PauseChoice.restart => ScreenKeys.pauseRestart,
               PauseChoice.quit => ScreenKeys.pauseQuit,
               PauseChoice.howToPlay => ScreenKeys.pauseHowToPlay,
               _ => null,

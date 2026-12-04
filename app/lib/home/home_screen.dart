@@ -15,6 +15,7 @@ class HomeScreen extends StatefulWidget {
     required this.viewModel,
     required this.onOpenSettings,
     required this.onOpenGame,
+    this.onContinue,
     super.key,
   });
 
@@ -26,6 +27,9 @@ class HomeScreen extends StatefulWidget {
 
   /// Opens the game of a card.
   final void Function(GameSummary game) onOpenGame;
+
+  /// Continues the last game played (FR-19).
+  final VoidCallback? onContinue;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -83,6 +87,47 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ),
             const SizedBox(height: 16),
+            if (widget.viewModel.lastPlayed case final last?
+                when widget.onContinue != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Card(
+                  key: ScreenKeys.continueCard,
+                  color: theme.colorScheme.primaryContainer,
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: widget.onContinue,
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.play_arrow,
+                            color: colors.gameColor(last.gameId),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  strings.text('homeContinue'),
+                                  style: theme.textTheme.labelLarge,
+                                ),
+                                Text(
+                                  strings.text(last.nameKey),
+                                  style: theme.textTheme.titleMedium,
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(Icons.chevron_right),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             for (final game in widget.viewModel.games)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
