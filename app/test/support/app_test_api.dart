@@ -20,6 +20,7 @@ class AppTestApi {
   final InMemoryKeyValueStore _store = InMemoryKeyValueStore();
   final InMemorySecureStorage _secureStorage = InMemorySecureStorage();
   Preferences? _saved;
+  bool _newToTheGames = false;
 
   KeyValuePreferencesRepository get _preferences =>
       KeyValuePreferencesRepository(_store);
@@ -35,6 +36,14 @@ class AppTestApi {
   /// A fresh installation: nothing stored, a phone in Spanish.
   AppTestApi givenAFreshInstallation() {
     _saved = null;
+    return this;
+  }
+
+  /// A player who has never opened any game, so how to play opens by itself
+  /// (FR-17). Without it the player has seen how to play of every game, and
+  /// the other tests start playing at once.
+  AppTestApi givenAPlayerNewToTheGames() {
+    _newToTheGames = true;
     return this;
   }
 
@@ -61,6 +70,9 @@ class AppTestApi {
     final saved = _saved;
     if (saved != null) {
       await _preferences.save(saved);
+    }
+    if (!_newToTheGames) {
+      await _store.write('preferences.howToSeen', games.join(','));
     }
     final db = AppDatabase.inMemory();
     addTearDown(db.close);

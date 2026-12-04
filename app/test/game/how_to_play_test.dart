@@ -57,4 +57,37 @@ void main() {
         ..thenThePauseMenuIsShown();
     },
   );
+
+  testWidgets(
+    'should_open_how_to_play_by_itself_when_the_player_starts_a_level_for_the_first_time',
+    (tester) async {
+      final app = AppTestApi(tester)
+          .givenAFreshInstallation()
+          .givenAPlayerNewToTheGames();
+      await app.whenThePlayerStartsTheApp();
+      await app.whenThePlayerOpensTheGame('hexa-fit');
+
+      await app.whenThePlayerPicksTheLevel(1);
+
+      app.thenHowToPlayIsShown(clock: true);
+    },
+  );
+
+  testWidgets(
+    'should_not_open_how_to_play_again_when_the_player_starts_the_game_a_second_time',
+    (tester) async {
+      final app = AppTestApi(tester)
+          .givenAFreshInstallation()
+          .givenAPlayerNewToTheGames();
+      await app.whenThePlayerStartsTheApp();
+      await app.whenThePlayerOpensTheGame('hexa-fit');
+      await app.whenThePlayerPicksTheLevel(1);
+      await app.whenThePlayerClosesHowToPlay();
+      await app.whenThePlayerPausesAndQuits();
+
+      await app.whenThePlayerPicksTheLevel(1);
+
+      app.thenHowToPlayIsClosed();
+    },
+  );
 }

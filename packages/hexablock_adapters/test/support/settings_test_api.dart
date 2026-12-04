@@ -34,6 +34,16 @@ class SettingsTestApi {
     await _settings.changeTileSymbols(true);
   }
 
+  /// How to play of [gameId] opened by itself the first time.
+  Future<void> whenTheHowToPlayOfAGameIsShown(String gameId) =>
+      _settings.markHowToSeen(gameId);
+
+  /// How to play of [gameId] is remembered as seen, on screen and stored.
+  Future<void> thenTheHowToPlayIsRememberedAsSeen(String gameId) async {
+    expect(_settings.current.hasSeenHowTo(gameId), isTrue);
+    expect((await _repository.load()).hasSeenHowTo(gameId), isTrue);
+  }
+
   /// English is on screen and stored.
   Future<void> thenEnglishIsShownAndStored() async {
     expect(_settings.current.language, Language.en);

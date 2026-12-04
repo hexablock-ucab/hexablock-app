@@ -21,4 +21,15 @@ void main() {
       await settings.thenTheLightThemeWithSymbolsIsStored();
     },
   );
+
+  test(
+    'should_remember_the_how_to_play_as_seen_when_it_opened_by_itself',
+    () async {
+      final settings = await SettingsTestApi().givenTheSettingsScreenIsOpen();
+
+      await settings.whenTheHowToPlayOfAGameIsShown('hexa-fit');
+
+      await settings.thenTheHowToPlayIsRememberedAsSeen('hexa-fit');
+    },
+  );
 }
