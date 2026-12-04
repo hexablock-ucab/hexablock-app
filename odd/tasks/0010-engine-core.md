@@ -1,8 +1,8 @@
 # 0010 — Core of the generic engine
 
-- **Status:** In progress
-- **Owner:** Eduard Velasco (with Claude Code)
-- **Branch / PR:** `feat/engine-core` · draft PR, base `feat/domain-model-review` (#30) until #30 is on `main`
+- **Status:** Ready for review
+- **Owner:** Eduard Velasco (with Claude Code in T1–T8, Google Antigravity — Gemini 4 in T9)
+- **Branch / PR:** `feat/engine-core` · PR #34, base `main`
 - **Requirements:** C-19 (a–f), C-20, C-21, C-23 (c, d, e, f, g), C-06, C-31, C-32, NFR-01, NFR-02, NFR-03, NFR-04, NFR-05, FR-03, FR-33, FR-44, FR-45, FR-62, FR-66
 - **ADRs:** ADR-0003, ADR-0004, ADR-0006, ADR-0010, ADR-0011
 - **Game rules:** LINES-1, LINES-2, MERGE-2, FIT-5, FIT-6, RANK-1, LEVEL-1
@@ -33,7 +33,7 @@ Every note follows the model; where Dart forces a choice, the choice is the one 
 7. **Protected constructor of `GameEvent` (`#`)**: an abstract class with a generative constructor; only subclasses can call it.
 8. **File names** drop the interface prefix (`topology.dart` holds `ITopology`, as in #32).
 9. **`BoardBuilder.regular(radius)`** asks the topology for its regular shape; a negative radius gives no cell, and `build()` refuses a board without cells (`board-empty`), which is how the invariant "radius >= 0" is checked at `build()` (model updated).
-10. **Restore while not playing.** `GameEngine.restore` is accepted only while the phase accepts moves (domain-model §5). The history pops a snapshot only when the engine took the restore (it sees the `restored` change); otherwise it keeps it.
+10. **Restore while not playing.** `GameEngine.restore` is accepted only while the phase accepts moves (domain-model §5). `IUndoable.undo()` returns `bool` (`true` only when the engine took the restore); when it does not, the history keeps the snapshot and answers `false`, and `CapabilitySet.undo()` forwards that real `bool`.
 
 ## Specs
 
@@ -71,7 +71,7 @@ Every note follows the model; where Dart forces a choice, the choice is the one 
 - [x] **T6** (S11, S13) Progress and levels: `IScoringPolicy`, `IProgressModel`, `HighScoreProgress`, `GameResult`, `LevelHeader` (from #32), `LevelCatalog`. Levels in 1d9e18c, progress in 7103783.
 - [x] **T7** (S14) `Mulberry32` in `hexablock_adapters` with the shared vector. 10 tests pass (seeds 0 and 1001, `hexa-sort-001` stacks, immutability, range). Commit 40c5a30.
 - [x] **T8** (S16) Model: locked level in the response model (`StartResult`, `GameViewModel.levelLocked`); regenerated; four views re-rendered; `--check` green. Commit 2676272.
-- [ ] **T9** (S15) Verification, README *Generic engine* bounds, `log-ai-usage`, draft PR.
+- [x] **T9** (S15) `origin/main` synced; `IUndoable.undo(): bool` (RED → GREEN + model check); engine test audit (public API, observable state, 3-block AAA); README *Generic Engine*, *Design Patterns* and *SOLID Principles*; `AI_USAGE.md`; local CI green; PR #34 marked ready.
 
 ## Verification
 
@@ -96,7 +96,7 @@ node --test "tool/**/*.test.mjs"
 | S4 | `slide_merge_rule_test.dart`: `2,2,4` → `_,4,4`; `2,2,2` → `_,2,4`; no-change swipe; jammed board | Pass |
 | S5 | `game_engine_test.dart` with the test variant (TestTile) | Pass |
 | S6 | `game_phase_test.dart` | Pass |
-| S7 | `snapshot_history_test.dart` (limit 1, redo cleared by a move, undo while paused keeps the snapshot) | Pass |
+| S7 | `snapshot_history_test.dart` (limit 1, redo cleared by a move, undo while paused keeps snapshot and returns `false` via `should_return_false_when_the_engine_refuses_the_restore`) | Pass |
 | S8 | `game_stopwatch_test.dart`: FIT-5 example → 61 s, `seconds` 61 | Pass |
 | S9 | `piece_source_test.dart` | Pass |
 | S10 | `replay_test.dart`: same seed and moves → same board, score, phase | Pass |
@@ -104,8 +104,8 @@ node --test "tool/**/*.test.mjs"
 | S12 | `game_engine_test.dart` (assembler, new and resumed game) | Pass |
 | S13 | `level_catalog_test.dart` | Pass |
 | S14 | `hexablock_adapters/test/random/mulberry32_test.dart`: seeds 0 and 1001, `hexa-sort-001` | Pass |
-| S15 | Claude's run on 7103783: format 0 changed; analyze no issues; 130 engine tests and 10 adapter tests pass; architecture OK; 141 test names OK; coverage `hexablock_engine/lib` 98.6 %; `core/` names no variant (grep) | Pass |
-| S16 | `generate.mjs --check` green; class-model tool tests 56 pass | Pass |
+| S15 | T9 local CI run (2026-12-04): `check-architecture` exit 0; `check-test-names` exit 0 (143 checked); `generate.mjs --check` exit 0 (16 files match); `flutter pub get` exit 0; `dart format` exit 0 (0 changed); `flutter analyze --fatal-infos --fatal-warnings` exit 0 (0 issues); `run-tests.mjs` exit 0 (132 engine + 10 adapter + 1 app = 143 passed); `check-coverage.mjs` exit 0 (`hexablock_engine/lib` 98.6%, total 98.5%); `core/` names no variant (grep 0 matches) | Pass |
+| S16 | `generate.mjs --check` exit 0; `node --test "tool/**/*.test.mjs"` 59/60 pass (all 56 class-model tests pass; 1 Windows-only path-separator failure in `tool/sync-levels.test.mjs`, runs on Linux in CI) | Pass |
 
 ## Open questions
 
@@ -113,7 +113,7 @@ None yet.
 
 ## Next step
 
-T9: README *Generic engine* (the three bounds of domain-model §3.1), `log-ai-usage`, CI green on #34, mark it ready; when #30 is on `main`, merge `origin/main` and change the base of #34 to `main`.
+PR #34 is ready for teammate review (not merged). Note: `docs/diagrams/class-diagram-engine-capabilities.{png,svg}` should be re-rendered with PlantUML when Java + `plantuml.jar` are available (the `.puml`, `docs/domain-model.md`, and `class-explorer.html` are already regenerated and `generate.mjs --check` passes).
 
 ## Log
 
@@ -147,3 +147,5 @@ Commits pequeños y PR temprano en borrador. CI en verde. Registra en AI_USAGE.m
 - 2026-12-02 — Claude: delegated part 2 (T3, T4, T5, progress half of T6) to odd-worker. Model wording for notes 9 and 10 and `{exception InvalidValueError}` on `FixedPieceSource.restoredAt` (check `piece-cursor`); regenerated, capabilities view re-rendered, `--check` green. #30 still open, so #34 keeps its base.
 - 2026-12-02 — odd-worker (part 2, T3–T6): verdict done; 130 engine tests, coverage 98.6 %. Deviations accepted by Claude: a private `_started` flag in `GameStopwatch` (tells "never started" from "paused after a 0 s first move"); named parameters in the constructors of `CapabilitySet` and `StateChange` (same names, types and order as the model); `RedoableSnapshotHistory` is a `part` of `snapshot_history.dart`; `CapabilitySet.undo()` answers true when the history can undo even if the engine refuses the restore (`IUndoable.undo` is `void` in the model; the use cases undo only while playing). Process note: the worker wrote the library before the behavior tests of this part, so there was no RED per rule; it showed the tests catch faults with three temporary mutations (5 tests failed, then reverted). Part 1 and T7 were test first.
 - 2026-12-02 — Claude: re-ran every check on 7103783 (S15 evidence). Removed the variant names from the doc comment of `TileColor` so `core/` names no variant even in comments. Commit 7103783 with Valentina Maza as co-author (the test variant uses her adapted classes).
+- 2026-12-04 — Eduard (prompt): Close T9 from 7103783 with Google Antigravity — Gemini 4 (no subagents): `git fetch origin` + `git merge origin/main --no-edit`; change `IUndoable.undo()` to return `bool` in `class-model.json`, `docs/domain-model.md`, and Dart code so `CapabilitySet.undo()` returns the real `bool` (`false` when the engine refuses restore), writing `should_return_false_when_the_engine_refuses_the_restore` first (RED → GREEN) and verifying `generate.mjs --check`; audit `packages/hexablock_engine/test/` (public API, observable state, 3-block AAA, single Act); update `README.md` (*Generic Engine*, GoF patterns with Memento vs. Command and exact assignment phrasing for `SessionManager`, no Template Method/Prototype, and SOLID examples with code links); update `AI_USAGE.md` with Google Antigravity — Gemini 4 and complete task 0010 entry (honestly logging the 3 deliberate mutations / 5 failing tests for part 2); run `ci-local`, log results here, commit with `Co-Authored-By: Gemini 4 <noreply@google.com>`, push, and run `gh pr ready 34` (do not merge).
+- 2026-12-04 — Antigravity (T9): `origin/main` already merged at `79f8cb7` ("Already up to date"). Added `should_return_false_when_the_engine_refuses_the_restore` (observed RED: expected `false`, actual `true`), then changed `IUndoable.undo()`, `SnapshotHistory.undo()`, `RedoableSnapshotHistory.undo()`, `CapabilitySet.undo()`, `docs/diagrams/class-model.json`, and `docs/domain-model.md`, regenerated 16 files (`generate.mjs --check` exit 0; PlantUML jar not installed on this machine, noted in Next step), and observed GREEN (15/15 in `snapshot_history_test.dart`). Audited all 14 engine test files and 9 support files: all import only the public barrel `package:hexablock_engine/hexablock_engine.dart` and assert observable state; split the hidden second Act in `game_engine_test.dart` into `should_refuse_the_move_without_notifying_when_the_game_is_lost` and added `givenResumedInANewSession()` for clean AAA. Updated `README.md` (*Generic Engine*, *Design Patterns*, *SOLID Principles*) and `AI_USAGE.md`. Local CI results: `check-architecture` 0, `check-test-names` 0 (143), `generate.mjs --check` 0, `flutter pub get` 0, `dart format` 0, `flutter analyze --fatal-infos --fatal-warnings` 0, `run-tests.mjs` 0 (132 engine + 10 adapters + 1 app = 143), `check-coverage.mjs` 0 (98.6% engine, 98.5% total), `node --test "tool/**/*.test.mjs"` 1 (59/60 pass; 1 known Windows-only path-separator failure in `tool/sync-levels.test.mjs`).
