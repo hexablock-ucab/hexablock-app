@@ -2,13 +2,19 @@ import 'package:hexablock_application/hexablock_application.dart';
 import 'package:hexablock_engine/hexablock_engine.dart';
 import 'package:test/test.dart';
 
+import '../support/in_memory_ports.dart';
+import '../support/progress_mother.dart';
+
 class _TestGame implements IVariantModule {
-  _TestGame(this._gameId, {this.hasLevels = false});
+  _TestGame(this._gameId, {this.hasLevels = false, this.savesGames = false});
 
   final String _gameId;
 
   @override
   final bool hasLevels;
+
+  @override
+  final bool savesGames;
 
   @override
   String get gameId => _gameId;
@@ -18,6 +24,19 @@ class _TestGame implements IVariantModule {
 
   @override
   String get rulesKey => 'rules.$_gameId';
+
+  @override
+  IPlayableSession startSession(String levelDocument, int seed) =>
+      throw UnimplementedError();
+
+  @override
+  IPlayableSession resumeSession(SavedGame saved) => throw UnimplementedError();
+
+  @override
+  bool checkLevel(String document) => false;
+
+  @override
+  bool isBetter(GameResult candidate, GameResult best) => false;
 }
 
 void main() {
@@ -38,6 +57,43 @@ void main() {
       expect(games.every((g) => !g.isLastPlayed && g.best.isEmpty), isTrue);
     },
   );
+
+  test('should_include_best_progress_saved_state_and_last_played_when_repositories_are_wired', () async {
+    final registry = VariantRegistry()
+      ..register(_TestGame('hexa-fit', hasLevels: true))
+      ..register(_TestGame('hexa-lines', savesGames: true));
+    final progress = InMemoryProgressRepository();
+    final savedGames = InMemorySavedGameRepository();
+    final player = CurrentPlayer(InMemorySessionStore(), FakeClock());
+    final guest = ProgressOwner.guest();
+    await progress.save(
+      guest,
+      ProgressMother.levelStars('hexa-fit', 'hexa-fit-001', 3),
+    );
+    await progress.save(
+      guest,
+      ProgressMother.levelStars('hexa-fit', 'hexa-fit-002', 2),
+    );
+    await progress.save(guest, ProgressMother.endlessScore('hexa-lines', 420));
+    await savedGames.save((gameId: 'hexa-lines', payload: 'state-1'));
+    await savedGames.rememberLastPlayed((gameId: 'hexa-lines', levelId: ''));
+
+    final games = await ListGamesUseCase(
+      registry,
+      progress: progress,
+      savedGames: savedGames,
+      player: player,
+    ).execute();
+
+    expect(games[0].hasBest, isTrue);
+    expect(games[0].best, {'stars': 5});
+    expect(games[0].hasSavedGame, isFalse);
+    expect(games[0].isLastPlayed, isFalse);
+    expect(games[1].hasBest, isTrue);
+    expect(games[1].best, {'score': 420});
+    expect(games[1].hasSavedGame, isTrue);
+    expect(games[1].isLastPlayed, isTrue);
+  });
 
   test('should_refuse_the_game_when_it_is_registered_twice', () {
     final registry = VariantRegistry()..register(_TestGame('game-a'));

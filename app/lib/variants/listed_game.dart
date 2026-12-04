@@ -1,4 +1,5 @@
 import 'package:hexablock_application/hexablock_application.dart';
+import 'package:hexablock_engine/hexablock_engine.dart';
 
 /// A game the home screen lists before its module exists (E3 to E6).
 ///
@@ -24,4 +25,21 @@ class ListedGame implements IVariantModule {
 
   @override
   final bool hasLevels;
+
+  @override
+  bool get savesGames => false;
+
+  @override
+  IPlayableSession startSession(String levelDocument, int seed) =>
+      throw UnimplementedError('module for "$gameId" is not wired yet');
+
+  @override
+  IPlayableSession resumeSession(SavedGame saved) =>
+      throw UnimplementedError('module for "$gameId" is not wired yet');
+
+  @override
+  bool checkLevel(String document) => false;
+
+  @override
+  bool isBetter(GameResult candidate, GameResult best) => false;
 }
