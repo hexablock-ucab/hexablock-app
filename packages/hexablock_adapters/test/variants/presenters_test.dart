@@ -47,6 +47,10 @@ HexaLinesEngine _linesGame() {
       .engine;
 }
 
+HexaMergeEngine _mergeGame() => const GameAssembler()
+    .newGame(HexaMergeFactory(7, RandomMother.seeded(), HexTopology(), 2))
+    .engine;
+
 void main() {
   group('LinesPresenter', () {
     const presenter = LinesPresenter();
@@ -164,6 +168,46 @@ void main() {
 
       expect(accepted, isFalse);
       expect(presenter.understands(PlayerIntent.tap([0, 0])), isFalse);
+    });
+  });
+
+  group('MergePresenter', () {
+    const presenter = MergePresenter();
+
+    test(
+      'should_swipe_tiles_and_present_board_and_score_when_the_player_swipes',
+      () {
+        final game = _mergeGame();
+        final intent = PlayerIntent.swipe(0);
+
+        final understood = presenter.understands(intent);
+        final accepted = game.submit(presenter.toMove(intent, game.state));
+        final view = presenter.present(game.state, game.phase);
+
+        expect(understood, isTrue);
+        expect(presenter.understands(PlayerIntent.tap([0, 0])), isFalse);
+        expect(accepted, isTrue);
+        expect(view.board.cells, hasLength(19));
+        final occupied = view.board.cells.where((c) => c.fills.isNotEmpty);
+        expect(occupied, isNotEmpty);
+        for (final cell in occupied) {
+          expect(cell.label, isNotEmpty);
+          expect(cell.fills, ['merge-${cell.label}']);
+        }
+        expect(view.tray, isEmpty);
+        expect(view.stats.map((s) => s.labelKey), ['statScore']);
+        expect(view.stats.single.value, '${game.state.score}');
+      },
+    );
+
+    test('should_present_target_notice_when_target_tile_is_reached', () {
+      final game = _mergeGame();
+      final reached = game.state.withTargetReached();
+
+      final view = presenter.present(reached, game.phase);
+
+      expect(view.stats.map((s) => s.labelKey), ['statScore', 'mergeTarget']);
+      expect(view.stats.last.value, '2048');
     });
   });
 }
