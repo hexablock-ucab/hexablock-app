@@ -252,6 +252,7 @@ package "hexablock_adapters / presentation" {
     +changeLanguage(language : Language) : Future<void>
     +changeTheme(theme : ThemeChoice) : Future<void>
     +changeTileSymbols(on : bool) : Future<void>
+    +markHowToSeen(gameId : String) : Future<void>
   }
   class AccountViewModel << (●,#2F6DB5) ViewModel >> #DCEBFA {
     -account : AccountView

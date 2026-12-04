@@ -93,6 +93,8 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
         continueSaved: continueSaved,
         symbols: widget.settings.current.tileSymbols,
         howTo: widget.howTo[gameId],
+        showHowToFirst: !widget.settings.current.hasSeenHowTo(gameId),
+        onHowToShown: () => unawaited(widget.settings.markHowToSeen(gameId)),
         onOpenSettings: () => unawaited(_openSettings()),
       ),
     );

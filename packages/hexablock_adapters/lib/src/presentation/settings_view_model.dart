@@ -46,6 +46,10 @@ class SettingsViewModel extends ViewModel {
   Future<void> changeTileSymbols(bool on) =>
       _change(_current.withTileSymbols(on));
 
+  /// Remembers that the how to play of [gameId] was shown (FR-17).
+  Future<void> markHowToSeen(String gameId) =>
+      _change(_current.withHowToSeen(gameId));
+
   Future<void> _change(Preferences next) async {
     _current = next;
     notifyListeners();

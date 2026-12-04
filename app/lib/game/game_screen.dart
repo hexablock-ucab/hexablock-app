@@ -30,6 +30,8 @@ class GameScreen extends StatefulWidget {
     this.levelNumber,
     this.continueSaved = false,
     this.howTo,
+    this.showHowToFirst = false,
+    this.onHowToShown,
     this.onOpenSettings,
     super.key,
   });
@@ -57,6 +59,13 @@ class GameScreen extends StatefulWidget {
 
   /// How the game is played; shown from the header and pause menu (FR-17).
   final HowToPlay? howTo;
+
+  /// Whether [howTo] opens by itself once the game starts: the first time
+  /// the game is played (FR-17).
+  final bool showHowToFirst;
+
+  /// Called after [howTo] opened by itself, so it does not open again.
+  final VoidCallback? onHowToShown;
 
   /// Opens settings from the pause menu when provided.
   final VoidCallback? onOpenSettings;
@@ -98,6 +107,24 @@ class _GameScreenState extends State<GameScreen> {
       ..start();
     _ticker ??= Timer.periodic(const Duration(seconds: 1), (_) => _tick());
     setState(() => _selectedSlot = null);
+    final howTo = widget.howTo;
+    if (widget.showHowToFirst && howTo != null) {
+      await _showHowToFirst(howTo);
+    }
+  }
+
+  Future<void> _showHowToFirst(HowToPlay howTo) async {
+    final vm = widget.viewModel;
+    await vm.pause();
+    if (!mounted) {
+      return;
+    }
+    await showHowToPlay(context, howTo);
+    widget.onHowToShown?.call();
+    if (!mounted) {
+      return;
+    }
+    vm.resume();
   }
 
   void _syncLevelNumber() {
