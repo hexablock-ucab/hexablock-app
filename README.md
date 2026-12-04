@@ -55,33 +55,276 @@ Placements that are not obvious:
 
 ## Generic Engine
 
-> TODO: explain the generic types, their parameters and bounds, and how each variant instantiates them. Details: [docs/EXTENSIBILITY.md](docs/EXTENSIBILITY.md).
+The core of `hexablock_engine` is parameterized by cell content (`TCell`), player move (`TMove`), immutable game state (`TState`), piece (`TPiece`), and undo snapshot (`TSnapshot`). Every variant is an instantiation of the same engine rather than a copy; adding a fifth variant requires new classes or configuration only and never modifies the engine. Full step-by-step guide: [docs/EXTENSIBILITY.md](docs/EXTENSIBILITY.md).
 
-| Generic type | Type parameters | Bound and why | Lines | Fit | Sort | Merge |
+`TCell`, `TMove`, and `TState` carry **no bound** in `Board`, `GameEngine`, `IGameRules`, and `IGameFactory`: the board only stores and returns cell contents, and the engine only passes moves and states between the rules and the listeners. A type bound is introduced **only where a generic class calls an operation on the type parameter** (assignment §3.1, C-19f):
+
+| Bounded generic class | Type parameter & bound | Why the bound is needed |
+|---|---|---|
+| [`SlideMergeRule`](packages/hexablock_engine/lib/src/core/rules/slide_merge_rule.dart#L18) | `TCell extends IMergeable<TCell>` | The rule merges colliding cells during a slide, so it calls `canMergeWith` and `mergedWith` on the cell content. Hexa Merge uses [`NumberTile`](packages/hexablock_engine/lib/src/variants/hexa_merge/number_tile.dart) instead of a raw `int` because Dart's `int` cannot implement [`IMergeable`](packages/hexablock_engine/lib/src/core/rules/mergeable.dart#L7) ([ADR-0010](docs/adr/0010-client-without-value-objects.md)). |
+| [`SnapshotHistory`](packages/hexablock_engine/lib/src/core/memento/snapshot_history.dart#L20-L23) | `TState extends ISnapshotable<TState, TSnapshot>` | The history captures a snapshot before each move via `toSnapshot()` and rebuilds the state on undo via `restoredFrom(snapshot)`; both operations require [`ISnapshotable`](packages/hexablock_engine/lib/src/core/memento/snapshotable.dart#L8). |
+| [`RedoableSnapshotHistory`](packages/hexablock_engine/lib/src/core/memento/redoable_snapshot_history.dart#L8-L13) | `TState extends ISnapshotable<TState, TSnapshot>` | Same bound as `SnapshotHistory`, which it extends to add redo support. |
+
+Core generic types and how the four variants instantiate them:
+
+| Generic type | Type parameters | Bound | Lines | Fit | Sort | Merge |
 |---|---|---|---|---|---|---|
-| `HexBoard<TCell>` | TODO | TODO | TODO | TODO | TODO | TODO |
+| [`Board`](packages/hexablock_engine/lib/src/core/board/board.dart#L15) & [`BoardBuilder`](packages/hexablock_engine/lib/src/core/board/board_builder.dart#L11) | `TCell` | none | `TileColor` | `int` (piece id) | `ColorStack` | [`NumberTile`](packages/hexablock_engine/lib/src/variants/hexa_merge/number_tile.dart) |
+| [`IGameRules`](packages/hexablock_engine/lib/src/core/engine/game_rules.dart#L20) | `TCell, TMove, TState` | none | [`HexaLinesRules`](packages/hexablock_engine/lib/src/variants/hexa_lines/hexa_lines_rules.dart) (`TileColor, LinesMove, LinesState`) | `int, FitMove, FitState` | `ColorStack, SortMove, SortState` | [`HexaMergeRules`](packages/hexablock_engine/lib/src/variants/hexa_merge/hexa_merge_rules.dart) (`NumberTile, MergeMove, MergeState`) |
+| [`GameEngine`](packages/hexablock_engine/lib/src/core/engine/game_engine.dart#L19) & [`IGameFactory`](packages/hexablock_engine/lib/src/core/engine/game_factory.dart#L13) | `TCell, TMove, TState` | none | [`HexaLinesFactory`](packages/hexablock_engine/lib/src/variants/hexa_lines/hexa_lines_factory.dart) (`HexaLinesEngine`) | `int, FitMove, FitState` | `ColorStack, SortMove, SortState` | [`HexaMergeFactory`](packages/hexablock_engine/lib/src/variants/hexa_merge/hexa_merge_factory.dart) (`HexaMergeEngine`) |
+| [`IPieceSource`](packages/hexablock_engine/lib/src/core/pieces/piece_source.dart#L11) | `TPiece` | none | `SeededPieceSource<`[`LinesPiece`](packages/hexablock_engine/lib/src/variants/hexa_lines/lines_piece.dart)`>` ([`CatalogRecipe`](packages/hexablock_engine/lib/src/variants/hexa_lines/catalog_recipe.dart)) | `FixedPieceSource<FitPiece>` | `SeededPieceSource<ColorStack>` | `SeededPieceSource<`[`TileSpawn`](packages/hexablock_engine/lib/src/variants/hexa_merge/tile_spawn.dart)`>` ([`TileSpawnRecipe`](packages/hexablock_engine/lib/src/variants/hexa_merge/tile_spawn_recipe.dart)) |
+| [`IScoringPolicy`](packages/hexablock_engine/lib/src/core/progress/scoring_policy.dart#L7) | `TState` | none | [`LinesScoringPolicy`](packages/hexablock_engine/lib/src/variants/hexa_lines/lines_scoring_policy.dart) | — | `SortScoringPolicy` | [`MergeScoringPolicy`](packages/hexablock_engine/lib/src/variants/hexa_merge/merge_scoring_policy.dart) |
+| [`IProgressModel`](packages/hexablock_engine/lib/src/core/progress/progress_model.dart#L10) | — | — | [`HighScoreProgress`](packages/hexablock_engine/lib/src/core/progress/high_score_progress.dart#L10) | `FitLevelProgress` | `SortLevelProgress` | [`HighScoreProgress`](packages/hexablock_engine/lib/src/core/progress/high_score_progress.dart#L10) |
+| [`LineClearRule`](packages/hexablock_engine/lib/src/core/rules/line_clear_rule.dart#L19) | `TCell` | none | `TileColor` (via [`HexaLinesRules`](packages/hexablock_engine/lib/src/variants/hexa_lines/hexa_lines_rules.dart)) | — | — | — |
+| [`SlideMergeRule`](packages/hexablock_engine/lib/src/core/rules/slide_merge_rule.dart#L18) | `TCell` | `IMergeable<TCell>` | — | — | — | [`NumberTile`](packages/hexablock_engine/lib/src/variants/hexa_merge/number_tile.dart) (via [`HexaMergeRules`](packages/hexablock_engine/lib/src/variants/hexa_merge/hexa_merge_rules.dart)) |
+| [`SnapshotHistory`](packages/hexablock_engine/lib/src/core/memento/snapshot_history.dart#L20) / [`RedoableSnapshotHistory`](packages/hexablock_engine/lib/src/core/memento/redoable_snapshot_history.dart#L8) | `TState, TSnapshot` | `ISnapshotable<TState, TSnapshot>` | — | `FitState, FitSnapshot` (redoable) | — | [`MergeState`](packages/hexablock_engine/lib/src/variants/hexa_merge/merge_state.dart), [`MergeSnapshot`](packages/hexablock_engine/lib/src/variants/hexa_merge/merge_snapshot.dart) (limit 1) |
+
+### Hexa Lines and Hexa Merge — Rules, Capabilities, and Presenters
+
+Both endless high-score variants instantiate the generic engine without modifying `packages/hexablock_engine/lib/src/core/` (NFR-01):
+
+- **Hexa Lines** ([`variants/hexa_lines/`](packages/hexablock_engine/lib/src/variants/hexa_lines/)): [`HexaLinesFactory`](packages/hexablock_engine/lib/src/variants/hexa_lines/hexa_lines_factory.dart) assembles a regular hexagonal board (default radius 4, 61 cells), [`HexaLinesRules`](packages/hexablock_engine/lib/src/variants/hexa_lines/hexa_lines_rules.dart), an initial [`LinesState`](packages/hexablock_engine/lib/src/variants/hexa_lines/lines_state.dart) with a 3-slot [`Tray`](packages/hexablock_engine/lib/src/variants/hexa_lines/tray.dart) fed by `SeededPieceSource<LinesPiece>` and [`CatalogRecipe`](packages/hexablock_engine/lib/src/variants/hexa_lines/catalog_recipe.dart), `CapabilitySet.none()` (no undo), and `HighScoreProgress`. `HexaLinesRules` validates non-rotating `LinesPiece` placements (1–5 cells), clears completed rows along all three axes simultaneously via `LineClearRule<TileColor>`, emits [`LinesCleared`](packages/hexablock_engine/lib/src/variants/hexa_lines/lines_events.dart), scores `cellsPlaced + 10 * L * L * streak` via [`LinesScoringPolicy`](packages/hexablock_engine/lib/src/variants/hexa_lines/lines_scoring_policy.dart), refills the tray once all 3 pieces are used, and ends lost when no offered piece fits. [`LinesPresenter`](packages/hexablock_adapters/lib/src/variants/hexa_lines/lines_presenter.dart) maps `Gesture.drop` to `LinesMove` and projects board tiles, remaining tray pieces, `statScore`, and `statStreak` into neutral view data.
+- **Hexa Merge** ([`variants/hexa_merge/`](packages/hexablock_engine/lib/src/variants/hexa_merge/)): [`HexaMergeFactory`](packages/hexablock_engine/lib/src/variants/hexa_merge/hexa_merge_factory.dart) assembles a regular hexagonal board, [`HexaMergeRules`](packages/hexablock_engine/lib/src/variants/hexa_merge/hexa_merge_rules.dart), an initial [`MergeState`](packages/hexablock_engine/lib/src/variants/hexa_merge/merge_state.dart) with 2 spawned tiles from `SeededPieceSource<TileSpawn>` and [`TileSpawnRecipe`](packages/hexablock_engine/lib/src/variants/hexa_merge/tile_spawn_recipe.dart), `SnapshotHistory<MergeState, MergeSnapshot>` with limit `1` (1-move undo restoring board, score, piece-source cursor, and `targetReached`, with no redo), and `HighScoreProgress`. `HexaMergeRules` compacts and merges equal [`NumberTile`](packages/hexablock_engine/lib/src/variants/hexa_merge/number_tile.dart) cells along any of the 6 directions via `SlideMergeRule<NumberTile>`, spawns one tile per valid swipe, emits [`TilesMerged`](packages/hexablock_engine/lib/src/variants/hexa_merge/merge_events.dart), [`TileSpawned`](packages/hexablock_engine/lib/src/variants/hexa_merge/merge_events.dart), and [`TargetReached`](packages/hexablock_engine/lib/src/variants/hexa_merge/merge_events.dart) (once on reaching 2048 while continuing play), scores the sum of merged tile values via [`MergeScoringPolicy`](packages/hexablock_engine/lib/src/variants/hexa_merge/merge_scoring_policy.dart), and ends lost when no direction can slide. [`MergePresenter`](packages/hexablock_adapters/lib/src/variants/hexa_merge/merge_presenter.dart) maps `Gesture.swipe` to `MergeMove` and projects `merge-<value>` cells, `statScore`, and the `mergeTarget` notice into neutral view data.
 
 ## Design Patterns
 
-> TODO: a code excerpt below the table for each pattern, once the code exists. The participants of each pattern are generated in [docs/domain-model.md §13](docs/domain-model.md#13-patterns).
+The participants of every pattern across all four layers are generated in [docs/domain-model.md §13](docs/domain-model.md#13-patterns). Patterns already implemented in the engine core have code excerpts below; patterns in layers 2–4 will gain excerpts as those packages land.
 
 | Pattern | Category | Where | Why here |
 |---|---|---|---|
-| Strategy | Behavioral | `IGameRules`, `IScoringPolicy`, `IProgressModel`, `IPieceRecipe`, `ITopology`, `IVariantPresenter`, `IBoardRenderer` | Everything that varies per variant or per detail sits behind an interface, so the engine never asks which variant it runs (C-20). Required by §3.3. |
-| Abstract Factory | Creational | `IGameFactory` and `HexaLinesFactory`, `HexaFitFactory`, `HexaSortFactory`, `HexaMergeFactory` | Each variant creates a family that must match: board, rules with their scoring policy, state with its piece source, capabilities, progress model. Required by §3.3. |
-| Builder | Creational | `BoardBuilder`, `FitLevelBuilder`, `SortLevelBuilder` | Boards and levels are assembled step by step from a level file and checked once (ADR-0006). |
-| Singleton (by injection) | Creational | `AudioManager`, `SessionManager` | One audio output and one active game, created once by the composition root, with no static accessor (§3.3 allows injection with a single scope). |
+| Strategy | Behavioral | [`IGameRules`](packages/hexablock_engine/lib/src/core/engine/game_rules.dart) ([`HexaLinesRules`](packages/hexablock_engine/lib/src/variants/hexa_lines/hexa_lines_rules.dart), [`HexaMergeRules`](packages/hexablock_engine/lib/src/variants/hexa_merge/hexa_merge_rules.dart)), [`IScoringPolicy`](packages/hexablock_engine/lib/src/core/progress/scoring_policy.dart) ([`LinesScoringPolicy`](packages/hexablock_engine/lib/src/variants/hexa_lines/lines_scoring_policy.dart), [`MergeScoringPolicy`](packages/hexablock_engine/lib/src/variants/hexa_merge/merge_scoring_policy.dart)), [`IProgressModel`](packages/hexablock_engine/lib/src/core/progress/progress_model.dart), [`IPieceRecipe`](packages/hexablock_engine/lib/src/core/pieces/piece_recipe.dart) ([`CatalogRecipe`](packages/hexablock_engine/lib/src/variants/hexa_lines/catalog_recipe.dart), [`TileSpawnRecipe`](packages/hexablock_engine/lib/src/variants/hexa_merge/tile_spawn_recipe.dart)), [`ITopology`](packages/hexablock_engine/lib/src/core/geometry/topology.dart), [`LineClearRule`](packages/hexablock_engine/lib/src/core/rules/line_clear_rule.dart), [`SlideMergeRule`](packages/hexablock_engine/lib/src/core/rules/slide_merge_rule.dart), `IVariantPresenter` ([`LinesPresenter`](packages/hexablock_adapters/lib/src/variants/hexa_lines/lines_presenter.dart), [`MergePresenter`](packages/hexablock_adapters/lib/src/variants/hexa_merge/merge_presenter.dart)), `IBoardRenderer` | Everything that varies per variant or grid geometry sits behind an interface, so the engine never asks which variant it runs (C-20). Required by §3.3. |
+| Abstract Factory | Creational | [`IGameFactory`](packages/hexablock_engine/lib/src/core/engine/game_factory.dart) & [`GameAssembler`](packages/hexablock_engine/lib/src/core/engine/game_assembler.dart); [`HexaLinesFactory`](packages/hexablock_engine/lib/src/variants/hexa_lines/hexa_lines_factory.dart), `HexaFitFactory`, `HexaSortFactory`, [`HexaMergeFactory`](packages/hexablock_engine/lib/src/variants/hexa_merge/hexa_merge_factory.dart) | Each variant creates a coherent family of objects: board, rules with their scoring policy, initial state with its piece source, capabilities, and progress model. Required by §3.3. |
+| Builder | Creational | [`BoardBuilder`](packages/hexablock_engine/lib/src/core/board/board_builder.dart), `FitLevelBuilder`, `SortLevelBuilder` | Boards and levels are assembled step by step from configuration or a level file and validated once at `build()` ([ADR-0006](docs/adr/0006-board-and-level-builder-in-the-domain.md)). |
+| Singleton (or dependency injection with a single scope) | Creational | `AudioManager`, `SessionManager` | Single-lifecycle managers such as `AudioManager` or `SessionManager`, created once by the composition root with no static accessor (assignment §3.3). |
 | Adapter | Structural | `GameSession`; the repositories, gateways and plugin drivers | `GameSession` adapts each typed engine to the untyped `IPlayableSession` the use cases call; the adapters wrap the database, HTTP and the Flutter plugins behind ports. |
-| Facade | Structural | `AudioManager` behind `IAudioOutput` | The use cases set the sound through one small interface and never see the audio players. |
-| State | Behavioral | `GamePhase` and its four phases | Whether a game accepts moves, and what follows a pause or an end, without conditionals in the engine. |
-| Observer | Behavioral | `GameEngine` → `IStateListener`; `GameSession` → `ISessionListener`; `ViewModel` → screens | The engine, the session and the view models notify their listeners (histories, stopwatch, audio, screens) without knowing them. |
-| Memento | Behavioral | `ISnapshotable`, `FitSnapshot`, `MergeSnapshot`, `SnapshotHistory` | Undo and redo bring back exactly what each variant needs (FR-45, FR-66). |
+| Facade | Structural | `AudioManager` behind `IAudioOutput` | The use cases trigger sound through one small interface and never see the audio players. |
+| State | Behavioral | [`GamePhase`](packages/hexablock_engine/lib/src/core/phases/game_phase.dart) and [`PlayingPhase`](packages/hexablock_engine/lib/src/core/phases/playing_phase.dart), [`PausedPhase`](packages/hexablock_engine/lib/src/core/phases/paused_phase.dart), [`WonPhase`](packages/hexablock_engine/lib/src/core/phases/won_phase.dart), [`LostPhase`](packages/hexablock_engine/lib/src/core/phases/lost_phase.dart) | Encodes whether moves are accepted and which phase follows a pause, resume, or end without conditionals in [`GameEngine`](packages/hexablock_engine/lib/src/core/engine/game_engine.dart). |
+| Observer | Behavioral | [`GameEngine`](packages/hexablock_engine/lib/src/core/engine/game_engine.dart) → [`IStateListener`](packages/hexablock_engine/lib/src/core/events/state_listener.dart) ([`SnapshotHistory`](packages/hexablock_engine/lib/src/core/memento/snapshot_history.dart), [`GameStopwatch`](packages/hexablock_engine/lib/src/core/time/game_stopwatch.dart)); `GameSession` → `ISessionListener`; `ViewModel` → screens | The engine, session and view models broadcast changes to their listeners without knowing who listens. |
+| Memento | Behavioral | [`ISnapshotable`](packages/hexablock_engine/lib/src/core/memento/snapshotable.dart), [`SnapshotHistory`](packages/hexablock_engine/lib/src/core/memento/snapshot_history.dart), [`RedoableSnapshotHistory`](packages/hexablock_engine/lib/src/core/memento/redoable_snapshot_history.dart), [`IRestorable`](packages/hexablock_engine/lib/src/core/engine/restorable.dart); [`MergeState`](packages/hexablock_engine/lib/src/variants/hexa_merge/merge_state.dart) & [`MergeSnapshot`](packages/hexablock_engine/lib/src/variants/hexa_merge/merge_snapshot.dart) | Undo and redo capture and restore only what each variant specifies (FR-45, FR-66), keeping the snapshot opaque to the caretaker. |
 
 **Why Memento and not Command.** §3.3 offers Command for history, undo and redo. The game states are immutable, and undoing a Hexa Merge move must also bring back the random source, so the next tile is the same (MERGE-4). A Command's `undo` would therefore have to keep the whole state before the move, which is exactly what a Memento is. So undo and redo are a Memento kept by a history, and the moves are plain data (Lines, Sort, Merge) or classes that validate and apply themselves (Fit), with no `execute` or `undo` ([docs/domain-model.md §8](docs/domain-model.md#8-undo-snapshots-memento)). The behavioral patterns of the project are Strategy, Observer, State and Memento.
 
+### Strategy — `IGameRules`, `ITopology`, and reusable rules
+
+The four variants share one move cycle but differ in placement validation, resolution (line clearing, cascade transfer, collision merge), end conditions, and board geometry. `GameEngine` delegates every variant-specific step to `IGameRules<TCell, TMove, TState>`, and `Board<TCell>` delegates grid math to `ITopology`, so neither class branches on the variant or hard-codes hexagons.
+
+Excerpt from [`game_engine.dart#L50-L58`](packages/hexablock_engine/lib/src/core/engine/game_engine.dart#L50-L58):
+
+```dart
+    final validation = _rules.validate(_state, move);
+    if (!validation.accepted) {
+      _notify(_change(_state, ChangeCause.moveRejected, validation.reason));
+      return false;
+    }
+    final before = _state;
+    final resolution = _rules.resolve(_rules.apply(before, move));
+    _phase = _phase.ended(_rules.evaluate(resolution.state));
+    _state = resolution.state;
+```
+
+### Abstract Factory — `IGameFactory` and `GameAssembler`
+
+Every variant requires a matching family of objects (board shape, rules, initial state, optional capabilities, and progress model) that cannot be mixed across games. `IGameFactory<TCell, TMove, TState>` creates the whole family for one variant, and `GameAssembler` wires both new and resumed games without naming any variant.
+
+Excerpt from [`game_assembler.dart#L32-L42`](packages/hexablock_engine/lib/src/core/engine/game_assembler.dart#L32-L42):
+
+```dart
+  AssembledGame<TCell, TMove, TState> _assemble<TCell, TMove, TState>(
+    IGameFactory<TCell, TMove, TState> factory,
+    TState state,
+  ) {
+    final engine = GameEngine(factory.createRules(), state);
+    return (
+      engine: engine,
+      capabilities: factory.createCapabilities(engine),
+      progressModel: factory.createProgressModel(),
+    );
+  }
+```
+
+### Builder — `BoardBuilder`
+
+Boards can be regular hexagons of a configured radius or arbitrary figures loaded cell by cell from a level file, optionally with initial contents. `BoardBuilder<TCell>` accumulates cells and contents step by step and invokes `Board`'s library-private constructor in `build()`, checking all invariants in one place ([ADR-0006](docs/adr/0006-board-and-level-builder-in-the-domain.md)).
+
+Excerpt from [`board_builder.dart#L24-L38`](packages/hexablock_engine/lib/src/core/board/board_builder.dart#L24-L38):
+
+```dart
+  BoardBuilder<TCell> cells(Iterable<Coordinate> cells) {
+    _cells
+      ..clear()
+      ..addAll(cells);
+    return this;
+  }
+
+  /// Puts [cell] on [at].
+  BoardBuilder<TCell> withCell(Coordinate at, TCell cell) {
+    _contents[at] = cell;
+    return this;
+  }
+
+  /// The board, once its invariant holds.
+  Board<TCell> build() => Board._(_topology, _cells.toList(), _contents);
+```
+
+### State — `GamePhase`
+
+A game moves through explicit lifecycle phases (`PlayingPhase`, `PausedPhase`, `WonPhase`, `LostPhase`) that govern whether moves and restores are accepted and which transitions are valid. Representing each phase as a subclass of `GamePhase` eliminates status conditionals inside `GameEngine` and ensures terminal phases cannot transition back to play.
+
+Excerpt from [`playing_phase.dart#L25-L36`](packages/hexablock_engine/lib/src/core/phases/playing_phase.dart#L25-L36):
+
+```dart
+  @override
+  GamePhase paused() => const PausedPhase();
+
+  @override
+  GamePhase resumed() => this;
+
+  @override
+  GamePhase ended(GameEnd end) => switch (end) {
+    GameEnd.ongoing => this,
+    GameEnd.won => const WonPhase(),
+    GameEnd.lost => const LostPhase(),
+  };
+```
+
+### Observer — `GameEngine` and `IStateListener`
+
+Undo histories, the Fit stopwatch, and the game session all react to moves, pauses, resumes, and restores, while the engine must stay unaware of optional capabilities or UI concerns. `GameEngine` broadcasts one `StateChange<TState>` per transition to every registered `IStateListener<TState>`, iterating over a defensive copy so listeners can unsubscribe safely.
+
+Excerpt from [`game_engine.dart#L128-L133`](packages/hexablock_engine/lib/src/core/engine/game_engine.dart#L128-L133):
+
+```dart
+  // Over a copy, so a listener may add or remove listeners while notified.
+  void _notify(StateChange<TState> change) {
+    for (final listener in List.of(_listeners)) {
+      listener.onStateChanged(change);
+    }
+  }
+```
+
+### Memento — `ISnapshotable`, `SnapshotHistory`, and `RedoableSnapshotHistory`
+
+Each undoable state acts as the originator (`ISnapshotable<TSelf, TSnapshot>`), deciding which fields revert and which survive undo (for example, keeping Fit's move count and clock). `SnapshotHistory` (and its subclass `RedoableSnapshotHistory`) acts as the caretaker, storing opaque snapshots and restoring them into `GameEngine` through `IRestorable<TState>` only when the current phase permits it.
+
+Excerpt from [`snapshot_history.dart#L63-L74`](packages/hexablock_engine/lib/src/core/memento/snapshot_history.dart#L63-L74):
+
+```dart
+  @override
+  bool undo() {
+    if (!canUndo) {
+      return false;
+    }
+    final snapshot = _past.removeLast();
+    if (!_restored(snapshot)) {
+      _past.add(snapshot);
+      return false;
+    }
+    return true;
+  }
+```
+
 ## SOLID Principles
 
-> TODO: one concrete example per principle, with the class, the justification and an excerpt.
+Every principle is applied in the engine core and its adapter boundary; each example below links directly to the implementation.
+
+### S — Single Responsibility Principle (SRP)
+
+Grid geometry ([`HexTopology`](packages/hexablock_engine/lib/src/core/geometry/hex_topology.dart)), immutable board storage ([`Board`](packages/hexablock_engine/lib/src/core/board/board.dart)), and line-clearing logic ([`LineClearRule`](packages/hexablock_engine/lib/src/core/rules/line_clear_rule.dart)) are separate classes with distinct reasons to change. `Board<TCell>` never computes axial coordinates itself; it delegates row traversal, directions, and slide ordering to its injected `ITopology`.
+
+Excerpt from [`board.dart#L99-L110`](packages/hexablock_engine/lib/src/core/board/board.dart#L99-L110):
+
+```dart
+  List<List<Coordinate>> get rows => List.unmodifiable([
+    for (var axis = 0; axis < _topology.axisCount; axis++)
+      for (final row in _topology.rowsAlong(axis, _cells))
+        List<Coordinate>.unmodifiable(row),
+  ]);
+
+  /// The number of directions of the topology.
+  int get directionCount => _topology.directionCount;
+
+  /// The board's cells, nearest the edge in direction [towards] first.
+  List<Coordinate> orderedTowards(int towards) =>
+      List.unmodifiable(_topology.orderedTowards(towards, _coordinates));
+```
+
+### O — Open/Closed Principle (OCP)
+
+[`GameEngine`](packages/hexablock_engine/lib/src/core/engine/game_engine.dart) is closed for modification and open for extension: adding a fifth puzzle variant or a new board shape means implementing [`IGameRules`](packages/hexablock_engine/lib/src/core/engine/game_rules.dart) or [`ITopology`](packages/hexablock_engine/lib/src/core/geometry/topology.dart), never editing the engine's move cycle.
+
+Excerpt from [`game_engine.dart#L46-L59`](packages/hexablock_engine/lib/src/core/engine/game_engine.dart#L46-L59):
+
+```dart
+  bool submit(TMove move) {
+    if (!_phase.acceptsMoves) {
+      return false;
+    }
+    final validation = _rules.validate(_state, move);
+    if (!validation.accepted) {
+      _notify(_change(_state, ChangeCause.moveRejected, validation.reason));
+      return false;
+    }
+    final before = _state;
+    final resolution = _rules.resolve(_rules.apply(before, move));
+    _phase = _phase.ended(_rules.evaluate(resolution.state));
+    _state = resolution.state;
+```
+
+### L — Liskov Substitution Principle (LSP)
+
+Any [`IGameFactory`](packages/hexablock_engine/lib/src/core/engine/game_factory.dart) and [`IGameRules`](packages/hexablock_engine/lib/src/core/engine/game_rules.dart) implementation can replace another inside [`GameAssembler`](packages/hexablock_engine/lib/src/core/engine/game_assembler.dart) and [`GameEngine`](packages/hexablock_engine/lib/src/core/engine/game_engine.dart) without type checks or behavioral surprises. Likewise, [`SeededPieceSource`](packages/hexablock_engine/lib/src/core/pieces/seeded_piece_source.dart) and [`FixedPieceSource`](packages/hexablock_engine/lib/src/core/pieces/fixed_piece_source.dart) are fully substitutable behind [`IPieceSource`](packages/hexablock_engine/lib/src/core/pieces/piece_source.dart), and the engine test suite instantiates the engine with a variant-independent `TestTile` (C-23c).
+
+Excerpt from [`game_assembler.dart#L22-L30`](packages/hexablock_engine/lib/src/core/engine/game_assembler.dart#L22-L30):
+
+```dart
+  AssembledGame<TCell, TMove, TState> newGame<TCell, TMove, TState>(
+    IGameFactory<TCell, TMove, TState> factory,
+  ) => _assemble(factory, factory.createInitialState(factory.createBoard()));
+
+  /// A resumed game: the same as [newGame], but from a saved [state].
+  AssembledGame<TCell, TMove, TState> resumeGame<TCell, TMove, TState>(
+    IGameFactory<TCell, TMove, TState> factory,
+    TState state,
+  ) => _assemble(factory, state);
+```
+
+### I — Interface Segregation Principle (ISP)
+
+Optional game capabilities are split into three minimal interfaces — [`IUndoable`](packages/hexablock_engine/lib/src/core/capabilities/undoable.dart), [`IRedoable`](packages/hexablock_engine/lib/src/core/capabilities/redoable.dart), and [`ITimed`](packages/hexablock_engine/lib/src/core/capabilities/timed.dart) — composed inside [`CapabilitySet`](packages/hexablock_engine/lib/src/core/capabilities/capability_set.dart). Hexa Merge supports undo without redo, Hexa Fit supports all three, and Hexa Lines and Hexa Sort support none; no variant implements empty methods it does not need.
+
+Excerpt from [`capability_set.dart#L55-L66`](packages/hexablock_engine/lib/src/core/capabilities/capability_set.dart#L55-L66):
+
+```dart
+  /// Whether the game can undo a move now.
+  bool get canUndo => _undoable?.canUndo ?? false;
+
+  /// Undoes the last move when the game can; answers whether it was restored.
+  bool undo() {
+    final undoable = _undoable;
+    if (undoable == null || !undoable.canUndo) {
+      return false;
+    }
+    return undoable.undo();
+  }
+```
+
+### D — Dependency Inversion Principle (DIP)
+
+High-level domain classes never depend on concrete random generators or system clocks. [`SeededPieceSource`](packages/hexablock_engine/lib/src/core/pieces/seeded_piece_source.dart) depends on the domain output port [`IRandomSource`](packages/hexablock_engine/lib/src/core/random/random_source.dart) and [`GameStopwatch`](packages/hexablock_engine/lib/src/core/time/game_stopwatch.dart) depends on [`IClock`](packages/hexablock_engine/lib/src/core/time/clock.dart); the concrete [`Mulberry32`](packages/hexablock_adapters/lib/src/random/mulberry32.dart) algorithm lives in `hexablock_adapters` and depends inward on `IRandomSource` ([ADR-0011](docs/adr/0011-seeded-generator-as-an-adapter.md)).
+
+Excerpt from [`seeded_piece_source.dart#L24-L32`](packages/hexablock_engine/lib/src/core/pieces/seeded_piece_source.dart#L24-L32):
+
+```dart
+  @override
+  PieceDraw<TPiece> next() {
+    final draw = _recipe.draw(_random);
+    return (piece: draw.value, rest: SeededPieceSource(draw.next, _recipe));
+  }
+
+  @override
+  IPieceSource<TPiece> restoredAt(int cursor) =>
+      SeededPieceSource(_random.atState(cursor), _recipe);
+```
 
 ## AOP
 

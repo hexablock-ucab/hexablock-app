@@ -1,0 +1,55 @@
+import 'package:hexablock_application/hexablock_application.dart';
+import 'package:hexablock_engine/hexablock_engine.dart';
+
+/// Hexa Lines for the game screen (C-20, FR-32, FR-34).
+///
+/// A drop becomes a [LinesMove] on the tray piece of that slot. Occupied
+/// cells are presented by color name, the pieces still in the tray with
+/// their slot, cells and color name, and the score and the streak as
+/// statistics.
+class LinesPresenter implements IVariantPresenter<LinesMove, LinesState> {
+  /// The presenter; it holds no state.
+  const LinesPresenter();
+
+  @override
+  bool understands(PlayerIntent intent) => intent.gesture == Gesture.drop;
+
+  @override
+  LinesMove toMove(PlayerIntent intent, LinesState state) =>
+      (slot: intent.slot, at: Coordinate(intent.cell));
+
+  @override
+  SessionView present(LinesState state, PhaseKind phase) {
+    final board = state.board;
+    return SessionView(
+      BoardView([
+        for (final at in board.coordinates)
+          CellView(
+            _numbers(at),
+            board.isEmptyAt(at) ? const [] : [board.cellAt(at).name],
+            '',
+            const [],
+          ),
+      ]),
+      [
+        for (final entry in state.offered.entries)
+          PieceView(entry.key, [
+            for (final cell in entry.value.cells) _numbers(cell),
+          ], entry.value.color.name),
+      ],
+      [
+        (labelKey: 'statScore', value: '${state.score}'),
+        (labelKey: 'statStreak', value: '${state.streak}'),
+      ],
+      phase,
+      false,
+      false,
+      false,
+      0,
+    );
+  }
+
+  static List<int> _numbers(Coordinate at) => [
+    for (var i = 0; i < at.dimension; i++) at.component(i),
+  ];
+}
