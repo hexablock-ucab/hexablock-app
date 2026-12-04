@@ -28,16 +28,16 @@ class RedoableSnapshotHistory<
   }
 
   @override
-  void undo() {
+  bool undo() {
     if (!canUndo) {
-      return;
+      return false;
     }
-    final pastBefore = _past.length;
     _future.add(_latest.toSnapshot());
-    super.undo();
-    if (_past.length == pastBefore) {
+    final restored = super.undo();
+    if (!restored) {
       _future.removeLast();
     }
+    return restored;
   }
 
   /// Restores the state the last undo left; when the engine does not take
