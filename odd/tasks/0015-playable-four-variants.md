@@ -42,7 +42,7 @@ Layer 1 has all four variants implemented (`hexablock_engine`), and Layer 3 has 
 ## Tasks
 
 - [x] **T1** (S1–S4) Implement Layer 2 (`GameSession`, `SessionManager`, `CurrentPlayer`, ports, models, and gameplay/level use cases) with unit tests covering Fit, Sort, Lines, Merge, undo/redo, retry/reset, pause/resume, save/continue, and end-of-game.
-- [ ] **T2** (S5) Implement Layer 3 persistence repositories, state codecs, and the 4 `IVariantModule` implementations with integration tests.
+- [x] **T2** (S5) Implement Layer 3 persistence repositories, state codecs, and the 4 `IVariantModule` implementations with integration tests.
 - [ ] **T3** (S6) Wire Layer 4 Flutter UI for all 4 variants with `GameViewModel` and widget tests.
 - [ ] **T4** Update `README.md`, `docs/EXTENSIBILITY.md`, and `AI_USAGE.md` once B2 completes.
 
@@ -67,7 +67,7 @@ node tool/check-coverage.mjs
 | S2 | Layer 2 undo/redo capability tests | Pass |
 | S3 | Layer 2 end-of-game, progress, retry, next-level tests | Pass |
 | S4 | Layer 2 pause/resume, save/leave, continue tests | Pass |
-| S5 | Layer 3 persistence integration tests | Pending |
+| S5 | Layer 3 persistence integration tests | Pass |
 | S6 | Layer 4 4-variant widget tests | Pending |
 
 ## Open questions
@@ -76,8 +76,9 @@ None.
 
 ## Next step
 
-Implement T2 (Layer 3 drift persistence, Lines/Merge state codecs, and the four `IVariantModule` implementations) after T1 lands.
+Implement T3 (Layer 4 Flutter UI for all 4 variants with `GameViewModel` and widget tests) after T2 lands.
 
 ## Log
 
 - 2026-12-04 13:22 — User (prompt): Requested merging `origin/feat/lines-and-merge`, creating this ODD task file for B2, and implementing Layer 2 (`GameSession`, `SessionManager`, use cases, and missing ports) with unit tests across all 4 variants without touching Layer 3 persistence or Flutter UI yet.
+- 2026-12-04 13:50 — Implemented T2 (Layer 3 drift repositories with never-worsen progress semantics, `SecureSessionStore` + `ISecureStorage` + `FlutterSecureStore`, `IStateCodec` and `IVariantModule` implementations for all 4 variants, wired in `CompositionRoot`, with unit and in-memory SQLite integration tests).
