@@ -69,9 +69,9 @@ PR #34 closed the generic engine (`core/`: `GameEngine`, `Board`, `LineClearRule
 
 ## Tasks
 
-- [ ] **T1** (S1–S5) Implement Hexa Lines domain (`variants/hexa_lines/`) test-first with `LinesMother` and `LinesTestApi`.
-- [ ] **T2** (S6) Implement `LinesPresenter` test-first in `hexablock_adapters`.
-- [ ] **T3** (S7–S11) Implement Hexa Merge domain (`variants/hexa_merge/`) test-first with `MergeMother` and `MergeTestApi`.
+- [x] **T1** (S1–S5) Implement Hexa Lines domain (`variants/hexa_lines/`) test-first with `LinesMother` and `LinesTestApi`.
+- [x] **T2** (S6) Implement `LinesPresenter` test-first in `hexablock_adapters`.
+- [x] **T3** (S7–S11) Implement Hexa Merge domain (`variants/hexa_merge/`) test-first with `MergeMother` and `MergeTestApi`.
 - [ ] **T4** (S12) Implement `MergePresenter` test-first in `hexablock_adapters`.
 - [ ] **T5** (S13) Verify empty diff in `core/`, >90% coverage, update `README.md` and `AI_USAGE.md`, and pass full `ci-local`.
 - [ ] **T6** Push `feat/lines-and-merge` and open PR targeting `feat/how-to-play` without merging.
@@ -91,9 +91,9 @@ node tool/generate-ui.mjs --check
 
 | Spec | Evidence | Verdict |
 |---|---|---|
-| S1–S5 | `packages/hexablock_engine/test/variants/hexa_lines/` | Pending |
-| S6 | `packages/hexablock_adapters/test/variants/presenters_test.dart` | Pending |
-| S7–S11 | `packages/hexablock_engine/test/variants/hexa_merge/` | Pending |
+| S1–S5 | `packages/hexablock_engine/test/variants/hexa_lines/` | Pass |
+| S6 | `packages/hexablock_adapters/test/variants/presenters_test.dart` | Pass |
+| S7–S11 | `packages/hexablock_engine/test/variants/hexa_merge/` | Pass |
 | S12 | `packages/hexablock_adapters/test/variants/presenters_test.dart` | Pending |
 | S13 | `git diff origin/feat/engine-core -- packages/hexablock_engine/lib/src/core` & `ci-local` | Pending |
 
