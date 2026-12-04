@@ -5,7 +5,6 @@ import 'package:hexablock_engine/hexablock_engine.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'common/how_to_play.dart';
-import 'game/preview_game.dart';
 import 'hexablock_app.dart';
 import 'platform/flutter_asset_reader.dart';
 import 'platform/flutter_secure_store.dart';
@@ -186,7 +185,12 @@ class CompositionRoot {
       sessions: sessions,
       player: player,
       sessionManager: sessionManager,
-      listGames: ListGamesUseCase(registry),
+      listGames: ListGamesUseCase(
+        registry,
+        progress: progress,
+        savedGames: savedGames,
+        player: player,
+      ),
       listLevels: ListLevelsUseCase(levels, progress, player),
       startGame: startGame,
       continueGame: ContinueGameUseCase(
@@ -230,49 +234,24 @@ class CompositionRoot {
         ChangePreferencesUseCase(preferences, _audio),
       ),
       home: HomeViewModel(graph.listGames),
-      previews: _previews(),
+      levelSelect: LevelSelectViewModel(graph.listLevels),
+      game: GameViewModel(
+        graph.startGame,
+        graph.continueGame,
+        graph.retryGame,
+        graph.playNextLevel,
+        graph.leaveGame,
+        graph.applyMove,
+        graph.undoMove,
+        graph.redoMove,
+        graph.pauseGame,
+        graph.resumeGame,
+      ),
+      levelSelectHints: const {
+        'hexa-fit': 'levelSelectFitHint',
+        'hexa-sort': 'levelSelectSortHint',
+      },
       howTo: _howTo,
     );
-  }
-
-  /// The level games the screen can already play, until T3 wires the unified
-  /// game screen to [ApplicationGraph].
-  Map<String, PreviewLevels> _previews() {
-    final topologies = TopologyRegistry()..register(HexTopology());
-    const levels = LevelMapper();
-    String file(String game, int level) =>
-        'assets/levels/$game/$game-${level.toString().padLeft(3, '0')}.json';
-    return {
-      'hexa-fit': (
-        levelCount: 15,
-        hintKey: 'levelSelectFitHint',
-        open: (level) async {
-          final fit = FitLevelMapper(
-            topologies,
-            levels,
-          ).toLevel(await _assets.readText(file('hexa-fit', level)));
-          return EnginePreviewGame(
-            const GameAssembler().newGame(HexaFitFactory(fit, _clock)),
-            const FitPresenter(),
-            _clock,
-          );
-        },
-      ),
-      'hexa-sort': (
-        levelCount: 10,
-        hintKey: 'levelSelectSortHint',
-        open: (level) async {
-          final sort = SortLevelMapper(
-            topologies,
-            levels,
-          ).toLevel(await _assets.readText(file('hexa-sort', level)));
-          return EnginePreviewGame(
-            const GameAssembler().newGame(HexaSortFactory(sort, _random)),
-            const SortPresenter(),
-            _clock,
-          );
-        },
-      ),
-    };
   }
 }

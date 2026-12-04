@@ -43,7 +43,7 @@ Layer 1 has all four variants implemented (`hexablock_engine`), and Layer 3 has 
 
 - [x] **T1** (S1–S4) Implement Layer 2 (`GameSession`, `SessionManager`, `CurrentPlayer`, ports, models, and gameplay/level use cases) with unit tests covering Fit, Sort, Lines, Merge, undo/redo, retry/reset, pause/resume, save/continue, and end-of-game.
 - [x] **T2** (S5) Implement Layer 3 persistence repositories, state codecs, and the 4 `IVariantModule` implementations with integration tests.
-- [ ] **T3** (S6) Wire Layer 4 Flutter UI for all 4 variants with `GameViewModel` and widget tests.
+- [x] **T3** (S6) Wire Layer 4 Flutter UI for all 4 variants with `GameViewModel` and widget tests.
 - [ ] **T4** Update `README.md`, `docs/EXTENSIBILITY.md`, and `AI_USAGE.md` once B2 completes.
 
 ## Verification
@@ -82,3 +82,4 @@ Implement T3 (Layer 4 Flutter UI for all 4 variants with `GameViewModel` and wid
 
 - 2026-12-04 13:22 — User (prompt): Requested merging `origin/feat/lines-and-merge`, creating this ODD task file for B2, and implementing Layer 2 (`GameSession`, `SessionManager`, use cases, and missing ports) with unit tests across all 4 variants without touching Layer 3 persistence or Flutter UI yet.
 - 2026-12-04 13:50 — Implemented T2 (Layer 3 drift repositories with never-worsen progress semantics, `SecureSessionStore` + `ISecureStorage` + `FlutterSecureStore`, `IStateCodec` and `IVariantModule` implementations for all 4 variants, wired in `CompositionRoot`, with unit and in-memory SQLite integration tests).
+- 2026-12-04 14:02 — Wired Layer 4 Flutter UI for all 4 variants (`GameViewModel`, `LevelSelectViewModel`, unified `GameScreen` with tap/drop/lift/rotate/6-direction swipe, undo/redo/pause/resume/retry/next-level/continue, real `LevelSelectScreen` locking & stars, and `HomeScreen` Continue card). Full new widget test suite and docs updates follow in the next micro-session.

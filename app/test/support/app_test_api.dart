@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock_adapters/hexablock_adapters.dart';
@@ -7,6 +8,7 @@ import 'package:hexablock_app/screen_keys.dart';
 import 'package:hexablock_application/hexablock_application.dart';
 
 import 'in_memory_key_value_store.dart';
+import 'in_memory_secure_storage.dart';
 
 /// Testing API of the app (AGENTS.md §5): the only place in the widget and
 /// navigation tests that knows the composition root, the fakes of the ports
@@ -16,6 +18,7 @@ class AppTestApi {
 
   final WidgetTester _tester;
   final InMemoryKeyValueStore _store = InMemoryKeyValueStore();
+  final InMemorySecureStorage _secureStorage = InMemorySecureStorage();
   Preferences? _saved;
 
   KeyValuePreferencesRepository get _preferences =>
@@ -54,12 +57,20 @@ class AppTestApi {
 
   /// The player opens the app.
   Future<void> whenThePlayerStartsTheApp() async {
+    rootBundle.clear();
     final saved = _saved;
     if (saved != null) {
       await _preferences.save(saved);
     }
+    final db = AppDatabase.inMemory();
+    addTearDown(db.close);
     await _tester.pumpWidget(
-      CompositionRoot(store: _store, deviceLanguage: 'es').buildApp(),
+      CompositionRoot(
+        store: _store,
+        secureStorage: _secureStorage,
+        database: db,
+        deviceLanguage: 'es',
+      ).buildApp(),
     );
     await _tester.pumpAndSettle();
   }
@@ -114,6 +125,12 @@ class AppTestApi {
   }
 
   Future<void> _tap(Key key) async {
+    for (var i = 0; i < 10 && find.byKey(key).evaluate().isEmpty; i++) {
+      await _tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await _tester.pumpAndSettle();
+    }
     await _tester.ensureVisible(find.byKey(key));
     await _tester.tap(find.byKey(key));
     await _tester.pumpAndSettle();

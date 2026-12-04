@@ -43,6 +43,24 @@ abstract final class ScreenKeys {
   static ValueKey<String> gameCard(String gameId) =>
       ValueKey<String>('home.game.$gameId');
 
+  /// The Continue card on the home screen (FR-19).
+  static const continueCard = ValueKey<String>('home.continue');
+
+  /// The undo button on the game screen.
+  static const undoButton = ValueKey<String>('game.undo');
+
+  /// The redo button on the game screen.
+  static const redoButton = ValueKey<String>('game.redo');
+
+  /// The rotate button on the game screen.
+  static const rotateButton = ValueKey<String>('game.rotate');
+
+  /// The notice banner on the game screen.
+  static const noticeBanner = ValueKey<String>('game.notice');
+
+  /// The hidden-board placeholder while a timed game is paused (FIT-6).
+  static const boardHidden = ValueKey<String>('game.board-hidden');
+
   /// The music switch.
   static const musicSwitch = ValueKey<String>('settings.music');
 

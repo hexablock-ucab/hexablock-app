@@ -45,11 +45,12 @@ class DriftLevelRepository implements ILevelRepository {
   @override
   Future<LevelCatalog> bundled(String gameId) async {
     final paths = _bundledPaths[gameId] ?? const <String>[];
-    final headers = <LevelHeader>[];
-    for (final path in paths) {
-      final text = await _assets.readText(path);
-      headers.add(_mapper.toHeader(_mapper.parse(text)));
-    }
+    final texts = await Future.wait([
+      for (final path in paths) _assets.readText(path),
+    ]);
+    final headers = [
+      for (final text in texts) _mapper.toHeader(_mapper.parse(text)),
+    ];
     return LevelCatalog(gameId, headers);
   }
 
