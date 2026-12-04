@@ -40,8 +40,9 @@ class AppTestApi {
   }
 
   /// A player who has never opened any game, so how to play opens by itself
-  /// (FR-17). Without it the player has seen how to play of every game, and
-  /// the other tests start playing at once.
+  /// (FR-17). Without it the player has seen how to play of every game (the
+  /// first-launch preferences of a phone in Spanish are stored with that
+  /// mark), and the other tests start playing at once.
   AppTestApi givenAPlayerNewToTheGames() {
     _newToTheGames = true;
     return this;
@@ -67,12 +68,14 @@ class AppTestApi {
   /// The player opens the app.
   Future<void> whenThePlayerStartsTheApp() async {
     rootBundle.clear();
-    final saved = _saved;
+    final saved = _newToTheGames
+        ? _saved
+        : games.fold(
+            _saved ?? Preferences.firstLaunch('es'),
+            (preferences, game) => preferences.withHowToSeen(game),
+          );
     if (saved != null) {
       await _preferences.save(saved);
-    }
-    if (!_newToTheGames) {
-      await _store.write('preferences.howToSeen', games.join(','));
     }
     final db = AppDatabase.inMemory();
     addTearDown(db.close);

@@ -622,7 +622,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
   - "Anything else?" — then "yes" to both proposals.
 - **Result:** `Preferences` remembers the games whose How to play was seen (stored by `KeyValuePreferencesRepository`); `GameScreen` pauses, shows it and marks the game; tests for the preferences, the repository, the view model, the screen and the order of the modules. The class model and its generated files are updated.
 - **Team modifications:** Pending review.
-- **Errors and corrections:** The AI edited the generated section of `docs/domain-model.md` and the generator overwrote it; `class-model.json` is the source. A `const` missing in a test — `dart analyze`; fixed.
+- **Errors and corrections:** The AI edited the generated section of `docs/domain-model.md` and the generator overwrote it; `class-model.json` is the source. A `const` missing in a test — `dart analyze`; fixed. 15 widget tests failed in CI because the first launch stores the preferences and erased the "seen" mark the test API had written; the test API now stores the first-launch preferences with every game seen.
 - **Verification:** The application tests pass and `dart analyze --fatal-infos` reports no issues there; `check-test-names`, `check-architecture`, `generate-ui --check` and `class-model --check` pass. The rest runs in CI.
 - **Lessons:** Check which file is the source of truth before editing a generated document.
 
@@ -658,6 +658,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-03 | Proposed the key-value store for the progress, against ADR-0007 | The AI read ADR-0007 before writing code | Design |
 | 2026-12-03 | `BuildContext` used across an async gap in the pause loop | `dart analyze` in the workspace | Code |
 | 2026-12-04 | Edited a generated section of the domain model instead of `class-model.json` | The generator overwrote the edit | Process |
+| 2026-12-04 | The test API's "seen" mark was erased by the first-launch save, so How to play covered the board in 15 widget tests | The `quality` check of PR #43 | Code |
 | 2026-12-02 | The adapters rule matched `hexablock_application` as if it were `hexablock_app`; E1 was pushed without running `check-architecture.mjs` | The `quality` check of PR #33 | Tooling |
 | 2026-12-02 | Part 2 worker wrote engine code before tests instead of RED → GREEN; `TileColor` doc comment named variants in `core/`; `IUndoable.undo()` as `void` made `CapabilitySet.undo()` answer `true` on refused restores | Reported in task log and validated with 3 deliberate mutations (5 tests failed); grep check; review and T9 RED → GREEN fix | Process / Design |
 | 2026-12-04 | One test in `game_engine_test.dart` performed a second Act inside Assert and another called a `when*` helper in Arrange | T9 audit of `packages/hexablock_engine/test/` against AAA rules | Testing |
