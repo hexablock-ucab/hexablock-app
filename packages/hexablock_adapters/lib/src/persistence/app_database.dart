@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 
@@ -13,6 +15,11 @@ class AppDatabase extends GeneratedDatabase {
 
   /// Opens an in-memory SQLite database (for tests and local composition).
   factory AppDatabase.inMemory() => AppDatabase(NativeDatabase.memory());
+
+  /// Opens the SQLite file at [path], creating it on first use, so the
+  /// progress and the saved games outlive the app (ADR-0007).
+  factory AppDatabase.file(String path) =>
+      AppDatabase(NativeDatabase.createInBackground(File(path)));
 
   @override
   int get schemaVersion => 1;

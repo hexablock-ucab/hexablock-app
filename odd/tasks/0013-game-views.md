@@ -83,3 +83,4 @@ Move the level select and the panels onto `GameScreen` and the progress of E7 wh
 - 2026-12-02 — Valentina Maza with Claude: the neutral views and the presenter port as #30 draws them, the two presenters, the hex renderer, and a preview that plays level 1 of each game from the home screen. The Flutter code was analyzed in the workspace against the Flutter 3.47.8 sources; the widget tests run in CI.
 - 2026-12-03 — Valentina Maza (verbatim): "hola"
 - 2026-12-03 — Valentina Maza with Claude: no game session from E2 yet, so the preview grew a level select, an end-of-level panel with the stars of the progress model, and the pause menu. Every level is open until the progress repository exists.
+- 2026-12-04 — Valentina Maza with Claude: #41 brought `GameSession` and `GameScreen`; the preview was deleted in task 0017.

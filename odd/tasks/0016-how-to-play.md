@@ -1,8 +1,8 @@
-# 0014 — How to play (FR-17)
+# 0016 — How to play (FR-17)
 
 - **Status:** Verifying
 - **Owner:** Valentina Maza
-- **Branch / PR:** `feat/how-to-play` · #<n>
+- **Branch / PR:** `feat/how-to-play` · #39
 - **Requirements:** FR-17, FR-10, NFR-07
 - **ADRs:** 0003
 
@@ -31,7 +31,7 @@ The strings of the four variants (`howTo…`) and the pause option exist since E
 ## Allowed edit surfaces
 
 - `app/lib/common/**`, `app/lib/game/**`, `app/lib/home/game_entry_screen.dart`, `app/lib/composition_root.dart`, `app/lib/hexablock_app.dart`, `app/lib/screen_keys.dart`, `app/test/**`
-- `odd/tasks/0014-how-to-play.md`, `AI_USAGE.md`
+- `odd/tasks/0016-how-to-play.md`, `AI_USAGE.md`
 
 ## Tasks
 

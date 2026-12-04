@@ -62,7 +62,8 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-02 | [Hexa Fit rules on the engine (E4, part 1)](#2026-12-02--hexa-fit-rules-on-the-engine-e4-part-1-oddtasks0012-hexa-fit-rulesmd) |
 | 2026-12-02 | [Game views, presenters, hex renderer and a playable preview (E4 and E5, part 2)](#2026-12-02--game-views-presenters-hex-renderer-and-a-playable-preview-e4-and-e5-part-2-oddtasks0013-game-viewsmd) |
 | 2026-12-03 | [Level select, end-of-level panel and pause in the game preview (E4 and E5)](#2026-12-03--level-select-end-of-level-panel-and-pause-in-the-game-preview-e4-and-e5-oddtasks0013-game-viewsmd) |
-| 2026-12-03 | [How to play for the four games (FR-17)](#2026-12-03--how-to-play-for-the-four-games-fr-17-oddtasks0014-how-to-playmd) |
+| 2026-12-03 | [How to play for the four games (FR-17)](#2026-12-03--how-to-play-for-the-four-games-fr-17-oddtasks0016-how-to-playmd) |
+| 2026-12-04 | [Progress kept on disk and cleanup after the four playable variants](#2026-12-04--progress-kept-on-disk-and-cleanup-after-the-four-playable-variants-oddtasks0017-after-playable-variantsmd) |
 | 2026-12-01 | [Home, settings, themes and languages (E1)](#2026-12-01--home-settings-themes-and-languages-e1-oddtasks0008-home-settings-navigationmd) |
 | 2026-12-02 | [Home and settings on the final class model (E1)](#2026-12-02--home-and-settings-on-the-final-class-model-e1-oddtasks0008-home-settings-navigationmd) |
 | 2026-11-25 | [App skeleton: pub workspace, composition root and CI](#2026-11-25--app-skeleton-pub-workspace-composition-root-and-ci-oddtasks0001-bootstrap-workspacemd) |
@@ -534,7 +535,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** `dart analyze --fatal-infos` with no issues on `app/lib` and `app/test` in the workspace; `check-test-names` and `check-architecture` pass; the widget tests run in CI.
 - **Lessons:** Keeping the preview behind one interface (`PreviewGame`) let the level select and the panels grow without touching the presenters.
 
-### 2026-12-03 — How to play for the four games (FR-17) ([odd/tasks/0014-how-to-play.md](odd/tasks/0014-how-to-play.md))
+### 2026-12-03 — How to play for the four games (FR-17) ([odd/tasks/0016-how-to-play.md](odd/tasks/0016-how-to-play.md))
 
 - **Author:** Valentina Maza
 - **Tool / model:** Claude (claude.ai agent session, configured model Claude Opus 5.5); Flutter code analyzed in the workspace against the Flutter 3.47.8 sources, widget tests in CI.
@@ -597,6 +598,19 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Errors and corrections:** Pause menu options for resume and restart initially lacked `ScreenKeys` constants, which was noticed while writing widget tests against `ScreenKeys` (`AGENTS.md` §5) and resolved by adding `ScreenKeys.pauseResume`, `ScreenKeys.pauseRestart`, and `ScreenKeys.traySlot`.
 - **Verification:** `flutter test --reporter compact` in `app/`, plus the full local CI suite from `.github/workflows/ci.yml` (`check-architecture.mjs`, `check-test-names.mjs`, `node --test "tool/**/*.test.mjs"`, `class-model/generate.mjs --check`, `generate-ui.mjs --check`, `dart format --output=none --set-exit-if-changed .`, `flutter analyze --fatal-infos --fatal-warnings`, `node tool/run-tests.mjs`, `node tool/check-coverage.mjs`).
 - **Lessons:** Keeping `GameScreen` strictly bound to neutral `SessionView` data and `PlayerIntent` gestures allowed all four distinct puzzle mechanics (Fit, Sort, Lines, Merge) to share one screen and test harness (`AppTestApi`) without variant conditionals in Layer 4.
+
+### 2026-12-04 — Progress kept on disk and cleanup after the four playable variants ([odd/tasks/0017-after-playable-variants.md](odd/tasks/0017-after-playable-variants.md))
+
+- **Author:** Valentina Maza
+- **Tool / model:** Claude (claude.ai agent session, configured model Claude Opus 5.5); format, architecture and test-name checks in the workspace; the drift and widget tests in CI.
+- **Task:** Fix what the review of #41 found: progress lost on closing the app, two tasks numbered 0014 and the unused preview.
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - "Sure, what else can we do?"
+- **Result:** `AppDatabase.file` and `main` opening `hexablock.sqlite` in the app-support folder; a test that reopens the file; the preview deleted and the how-to-play task renumbered to 0016.
+- **Team modifications:** Pending review.
+- **Errors and corrections:** None found before CI. The AI could not resolve drift or path_provider in the workspace (pub.dev unreachable), so the new test and the app's analysis run only in CI.
+- **Verification:** `dart format`, `check-architecture`, `check-test-names` and `generate-ui --check` pass in the workspace; the rest in CI.
+- **Lessons:** Reviewing the composition root shows where a dependency is only faked.
 
 ## Critical evaluation
 
