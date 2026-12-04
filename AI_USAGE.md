@@ -70,6 +70,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-01 | [App skeleton ready for review](#2026-12-01--app-skeleton-ready-for-review-testing-rules-material_ui-and-adapter-placement-oddtasks0001-bootstrap-workspacemd) |
 | 2026-12-02 to 2026-12-04 | [Core of the generic engine and Mulberry32 adapter](#2026-12-02-to-2026-12-04--core-of-the-generic-engine-and-mulberry32-adapter-oddtasks0010-engine-coremd-pr-34) |
 | 2026-12-04 | [Hexa Lines and Hexa Merge variants and presenters (E3 and E6, part 1)](#2026-12-04--hexa-lines-and-hexa-merge-variants-and-presenters-e3-and-e6-part-1-oddtasks0014-hexa-lines-and-merge-variantsmd) |
+| 2026-12-04 | [Playable four variants: Layer 2 sessions/use cases, Layer 3 Drift persistence, and 4-variant Flutter UI (B2)](#2026-12-04--playable-four-variants-layer-2-sessionsuse-cases-layer-3-drift-persistence-and-4-variant-flutter-ui-b2-oddtasks0015-playable-four-variantsmd) |
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
 
@@ -579,6 +580,23 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Errors and corrections:** None recorded so far; any defects found in PR review will be added here before merge.
 - **Verification:** `git diff origin/feat/engine-core -- packages/hexablock_engine/lib/src/core` (empty), `node tool/class-model/generate.mjs --check`, `dart format --output=none --set-exit-if-changed .`, `flutter analyze --fatal-infos --fatal-warnings`, plus the Hexa Lines, Hexa Merge, and presenter unit test suites.
 - **Lessons:** Implementing two distinct endless variants (tray-based 3-axis line clearing and 6-direction swipe-and-merge with 1-step Memento undo) with zero changes to `core/` confirmed that the generic engine's extension points (`IGameRules`, `LineClearRule`, `SlideMergeRule`, `IMergeable`, `ISnapshotable`, `SeededPieceSource`) absorb new variants cleanly.
+
+### 2026-12-04 — Playable four variants: Layer 2 sessions/use cases, Layer 3 Drift persistence, and 4-variant Flutter UI (B2, odd/tasks/0015-playable-four-variants.md)
+
+- **Author:** Eduard Velasco
+- **Pull request:** opened from `feat/playable-four-variants` targeting `feat/lines-and-merge` (not merged yet)
+- **Tool / model:** Google Antigravity — Gemini 4 Neon (across the Layer 2, Layer 3 persistence, Layer 4 UI, widget tests, and documentation micro-sessions).
+- **Task:** Make all four variants (Hexa Fit, Hexa Sort, Hexa Lines, Hexa Merge) playable end-to-end across Layers 2, 3, and 4 (`odd/tasks/0015-playable-four-variants.md`): Layer 2 `GameSession`, `SessionManager`, `CurrentPlayer`, ports, and gameplay/level use cases; Layer 3 Drift SQLite repositories (`AppDatabase`, `DriftProgressRepository`, `DriftSavedGameRepository`, `LocalLevelRepository`), `SecureSessionStore`, state codecs, and 4 `IVariantModule` implementations; Layer 4 unified `GameScreen`, `LevelSelectScreen`, `HomeScreen` Continue card, end-to-end widget tests, and `README.md` / `AI_USAGE.md` updates (FR-01 to FR-08, FR-16, FR-17, FR-19, C-05, C-19 to C-25, C-31, C-32, NFR-01 to NFR-03, NFR-05).
+- **Prompts (faithful paraphrase):**
+  - Layer 2: merge `origin/feat/lines-and-merge`, create `odd/tasks/0015-playable-four-variants.md`, and implement `GameSession`, `SessionManager`, `CurrentPlayer`, output ports, and gameplay/level use cases with unit tests covering all 4 variants.
+  - Layer 3: implement Drift persistence repositories, state codecs, `SecureSessionStore`, and the 4 `IVariantModule` implementations wired in `CompositionRoot`, with unit and in-memory SQLite integration tests.
+  - Layer 4 UI: wire `GameViewModel`, `LevelSelectViewModel`, unified 4-variant `GameScreen`, real level locking/stars, and `HomeScreen` Continue card.
+  - Closure: add end-to-end widget tests for all 4 playable variants (opening from Home, moves/gestures, undo/retry/pause, Continue saved game), update `README.md`, `AI_USAGE.md`, and `odd/tasks/0015-playable-four-variants.md`, run local CI checks, commit, push, and open a PR targeting `feat/lines-and-merge`.
+- **Result:** Complete Layer 2 session and use-case layer (`hexablock_application`) with unit tests; Layer 3 Drift persistence, codecs, and 4 variant modules (`hexablock_adapters`) with `NativeDatabase.memory()` integration tests; Layer 4 unified `GameScreen`, `LevelSelectScreen`, and `HomeScreen` Continue card (`app/`) with end-to-end 4-variant widget tests (`playable_variants_test.dart`); updated `README.md`, `AI_USAGE.md`, and `odd/tasks/0015-playable-four-variants.md`.
+- **Team modifications:** Eduard directed the staged micro-session breakdown (Layer 2 → Layer 3 → Layer 4 UI → widget tests & docs), branch targeting (`feat/lines-and-merge`), and strict local CI verification before opening the PR. Open until merge: teammate review on the PR.
+- **Errors and corrections:** Pause menu options for resume and restart initially lacked `ScreenKeys` constants, which was noticed while writing widget tests against `ScreenKeys` (`AGENTS.md` §5) and resolved by adding `ScreenKeys.pauseResume`, `ScreenKeys.pauseRestart`, and `ScreenKeys.traySlot`.
+- **Verification:** `flutter test --reporter compact` in `app/`, plus the full local CI suite from `.github/workflows/ci.yml` (`check-architecture.mjs`, `check-test-names.mjs`, `node --test "tool/**/*.test.mjs"`, `class-model/generate.mjs --check`, `generate-ui.mjs --check`, `dart format --output=none --set-exit-if-changed .`, `flutter analyze --fatal-infos --fatal-warnings`, `node tool/run-tests.mjs`, `node tool/check-coverage.mjs`).
+- **Lessons:** Keeping `GameScreen` strictly bound to neutral `SessionView` data and `PlayerIntent` gestures allowed all four distinct puzzle mechanics (Fit, Sort, Lines, Merge) to share one screen and test harness (`AppTestApi`) without variant conditionals in Layer 4.
 
 ## Critical evaluation
 

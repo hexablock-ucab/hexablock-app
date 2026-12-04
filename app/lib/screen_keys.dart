@@ -84,8 +84,17 @@ abstract final class ScreenKeys {
   /// The pause menu.
   static const pauseMenu = ValueKey<String>('dialog.pause');
 
+  /// The resume option of the pause menu.
+  static const pauseResume = ValueKey<String>('dialog.pause.resume');
+
+  /// The restart option of the pause menu.
+  static const pauseRestart = ValueKey<String>('dialog.pause.restart');
+
   /// The quit option of the pause menu.
   static const pauseQuit = ValueKey<String>('dialog.pause.quit');
+
+  /// The tile of tray [slot] on the game screen.
+  static ValueKey<String> traySlot(int slot) => ValueKey<String>('tray.$slot');
 
   /// The leave confirmation.
   static const leaveConfirmation = ValueKey<String>('dialog.leave');

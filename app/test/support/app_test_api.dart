@@ -1,11 +1,11 @@
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock_adapters/hexablock_adapters.dart';
 import 'package:hexablock_app/composition_root.dart';
 import 'package:hexablock_app/l10n/app_strings.dart';
 import 'package:hexablock_app/screen_keys.dart';
 import 'package:hexablock_application/hexablock_application.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'in_memory_key_value_store.dart';
 import 'in_memory_secure_storage.dart';
@@ -95,10 +95,50 @@ class AppTestApi {
   Future<void> whenThePlayerPicksTheLevel(int level) =>
       _tap(ScreenKeys.level(level));
 
+  /// The player taps the Continue card on the home screen.
+  Future<void> whenThePlayerContinuesTheLastGame() =>
+      _tap(ScreenKeys.continueCard);
+
+  /// The player pauses the game.
+  Future<void> whenThePlayerPauses() => _tap(ScreenKeys.pauseButton);
+
+  /// The player pauses and restarts the game.
+  Future<void> whenThePlayerPausesAndRestarts() async {
+    await _tap(ScreenKeys.pauseButton);
+    await _tap(ScreenKeys.pauseRestart);
+  }
+
   /// The player pauses and quits the level.
   Future<void> whenThePlayerPausesAndQuits() async {
     await _tap(ScreenKeys.pauseButton);
     await _tap(ScreenKeys.pauseQuit);
+  }
+
+  /// The player picks tray piece [slot].
+  Future<void> whenThePlayerPicksTrayPiece(int slot) =>
+      _tap(ScreenKeys.traySlot(slot));
+
+  /// The player taps the undo button.
+  Future<void> whenThePlayerTapsUndo() => _tap(ScreenKeys.undoButton);
+
+  /// The player taps the redo button.
+  Future<void> whenThePlayerTapsRedo() => _tap(ScreenKeys.redoButton);
+
+  /// The player swipes the board until a slide takes effect.
+  Future<void> whenThePlayerSwipesTheBoard() async {
+    const swipes = [
+      Offset(120, 0),
+      Offset(-120, 0),
+      Offset(60, 104),
+      Offset(-60, -104),
+    ];
+    for (final delta in swipes) {
+      await _tester.drag(find.byKey(ScreenKeys.board), delta);
+      await _tester.pumpAndSettle();
+      if (_isButtonEnabled(ScreenKeys.undoButton)) {
+        return;
+      }
+    }
   }
 
   /// The player taps the how-to-play button of the screen on top.
@@ -147,6 +187,67 @@ class AppTestApi {
       find.descendant(of: column.first, matching: find.text(value)),
       findsOneWidget,
     );
+  }
+
+  /// The statistic [labelKey] of the game screen does not show [value].
+  void thenTheStatIsNot(String labelKey, String value) {
+    final label = const AppStrings(Language.es).text(labelKey).toUpperCase();
+    final column = find.ancestor(
+      of: find.text(label),
+      matching: find.byType(Column),
+    );
+    expect(
+      find.descendant(of: column.first, matching: find.text(value)),
+      findsNothing,
+    );
+  }
+
+  /// The undo button is enabled.
+  void thenUndoIsEnabled() {
+    expect(_isButtonEnabled(ScreenKeys.undoButton), isTrue);
+  }
+
+  /// The undo button is disabled or absent.
+  void thenUndoIsDisabled() {
+    expect(_isButtonEnabled(ScreenKeys.undoButton), isFalse);
+  }
+
+  /// The redo button is enabled.
+  void thenRedoIsEnabled() {
+    expect(_isButtonEnabled(ScreenKeys.redoButton), isTrue);
+  }
+
+  /// The redo button is disabled or absent.
+  void thenRedoIsDisabled() {
+    expect(_isButtonEnabled(ScreenKeys.redoButton), isFalse);
+  }
+
+  /// The board-hidden placeholder is shown while paused (FIT-6).
+  void thenTheBoardIsHidden() {
+    expect(find.byKey(ScreenKeys.boardHidden), findsOneWidget);
+  }
+
+  /// Tray piece [slot] is shown in the tray.
+  void thenTrayPieceIsShown(int slot) {
+    expect(find.byKey(ScreenKeys.traySlot(slot)), findsOneWidget);
+  }
+
+  /// Tray piece [slot] is no longer in the tray.
+  void thenTrayPieceIsGone(int slot) {
+    expect(find.byKey(ScreenKeys.traySlot(slot)), findsNothing);
+  }
+
+  /// The Continue card is shown on the home screen.
+  void thenContinueCardIsShown() {
+    expect(find.byKey(ScreenKeys.continueCard), findsOneWidget);
+  }
+
+  bool _isButtonEnabled(Key key) {
+    final finder = find.byKey(key);
+    if (finder.evaluate().isEmpty) {
+      return false;
+    }
+    return _tester.widget<IconButton>(finder).onPressed != null;
   }
 
   /// The home screen is on top.
