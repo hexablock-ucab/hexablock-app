@@ -1298,7 +1298,7 @@
         "NFR-01",
         "NFR-05"
       ],
-      "invariant": "a radius >= 0; every cell valid in the topology; contents only on board cells.",
+      "invariant": "at least one cell (a radius below 0 gives none, so build() refuses it: check board-empty); every cell valid in the topology; contents only on board cells.",
       "summary": "Builds a valid Board step by step: a regular board of a radius (configuration: 4 for Lines, 2 for Sort and Merge) or an arbitrary set of cells (a Fit figure), then initial contents. A radius below 0 or a content outside the board raises InvalidValueError."
     },
     {
@@ -1376,7 +1376,7 @@
         "FR-14"
       ],
       "invariant": null,
-      "summary": "Raised when a value is refused (C-32, ADR-0010): by a constructor, named constructor or builder that checks an invariant (a negative score, a level number below 1, a board content outside the board), or by a use case that refuses an id it cannot accept (a locked level). Every refusal names its check: a level-format code (L1, L2, F1–F4, S1, S2), board.topology for a topology that is not registered, a game rule (LEVEL-1), or the invariant broken (coordinate-empty, shape-empty, shape-disconnected, piece-id, …). Drawn once, in the view of the core; the operations that raise it declare {exception InvalidValueError} (Larman 7.6)."
+      "summary": "Raised when a value is refused (C-32, ADR-0010): by a constructor, named constructor or builder that checks an invariant (a negative score, a level number below 1, a board content outside the board). Every refusal names its check: a level-format code (L1, L2, F1–F4, S1, S2), board.topology for a topology that is not registered, or the invariant broken (coordinate-empty, shape-empty, shape-disconnected, piece-id, …). Drawn once, in the view of the core; the operations that raise it declare {exception InvalidValueError} (Larman 7.6)."
     },
     {
       "name": "IGameRules",
@@ -3301,7 +3301,7 @@
         {
           "name": "undo",
           "parameters": [],
-          "returns": "void",
+          "returns": "bool",
           "visibility": "public",
           "static": false,
           "abstract": true,
@@ -3740,7 +3740,7 @@
         {
           "name": "undo",
           "parameters": [],
-          "returns": "void",
+          "returns": "bool",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -3801,7 +3801,7 @@
         "C-21"
       ],
       "invariant": "limit >= 1 when given (without it the history is unlimited).",
-      "summary": "Caretaker. Listens to the engine and refreshes latest on every change, restores included. When the cause is moveApplied it also keeps before.toSnapshot(), dropping the oldest beyond limit (Fit: unlimited; Merge: 1). undo restores latest.restoredFrom(the last snapshot) into the engine. Never reads a snapshot."
+      "summary": "Caretaker. Listens to the engine and refreshes latest on every change, restores included. When the cause is moveApplied it also keeps before.toSnapshot(), dropping the oldest beyond limit (Fit: unlimited; Merge: 1). undo restores latest.restoredFrom(the last snapshot) into the engine and answers whether the engine took it. Never reads a snapshot. The engine takes a restore only while the game accepts moves; when it does not (a paused or finished game), undo keeps the snapshot and answers false."
     },
     {
       "name": "RedoableSnapshotHistory",
@@ -3863,7 +3863,7 @@
         {
           "name": "undo",
           "parameters": [],
-          "returns": "void",
+          "returns": "bool",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -4369,7 +4369,10 @@
           "visibility": "public",
           "static": false,
           "abstract": false,
-          "kind": "query"
+          "kind": "query",
+          "exceptions": [
+            "InvalidValueError"
+          ]
         }
       ],
       "literals": [],
@@ -4395,7 +4398,7 @@
         "C-19d"
       ],
       "invariant": "at least one piece; 0 <= position <= number of pieces.",
-      "summary": "A piece source over a fixed list, delivered in order; cursor is the index of the next piece and isExhausted tells when none is left. A Fit level creates one over its pieces (FitLevel.pieceSource(); §1.5: pieces defined by the level), and FitState.start takes them all."
+      "summary": "A piece source over a fixed list, delivered in order; cursor is the index of the next piece and isExhausted tells when none is left. A Fit level creates one over its pieces (FitLevel.pieceSource(); §1.5: pieces defined by the level), and FitState.start takes them all. restoredAt refuses a cursor outside 0 .. number of pieces (check piece-cursor)."
     },
     {
       "name": "IClock",
@@ -12124,14 +12127,11 @@
               "type": "ISessionListener"
             }
           ],
-          "returns": "Future<SessionView>",
+          "returns": "Future<StartResult>",
           "visibility": "public",
           "static": false,
           "abstract": true,
-          "kind": "command",
-          "exceptions": [
-            "InvalidValueError"
-          ]
+          "kind": "command"
         }
       ],
       "literals": [],
@@ -12146,7 +12146,7 @@
         "FR-19"
       ],
       "invariant": null,
-      "summary": "Start a game of any variant, by game id and, for level games, level; the caller passes its output boundary (the screen)."
+      "summary": "Start a game of any variant, by game id and, for level games, level; the caller passes its output boundary (the screen). A locked level is answered, not raised: StartResult.isLocked()."
     },
     {
       "name": "StartGameUseCase",
@@ -12259,14 +12259,11 @@
               "type": "ISessionListener"
             }
           ],
-          "returns": "Future<SessionView>",
+          "returns": "Future<StartResult>",
           "visibility": "public",
           "static": false,
           "abstract": false,
-          "kind": "command",
-          "exceptions": [
-            "InvalidValueError"
-          ]
+          "kind": "command"
         }
       ],
       "literals": [],
@@ -12351,6 +12348,15 @@
           "multiplicity": null,
           "role": null,
           "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "StartResult",
+          "targetType": "StartResult",
+          "label": "creates",
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
         }
       ],
       "patterns": [],
@@ -12363,7 +12369,7 @@
         "FR-19"
       ],
       "invariant": null,
-      "summary": "Refuses a locked level with InvalidValueError (check LEVEL-1, MD-13); takes a fresh seed from the clock (32 bits, NFR-05); reads the document of the level version that won (LevelCatalog.mergedWith); asks the variant's module for a session (IVariantModule.startSession) and hands it to SessionManager with the caller's output boundary; remembers the game as the last played (FR-19). It answers the first view, never the session, so every move goes through IApplyMoveUseCase. An endless game has an empty levelId."
+      "summary": "Answers a locked level as a StartResult with isLocked and starts nothing (LEVEL-1, MD-13; a locked level is not an invalid value, decision of 2026-12-02); takes a fresh seed from the clock (32 bits, NFR-05); reads the document of the level version that won (LevelCatalog.mergedWith); asks the variant's module for a session (IVariantModule.startSession) and hands it to SessionManager with the caller's output boundary; remembers the game as the last played (FR-19). Otherwise it answers the first view in its StartResult, never the session, so every move goes through IApplyMoveUseCase. An endless game has an empty levelId."
     },
     {
       "name": "IContinueGameUseCase",
@@ -12387,7 +12393,7 @@
               "type": "ISessionListener"
             }
           ],
-          "returns": "Future<SessionView>",
+          "returns": "Future<StartResult>",
           "visibility": "public",
           "static": false,
           "abstract": true,
@@ -12477,7 +12483,7 @@
               "type": "ISessionListener"
             }
           ],
-          "returns": "Future<SessionView>",
+          "returns": "Future<StartResult>",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -12530,6 +12536,15 @@
           "multiplicity": "1",
           "role": "startGame",
           "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "StartResult",
+          "targetType": "StartResult",
+          "label": "creates",
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
         }
       ],
       "patterns": [],
@@ -12539,7 +12554,7 @@
         "C-22"
       ],
       "invariant": null,
-      "summary": "Resumes the saved game of the last game played when its variant saves games and one is stored (IVariantModule.savesGames(), ISavedGameRepository.hasSaved, IVariantModule.resumeSession, FR-16); otherwise starts its last level again through IStartGameUseCase. Offered only while ISavedGameRepository.hasLastPlayed() (GameSummary.isLastPlayed())."
+      "summary": "Resumes the saved game of the last game played when its variant saves games and one is stored (IVariantModule.savesGames(), ISavedGameRepository.hasSaved, IVariantModule.resumeSession, FR-16); otherwise starts its last level again through IStartGameUseCase. Offered only while ISavedGameRepository.hasLastPlayed() (GameSummary.isLastPlayed()). Its answer is a StartResult, locked only when the last level is no longer unlocked for the current player."
     },
     {
       "name": "IRetryGameUseCase",
@@ -12563,14 +12578,11 @@
               "type": "ISessionListener"
             }
           ],
-          "returns": "Future<SessionView>",
+          "returns": "Future<StartResult>",
           "visibility": "public",
           "static": false,
           "abstract": true,
-          "kind": "command",
-          "exceptions": [
-            "InvalidValueError"
-          ]
+          "kind": "command"
         }
       ],
       "literals": [],
@@ -12636,14 +12648,11 @@
               "type": "ISessionListener"
             }
           ],
-          "returns": "Future<SessionView>",
+          "returns": "Future<StartResult>",
           "visibility": "public",
           "static": false,
           "abstract": false,
-          "kind": "command",
-          "exceptions": [
-            "InvalidValueError"
-          ]
+          "kind": "command"
         }
       ],
       "literals": [],
@@ -12674,6 +12683,15 @@
           "multiplicity": "1",
           "role": "startGame",
           "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "StartResult",
+          "targetType": "StartResult",
+          "label": "creates",
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
         }
       ],
       "patterns": [],
@@ -12683,7 +12701,7 @@
         "C-22"
       ],
       "invariant": null,
-      "summary": "Starts the game and level of the active session again with a new seed, through IStartGameUseCase."
+      "summary": "Starts the game and level of the active session again with a new seed, through IStartGameUseCase. Its answer is the StartResult of that start."
     },
     {
       "name": "IPlayNextLevelUseCase",
@@ -12707,14 +12725,11 @@
               "type": "ISessionListener"
             }
           ],
-          "returns": "Future<SessionView>",
+          "returns": "Future<StartResult>",
           "visibility": "public",
           "static": false,
           "abstract": true,
-          "kind": "command",
-          "exceptions": [
-            "InvalidValueError"
-          ]
+          "kind": "command"
         }
       ],
       "literals": [],
@@ -12790,14 +12805,11 @@
               "type": "ISessionListener"
             }
           ],
-          "returns": "Future<SessionView>",
+          "returns": "Future<StartResult>",
           "visibility": "public",
           "static": false,
           "abstract": false,
-          "kind": "command",
-          "exceptions": [
-            "InvalidValueError"
-          ]
+          "kind": "command"
         }
       ],
       "literals": [],
@@ -12846,6 +12858,15 @@
           "multiplicity": null,
           "role": null,
           "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "StartResult",
+          "targetType": "StartResult",
+          "label": "creates",
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
         }
       ],
       "patterns": [],
@@ -12855,7 +12876,7 @@
         "C-22"
       ],
       "invariant": null,
-      "summary": "Finds the level after the active one in the merged catalog (LevelCatalog.hasNextAfter, nextAfter) and starts it through IStartGameUseCase, which refuses it while it is locked. Offered only when MoveResult.hasNextLevel()."
+      "summary": "Finds the level after the active one in the merged catalog (LevelCatalog.hasNextAfter, nextAfter) and starts it through IStartGameUseCase, which answers it as locked (StartResult.isLocked()) while it is. Offered only when MoveResult.hasNextLevel()."
     },
     {
       "name": "ILeaveGameUseCase",
@@ -18164,6 +18185,93 @@
       "summary": "The answer of one move, for the game screen: whether the game is over (isOver(): end is not ongoing) and, when it is, how it ended for the victory or defeat panel: the statistics of the result (key → value; the screen shows each with the label of its key, so a new kind of result needs a label, not a field, P-1), whether it is a new best, and the next level when there is one (hasNextLevel, FR-06). Primitives and an enum only (Martin, ch. 22)."
     },
     {
+      "name": "StartResult",
+      "kind": "class",
+      "stereotypes": [
+        "Response Model"
+      ],
+      "layer": "application",
+      "port": null,
+      "package": "hexablock_application",
+      "folder": "session",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "isLocked",
+          "type": "bool",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "view",
+          "type": "SessionView",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "StartResult",
+          "parameters": [
+            {
+              "name": "isLocked",
+              "type": "bool"
+            },
+            {
+              "name": "view",
+              "type": "SessionView"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "isLocked",
+          "parameters": [],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "view",
+          "parameters": [],
+          "returns": "SessionView",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "composition",
+          "target": "SessionView",
+          "targetType": "SessionView",
+          "label": null,
+          "multiplicity": "1",
+          "role": "view",
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "FR-02",
+        "FR-03",
+        "LEVEL-1",
+        "FR-06",
+        "FR-19"
+      ],
+      "invariant": null,
+      "summary": "The answer of a use case that opens a game (start, continue, retry, next level): whether the level asked for is still locked (LEVEL-1) and, when it is not, the first view of the game. A locked level is a state of the player's progress, not an invalid value, so it is an answer and never an InvalidValueError (decision of 2026-12-02). view is read only when isLocked is false; a locked answer starts no session. Primitives and response models only (Martin, ch. 22)."
+    },
+    {
       "name": "LevelSummary",
       "kind": "class",
       "stereotypes": [
@@ -21744,6 +21852,12 @@
           "type": "MoveResult",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "levelLocked",
+          "type": "bool",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -21810,6 +21924,15 @@
           "name": "result",
           "parameters": [],
           "returns": "MoveResult",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "levelLocked",
+          "parameters": [],
+          "returns": "bool",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -22064,7 +22187,7 @@
         "FR-09"
       ],
       "invariant": null,
-      "summary": "The game screen and its victory and defeat panels for any variant: the view the session sends (as an ISessionListener, the output boundary it passes to start, continueLast, onRetry and onNextLevel), which buttons to show (canUndo, canRedo and the timer come in the view), and the MoveResult of the last move, with retry, next level (only when hasNextLevel) and leave. It forwards every gesture to a use case and decides no rule (the board hidden while paused comes in the view, MD-22)."
+      "summary": "The game screen and its victory and defeat panels for any variant: the view the session sends (as an ISessionListener, the output boundary it passes to start, continueLast, onRetry and onNextLevel), which buttons to show (canUndo, canRedo and the timer come in the view), and the MoveResult of the last move, with retry, next level (only when hasNextLevel) and leave. It forwards every gesture to a use case and decides no rule (the board hidden while paused comes in the view, MD-22). When a start, retry or next level answers a locked level (StartResult.isLocked()), it keeps no view and answers levelLocked, and the screen returns to the level selector."
     },
     {
       "name": "LeaderboardViewModel",

@@ -216,10 +216,12 @@ package "hexablock_adapters / presentation" {
   class GameViewModel << (●,#2F6DB5) ViewModel >> #DCEBFA {
     -view : SessionView
     -result : MoveResult
+    -levelLocked : bool
     --
     +GameViewModel(startGame : IStartGameUseCase, continueGame : IContinueGameUseCase, applyMove : IApplyMoveUseCase, undoMove : IUndoMoveUseCase, redoMove : IRedoMoveUseCase, pauseGame : IPauseGameUseCase, resumeGame : IResumeGameUseCase, retryGame : IRetryGameUseCase, playNextLevel : IPlayNextLevelUseCase, leaveGame : ILeaveGameUseCase)
     +view() : SessionView
     +result() : MoveResult
+    +levelLocked() : bool
     +start(gameId : String, levelId : String) : Future<void>
     +continueLast() : Future<void>
     +onIntent(intent : PlayerIntent) : Future<void>
