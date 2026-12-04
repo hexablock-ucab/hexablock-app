@@ -8,7 +8,7 @@ This file documents every significant use of AI tools in this repository, as the
 |---|---|---|
 | Claude Code | 2.1.312 — Sonnet 5.5 (main session, exploration, verification, review), Opus (implementation sub-agent) | Coding agent in the terminal: exploration, test-first implementation, independent verification and design review. |
 | Claude (claude.ai, agent session) | Configured model: Claude Opus 5.5 | Course research, requirement analysis, repository and tooling setup, documentation drafts. |
-| Google Antigravity | Gemini 4 | Architecture decision drafting, cross-repo contract alignment, test-first fixes, documentation, and local check verification. |
+| Google Antigravity | Gemini 4 Neon, Claude Sonnet | Architecture decision drafting, cross-repo contract alignment, test-first variant and presenter implementation, documentation, and local check verification. |
 | Context7 MCP | — | Up-to-date library documentation. |
 | Dart MCP server (`dart-flutter` plugin) | 1.0.7 | Analyzer, tests and Flutter guidance. |
 
@@ -69,6 +69,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-11-28 | [Offline play and synchronization ADR (D6)](#2026-11-28--offline-play-and-synchronization-adr-d6-docs-no-task-document) |
 | 2026-12-01 | [App skeleton ready for review](#2026-12-01--app-skeleton-ready-for-review-testing-rules-material_ui-and-adapter-placement-oddtasks0001-bootstrap-workspacemd) |
 | 2026-12-02 to 2026-12-04 | [Core of the generic engine and Mulberry32 adapter](#2026-12-02-to-2026-12-04--core-of-the-generic-engine-and-mulberry32-adapter-oddtasks0010-engine-coremd-pr-34) |
+| 2026-12-04 | [Hexa Lines and Hexa Merge variants and presenters (E3 and E6, part 1)](#2026-12-04--hexa-lines-and-hexa-merge-variants-and-presenters-e3-and-e6-part-1-oddtasks0014-hexa-lines-and-merge-variantsmd) |
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
 
@@ -564,6 +565,20 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
   - The T9 test audit found `game_engine_test.dart` running a second Act inside Assert (`expect(game.whenPlacing(1, 0), isFalse)`) in `should_end_lost_and_measure_score_and_moves_when_no_piece_is_left` and calling `whenResumedInANewSession()` inside Arrange in another test — split into a dedicated `should_refuse_the_move_without_notifying_when_the_game_is_lost` test and a `givenResumedInANewSession()` Arrange helper.
 - **Verification:** Local CI run in T9 (2026-12-04, exact exit codes in `odd/tasks/0010-engine-core.md`): `dart format` (0 changed), `flutter analyze --fatal-infos --fatal-warnings` (0 issues), `node tool/run-tests.mjs` (132 engine + 10 adapter + 1 app = 143 passed), `node tool/check-architecture.mjs` (OK), `node tool/check-test-names.mjs` (143 OK), `node tool/check-coverage.mjs` (98.6% in `packages/hexablock_engine/lib`, 98.5% total), `node tool/class-model/generate.mjs --check` (16 files match), `node --test "tool/**/*.test.mjs"` (59/60 pass; 56/56 class-model tests pass, 1 known Windows-only failure in `tool/sync-levels.test.mjs`), and Conventional Commits check on `origin/main..HEAD`.
 - **Lessons:** Enforcing test-first discipline catches contract gaps early (a `void` `undo()` hid refused restores behind `CapabilitySet`); when an agent slips out of RED → GREEN, deliberate mutation checks and a strict AAA audit expose missing assertions and hidden second acts before review.
+
+### 2026-12-04 — Hexa Lines and Hexa Merge variants and presenters (E3 and E6, part 1) (odd/tasks/0014-hexa-lines-and-merge-variants.md)
+
+- **Author:** Eduard Velasco
+- **Tool / model:** Google Antigravity — Gemini 4 Neon (Hexa Lines domain, Hexa Merge domain, `MergePresenter`, and documentation) and Google Antigravity — Claude Sonnet (`LinesPresenter`).
+- **Task:** Implement Hexa Lines and Hexa Merge on the generic engine core (`packages/hexablock_engine/lib/src/variants/{hexa_lines,hexa_merge}/`) and their presenters (`LinesPresenter`, `MergePresenter` in `packages/hexablock_adapters/lib/src/variants/{hexa_lines,hexa_merge}/`) strictly test-first without touching `core/`, document both variants in `README.md`, and open a PR targeting `feat/how-to-play` (FR-03, FR-05, FR-09, FR-16, FR-30 to FR-37, FR-60 to FR-67, C-06, C-11a, C-19 to C-21, C-23a–g, C-32, C-33, NFR-01, NFR-03 to NFR-05).
+- **Prompts (faithful paraphrase; full initial prompt verbatim in `odd/tasks/0014-hexa-lines-and-merge-variants.md`):**
+  - Initial task: merge `origin/feat/engine-core` into `feat/lines-and-merge`, write `odd/tasks/0014-hexa-lines-and-merge-variants.md`, and implement Hexa Lines, `LinesPresenter`, Hexa Merge (`NumberTile implements IMergeable<NumberTile>` and 1-move Memento undo restoring board, score, random cursor, and 2048 notice), and `MergePresenter` in strict TDD (RED → GREEN → REFACTOR, `should_<result>_when_<condition>`, 3-block AAA, Testing API + Object Mother) matching `docs/diagrams/class-model.json` and `docs/game-rules.md` (`LINES-1..7`, `MERGE-1..4`, `SCORE-2`, `RANK-1`) with zero edits in `core/` (NFR-01).
+  - Closure: update `README.md` to document Hexa Lines and Hexa Merge (variants, presenters, rules), log both Antigravity models honestly in `AI_USAGE.md`, tick the remaining checkboxes in `odd/tasks/0014-hexa-lines-and-merge-variants.md`, run class-model, format, and analyzer checks, commit, push, and open a PR targeting `feat/how-to-play` without merging.
+- **Result:** Complete Hexa Lines domain (`LinesMove`, `TrayRefill`, `LinesPiece`, `CatalogRecipe`, `Tray`, `LinesState`, `LinesScoringPolicy`, `LinesCleared`, `HexaLinesRules`, `HexaLinesEngine`, `HexaLinesFactory`) and `LinesPresenter`; complete Hexa Merge domain (`MergeMove`, `NumberTile`, `TileSpawn`, `TileSpawnRecipe`, `MergeSnapshot`, `MergeState`, `MergeScoringPolicy`, `TilesMerged`, `TileSpawned`, `TargetReached`, `HexaMergeRules`, `HexaMergeEngine`, `HexaMergeFactory`) and `MergePresenter`; unit test suites (`LinesMother`/`LinesTestApi`, `MergeMother`/`MergeTestApi`, and `presenters_test.dart`); `README.md` and `odd/tasks/0014-hexa-lines-and-merge-variants.md` updated.
+- **Team modifications:** Eduard directed the branch layout (`feat/lines-and-merge` targeting `feat/how-to-play` without merging), required strict TDD with Testing API + Object Mother and an empty diff in `core/`, and ensured both models used across the session are explicitly attributed. Open until merge: teammate review on the PR.
+- **Errors and corrections:** None recorded so far; any defects found in PR review will be added here before merge.
+- **Verification:** `git diff origin/feat/engine-core -- packages/hexablock_engine/lib/src/core` (empty), `node tool/class-model/generate.mjs --check`, `dart format --output=none --set-exit-if-changed .`, `flutter analyze --fatal-infos --fatal-warnings`, plus the Hexa Lines, Hexa Merge, and presenter unit test suites.
+- **Lessons:** Implementing two distinct endless variants (tray-based 3-axis line clearing and 6-direction swipe-and-merge with 1-step Memento undo) with zero changes to `core/` confirmed that the generic engine's extension points (`IGameRules`, `LineClearRule`, `SlideMergeRule`, `IMergeable`, `ISnapshotable`, `SeededPieceSource`) absorb new variants cleanly.
 
 ## Critical evaluation
 
