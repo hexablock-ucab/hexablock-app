@@ -10,7 +10,7 @@
         { "pattern": "import\\s+['\"]dart:(io|ui|html)", "reason": "The domain must not depend on I/O or the UI runtime." },
         { "pattern": "import\\s+['\"]package:(http|dio|shared_preferences|sqflite|hive|drift|flutter_secure_storage)", "reason": "The domain must not depend on network or storage libraries (ADR-0007)." },
         { "pattern": "import\\s+['\"]package:hexablock_(application|adapters|app)", "reason": "Dependency Rule: the domain must not import outer layers." },
-        { "pattern": "\\bRandom\\(", "reason": "The domain never uses the platform generator (dart:math Random); its own seeded algorithm is injected (NFR-05, ADR-0003)." }
+        { "pattern": "\\bRandom\\(", "reason": "The domain never uses the platform generator (dart:math Random); the seeded IRandomSource is injected and its algorithm is an adapter (NFR-05, ADR-0011)." }
       ]
     },
     {
@@ -20,7 +20,9 @@
         { "pattern": "import\\s+['\"]package:flutter", "reason": "Use cases must not depend on Flutter." },
         { "pattern": "import\\s+['\"]dart:(io|ui|html)", "reason": "Use cases must not depend on I/O or the UI runtime." },
         { "pattern": "import\\s+['\"]package:(http|dio|shared_preferences|sqflite|hive|drift|flutter_secure_storage)", "reason": "Use cases depend on ports, not on network or storage libraries (ADR-0007)." },
-        { "pattern": "import\\s+['\"]package:hexablock_(adapters|app)", "reason": "Dependency Rule: use cases must not import outer layers." }
+        { "pattern": "import\\s+['\"]package:hexablock_(adapters|app)", "reason": "Dependency Rule: use cases must not import outer layers." },
+        { "pattern": "\\bRandom\\(", "reason": "Use cases never create a platform generator; randomness comes through IRandomSource (NFR-05, ADR-0011)." },
+        { "pattern": "DateTime\\.now\\(", "reason": "Use cases read the time through the Clock port, so tests can fix it (NFR-05)." }
       ]
     },
     {

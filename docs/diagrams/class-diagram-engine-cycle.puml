@@ -22,69 +22,47 @@ package "hexablock_engine / core/engine" {
   interface IGameRules<TCell, TMove, TState> << (▲,#D4A300) interface >> #FFF4C2 {
     --
     +boardOf(state : TState) : Board<TCell>
-    +validate(state : TState, move : TMove) : MoveValidation
+    +validate(state : TState, move : TMove) : Validation
     +apply(state : TState, move : TMove) : TState
     +resolve(state : TState) : Resolution<TState>
     +evaluate(state : TState) : GameEnd
     +outcomeOf(state : TState) : GameOutcome
   }
   class GameEngine<TCell, TMove, TState> << (▲,#D4A300) >> #FFF4C2 {
-    -rules : IGameRules<TCell, TMove, TState> {readOnly}
-    -current : TState
-    -currentPhase : GamePhase
-    -stateListeners : List<IStateListener<TState>>
-    +/state : TState {readOnly}
-    +/phase : GamePhase {readOnly}
-    +/board : Board<TCell> {readOnly}
+    -state : TState
     --
-    +submit(move : TMove) : MoveValidation
-    +pause()
-    +resume()
-    +restore(state : TState)
+    +GameEngine(rules : IGameRules<TCell, TMove, TState>, initial : TState)
+    +state() : TState
+    +phase() : PhaseKind
+    +board() : Board<TCell>
+    +submit(move : TMove) : bool
+    +pause() : void
+    +resume() : void
+    +restore(state : TState) : void
     +outcome() : GameOutcome
-    +addStateListener(listener : IStateListener<TState>)
-    +removeStateListener(listener : IStateListener<TState>)
-    -notify(change : StateChange<TState>)
+    +addListener(listener : IStateListener<TState>) : void
+    +removeListener(listener : IStateListener<TState>) : void
   }
   interface IRestorable<TState> << (▲,#D4A300) interface >> #FFF4C2 {
     --
-    +restore(state : TState)
-  }
-  class MoveValidation << (▲,#D4A300) Value Object >> #FFF4C2 {
-    +isAccepted : bool {readOnly}
-    +reason : RejectionReason [0..1] {readOnly}
-    --
-    +«create» MoveValidation(isAccepted : bool, reason : RejectionReason [0..1])
-    {static} +«create» accepted() : MoveValidation
-    {static} +«create» rejected(reason : RejectionReason) : MoveValidation
-  }
-  class RejectionReason << (▲,#D4A300) Value Object >> #FFF4C2 {
-    +code : String {readOnly}
-    --
-    +«create» RejectionReason(code : String)
-  }
-  class Resolution<TState> << (▲,#D4A300) Value Object >> #FFF4C2 {
-    +state : TState {readOnly}
-    +events : List<GameEvent> {readOnly}
-    --
-    +«create» Resolution(state : TState, events : List<GameEvent>)
+    +restore(state : TState) : void
   }
   enum GameEnd << (▲,#D4A300) >> #FFF4C2 {
     ongoing
     won
     lost
   }
-  class GameOutcome << (▲,#D4A300) Value Object >> #FFF4C2 {
-    +end : GameEnd {readOnly}
-    +score : Score [0..1] {readOnly}
-    +moves : MoveCount [0..1] {readOnly}
-    +time : ElapsedTime [0..1] {readOnly}
+  class GameOutcome << (▲,#D4A300) >> #FFF4C2 {
+    -end : GameEnd
+    -stats : Map<String, int>
     --
-    +«create» GameOutcome(end : GameEnd, score : Score [0..1], moves : MoveCount [0..1], time : ElapsedTime [0..1])
-    +withTime(time : ElapsedTime) : GameOutcome
+    +GameOutcome(end : GameEnd, stats : Map<String, int>) {exception InvalidValueError}
+    +end() : GameEnd
+    +stat(key : String) : int
+    +stats() : Map<String, int>
+    +withSeconds(seconds : int) : GameOutcome
   }
   interface IGameFactory<TCell, TMove, TState> << (▲,#D4A300) interface >> #FFF4C2 {
-    +gameId : GameId {readOnly}
     --
     +createBoard() : Board<TCell>
     +createRules() : IGameRules<TCell, TMove, TState>
@@ -94,15 +72,9 @@ package "hexablock_engine / core/engine" {
   }
   class GameAssembler << (▲,#D4A300) >> #FFF4C2 {
     --
-    {static} +newGame(factory : IGameFactory<TCell, TMove, TState>) : PreparedGame<TCell, TMove, TState>
-    {static} +resumeGame(factory : IGameFactory<TCell, TMove, TState>, state : TState) : PreparedGame<TCell, TMove, TState>
-  }
-  class PreparedGame<TCell, TMove, TState> << (▲,#D4A300) Value Object >> #FFF4C2 {
-    +engine : GameEngine<TCell, TMove, TState> {readOnly}
-    +capabilities : CapabilitySet {readOnly}
-    +progressModel : IProgressModel {readOnly}
-    --
-    +«create» PreparedGame(engine : GameEngine<TCell, TMove, TState>, capabilities : CapabilitySet, progressModel : IProgressModel)
+    +GameAssembler()
+    +newGame<TCell, TMove, TState>(factory : IGameFactory<TCell, TMove, TState>) : AssembledGame<TCell, TMove, TState>
+    +resumeGame<TCell, TMove, TState>(factory : IGameFactory<TCell, TMove, TState>, state : TState) : AssembledGame<TCell, TMove, TState>
   }
 }
 package "hexablock_engine / core/rules" {
@@ -113,50 +85,67 @@ package "hexablock_engine / core/rules" {
   }
   class SlideMergeRule<TCell extends IMergeable<TCell>> << (▲,#D4A300) >> #FFF4C2 {
     --
-    +slide(board : Board<TCell>, towards : Direction) : SlideResult<TCell>
+    +SlideMergeRule()
+    +compact(board : Board<TCell>, towards : int) : Board<TCell>
+    +mergeCollisions(board : Board<TCell>, towards : int) : MergedBoard<TCell>
+    +changes(board : Board<TCell>, towards : int) : bool
     +canSlide(board : Board<TCell>) : bool
-  }
-  class SlideResult<TCell> << (▲,#D4A300) Value Object >> #FFF4C2 {
-    +board : Board<TCell> {readOnly}
-    +merged : List<TCell> {readOnly}
-    +changed : bool {readOnly}
-    --
-    +«create» SlideResult(board : Board<TCell>, merged : List<TCell>, changed : bool)
   }
   class LineClearRule<TCell> << (▲,#D4A300) >> #FFF4C2 {
     --
-    +clearFullRows(board : Board<TCell>) : LineClear<TCell>
-  }
-  class LineClear<TCell> << (▲,#D4A300) Value Object >> #FFF4C2 {
-    +board : Board<TCell> {readOnly}
-    +lines : List<CellLine> {readOnly}
-    +clearedCells : Set<Coordinate> {readOnly}
-    +/lineCount : int {readOnly}
-    --
-    +«create» LineClear(board : Board<TCell>, lines : List<CellLine>, clearedCells : Set<Coordinate>)
+    +LineClearRule()
+    +clearFullRows(board : Board<TCell>) : ClearedRows<TCell>
   }
 }
 package "hexablock_engine / core/phases" {
   abstract class GamePhase << (▲,#D4A300) >> #FFF4C2 {
-    +kind : PhaseKind {readOnly}
-    +acceptsMoves : bool {readOnly}
-    +isOver : bool {readOnly}
     --
+    {abstract} +kind() : PhaseKind
+    {abstract} +acceptsMoves() : bool
+    {abstract} +isOver() : bool
     {abstract} +paused() : GamePhase
     {abstract} +resumed() : GamePhase
     {abstract} +ended(end : GameEnd) : GamePhase
   }
   class PlayingPhase << (▲,#D4A300) >> #FFF4C2 {
     --
+    +PlayingPhase()
+    +kind() : PhaseKind
+    +acceptsMoves() : bool
+    +isOver() : bool
+    +paused() : GamePhase
+    +resumed() : GamePhase
+    +ended(end : GameEnd) : GamePhase
   }
   class PausedPhase << (▲,#D4A300) >> #FFF4C2 {
     --
+    +PausedPhase()
+    +kind() : PhaseKind
+    +acceptsMoves() : bool
+    +isOver() : bool
+    +paused() : GamePhase
+    +resumed() : GamePhase
+    +ended(end : GameEnd) : GamePhase
   }
   class WonPhase << (▲,#D4A300) >> #FFF4C2 {
     --
+    +WonPhase()
+    +kind() : PhaseKind
+    +acceptsMoves() : bool
+    +isOver() : bool
+    +paused() : GamePhase
+    +resumed() : GamePhase
+    +ended(end : GameEnd) : GamePhase
   }
   class LostPhase << (▲,#D4A300) >> #FFF4C2 {
     --
+    +LostPhase()
+    +kind() : PhaseKind
+    +acceptsMoves() : bool
+    +isOver() : bool
+    +paused() : GamePhase
+    +resumed() : GamePhase
+    +ended(end : GameEnd) : GamePhase
   }
   enum PhaseKind << (▲,#D4A300) >> #FFF4C2 {
     playing
@@ -166,49 +155,30 @@ package "hexablock_engine / core/phases" {
   }
 }
 package "hexablock_engine / core/events" {
-  abstract class GameEvent << (▲,#D4A300) >> #FFF4C2 {
-    +kind : EventKind {readOnly}
-    +cells : List<Coordinate> {readOnly}
+  abstract class GameEvent << (▲,#D4A300) Event >> #FFF4C2 {
     --
+    #GameEvent(cells : List<Coordinate>)
+    +cells() : List<Coordinate>
+    {abstract} +kind() : String
   }
-  class EventKind << (▲,#D4A300) Value Object >> #FFF4C2 {
-    +name : String {readOnly}
+  interface IStateListener<TState> << (►,#D4A300) interface >> #FFF4C2 {
     --
-    +«create» EventKind(name : String)
+    +onStateChanged(change : StateChange<TState>) : void
   }
-  class MoveApplied << (▲,#D4A300) >> #FFF4C2 {
+  class StateChange<TState> << (▲,#D4A300) Event >> #FFF4C2 {
+    -before : TState
+    -after : TState
+    -cause : ChangeCause
+    -phase : PhaseKind
+    -rejection : String
     --
-  }
-  class MoveRejected << (▲,#D4A300) >> #FFF4C2 {
-    +reason : RejectionReason {readOnly}
-    --
-  }
-  class PhaseChanged << (▲,#D4A300) >> #FFF4C2 {
-    +from : PhaseKind {readOnly}
-    +to : PhaseKind {readOnly}
-    --
-  }
-  class GameWon << (▲,#D4A300) >> #FFF4C2 {
-    --
-  }
-  class GameLost << (▲,#D4A300) >> #FFF4C2 {
-    --
-  }
-  class StateRestored << (▲,#D4A300) >> #FFF4C2 {
-    --
-  }
-  interface IStateListener<TState> << (▲,#D4A300) interface >> #FFF4C2 {
-    --
-    +onStateChanged(change : StateChange<TState>)
-  }
-  class StateChange<TState> << (▲,#D4A300) Value Object >> #FFF4C2 {
-    +before : TState {readOnly}
-    +after : TState {readOnly}
-    +cause : ChangeCause {readOnly}
-    +events : List<GameEvent> {readOnly}
-    +phase : PhaseKind {readOnly}
-    --
-    +«create» StateChange(before : TState, after : TState, cause : ChangeCause, events : List<GameEvent>, phase : PhaseKind)
+    +StateChange(before : TState, after : TState, cause : ChangeCause, events : List<GameEvent>, phase : PhaseKind, rejection : String) {exception InvalidValueError}
+    +before() : TState
+    +after() : TState
+    +cause() : ChangeCause
+    +events() : List<GameEvent>
+    +phase() : PhaseKind
+    +rejection() : String
   }
   enum ChangeCause << (▲,#D4A300) >> #FFF4C2 {
     moveApplied
@@ -218,84 +188,33 @@ package "hexablock_engine / core/events" {
     resumed
   }
 }
-package "hexablock_engine / core/progress" {
-  class Score << (▲,#D4A300) Value Object >> #FFF4C2
-  class MoveCount << (▲,#D4A300) Value Object >> #FFF4C2
-  interface IProgressModel << (▲,#D4A300) interface >> #FFF4C2
-}
-package "hexablock_engine / core/time" {
-  class ElapsedTime << (▲,#D4A300) Value Object >> #FFF4C2
-}
 package "hexablock_engine / core/board" {
-  class Board<TCell> << (▲,#D4A300) Value Object >> #FFF4C2
-}
-package "hexablock_engine / core/capabilities" {
-  class CapabilitySet << (▲,#D4A300) Value Object >> #FFF4C2
+  class Board<TCell> << (▲,#D4A300) >> #FFF4C2
 }
 package "hexablock_engine / core/geometry" {
-  class CellLine << (▲,#D4A300) Value Object >> #FFF4C2
-  class Coordinate << (▲,#D4A300) Value Object >> #FFF4C2
+  class Coordinate << (▲,#D4A300) >> #FFF4C2
 }
 
-hide Score members
-hide MoveCount members
-hide ElapsedTime members
 hide Board members
-hide CapabilitySet members
-hide IProgressModel members
-hide CellLine members
 hide Coordinate members
-IGameRules ..> MoveValidation : <<use>>
-IGameRules ..> Resolution : <<use>>
-IGameRules ..> GameOutcome : <<use>>
 GameEngine ..|> IRestorable
 GameEngine --> "1" IGameRules : rules
-GameEngine --> "1" GamePhase : currentPhase
-GameEngine o--> "0..*" IStateListener : stateListeners
-GameEngine ..> StateChange : <<send>>
-MoveValidation --> "0..1" RejectionReason : reason
-Resolution o--> "0..*" GameEvent : events
-GameOutcome --> "1" GameEnd : end
-GameOutcome --> "0..1" Score : score
-GameOutcome --> "0..1" MoveCount : moves
-GameOutcome --> "0..1" ElapsedTime : time
-IGameFactory ..> IGameRules : <<create>>
-IGameFactory ..> Board : <<create>>
-IGameFactory ..> CapabilitySet : <<create>>
-IGameFactory ..> IProgressModel : <<create>>
-GameAssembler ..> IGameFactory : <<use>>
-GameAssembler ..> GameEngine : <<create>>
-GameAssembler ..> PreparedGame : <<create>>
-PreparedGame --> "1" GameEngine : engine
-PreparedGame --> "1" CapabilitySet : capabilities
-PreparedGame --> "1" IProgressModel : progressModel
-SlideMergeRule ..> Board : <<use>>
-SlideMergeRule ..> SlideResult : <<create>>
-SlideMergeRule ..> IMergeable : <<use>>
-SlideResult --> "1" Board : board
-LineClearRule ..> Board : <<use>>
-LineClearRule ..> LineClear : <<create>>
-LineClear --> "1" Board : board
-LineClear o--> "0..*" CellLine : lines
-GamePhase --> "1" PhaseKind : kind
+GameEngine --> "1" GamePhase : phase
+GameEngine --> "*" IStateListener : listeners
+GameAssembler --> IGameFactory : uses >
+GameAssembler --> GameEngine : creates >
+SlideMergeRule --> Board : uses >
+SlideMergeRule --> IMergeable : uses >
+LineClearRule --> Board : uses >
 PlayingPhase --|> GamePhase
 PausedPhase --|> GamePhase
 WonPhase --|> GamePhase
 LostPhase --|> GamePhase
-GameEvent --> "1" EventKind : kind
-GameEvent o--> "0..*" Coordinate : cells
-MoveApplied --|> GameEvent
-MoveRejected --|> GameEvent
-MoveRejected --> "1" RejectionReason : reason
-PhaseChanged --|> GameEvent
-GameWon --|> GameEvent
-GameLost --|> GameEvent
-StateRestored --|> GameEvent
-StateChange --> "1" ChangeCause : cause
-StateChange o--> "0..*" GameEvent : events
+GameEvent o--> "*" Coordinate : cells
+StateChange o--> "*" GameEvent : events
 
 note right of IGameRules : Strategy: strategy
-note right of GameEngine : Strategy: context\nState: context\nObserver: subject
+note right of GameEngine : Strategy: context\nState: context\nObserver: concrete subject\nAdapter: adaptee
 note right of IGameFactory : Abstract Factory: abstract factory
 note right of GameAssembler : Abstract Factory: client
 note left of SlideMergeRule : TCell > IMergeable~<TCell>
@@ -304,14 +223,14 @@ note right of PlayingPhase : State: concrete state
 note right of PausedPhase : State: concrete state
 note right of WonPhase : State: concrete state
 note right of LostPhase : State: concrete state
-note right of GameEvent : Observer: event
 note right of IStateListener : Observer: observer
 
 legend right
   <b>Layer</b> (docs/diagrams/README.md)
   <color:#D4A300>▲</color> domain   <color:#7E57C2>■</color> application
-  <color:#2E8B57>◄</color> input port   <color:#2E8B57>►</color> output port
-  <color:#2F6DB5>●</color> interface adapters and frameworks
+  <color:#2F6DB5>●</color> interface adapters   <color:#5F6B7A>◆</color> frameworks and drivers
+  ◄ input port   ► output port (in the color of its layer)
+  {exception E}: the operation raises E. An attribute drawn as a line is not repeated.
   A class without members belongs to another view.
   Generated from class-model.json; do not edit by hand.
 endlegend

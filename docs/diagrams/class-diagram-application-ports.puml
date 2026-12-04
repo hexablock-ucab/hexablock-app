@@ -1,0 +1,122 @@
+@startuml class-diagram-application-ports
+' Generated from docs/diagrams/class-model.json. Do not edit by hand: edit the model and regenerate.
+!pragma layout smetana
+skinparam dpi 192
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle folder
+skinparam defaultFontName Arial
+skinparam class {
+  FontSize 12
+  AttributeFontSize 11
+}
+skinparam note {
+  BackgroundColor #FFFFFF
+  BorderColor #999999
+  FontSize 10
+}
+title Use cases — output ports (hexablock_application)
+
+package "hexablock_application / ports/output" {
+  interface IConnectivity << (►,#7E57C2) interface >> #ECE2F7 {
+    --
+    +isOnline() : Future<bool>
+    +whenOnline(action : void Function()) : void
+  }
+  interface IProgressRepository << (►,#7E57C2) interface >> #ECE2F7 {
+    --
+    +hasBest(owner : ProgressOwner, gameId : String, levelId : String) : Future<bool>
+    +bestOf(owner : ProgressOwner, gameId : String, levelId : String) : Future<ProgressRecord>
+    +allOf(owner : ProgressOwner, gameId : String) : Future<List<ProgressRecord>>
+    +save(owner : ProgressOwner, record : ProgressRecord) : Future<void>
+    +replaceAll(owner : ProgressOwner, gameId : String, records : List<ProgressRecord>) : Future<void>
+    +discardAll(owner : ProgressOwner, gameId : String) : Future<void>
+    +pendingGames(owner : ProgressOwner) : Future<List<String>>
+    +clearPending(owner : ProgressOwner, gameId : String) : Future<void>
+  }
+  interface ILevelRepository << (►,#7E57C2) interface >> #ECE2F7 {
+    --
+    +bundled(gameId : String) : Future<LevelCatalog>
+    +downloaded(gameId : String) : Future<LevelCatalog>
+    +documentOf(header : LevelHeader) : Future<String>
+    +store(levels : List<LevelDocument>) : Future<void>
+    +syncCursor() : Future<DateTime>
+    +keepSyncCursor(at : DateTime) : Future<void>
+  }
+  interface ISavedGameRepository << (►,#7E57C2) interface >> #ECE2F7 {
+    --
+    +save(game : SavedGame) : Future<void>
+    +hasSaved(gameId : String) : Future<bool>
+    +load(gameId : String) : Future<SavedGame>
+    +discard(gameId : String) : Future<void>
+    +rememberLastPlayed(game : LastPlayed) : Future<void>
+    +hasLastPlayed() : Future<bool>
+    +lastPlayed() : Future<LastPlayed>
+  }
+  interface IPreferencesRepository << (►,#7E57C2) interface >> #ECE2F7 {
+    --
+    +hasStored() : Future<bool>
+    +load() : Future<Preferences>
+    +save(preferences : Preferences) : Future<void>
+  }
+  interface ISessionStore << (►,#7E57C2) interface >> #ECE2F7 {
+    --
+    +hasSession() : Future<bool>
+    +current() : Future<AuthSession>
+    +keep(session : AuthSession) : Future<void>
+    +clear() : Future<void>
+  }
+  interface IProgressGateway << (►,#7E57C2) interface >> #ECE2F7 {
+    --
+    +sync(gameId : String, local : List<ProgressRecord>, session : AuthSession) : Future<SyncAnswer>
+  }
+  interface ILeaderboardGateway << (►,#7E57C2) interface >> #ECE2F7 {
+    --
+    +fetch(gameId : String, levelId : String, limit : int, offset : int) : Future<List<LeaderboardEntry>>
+  }
+  interface IAccountGateway << (►,#7E57C2) interface >> #ECE2F7 {
+    --
+    +register(credentials : Credentials) : Future<AuthSession>
+    +signIn(credentials : Credentials) : Future<AuthSession>
+  }
+  interface ILevelGateway << (►,#7E57C2) interface >> #ECE2F7 {
+    --
+    +fetchSince(cursor : DateTime) : Future<LevelPage>
+  }
+  interface IAudioOutput << (►,#7E57C2) interface >> #ECE2F7 {
+    --
+    +applyPreferences(preferences : Preferences) : void
+  }
+  interface ISessionListener << (►,#7E57C2) interface >> #ECE2F7 {
+    --
+    +onSessionUpdated(update : SessionUpdate) : void
+  }
+  interface IVariantPresenter<TMove, TState> << (►,#7E57C2) interface >> #ECE2F7 {
+    --
+    +understands(intent : PlayerIntent) : bool
+    +toMove(intent : PlayerIntent, state : TState) : TMove
+    +present(state : TState, phase : PhaseKind) : SessionView
+  }
+  interface IStateCodec<TState> << (►,#7E57C2) interface >> #ECE2F7 {
+    --
+    +encode(state : TState) : String
+    +decode(payload : String) : TState
+  }
+}
+
+
+note right of IAudioOutput : Facade: facade interface
+note right of ISessionListener : Observer: observer
+note right of IVariantPresenter : Strategy: strategy
+
+legend right
+  <b>Layer</b> (docs/diagrams/README.md)
+  <color:#D4A300>▲</color> domain   <color:#7E57C2>■</color> application
+  <color:#2F6DB5>●</color> interface adapters   <color:#5F6B7A>◆</color> frameworks and drivers
+  ◄ input port   ► output port (in the color of its layer)
+  {exception E}: the operation raises E. An attribute drawn as a line is not repeated.
+  A class without members belongs to another view.
+  Generated from class-model.json; do not edit by hand.
+endlegend
+@enduml

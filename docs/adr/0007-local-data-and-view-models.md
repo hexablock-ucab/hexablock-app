@@ -1,6 +1,6 @@
 # ADR-0007: Local data with drift, preferences and secure storage; view models in plain Dart
 
-- **Status:** Accepted
+- **Status:** Accepted. Amended by ADR-0012: the preferences and session repositories live in `hexablock_adapters` (layer 3), over ports that the plugin drivers of `app/` implement.
 - **Date:** 2026-11-25
 - **Proposed by:** Eduard Velasco
 - **Deciders:** Eduard Velasco, Ali Dahouk, Valentina Maza

@@ -18,401 +18,418 @@ skinparam note {
 }
 title Interface adapters — generic (hexablock_adapters)
 
-package "hexablock_adapters / session" {
-  class GameSessionAdapter<TCell, TMove, TState> << (●,#2F6DB5) Adapter >> #DCEBFA {
-    +gameId : GameId {readOnly}
-    +levelId : LevelId [0..1] {readOnly}
-    +capabilities : CapabilitySet {readOnly}
-    +progressModel : IProgressModel {readOnly}
-    -engine : GameEngine<TCell, TMove, TState> {readOnly}
-    -translator : IIntentTranslator<TMove, TState> {readOnly}
-    -presenter : ISessionPresenter<TCell, TState> {readOnly}
-    -codec : IStateCodec<TState> [0..1] {readOnly}
-    -updates : StreamController<SessionUpdate> {readOnly}
-    --
-    +submit(intent : PlayerIntent) : MoveValidation
-    +pause()
-    +resume()
-    +outcome() : GameOutcome
-    +onStateChanged(change : StateChange<TState>)
-    +save() : SavedGame
-  }
-  interface IIntentTranslator<TMove, TState> << (●,#2F6DB5) interface >> #DCEBFA {
-    --
-    +toMove(intent : PlayerIntent, state : TState) : TMove [0..1]
-  }
-  interface ISessionPresenter<TCell, TState> << (●,#2F6DB5) interface >> #DCEBFA {
-    --
-    +present(state : TState, phase : PhaseKind) : SessionView
-  }
-  interface IStateCodec<TState> << (●,#2F6DB5) interface >> #DCEBFA {
-    --
-    +encode(state : TState) : String
-    +decode(payload : String) : TState
-  }
-}
 package "hexablock_adapters / levels" {
   class LevelDto << (●,#2F6DB5) DTO >> #DCEBFA {
-    +id : String {readOnly}
-    +gameId : String {readOnly}
-    +number : int {readOnly}
-    +version : int {readOnly}
-    +difficulty : int {readOnly}
-    +data : Map<String, Object?> {readOnly}
+    -levelId : String
+    -gameId : String
+    -number : int
+    -version : int
+    -difficulty : int
+    -topology : String
+    -board : Map<String, Object>
+    -payload : Map<String, Object>
     --
+    +LevelDto(levelId : String, gameId : String, number : int, version : int, difficulty : int, topology : String, board : Map<String, Object>, payload : Map<String, Object>)
+    +levelId() : String
+    +gameId() : String
+    +number() : int
+    +version() : int
+    +difficulty() : int
+    +topology() : String
+    +board() : Map<String, Object>
+    +payload() : Map<String, Object>
   }
-  interface ILevelDtoSource << (●,#2F6DB5) interface >> #DCEBFA {
+  class LevelMapper << (●,#2F6DB5) Mapper >> #DCEBFA {
     --
-    +dtoFor(levelId : LevelId) : Future<LevelDto>
-  }
-  class LocalLevelRepository << (●,#2F6DB5) >> #DCEBFA {
-    -assets : IAssetReader {readOnly}
-    -database : SqliteDatabase {readOnly}
-    -headers : LevelHeaderMapper {readOnly}
-    --
-    +catalogOf(gameId : GameId) : Future<LevelCatalog>
-    +storeDownloaded(levels : List<DownloadedLevel>) : Future<void>
-    +dtoFor(levelId : LevelId) : Future<LevelDto>
-  }
-  class LevelHeaderMapper << (●,#2F6DB5) Mapper >> #DCEBFA {
-    --
+    +LevelMapper()
+    +parse(document : String) : LevelDto
     +toHeader(dto : LevelDto) : LevelHeader
-    +toDownloaded(dto : LevelDto) : DownloadedLevel
   }
-  interface IAssetReader << (●,#2F6DB5) interface >> #DCEBFA {
+  interface IAssetReader << (►,#2F6DB5) interface >> #DCEBFA {
     --
     +readText(path : String) : Future<String>
   }
+  class DriftLevelRepository << (●,#2F6DB5) >> #DCEBFA {
+    --
+    +DriftLevelRepository(assets : IAssetReader, database : AppDatabase, mapper : LevelMapper)
+    +bundled(gameId : String) : Future<LevelCatalog>
+    +downloaded(gameId : String) : Future<LevelCatalog>
+    +documentOf(header : LevelHeader) : Future<String>
+    +store(levels : List<LevelDocument>) : Future<void>
+    +syncCursor() : Future<DateTime>
+    +keepSyncCursor(at : DateTime) : Future<void>
+  }
 }
 package "hexablock_adapters / persistence" {
-  class SqliteProgressRepository << (●,#2F6DB5) >> #DCEBFA {
-    -database : SqliteDatabase {readOnly}
-    -mapper : ProgressMapper {readOnly}
+  class DriftProgressRepository << (●,#2F6DB5) >> #DCEBFA {
     --
-    +bestOf(gameId : GameId, levelId : LevelId [0..1]) : Future<ProgressRecord?>
-    +save(record : ProgressRecord) : Future<void>
-    +allOf(gameId : GameId) : Future<List<ProgressRecord>>
-    +unsynced() : Future<List<ProgressRecord>>
-    +markSynced(records : List<ProgressRecord>) : Future<void>
+    +DriftProgressRepository(database : AppDatabase, mapper : ProgressRowMapper)
+    +hasBest(owner : ProgressOwner, gameId : String, levelId : String) : Future<bool>
+    +bestOf(owner : ProgressOwner, gameId : String, levelId : String) : Future<ProgressRecord>
+    +allOf(owner : ProgressOwner, gameId : String) : Future<List<ProgressRecord>>
+    +save(owner : ProgressOwner, record : ProgressRecord) : Future<void>
+    +replaceAll(owner : ProgressOwner, gameId : String, records : List<ProgressRecord>) : Future<void>
+    +discardAll(owner : ProgressOwner, gameId : String) : Future<void>
+    +pendingGames(owner : ProgressOwner) : Future<List<String>>
+    +clearPending(owner : ProgressOwner, gameId : String) : Future<void>
   }
-  class SqliteSavedGameRepository << (●,#2F6DB5) >> #DCEBFA {
-    -database : SqliteDatabase {readOnly}
+  class DriftSavedGameRepository << (●,#2F6DB5) >> #DCEBFA {
     --
+    +DriftSavedGameRepository(database : AppDatabase)
     +save(game : SavedGame) : Future<void>
-    +load(gameId : GameId) : Future<SavedGame?>
-    +discard(gameId : GameId) : Future<void>
+    +hasSaved(gameId : String) : Future<bool>
+    +load(gameId : String) : Future<SavedGame>
+    +discard(gameId : String) : Future<void>
+    +rememberLastPlayed(game : LastPlayed) : Future<void>
+    +hasLastPlayed() : Future<bool>
+    +lastPlayed() : Future<LastPlayed>
   }
-  class SqlitePreferencesRepository << (●,#2F6DB5) >> #DCEBFA {
-    -database : SqliteDatabase {readOnly}
+  class ProgressRowMapper << (●,#2F6DB5) Mapper >> #DCEBFA {
     --
+    +ProgressRowMapper()
+    +toDto(owner : ProgressOwner, record : ProgressRecord) : ProgressDto
+    +toRecord(dto : ProgressDto) : ProgressRecord {exception InvalidValueError}
+  }
+  class ProgressDto << (●,#2F6DB5) DTO >> #DCEBFA {
+    -ownerId : String
+    -gameId : String
+    -levelId : String
+    -stats : String
+    -achievedAt : String
+    --
+    +ProgressDto(ownerId : String, gameId : String, levelId : String, stats : String, achievedAt : String)
+    +ownerId() : String
+    +gameId() : String
+    +levelId() : String
+    +stats() : String
+    +achievedAt() : String
+  }
+  class AppDatabase << (●,#2F6DB5) >> #DCEBFA {
+    --
+    +AppDatabase(executor : QueryExecutor)
+    +schemaVersion() : int
+  }
+  interface IKeyValueStore << (►,#2F6DB5) interface >> #DCEBFA {
+    --
+    +contains(key : String) : Future<bool>
+    +read(key : String) : Future<String>
+    +write(key : String, value : String) : Future<void>
+  }
+  class KeyValuePreferencesRepository << (●,#2F6DB5) >> #DCEBFA {
+    --
+    +KeyValuePreferencesRepository(store : IKeyValueStore)
+    +hasStored() : Future<bool>
     +load() : Future<Preferences>
     +save(preferences : Preferences) : Future<void>
   }
-  class SecureSessionStore << (●,#2F6DB5) >> #DCEBFA {
-    -storage : SecureStorage {readOnly}
+  interface ISecureStorage << (►,#2F6DB5) interface >> #DCEBFA {
     --
-    +current() : Future<AuthSession?>
+    +contains(key : String) : Future<bool>
+    +read(key : String) : Future<String>
+    +write(key : String, value : String) : Future<void>
+    +delete(key : String) : Future<void>
+  }
+  class SecureSessionStore << (●,#2F6DB5) >> #DCEBFA {
+    --
+    +SecureSessionStore(storage : ISecureStorage)
+    +hasSession() : Future<bool>
+    +current() : Future<AuthSession>
     +keep(session : AuthSession) : Future<void>
     +clear() : Future<void>
-  }
-  class ProgressMapper << (●,#2F6DB5) Mapper >> #DCEBFA {
-    --
-    +toDto(record : ProgressRecord) : ProgressDto
-    +toRecord(dto : ProgressDto) : ProgressRecord
-  }
-  class ProgressDto << (●,#2F6DB5) DTO >> #DCEBFA {
-    +gameId : String {readOnly}
-    +levelId : String [0..1] {readOnly}
-    +score : int [0..1] {readOnly}
-    +stars : int [0..1] {readOnly}
-    +moves : int [0..1] {readOnly}
-    +timeSeconds : int [0..1] {readOnly}
-    +achievedAt : String {readOnly}
-    --
   }
 }
 package "hexablock_adapters / remote" {
   class HttpProgressGateway << (●,#2F6DB5) >> #DCEBFA {
-    -client : Client {readOnly}
-    -baseUrl : Uri {readOnly}
-    -mapper : ProgressMapper {readOnly}
+    -client : Client
+    -baseUrl : Uri
     --
-    +push(records : List<ProgressRecord>, session : AuthSession) : Future<void>
-    +pull(session : AuthSession) : Future<List<ProgressRecord>>
+    +HttpProgressGateway(client : Client, baseUrl : Uri)
+    +sync(gameId : String, local : List<ProgressRecord>, session : AuthSession) : Future<SyncAnswer>
   }
   class HttpLeaderboardGateway << (●,#2F6DB5) >> #DCEBFA {
-    -client : Client {readOnly}
-    -baseUrl : Uri {readOnly}
-    -mapper : LeaderboardMapper {readOnly}
+    -client : Client
+    -baseUrl : Uri
     --
-    +fetch(gameId : GameId, levelId : LevelId [0..1]) : Future<List<LeaderboardEntry>>
-  }
-  class LeaderboardMapper << (●,#2F6DB5) Mapper >> #DCEBFA {
-    --
-    +toEntry(dto : LeaderboardEntryDto) : LeaderboardEntry
-  }
-  class LeaderboardEntryDto << (●,#2F6DB5) DTO >> #DCEBFA {
-    +position : int {readOnly}
-    +userId : String {readOnly}
-    +displayName : String {readOnly}
-    +result : ProgressDto {readOnly}
-    --
+    +HttpLeaderboardGateway(client : Client, baseUrl : Uri)
+    +fetch(gameId : String, levelId : String, limit : int, offset : int) : Future<List<LeaderboardEntry>>
   }
   class HttpAccountGateway << (●,#2F6DB5) >> #DCEBFA {
-    -client : Client {readOnly}
-    -baseUrl : Uri {readOnly}
+    -client : Client
+    -baseUrl : Uri
     --
+    +HttpAccountGateway(client : Client, baseUrl : Uri)
     +register(credentials : Credentials) : Future<AuthSession>
     +signIn(credentials : Credentials) : Future<AuthSession>
   }
   class HttpLevelGateway << (●,#2F6DB5) >> #DCEBFA {
-    -client : Client {readOnly}
-    -baseUrl : Uri {readOnly}
-    -headers : LevelHeaderMapper {readOnly}
+    -client : Client
+    -baseUrl : Uri
     --
-    +fetchChanged(gameId : GameId, known : LevelCatalog) : Future<List<DownloadedLevel>>
+    +HttpLevelGateway(client : Client, baseUrl : Uri, mapper : LevelMapper)
+    +fetchSince(cursor : DateTime) : Future<LevelPage>
   }
 }
 package "hexablock_adapters / system" {
   class SystemClock << (●,#2F6DB5) >> #DCEBFA {
     --
+    +SystemClock()
     +now() : DateTime
   }
-  class SecureSeedSource << (●,#2F6DB5) >> #DCEBFA {
-    --
-    +newSeed() : Seed
-  }
 }
-package "hexablock_adapters / audio" {
-  class SoundCueMap << (●,#2F6DB5) >> #DCEBFA {
-    -cues : Map<EventKind, SoundCue> {readOnly}
+package "hexablock_adapters / random" {
+  class Mulberry32 << (●,#2F6DB5) >> #DCEBFA {
+    -state : int
     --
-    +cueFor(kind : EventKind) : SoundCue [0..1]
-    +with(kind : EventKind, cue : SoundCue) : SoundCueMap
-  }
-  class SoundCue << (●,#2F6DB5) Value Object >> #DCEBFA {
-    +asset : String {readOnly}
-    --
-    +«create» SoundCue(asset : String)
+    +Mulberry32(state : int) {exception InvalidValueError}
+    +state() : int
+    +next() : Draw<int>
+    +nextBelow(bound : int) : Draw<int>
+    +seeded(seed : int) : IRandomSource
+    +atState(state : int) : IRandomSource
   }
 }
 package "hexablock_adapters / presentation" {
-  class HomeViewModel << (●,#2F6DB5) ViewModel >> #DCEBFA {
-    -registry : VariantRegistry {readOnly}
-    +/games : List<VariantTexts> {readOnly}
+  abstract class ViewModel << (●,#2F6DB5) ViewModel >> #DCEBFA {
+    -listeners : List<void Function()>
     --
-    +open(gameId : GameId)
+    +addListener(listener : void Function()) : void
+    +removeListener(listener : void Function()) : void
+    #notifyListeners() : void
+  }
+  class HomeViewModel << (●,#2F6DB5) ViewModel >> #DCEBFA {
+    -games : List<GameSummary>
+    -syncStatus : SyncStatus
+    --
+    +HomeViewModel(listGames : IListGamesUseCase, sync : ISyncWithServerUseCase)
+    +games() : List<GameSummary>
+    +canContinue() : bool
+    +syncStatus() : SyncStatus
+    +load() : Future<void>
   }
   class LevelSelectViewModel << (●,#2F6DB5) ViewModel >> #DCEBFA {
-    -listLevels : ListLevelsUseCase {readOnly}
-    +/levels : List<LevelAccess> {readOnly}
+    -levels : List<LevelSummary>
     --
-    +load(gameId : GameId) : Future<void>
+    +LevelSelectViewModel(listLevels : IListLevelsUseCase)
+    +levels() : List<LevelSummary>
+    +load(gameId : String) : Future<void>
   }
   class GameViewModel << (●,#2F6DB5) ViewModel >> #DCEBFA {
-    -startGame : StartGameUseCase {readOnly}
-    -applyMove : ApplyMoveUseCase {readOnly}
-    -undoMove : UndoMoveUseCase {readOnly}
-    -redoMove : RedoMoveUseCase {readOnly}
-    -pauseGame : PauseGameUseCase {readOnly}
-    -resumeGame : ResumeGameUseCase {readOnly}
-    -saveProgress : SaveProgressUseCase {readOnly}
-    -audio : IAudioOutput {readOnly}
-    -session : PlayableSession [0..1]
-    +/view : SessionView [0..1] {readOnly}
-    +/canUndo : bool {readOnly}
-    +/canRedo : bool {readOnly}
-    +/showsTimer : bool {readOnly}
-    +/hidesBoard : bool {readOnly}
+    -view : SessionView
+    -result : MoveResult
     --
-    +start(request : StartGameRequest) : Future<void>
-    +onIntent(intent : PlayerIntent)
-    +onUndo()
-    +onRedo()
-    +onPause()
-    +onResume()
-  }
-  class ResultViewModel << (●,#2F6DB5) ViewModel >> #DCEBFA {
-    +/result : SaveProgressResult [0..1] {readOnly}
-    +/won : bool {readOnly}
-    --
-    +retry()
+    +GameViewModel(startGame : IStartGameUseCase, continueGame : IContinueGameUseCase, applyMove : IApplyMoveUseCase, undoMove : IUndoMoveUseCase, redoMove : IRedoMoveUseCase, pauseGame : IPauseGameUseCase, resumeGame : IResumeGameUseCase, retryGame : IRetryGameUseCase, playNextLevel : IPlayNextLevelUseCase, leaveGame : ILeaveGameUseCase)
+    +view() : SessionView
+    +result() : MoveResult
+    +start(gameId : String, levelId : String) : Future<void>
+    +continueLast() : Future<void>
+    +onIntent(intent : PlayerIntent) : Future<void>
+    +onUndo() : void
+    +onRedo() : void
+    +onPause() : Future<void>
+    +onResume() : void
+    +onRetry() : Future<void>
+    +onNextLevel() : Future<void>
+    +onLeave() : Future<void>
+    +onSessionUpdated(update : SessionUpdate) : void
   }
   class LeaderboardViewModel << (●,#2F6DB5) ViewModel >> #DCEBFA {
-    -getLeaderboard : GetLeaderboardUseCase {readOnly}
-    +/entries : List<LeaderboardEntry> {readOnly}
+    -entries : List<LeaderboardEntry>
     --
-    +load(gameId : GameId, levelId : LevelId [0..1]) : Future<void>
+    +LeaderboardViewModel(getLeaderboard : IGetLeaderboardUseCase)
+    +entries() : List<LeaderboardEntry>
+    +load(gameId : String, levelId : String, page : int) : Future<void>
   }
   class SettingsViewModel << (●,#2F6DB5) ViewModel >> #DCEBFA {
-    -getPreferences : GetPreferencesUseCase {readOnly}
-    -updatePreferences : UpdatePreferencesUseCase {readOnly}
-    +/preferences : Preferences [0..1] {readOnly}
+    -current : Preferences
     --
+    +SettingsViewModel(getPreferences : IGetPreferencesUseCase, changePreferences : IChangePreferencesUseCase)
+    +current() : Preferences
     +load() : Future<void>
     +changeMusic(on : bool) : Future<void>
     +changeEffects(on : bool) : Future<void>
-    +changeLanguage(language : LanguageCode) : Future<void>
+    +changeLanguage(language : Language) : Future<void>
+    +changeTheme(theme : ThemeChoice) : Future<void>
+    +changeTileSymbols(on : bool) : Future<void>
   }
   class AccountViewModel << (●,#2F6DB5) ViewModel >> #DCEBFA {
-    -register : RegisterUseCase {readOnly}
-    -signIn : SignInUseCase {readOnly}
-    -signOut : SignOutUseCase {readOnly}
-    -syncProgress : SyncProgressUseCase {readOnly}
-    +/user : UserId [0..1] {readOnly}
+    -account : AccountView
     --
-    +submitRegister(credentials : Credentials) : Future<void>
-    +submitSignIn(credentials : Credentials) : Future<void>
+    +AccountViewModel(register : IRegisterUseCase, signIn : ISignInUseCase, signOut : ISignOutUseCase, getAccount : IGetAccountUseCase)
+    +account() : AccountView
+    +load() : Future<void>
+    +submitRegister(email : String, username : String, password : String) : Future<void>
+    +submitSignIn(email : String, password : String) : Future<void>
     +submitSignOut() : Future<void>
   }
 }
-package "hexablock_application / variants" {
-  interface PlayableSession << (■,#7E57C2) interface >> #ECE2F7
-  interface ISaveableSession << (■,#7E57C2) interface >> #ECE2F7
-  class VariantRegistry << (■,#7E57C2) >> #ECE2F7
-}
-package "hexablock_engine / core/events" {
-  interface IStateListener<TState> << (▲,#D4A300) interface >> #FFF4C2
-}
-package "hexablock_engine / core/engine" {
-  class GameEngine<TCell, TMove, TState> << (▲,#D4A300) >> #FFF4C2
-}
-package "hexablock_application / session" {
-  class SessionEffect << (■,#7E57C2) Value Object >> #ECE2F7
-  class ProgressRecord << (■,#7E57C2) Value Object >> #ECE2F7
-  class LeaderboardEntry << (■,#7E57C2) Value Object >> #ECE2F7
-}
-package "hexablock_application / ports/output" {
-  interface ILevelRepository << (►,#2E8B57) interface >> #DDF2E1
-  interface IProgressRepository << (►,#2E8B57) interface >> #DDF2E1
-  interface ISavedGameRepository << (►,#2E8B57) interface >> #DDF2E1
-  interface IPreferencesRepository << (►,#2E8B57) interface >> #DDF2E1
-  interface ISessionStore << (►,#2E8B57) interface >> #DDF2E1
-  interface IProgressGateway << (►,#2E8B57) interface >> #DDF2E1
-  interface ILeaderboardGateway << (►,#2E8B57) interface >> #DDF2E1
-  interface IAccountGateway << (►,#2E8B57) interface >> #DDF2E1
-  interface ILevelGateway << (►,#2E8B57) interface >> #DDF2E1
-  interface ISeedSource << (►,#2E8B57) interface >> #DDF2E1
-  interface IAudioOutput << (►,#2E8B57) interface >> #DDF2E1
+package "hexablock_adapters / controllers" {
+  class SyncController << (●,#2F6DB5) >> #DCEBFA {
+    --
+    +SyncController(connectivity : IConnectivity, sync : ISyncWithServerUseCase)
+    +start() : void
+  }
 }
 package "hexablock_engine / core/levels" {
-  class LevelHeader << (▲,#D4A300) Value Object >> #FFF4C2
+  class LevelHeader << (▲,#D4A300) >> #FFF4C2
+}
+package "hexablock_application / ports/output" {
+  interface ILevelRepository << (►,#7E57C2) interface >> #ECE2F7
+  interface IProgressRepository << (►,#7E57C2) interface >> #ECE2F7
+  interface ISavedGameRepository << (►,#7E57C2) interface >> #ECE2F7
+  interface IPreferencesRepository << (►,#7E57C2) interface >> #ECE2F7
+  interface ISessionStore << (►,#7E57C2) interface >> #ECE2F7
+  interface IProgressGateway << (►,#7E57C2) interface >> #ECE2F7
+  interface ILeaderboardGateway << (►,#7E57C2) interface >> #ECE2F7
+  interface IAccountGateway << (►,#7E57C2) interface >> #ECE2F7
+  interface ILevelGateway << (►,#7E57C2) interface >> #ECE2F7
+  interface ISessionListener << (►,#7E57C2) interface >> #ECE2F7
+  interface IConnectivity << (►,#7E57C2) interface >> #ECE2F7
 }
 package "hexablock_engine / core/time" {
-  interface Clock << (►,#2E8B57) interface >> #DDF2E1
+  interface IClock << (►,#D4A300) interface >> #FFF4C2
+}
+package "hexablock_engine / core/random" {
+  interface IRandomSource << (►,#D4A300) interface >> #FFF4C2
 }
 package "hexablock_application / ports/input" {
-  interface ListLevelsUseCase << (◄,#2E8B57) interface Use Case >> #DDF2E1
-  interface StartGameUseCase << (◄,#2E8B57) interface Use Case >> #DDF2E1
-  interface ApplyMoveUseCase << (◄,#2E8B57) interface Use Case >> #DDF2E1
-  interface UndoMoveUseCase << (◄,#2E8B57) interface Use Case >> #DDF2E1
-  interface RedoMoveUseCase << (◄,#2E8B57) interface Use Case >> #DDF2E1
-  interface PauseGameUseCase << (◄,#2E8B57) interface Use Case >> #DDF2E1
-  interface ResumeGameUseCase << (◄,#2E8B57) interface Use Case >> #DDF2E1
-  interface SaveProgressUseCase << (◄,#2E8B57) interface Use Case >> #DDF2E1
-  interface GetLeaderboardUseCase << (◄,#2E8B57) interface Use Case >> #DDF2E1
-  interface GetPreferencesUseCase << (◄,#2E8B57) interface Use Case >> #DDF2E1
-  interface UpdatePreferencesUseCase << (◄,#2E8B57) interface Use Case >> #DDF2E1
-  interface RegisterUseCase << (◄,#2E8B57) interface Use Case >> #DDF2E1
-  interface SignInUseCase << (◄,#2E8B57) interface Use Case >> #DDF2E1
-  interface SignOutUseCase << (◄,#2E8B57) interface Use Case >> #DDF2E1
-  interface SyncProgressUseCase << (◄,#2E8B57) interface Use Case >> #DDF2E1
+  interface IListGamesUseCase << (◄,#7E57C2) interface >> #ECE2F7
+  interface ISyncWithServerUseCase << (◄,#7E57C2) interface >> #ECE2F7
+  interface IListLevelsUseCase << (◄,#7E57C2) interface >> #ECE2F7
+  interface IStartGameUseCase << (◄,#7E57C2) interface >> #ECE2F7
+  interface IContinueGameUseCase << (◄,#7E57C2) interface >> #ECE2F7
+  interface IApplyMoveUseCase << (◄,#7E57C2) interface >> #ECE2F7
+  interface IUndoMoveUseCase << (◄,#7E57C2) interface >> #ECE2F7
+  interface IRedoMoveUseCase << (◄,#7E57C2) interface >> #ECE2F7
+  interface IPauseGameUseCase << (◄,#7E57C2) interface >> #ECE2F7
+  interface IResumeGameUseCase << (◄,#7E57C2) interface >> #ECE2F7
+  interface IRetryGameUseCase << (◄,#7E57C2) interface >> #ECE2F7
+  interface IPlayNextLevelUseCase << (◄,#7E57C2) interface >> #ECE2F7
+  interface ILeaveGameUseCase << (◄,#7E57C2) interface >> #ECE2F7
+  interface IGetLeaderboardUseCase << (◄,#7E57C2) interface >> #ECE2F7
+  interface IGetPreferencesUseCase << (◄,#7E57C2) interface >> #ECE2F7
+  interface IChangePreferencesUseCase << (◄,#7E57C2) interface >> #ECE2F7
+  interface IRegisterUseCase << (◄,#7E57C2) interface >> #ECE2F7
+  interface ISignInUseCase << (◄,#7E57C2) interface >> #ECE2F7
+  interface ISignOutUseCase << (◄,#7E57C2) interface >> #ECE2F7
+  interface IGetAccountUseCase << (◄,#7E57C2) interface >> #ECE2F7
+}
+package "hexablock_application / session" {
+  class Credentials << (■,#7E57C2) Request Model >> #ECE2F7
 }
 
-hide PlayableSession members
-hide IStateListener members
-hide ISaveableSession members
-hide GameEngine members
-hide SessionEffect members
-hide ILevelRepository members
 hide LevelHeader members
+hide ILevelRepository members
 hide IProgressRepository members
 hide ISavedGameRepository members
 hide IPreferencesRepository members
 hide ISessionStore members
-hide ProgressRecord members
 hide IProgressGateway members
 hide ILeaderboardGateway members
-hide LeaderboardEntry members
 hide IAccountGateway members
 hide ILevelGateway members
-hide Clock members
-hide ISeedSource members
-hide VariantRegistry members
-hide ListLevelsUseCase members
-hide StartGameUseCase members
-hide ApplyMoveUseCase members
-hide UndoMoveUseCase members
-hide RedoMoveUseCase members
-hide PauseGameUseCase members
-hide ResumeGameUseCase members
-hide SaveProgressUseCase members
-hide IAudioOutput members
-hide GetLeaderboardUseCase members
-hide GetPreferencesUseCase members
-hide UpdatePreferencesUseCase members
-hide RegisterUseCase members
-hide SignInUseCase members
-hide SignOutUseCase members
-hide SyncProgressUseCase members
-GameSessionAdapter ..|> PlayableSession
-GameSessionAdapter ..|> IStateListener
-GameSessionAdapter ..|> ISaveableSession
-GameSessionAdapter --> "1" GameEngine : engine
-GameSessionAdapter --> "1" IIntentTranslator : translator
-GameSessionAdapter --> "1" ISessionPresenter : presenter
-GameSessionAdapter --> "0..1" IStateCodec : codec
-GameSessionAdapter ..> SessionEffect : <<create>>
-LocalLevelRepository ..|> ILevelRepository
-LocalLevelRepository ..|> ILevelDtoSource
-LocalLevelRepository --> "1" IAssetReader : assets
-LocalLevelRepository --> "1" LevelHeaderMapper : headers
-LevelHeaderMapper ..> LevelDto : <<use>>
-LevelHeaderMapper ..> LevelHeader : <<create>>
-SqliteProgressRepository ..|> IProgressRepository
-SqliteProgressRepository --> "1" ProgressMapper : mapper
-SqliteSavedGameRepository ..|> ISavedGameRepository
-SqlitePreferencesRepository ..|> IPreferencesRepository
+hide IClock members
+hide IRandomSource members
+hide IListGamesUseCase members
+hide ISyncWithServerUseCase members
+hide IListLevelsUseCase members
+hide ISessionListener members
+hide IStartGameUseCase members
+hide IContinueGameUseCase members
+hide IApplyMoveUseCase members
+hide IUndoMoveUseCase members
+hide IRedoMoveUseCase members
+hide IPauseGameUseCase members
+hide IResumeGameUseCase members
+hide IRetryGameUseCase members
+hide IPlayNextLevelUseCase members
+hide ILeaveGameUseCase members
+hide IGetLeaderboardUseCase members
+hide IGetPreferencesUseCase members
+hide IChangePreferencesUseCase members
+hide IRegisterUseCase members
+hide ISignInUseCase members
+hide ISignOutUseCase members
+hide IGetAccountUseCase members
+hide Credentials members
+hide IConnectivity members
+LevelMapper --> LevelDto : creates >
+LevelMapper --> LevelHeader : creates >
+DriftLevelRepository ..|> ILevelRepository
+DriftLevelRepository --> "1" IAssetReader : assets
+DriftLevelRepository --> "1" LevelMapper : mapper
+DriftLevelRepository --> "1" AppDatabase : database
+DriftProgressRepository ..|> IProgressRepository
+DriftProgressRepository --> "1" ProgressRowMapper : mapper
+DriftProgressRepository --> "1" AppDatabase : database
+DriftSavedGameRepository ..|> ISavedGameRepository
+DriftSavedGameRepository --> "1" AppDatabase : database
+ProgressRowMapper --> ProgressDto : creates >
+KeyValuePreferencesRepository ..|> IPreferencesRepository
+KeyValuePreferencesRepository --> "1" IKeyValueStore : store
 SecureSessionStore ..|> ISessionStore
-ProgressMapper ..> ProgressDto : <<create>>
-ProgressMapper ..> ProgressRecord : <<create>>
+SecureSessionStore --> "1" ISecureStorage : storage
 HttpProgressGateway ..|> IProgressGateway
-HttpProgressGateway --> "1" ProgressMapper : mapper
 HttpLeaderboardGateway ..|> ILeaderboardGateway
-HttpLeaderboardGateway --> "1" LeaderboardMapper : mapper
-LeaderboardMapper ..> LeaderboardEntryDto : <<use>>
-LeaderboardMapper ..> LeaderboardEntry : <<create>>
 HttpAccountGateway ..|> IAccountGateway
 HttpLevelGateway ..|> ILevelGateway
-HttpLevelGateway --> "1" LevelHeaderMapper : headers
-SystemClock ..|> Clock
-SecureSeedSource ..|> ISeedSource
-SoundCueMap o--> "0..*" SoundCue : cues
-HomeViewModel --> "1" VariantRegistry : registry
-LevelSelectViewModel --> "1" ListLevelsUseCase : listLevels
-GameViewModel --> "1" StartGameUseCase : startGame
-GameViewModel --> "1" ApplyMoveUseCase : applyMove
-GameViewModel --> "1" UndoMoveUseCase : undoMove
-GameViewModel --> "1" RedoMoveUseCase : redoMove
-GameViewModel --> "1" PauseGameUseCase : pauseGame
-GameViewModel --> "1" ResumeGameUseCase : resumeGame
-GameViewModel --> "1" SaveProgressUseCase : saveProgress
-GameViewModel --> "1" IAudioOutput : audio
-LeaderboardViewModel --> "1" GetLeaderboardUseCase : getLeaderboard
-SettingsViewModel --> "1" GetPreferencesUseCase : getPreferences
-SettingsViewModel --> "1" UpdatePreferencesUseCase : updatePreferences
-AccountViewModel --> "1" RegisterUseCase : register
-AccountViewModel --> "1" SignInUseCase : signIn
-AccountViewModel --> "1" SignOutUseCase : signOut
-AccountViewModel --> "1" SyncProgressUseCase : syncProgress
+HttpLevelGateway --> "1" LevelMapper : mapper
+SystemClock ..|> IClock
+Mulberry32 ..|> IRandomSource
+HomeViewModel --|> ViewModel
+HomeViewModel --> "1" IListGamesUseCase : listGames
+HomeViewModel --> "1" ISyncWithServerUseCase : sync
+LevelSelectViewModel --|> ViewModel
+LevelSelectViewModel --> "1" IListLevelsUseCase : listLevels
+GameViewModel --|> ViewModel
+GameViewModel ..|> ISessionListener
+GameViewModel --> "1" IStartGameUseCase : startGame
+GameViewModel --> "1" IContinueGameUseCase : continueGame
+GameViewModel --> "1" IApplyMoveUseCase : applyMove
+GameViewModel --> "1" IUndoMoveUseCase : undoMove
+GameViewModel --> "1" IRedoMoveUseCase : redoMove
+GameViewModel --> "1" IPauseGameUseCase : pauseGame
+GameViewModel --> "1" IResumeGameUseCase : resumeGame
+GameViewModel --> "1" IRetryGameUseCase : retryGame
+GameViewModel --> "1" IPlayNextLevelUseCase : playNextLevel
+GameViewModel --> "1" ILeaveGameUseCase : leaveGame
+LeaderboardViewModel --|> ViewModel
+LeaderboardViewModel --> "1" IGetLeaderboardUseCase : getLeaderboard
+SettingsViewModel --|> ViewModel
+SettingsViewModel --> "1" IGetPreferencesUseCase : getPreferences
+SettingsViewModel --> "1" IChangePreferencesUseCase : changePreferences
+AccountViewModel --|> ViewModel
+AccountViewModel --> "1" IRegisterUseCase : register
+AccountViewModel --> "1" ISignInUseCase : signIn
+AccountViewModel --> "1" ISignOutUseCase : signOut
+AccountViewModel --> "1" IGetAccountUseCase : getAccount
+AccountViewModel --> Credentials : creates >
+SyncController --> "1" IConnectivity : connectivity
+SyncController --> "1" ISyncWithServerUseCase : sync
 
-note right of GameSessionAdapter : Adapter: adapter\nObserver: concrete observer
+note right of DriftLevelRepository : Adapter: adapter
+note right of DriftProgressRepository : Adapter: adapter
+note right of DriftSavedGameRepository : Adapter: adapter
+note right of AppDatabase : Adapter: adaptee
+note right of KeyValuePreferencesRepository : Adapter: adapter
+note right of SecureSessionStore : Adapter: adapter
+note right of HttpProgressGateway : Adapter: adapter
+note right of HttpLeaderboardGateway : Adapter: adapter
+note right of HttpAccountGateway : Adapter: adapter
+note right of HttpLevelGateway : Adapter: adapter
+note right of ViewModel : Observer: subject
+note right of HomeViewModel : Observer: concrete subject
+note right of LevelSelectViewModel : Observer: concrete subject
+note right of GameViewModel : Observer: concrete observer\nObserver: concrete subject
+note right of LeaderboardViewModel : Observer: concrete subject
+note right of SettingsViewModel : Observer: concrete subject
+note right of AccountViewModel : Observer: concrete subject
 
 legend right
   <b>Layer</b> (docs/diagrams/README.md)
   <color:#D4A300>▲</color> domain   <color:#7E57C2>■</color> application
-  <color:#2E8B57>◄</color> input port   <color:#2E8B57>►</color> output port
-  <color:#2F6DB5>●</color> interface adapters and frameworks
+  <color:#2F6DB5>●</color> interface adapters   <color:#5F6B7A>◆</color> frameworks and drivers
+  ◄ input port   ► output port (in the color of its layer)
+  {exception E}: the operation raises E. An attribute drawn as a line is not repeated.
   A class without members belongs to another view.
   Generated from class-model.json; do not edit by hand.
 endlegend
