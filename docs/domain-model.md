@@ -245,7 +245,7 @@ The originator is the state: it creates the snapshot (`toSnapshot`) and is the o
 | Hexa Merge | `MergeSnapshot` | board, score, tile source (with its cursor), target notice | — | 1 | no | FR-66, SCORE-2, MERGE-4 |
 
 1. The history listens to the engine and refreshes `latest` on every change. When the cause is `moveApplied`, it also keeps `before.toSnapshot()`, dropping the oldest beyond its limit; a new move clears the redo stack.
-2. `undo()` takes the last snapshot, asks `latest` for `restoredFrom(snapshot)` and gives the result to the engine through `IRestorable.restore`. What the snapshot leaves out stays as it is: Fit's move count keeps growing (FIT-4) and the clock keeps running.
+2. `undo()` takes the last snapshot, asks `latest` for `restoredFrom(snapshot)`, gives the result to the engine through `IRestorable.restore`, and answers whether the engine took it (`false` when nothing can be undone or the phase refuses restores). What the snapshot leaves out stays as it is: Fit's move count keeps growing (FIT-4) and the clock keeps running.
 3. **Redo (Fit).** `undo()` pushes the snapshot of the state before the undo onto the redo stack; `redo()` restores it; a new move clears it.
 4. In Merge a swipe that changes nothing is refused by `validate`, so it never reaches the history. The snapshot holds the tile source, so undo brings back the same next tile (MERGE-4), and `targetReached`, so undoing the move that reached 2048 shows the notice again when it is reached again (FR-64).
 
@@ -750,7 +750,7 @@ domain · `hexablock_engine` · `core/capabilities` · Traces: C-21, FR-45, FR-6
 
 Optional capability: undo the last move.
 
-- **Operations:** `+canUndo() : bool`, `+undo() : void`
+- **Operations:** `+canUndo() : bool`, `+undo() : bool`
 
 #### `IRedoable` — interface
 
@@ -793,11 +793,11 @@ A state that exports what undo must bring back and rebuilds itself from it. TSel
 
 domain · `hexablock_engine` · `core/memento` · Memento (caretaker), Observer (concrete observer) · Traces: FR-45, FR-66, FIT-4, SCORE-2, MERGE-4, C-21
 
-Caretaker. Listens to the engine and refreshes latest on every change, restores included. When the cause is moveApplied it also keeps before.toSnapshot(), dropping the oldest beyond limit (Fit: unlimited; Merge: 1). undo restores latest.restoredFrom(the last snapshot) into the engine. Never reads a snapshot. The engine takes a restore only while the game accepts moves; when it does not (a paused game), undo keeps the snapshot.
+Caretaker. Listens to the engine and refreshes latest on every change, restores included. When the cause is moveApplied it also keeps before.toSnapshot(), dropping the oldest beyond limit (Fit: unlimited; Merge: 1). undo restores latest.restoredFrom(the last snapshot) into the engine and answers whether the engine took it. Never reads a snapshot. The engine takes a restore only while the game accepts moves; when it does not (a paused or finished game), undo keeps the snapshot and answers false.
 
 - **Invariant:** limit >= 1 when given (without it the history is unlimited).
 - **Attributes:** `-target: IRestorable<TState>`, `-limit: int`, `-past: List<TSnapshot>`, `-latest: TState`
-- **Operations:** `+SnapshotHistory(target : IRestorable<TState>, initial : TState, limit : int) {exception InvalidValueError}`, `+canUndo() : bool`, `+onStateChanged(change : StateChange<TState>) : void`, `+undo() : void`
+- **Operations:** `+SnapshotHistory(target : IRestorable<TState>, initial : TState, limit : int) {exception InvalidValueError}`, `+canUndo() : bool`, `+onStateChanged(change : StateChange<TState>) : void`, `+undo() : bool`
 - **Relations:** realization `IUndoable`; realization `IStateListener`; association `IRestorable` [1] target
 
 #### `RedoableSnapshotHistory<TState extends ISnapshotable<TState, TSnapshot>, TSnapshot>` — class
@@ -807,7 +807,7 @@ domain · `hexablock_engine` · `core/memento` · Memento (caretaker) · Traces:
 A history that also redoes: undo pushes the snapshot of the state before the undo onto the future stack; redo restores it; a change with cause moveApplied clears the future.
 
 - **Attributes:** `-future: List<TSnapshot>`
-- **Operations:** `+RedoableSnapshotHistory(target : IRestorable<TState>, initial : TState)`, `+canRedo() : bool`, `+undo() : void`, `+redo() : void`
+- **Operations:** `+RedoableSnapshotHistory(target : IRestorable<TState>, initial : TState)`, `+canRedo() : bool`, `+undo() : bool`, `+redo() : void`
 - **Relations:** generalization `SnapshotHistory`; realization `IRedoable`
 
 **Folder `core/random`**
