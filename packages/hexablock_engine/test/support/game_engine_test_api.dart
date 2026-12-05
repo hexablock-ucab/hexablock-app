@@ -97,6 +97,9 @@ class GameEngineTestApi {
     return this;
   }
 
+  /// The game saved now and resumed in a new session from the same factory.
+  GameEngineTestApi givenResumedInANewSession() => whenResumedInANewSession();
+
   // When.
 
   /// Places the next piece on `[q, r]`; answers whether it was accepted.
