@@ -164,6 +164,10 @@ class GameSession<TCell, TMove, TState>
               ]),
           ]),
         ),
+      if (change.cause == ChangeCause.moveApplied)
+        (kind: 'move-applied', cells: const <List<int>>[]),
+      if (change.cause == ChangeCause.restored)
+        (kind: 'state-restored', cells: const <List<int>>[]),
       if (change.cause == ChangeCause.moveRejected)
         (kind: 'move-rejected', cells: const <List<int>>[]),
       if (change.cause == ChangeCause.moveApplied &&

@@ -3,7 +3,7 @@
 Proposed sound map for FR-09, in the same pull request as the mockups so the team can listen before the app exists.
 Every file here is from [*Interface Sounds* by Kenney](https://kenney.nl/assets/interface-sounds), CC0 1.0 (public domain; [`LICENSE-kenney-interface-sounds.txt`](LICENSE-kenney-interface-sounds.txt)), copied unchanged from the pack.
 Listen to all of them in a browser: open [`listen.html`](listen.html).
-The files move to the app's assets when the Flutter project exists; the app plays them through one audio port, so a sound is replaced by changing a file, not code.
+The app plays copies of these files from `app/assets/audio/` through `AudioManager` (task 0019); the cue of each event is one line of `CompositionRoot.cues`, so a sound is replaced by changing a file or that line. Until the jingles are chosen, a win plays `confirmation_004.wav` and a loss `back_002.wav`. The tap, toggle and rotate sounds are not wired yet.
 
 ## Effects
 
