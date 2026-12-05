@@ -258,10 +258,6 @@ class _GameScreenState extends State<GameScreen> {
     if (view.phase != PhaseKind.playing) {
       return;
     }
-    if (view.tray.length == 1) {
-      await widget.viewModel.apply(PlayerIntent.tap(cell));
-      return;
-    }
     if (view.tray.isEmpty) {
       return;
     }
@@ -275,7 +271,7 @@ class _GameScreenState extends State<GameScreen> {
       await widget.viewModel.apply(PlayerIntent.lift(cell));
       return;
     }
-    final slot = _selectedSlot;
+    final slot = _pickedSlot(view.tray);
     if (slot != null) {
       final beforeCount = view.tray.length;
       await widget.viewModel.apply(PlayerIntent.drop(slot, cell));
@@ -287,6 +283,15 @@ class _GameScreenState extends State<GameScreen> {
         setState(() => _selectedSlot = null);
       }
     }
+  }
+
+  /// The tray piece a tap on the board places: the one the player picked,
+  /// or the only one left, so the last piece needs no extra tap.
+  int? _pickedSlot(List<PieceView> tray) {
+    if (tray.any((p) => p.slot == _selectedSlot)) {
+      return _selectedSlot;
+    }
+    return tray.length == 1 ? tray.single.slot : null;
   }
 
   Future<void> _onSwipe(int direction, SessionView view) async {
@@ -350,9 +355,7 @@ class _GameScreenState extends State<GameScreen> {
     final colors = theme.colorScheme;
     final palette = BoardPalette.of(context);
     final tray = view.tray;
-    final selected = tray.any((p) => p.slot == _selectedSlot)
-        ? _selectedSlot
-        : null;
+    final selected = _pickedSlot(tray);
     final showTimer =
         (widget.howTo?.stopsClock ?? false) || view.elapsedSeconds > 0;
     final showControls =
@@ -505,7 +508,7 @@ class _GameScreenState extends State<GameScreen> {
                         palette: palette,
                         selected: piece.slot == selected,
                         onTap: () {
-                          if (_selectedSlot == piece.slot) {
+                          if (_pickedSlot(tray) == piece.slot) {
                             unawaited(
                               widget.viewModel.apply(
                                 PlayerIntent.rotate(piece.slot),

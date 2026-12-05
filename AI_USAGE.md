@@ -66,6 +66,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-04 | [Progress kept on disk and cleanup after the four playable variants](#2026-12-04--progress-kept-on-disk-and-cleanup-after-the-four-playable-variants-oddtasks0017-after-playable-variantsmd) |
 | 2026-12-04 | [How to play opens by itself the first time (FR-17)](#2026-12-04--how-to-play-opens-by-itself-the-first-time-fr-17-oddtasks0018-how-to-play-first-timemd) |
 | 2026-12-05 | [Sound effects and music (FR-09)](#2026-12-05--sound-effects-and-music-fr-09-oddtasks0019-soundmd) |
+| 2026-12-05 | [Place pieces where the player taps, the last one too](#2026-12-05--place-pieces-where-the-player-taps-the-last-one-too-oddtasks0020-place-piecesmd) |
 | 2026-12-01 | [Home, settings, themes and languages (E1)](#2026-12-01--home-settings-themes-and-languages-e1-oddtasks0008-home-settings-navigationmd) |
 | 2026-12-02 | [Home and settings on the final class model (E1)](#2026-12-02--home-and-settings-on-the-final-class-model-e1-oddtasks0008-home-settings-navigationmd) |
 | 2026-11-25 | [App skeleton: pub workspace, composition root and CI](#2026-11-25--app-skeleton-pub-workspace-composition-root-and-ci-oddtasks0001-bootstrap-workspacemd) |
@@ -641,6 +642,19 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Errors and corrections:** Two analyzer infos in the new test (directive order, a public field without a type) — `dart analyze`; fixed. A relation to the external `AudioPlayer` refused by the class-model generator; removed. `setForeground` refused as a mechanical setter; renamed to `appHidden` and `appShown`.
 - **Verification:** The new application test passes in the workspace; `check-test-names`, `check-architecture`, `generate-ui --check`, `class-model --check` and `dart format` pass. The rest runs in CI.
 - **Lessons:** A thin interface over a plugin keeps the logic testable without the platform; the AI cannot listen to what it synthesizes, so it checked the files by their spectrogram, loudness and loop seam, and the team still has to listen to them.
+
+### 2026-12-05 — Place pieces where the player taps, the last one too ([odd/tasks/0020-place-pieces.md](odd/tasks/0020-place-pieces.md))
+
+- **Author:** Valentina Maza
+- **Tool / model:** Claude (claude.ai agent session, configured model Claude Opus 5.5); the real presenters and engine run in the workspace on the bundled levels; the widget tests in CI.
+- **Task:** Fix the two placement bugs Valentina found playing in the iOS simulator.
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - "I think the game fails at placing the pieces: it does not always let me when it should, and at the end, with the last piece offered, tapping an empty cell does nothing."
+- **Result:** `GameScreen` picks the lone tray piece by itself; `SortPresenter` understands drop and lift; `dropAnchor` centers Lines and Fit pieces on the tapped cell; presenter tests updated and added.
+- **Team modifications:** Pending review.
+- **Errors and corrections:** None found before CI. The AI checked with the real presenters that the middle tap of the widget tests still places a piece on Hexa Fit level 1 and on Hexa Lines (five seeds).
+- **Verification:** `dart analyze` reports nothing on the changed files; `check-test-names`, `check-architecture` and `dart format` pass. The rest runs in CI.
+- **Lessons:** Playing the build finds what the tests do not: no test placed the last piece of a tray.
 
 ## Critical evaluation
 

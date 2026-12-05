@@ -1,9 +1,12 @@
 import 'package:hexablock_application/hexablock_application.dart';
 import 'package:hexablock_engine/hexablock_engine.dart';
 
+import '../drop_anchor.dart';
+
 /// Hexa Fit for the game screen (C-20, FR-41, FR-42, FR-44).
 ///
-/// A drop places the tray piece of that slot, a lift removes the piece on
+/// A drop places the tray piece of that slot with its middle on the chosen
+/// cell ([dropAnchor]), a lift removes the piece on
 /// that cell and a rotate turns the piece of that slot one step. Covered
 /// cells are presented by piece (`piece-<id>`), the free pieces in their
 /// orientation, and the moves as a statistic. The slot of a piece is its id.
@@ -23,7 +26,10 @@ class FitPresenter implements IVariantPresenter<FitMove, FitState> {
   @override
   FitMove toMove(PlayerIntent intent, FitState state) =>
       switch (intent.gesture) {
-        Gesture.drop => PlaceFitPiece(intent.slot, Coordinate(intent.cell)),
+        Gesture.drop => PlaceFitPiece(
+          intent.slot,
+          _anchor(state, intent.slot, intent.cell),
+        ),
         Gesture.rotate => RotateFitPiece(intent.slot, 1),
         _ => RemoveFitPiece(_pieceAt(state, intent.cell)),
       };
@@ -62,6 +68,15 @@ class FitPresenter implements IVariantPresenter<FitMove, FitState> {
     final at = Coordinate(cell);
     final board = state.board;
     return board.contains(at) && !board.isEmptyAt(at) ? board.cellAt(at) : -1;
+  }
+
+  static Coordinate _anchor(FitState state, int slot, List<int> cell) {
+    for (final piece in state.freePieces) {
+      if (piece.id == slot) {
+        return dropAnchor(piece.cells, cell);
+      }
+    }
+    return Coordinate(cell);
   }
 
   static String _key(int piece) => 'piece-$piece';

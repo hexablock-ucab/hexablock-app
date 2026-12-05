@@ -1,9 +1,12 @@
 import 'package:hexablock_application/hexablock_application.dart';
 import 'package:hexablock_engine/hexablock_engine.dart';
 
+import '../drop_anchor.dart';
+
 /// Hexa Lines for the game screen (C-20, FR-32, FR-34).
 ///
-/// A drop becomes a [LinesMove] on the tray piece of that slot. Occupied
+/// A drop becomes a [LinesMove] on the tray piece of that slot, with the
+/// middle of the piece on the cell the player chose ([dropAnchor]). Occupied
 /// cells are presented by color name, the pieces still in the tray with
 /// their slot, cells and color name, and the score and the streak as
 /// statistics.
@@ -15,8 +18,15 @@ class LinesPresenter implements IVariantPresenter<LinesMove, LinesState> {
   bool understands(PlayerIntent intent) => intent.gesture == Gesture.drop;
 
   @override
-  LinesMove toMove(PlayerIntent intent, LinesState state) =>
-      (slot: intent.slot, at: Coordinate(intent.cell));
+  LinesMove toMove(PlayerIntent intent, LinesState state) {
+    final piece = state.offered[intent.slot];
+    return (
+      slot: intent.slot,
+      at: piece == null
+          ? Coordinate(intent.cell)
+          : dropAnchor(piece.cells, intent.cell),
+    );
+  }
 
   @override
   SessionView present(LinesState state, PhaseKind phase) {
