@@ -17068,7 +17068,7 @@
         "MD-22"
       ],
       "invariant": null,
-      "summary": "The session of one typed game, in the use-case layer (MD-02), written once for every variant. It adapts GameEngine<TCell, TMove, TState> to the untyped IPlayableSession: the presenter turns intents into moves (only those it understands) and states into views; after each change it sends every listener a SessionUpdate with one effect per event (kind and the positions of its cells, never the class), plus one for a rejection and one for the end of the game. The application rules of a running game live here: the outcome adds the timer's seconds when the game is timed (FIT-3); the progress model, of which it is the Strategy context, decides earnsResult, resultAt and beats; undo and redo go through the CapabilitySet; the view hides the board while paused when the variant asks (CapabilitySet.hidesBoardWhilePaused(), FIT-6, MD-22); canBeSaved is true when its variant gave it a codec (Lines, Merge), and save encodes the state with it."
+      "summary": "The session of one typed game, in the use-case layer (MD-02), written once for every variant. It adapts GameEngine<TCell, TMove, TState> to the untyped IPlayableSession: the presenter turns intents into moves (only those it understands) and states into views; after each change it sends every listener a SessionUpdate with one effect per event (kind and the positions of its cells, never the class), plus one for an applied move, one for an undo or redo, one for a rejection and one for the end of the game. The application rules of a running game live here: the outcome adds the timer's seconds when the game is timed (FIT-3); the progress model, of which it is the Strategy context, decides earnsResult, resultAt and beats; undo and redo go through the CapabilitySet; the view hides the board while paused when the variant asks (CapabilitySet.hidesBoardWhilePaused(), FIT-6, MD-22); canBeSaved is true when its variant gave it a codec (Lines, Merge), and save encodes the state with it."
     },
     {
       "name": "PlayerIntent",
@@ -25676,19 +25676,37 @@
         },
         {
           "name": "effects",
-          "type": "AudioPlayer",
+          "type": "ISoundPlayer",
           "visibility": "private",
           "static": false
         },
         {
           "name": "music",
-          "type": "AudioPlayer",
+          "type": "ISoundPlayer",
           "visibility": "private",
           "static": false
         },
         {
-          "name": "preferences",
-          "type": "Preferences",
+          "name": "musicAsset",
+          "type": "String",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "effectsOn",
+          "type": "bool",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "musicOn",
+          "type": "bool",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "inForeground",
+          "type": "bool",
           "visibility": "private",
           "static": false
         }
@@ -25703,11 +25721,15 @@
             },
             {
               "name": "effects",
-              "type": "AudioPlayer"
+              "type": "ISoundPlayer"
             },
             {
               "name": "music",
-              "type": "AudioPlayer"
+              "type": "ISoundPlayer"
+            },
+            {
+              "name": "musicAsset",
+              "type": "String"
             }
           ],
           "returns": null,
@@ -25743,6 +25765,24 @@
           "static": false,
           "abstract": false,
           "kind": "command"
+        },
+        {
+          "name": "appHidden",
+          "parameters": [],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "appShown",
+          "parameters": [],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
         }
       ],
       "literals": [],
@@ -25763,6 +25803,24 @@
           "label": null,
           "multiplicity": null,
           "role": null,
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ISoundPlayer",
+          "targetType": "ISoundPlayer",
+          "label": null,
+          "multiplicity": "1",
+          "role": "effects",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ISoundPlayer",
+          "targetType": "ISoundPlayer",
+          "label": null,
+          "multiplicity": "1",
+          "role": "music",
           "bindings": null
         }
       ],
@@ -25787,7 +25845,168 @@
         "MD-16"
       ],
       "invariant": null,
-      "summary": "Facade over the audio subsystem (two AudioPlayers, an external package): the use cases see only IAudioOutput. As an ISessionListener it plays the cue of each effect kind of a session update (event kind → asset, given by the composition root with the entries of every variant; unknown kinds play nothing), respecting the preferences it was given. Singleton by injection (assignment §3.3 names AudioManager): one audio output for the whole app, created once by the composition root."
+      "summary": "Facade over the audio subsystem (two ISoundPlayers over AudioPlayers, an external package): the use cases see only IAudioOutput. As an ISessionListener it plays the cue of the strongest effect kind of a session update (cues: event kind → asset, strongest first, given by the composition root with the entries of every variant; unknown kinds play nothing), when the effects are on. applyPreferences keeps the two switches and starts or stops the looping music (none while musicAsset is empty); appHidden stops it while the app is hidden and appShown plays it again. Singleton by injection (assignment §3.3 names AudioManager): one audio output for the whole app, created once by the composition root."
+    },
+    {
+      "name": "ISoundPlayer",
+      "kind": "interface",
+      "stereotypes": [
+        "interface"
+      ],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "platform",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "play",
+          "parameters": [
+            {
+              "name": "asset",
+              "type": "String"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "command"
+        },
+        {
+          "name": "loop",
+          "parameters": [
+            {
+              "name": "asset",
+              "type": "String"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "command"
+        },
+        {
+          "name": "stop",
+          "parameters": [],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [],
+      "patterns": [
+        {
+          "pattern": "Facade",
+          "role": "Subsystem"
+        }
+      ],
+      "traces": [
+        "FR-09"
+      ],
+      "invariant": null,
+      "summary": "One channel of sound driven by AudioManager (the effects or the music): play an asset once, loop it, stop. It hides the audio package so AudioManager is tested with a fake."
+    },
+    {
+      "name": "AudioplayersSoundPlayer",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "platform",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "player",
+          "type": "AudioPlayer",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "AudioplayersSoundPlayer",
+          "parameters": [
+            {
+              "name": "player",
+              "type": "AudioPlayer"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "play",
+          "parameters": [
+            {
+              "name": "asset",
+              "type": "String"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "loop",
+          "parameters": [
+            {
+              "name": "asset",
+              "type": "String"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "stop",
+          "parameters": [],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "realization",
+          "target": "ISoundPlayer",
+          "targetType": "ISoundPlayer",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        }
+      ],
+      "patterns": [
+        {
+          "pattern": "Adapter",
+          "role": "Adapter"
+        }
+      ],
+      "traces": [
+        "FR-09"
+      ],
+      "invariant": null,
+      "summary": "An ISoundPlayer over one AudioPlayer of the audio package (audioplayers). A sound that fails to play is reported in the debug log and never stops the game."
     },
     {
       "name": "FlutterAssetReader",
@@ -26629,8 +26848,8 @@
     },
     {
       "name": "AudioPlayer",
-      "from": "the audio package chosen in the audio task (FR-09)",
-      "usedBy": "`AudioManager` (Facade: subsystem)"
+      "from": "`audioplayers` (FR-09)",
+      "usedBy": "`AudioplayersSoundPlayer` (Adapter: adaptee)"
     },
     {
       "name": "Canvas",

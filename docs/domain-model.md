@@ -366,10 +366,10 @@ Participants by pattern (generated):
 | Builder | `BoardBuilder` (builder), `HexaLinesFactory` (director), `FitLevel` (product), `FitLevel` (director), `FitLevelBuilder` (builder), `SortLevel` (product), `SortLevel` (director), `SortLevelBuilder` (builder), `HexaMergeFactory` (director), `FitLevelMapper` (director), `SortLevelMapper` (director) |
 | State | `GameEngine` (context), `GamePhase` (state), `PlayingPhase` (concrete state), `PausedPhase` (concrete state), `WonPhase` (concrete state), `LostPhase` (concrete state) |
 | Observer | `GameEngine` (concrete subject), `IStateListener` (observer), `SnapshotHistory` (concrete observer), `GameStopwatch` (concrete observer), `ISessionListener` (observer), `GameSession` (concrete observer), `GameSession` (concrete subject), `ViewModel` (subject), `HomeViewModel` (concrete subject), `LevelSelectViewModel` (concrete subject), `GameViewModel` (concrete observer), `GameViewModel` (concrete subject), `LeaderboardViewModel` (concrete subject), `SettingsViewModel` (concrete subject), `AccountViewModel` (concrete subject), `GameScreen` (concrete observer), `HomeScreen` (concrete observer), `LevelSelectScreen` (concrete observer), `SettingsScreen` (concrete observer), `AccountScreen` (concrete observer), `LeaderboardScreen` (concrete observer), `AudioManager` (concrete observer) |
-| Adapter | `GameEngine` (adaptee), `ApplyMoveUseCase` (client), `SessionManager` (client), `IPlayableSession` (target), `GameSession` (adapter), `DriftLevelRepository` (adapter), `DriftProgressRepository` (adapter), `DriftSavedGameRepository` (adapter), `AppDatabase` (adaptee), `KeyValuePreferencesRepository` (adapter), `SecureSessionStore` (adapter), `HttpProgressGateway` (adapter), `HttpLeaderboardGateway` (adapter), `HttpAccountGateway` (adapter), `HttpLevelGateway` (adapter), `FlutterAssetReader` (adapter), `SharedPreferencesStore` (adapter), `FlutterSecureStore` (adapter), `ConnectivityPlusMonitor` (adapter) |
+| Adapter | `GameEngine` (adaptee), `ApplyMoveUseCase` (client), `SessionManager` (client), `IPlayableSession` (target), `GameSession` (adapter), `DriftLevelRepository` (adapter), `DriftProgressRepository` (adapter), `DriftSavedGameRepository` (adapter), `AppDatabase` (adaptee), `KeyValuePreferencesRepository` (adapter), `SecureSessionStore` (adapter), `HttpProgressGateway` (adapter), `HttpLeaderboardGateway` (adapter), `HttpAccountGateway` (adapter), `HttpLevelGateway` (adapter), `AudioplayersSoundPlayer` (adapter), `FlutterAssetReader` (adapter), `SharedPreferencesStore` (adapter), `FlutterSecureStore` (adapter), `ConnectivityPlusMonitor` (adapter) |
 | Abstract Factory | `IGameFactory` (abstract factory), `GameAssembler` (client), `HexaLinesFactory` (concrete factory), `HexaFitFactory` (concrete factory), `HexaSortFactory` (concrete factory), `HexaMergeFactory` (concrete factory) |
 | Memento | `ISnapshotable` (originator), `SnapshotHistory` (caretaker), `RedoableSnapshotHistory` (caretaker), `FitState` (originator), `FitSnapshot` (memento), `MergeState` (originator), `MergeSnapshot` (memento) |
-| Facade | `GetPreferencesUseCase` (client), `ChangePreferencesUseCase` (client), `IAudioOutput` (facade interface), `AudioManager` (facade) |
+| Facade | `GetPreferencesUseCase` (client), `ChangePreferencesUseCase` (client), `IAudioOutput` (facade interface), `AudioManager` (facade), `ISoundPlayer` (subsystem) |
 | Singleton | `SessionManager` (singleton), `AudioManager` (singleton) |
 
 <!-- END GENERATED PATTERNS -->
@@ -445,7 +445,7 @@ The types of external packages that the model names. They are adaptees or subsys
 | `SharedPreferencesAsync` | `package:shared_preferences` (ADR-0007) | `SharedPreferencesStore` (Adapter: adaptee) |
 | `FlutterSecureStorage` | `package:flutter_secure_storage` (ADR-0007) | `FlutterSecureStore` (Adapter: adaptee) |
 | `Connectivity` | `package:connectivity_plus`, added with the sync task (ADR-0009) | `ConnectivityPlusMonitor` (Adapter: adaptee) |
-| `AudioPlayer` | the audio package chosen in the audio task (FR-09) | `AudioManager` (Facade: subsystem) |
+| `AudioPlayer` | `audioplayers` (FR-09) | `AudioplayersSoundPlayer` (Adapter: adaptee) |
 | `Canvas` | `dart:ui` | `IBoardRenderer` |
 | `Offset` | `dart:ui` | `IBoardRenderer` |
 | `Color` | `dart:ui` | `IBoardRenderer` |
@@ -1959,7 +1959,7 @@ A running game seen without its types (Adapter: target): it takes neutral intent
 
 application · `hexablock_application` · `session` · Adapter (adapter), Strategy (context), Observer (concrete observer), Observer (concrete subject) · Traces: C-20, C-22, C-06, FR-03, FR-16, FIT-3, FIT-6, MD-02, MD-22
 
-The session of one typed game, in the use-case layer (MD-02), written once for every variant. It adapts GameEngine<TCell, TMove, TState> to the untyped IPlayableSession: the presenter turns intents into moves (only those it understands) and states into views; after each change it sends every listener a SessionUpdate with one effect per event (kind and the positions of its cells, never the class), plus one for a rejection and one for the end of the game. The application rules of a running game live here: the outcome adds the timer's seconds when the game is timed (FIT-3); the progress model, of which it is the Strategy context, decides earnsResult, resultAt and beats; undo and redo go through the CapabilitySet; the view hides the board while paused when the variant asks (CapabilitySet.hidesBoardWhilePaused(), FIT-6, MD-22); canBeSaved is true when its variant gave it a codec (Lines, Merge), and save encodes the state with it.
+The session of one typed game, in the use-case layer (MD-02), written once for every variant. It adapts GameEngine<TCell, TMove, TState> to the untyped IPlayableSession: the presenter turns intents into moves (only those it understands) and states into views; after each change it sends every listener a SessionUpdate with one effect per event (kind and the positions of its cells, never the class), plus one for an applied move, one for an undo or redo, one for a rejection and one for the end of the game. The application rules of a running game live here: the outcome adds the timer's seconds when the game is timed (FIT-3); the progress model, of which it is the Strategy context, decides earnsResult, resultAt and beats; undo and redo go through the CapabilitySet; the view hides the board while paused when the variant asks (CapabilitySet.hidesBoardWhilePaused(), FIT-6, MD-22); canBeSaved is true when its variant gave it a codec (Lines, Merge), and save encodes the state with it.
 
 - **Attributes:** `-gameId: String`, `-levelId: String`, `-capabilities: CapabilitySet`, `-progressModel: IProgressModel`, `-engine: GameEngine<TCell, TMove, TState>`, `-presenter: IVariantPresenter<TMove, TState>`, `-codec: IStateCodec<TState>`, `-listeners: List<ISessionListener>`
 - **Operations:** `+GameSession(gameId : String, levelId : String, engine : GameEngine<TCell, TMove, TState>, capabilities : CapabilitySet, progressModel : IProgressModel, presenter : IVariantPresenter<TMove, TState>, codec : IStateCodec<TState>)`, `+gameId() : String`, `+levelId() : String`, `+view() : SessionView`, `+isOver() : bool`, `+canBeSaved() : bool`, `+earnsResult() : bool`, `+resultAt(at : DateTime) : GameResult`, `+beats(best : GameResult) : bool`, `+undo() : bool`, `+redo() : bool`, `+submit(intent : PlayerIntent) : bool`, `+pause() : void`, `+resume() : void`, `+save() : SavedGame`, `+addListener(listener : ISessionListener) : void`, `+onStateChanged(change : StateChange<TState>) : void`, `-outcome() : GameOutcome`
@@ -2665,11 +2665,29 @@ Renders a hexagonal board: axial ⇄ pixel conversion for pointy hexagons (a pos
 
 frameworks · `app` · `platform` · Facade (facade), Singleton (singleton), Observer (concrete observer) · Traces: FR-09, C-06, NFR-02, MD-16
 
-Facade over the audio subsystem (two AudioPlayers, an external package): the use cases see only IAudioOutput. As an ISessionListener it plays the cue of each effect kind of a session update (event kind → asset, given by the composition root with the entries of every variant; unknown kinds play nothing), respecting the preferences it was given. Singleton by injection (assignment §3.3 names AudioManager): one audio output for the whole app, created once by the composition root.
+Facade over the audio subsystem (two ISoundPlayers over AudioPlayers, an external package): the use cases see only IAudioOutput. As an ISessionListener it plays the cue of the strongest effect kind of a session update (cues: event kind → asset, strongest first, given by the composition root with the entries of every variant; unknown kinds play nothing), when the effects are on. applyPreferences keeps the two switches and starts or stops the looping music (none while musicAsset is empty); appHidden stops it while the app is hidden and appShown plays it again. Singleton by injection (assignment §3.3 names AudioManager): one audio output for the whole app, created once by the composition root.
 
-- **Attributes:** `-cues: Map<String, String>`, `-effects: AudioPlayer`, `-music: AudioPlayer`, `-preferences: Preferences`
-- **Operations:** `+AudioManager(cues : Map<String, String>, effects : AudioPlayer, music : AudioPlayer)`, `+onSessionUpdated(update : SessionUpdate) : void`, `+applyPreferences(preferences : Preferences) : void`
-- **Relations:** realization `IAudioOutput`; realization `ISessionListener`
+- **Attributes:** `-cues: Map<String, String>`, `-effects: ISoundPlayer`, `-music: ISoundPlayer`, `-musicAsset: String`, `-effectsOn: bool`, `-musicOn: bool`, `-inForeground: bool`
+- **Operations:** `+AudioManager(cues : Map<String, String>, effects : ISoundPlayer, music : ISoundPlayer, musicAsset : String)`, `+onSessionUpdated(update : SessionUpdate) : void`, `+applyPreferences(preferences : Preferences) : void`, `+appHidden() : void`, `+appShown() : void`
+- **Relations:** realization `IAudioOutput`; realization `ISessionListener`; association `ISoundPlayer` [1] effects; association `ISoundPlayer` [1] music
+
+#### `ISoundPlayer` — interface
+
+frameworks · `app` · `platform` · Facade (subsystem) · Traces: FR-09
+
+One channel of sound driven by AudioManager (the effects or the music): play an asset once, loop it, stop. It hides the audio package so AudioManager is tested with a fake.
+
+- **Operations:** `+play(asset : String) : void`, `+loop(asset : String) : void`, `+stop() : void`
+
+#### `AudioplayersSoundPlayer` — class
+
+frameworks · `app` · `platform` · Adapter (adapter) · Traces: FR-09
+
+An ISoundPlayer over one AudioPlayer of the audio package (audioplayers). A sound that fails to play is reported in the debug log and never stops the game.
+
+- **Attributes:** `-player: AudioPlayer`
+- **Operations:** `+AudioplayersSoundPlayer(player : AudioPlayer)`, `+play(asset : String) : void`, `+loop(asset : String) : void`, `+stop() : void`
+- **Relations:** realization `ISoundPlayer`
 
 #### `FlutterAssetReader` — class
 

@@ -8,6 +8,20 @@ import '../support/progress_mother.dart';
 
 void main() {
   group('Hexa Fit sessions and use cases', () {
+    test('should_emit_a_move_and_a_restore_effect_when_a_piece_is_placed_and_undone', () async {
+      final api = ApplyMoveTestApi();
+      await api.whenPlayerStarts('hexa-fit', levelId: 'hexa-fit-001');
+      await api.whenPlayerActs(PlayerIntent.drop(0, [0, 0]));
+      final placed = api.audioListener.updates.last.effects.map((e) => e.kind);
+
+      api.undoMove.execute();
+
+      expect(placed, contains('move-applied'));
+      expect(api.audioListener.updates.last.effects.map((e) => e.kind), [
+        'state-restored',
+      ]);
+    });
+
     test('should_play_undo_redo_pause_resume_and_win_when_playing_hexa_fit', () async {
       final api = ApplyMoveTestApi();
 

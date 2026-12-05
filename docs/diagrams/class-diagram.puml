@@ -9,7 +9,7 @@ top to bottom direction
 title HexaBlock Suite — packages and their dependencies
 
 package "app (frameworks)" as app #E6E9ED {
-  package "generic\n13 classes" as app_generic #E6E9ED {
+  package "generic\n15 classes" as app_generic #E6E9ED {
   }
   package "composition root\n1 class" as app_composition #E6E9ED {
   }

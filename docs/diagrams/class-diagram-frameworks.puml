@@ -86,13 +86,30 @@ package "app / rendering" {
 package "app / platform" {
   class AudioManager << (◆,#5F6B7A) >> #E6E9ED {
     -cues : Map<String, String>
-    -effects : AudioPlayer
-    -music : AudioPlayer
-    -preferences : Preferences
+    -musicAsset : String
+    -effectsOn : bool
+    -musicOn : bool
+    -inForeground : bool
     --
-    +AudioManager(cues : Map<String, String>, effects : AudioPlayer, music : AudioPlayer)
+    +AudioManager(cues : Map<String, String>, effects : ISoundPlayer, music : ISoundPlayer, musicAsset : String)
     +onSessionUpdated(update : SessionUpdate) : void
     +applyPreferences(preferences : Preferences) : void
+    +appHidden() : void
+    +appShown() : void
+  }
+  interface ISoundPlayer << (◆,#5F6B7A) interface >> #E6E9ED {
+    --
+    +play(asset : String) : void
+    +loop(asset : String) : void
+    +stop() : void
+  }
+  class AudioplayersSoundPlayer << (◆,#5F6B7A) >> #E6E9ED {
+    -player : AudioPlayer
+    --
+    +AudioplayersSoundPlayer(player : AudioPlayer)
+    +play(asset : String) : void
+    +loop(asset : String) : void
+    +stop() : void
   }
   class FlutterAssetReader << (◆,#5F6B7A) >> #E6E9ED {
     --
@@ -218,6 +235,9 @@ LeaderboardScreen --> "1" LeaderboardViewModel : viewModel
 HexBoardRenderer ..|> IBoardRenderer
 AudioManager ..|> IAudioOutput
 AudioManager ..|> ISessionListener
+AudioManager --> "1" ISoundPlayer : effects
+AudioManager --> "1" ISoundPlayer : music
+AudioplayersSoundPlayer ..|> ISoundPlayer
 FlutterAssetReader ..|> IAssetReader
 SharedPreferencesStore ..|> IKeyValueStore
 FlutterSecureStore ..|> ISecureStorage
@@ -246,6 +266,8 @@ note right of LeaderboardScreen : Observer: concrete observer
 note right of IBoardRenderer : Strategy: strategy
 note right of HexBoardRenderer : Strategy: concrete strategy
 note right of AudioManager : Facade: facade\nSingleton: singleton\nObserver: concrete observer
+note right of ISoundPlayer : Facade: subsystem
+note right of AudioplayersSoundPlayer : Adapter: adapter
 note right of FlutterAssetReader : Adapter: adapter
 note right of SharedPreferencesStore : Adapter: adapter
 note right of FlutterSecureStore : Adapter: adapter

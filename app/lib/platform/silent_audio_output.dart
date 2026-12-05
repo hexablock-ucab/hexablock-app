@@ -1,7 +1,7 @@
 import 'package:hexablock_application/hexablock_application.dart';
 
-/// The audio output until the audio task plays the sounds of
-/// `docs/ui/audio/`: it receives the switches and plays nothing.
+/// The audio output of the tests and of a device without sound: it
+/// receives the switches and plays nothing (the app uses `AudioManager`).
 class SilentAudioOutput implements IAudioOutput {
   /// Creates the output.
   const SilentAudioOutput();

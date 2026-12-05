@@ -1,3 +1,4 @@
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/widgets.dart';
 import 'package:hexablock_adapters/hexablock_adapters.dart';
 import 'package:hexablock_application/hexablock_application.dart';
@@ -6,10 +7,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'common/how_to_play.dart';
 import 'hexablock_app.dart';
+import 'platform/audio_manager.dart';
 import 'platform/flutter_asset_reader.dart';
 import 'platform/flutter_secure_store.dart';
 import 'platform/shared_preferences_store.dart';
 import 'platform/silent_audio_output.dart';
+import 'platform/sound_player.dart';
 import 'platform/system_clock.dart';
 
 /// The wired Layer 2/3 graph assembled by [CompositionRoot] (ADR-0003,
@@ -74,6 +77,30 @@ class CompositionRoot {
   final IAudioOutput _audio;
   final IClock _clock;
   final IRandomSource _random;
+
+  /// The cue of each effect kind, strongest first (FR-09; the sound map of
+  /// `docs/ui/audio/README.md`).
+  static const Map<String, String> cues = {
+    'game-won': 'audio/jingle_win.wav',
+    'game-lost': 'audio/jingle_lose.wav',
+    'target-reached': 'audio/maximize_006.wav',
+    'block-removed': 'audio/confirmation_003.wav',
+    'lines-cleared': 'audio/confirmation_002.wav',
+    'tiles-merged': 'audio/pluck_001.wav',
+    'stack-transferred': 'audio/glass_002.wav',
+    'move-rejected': 'audio/error_008.wav',
+    'state-restored': 'audio/back_002.wav',
+    'move-applied': 'audio/drop_002.wav',
+  };
+
+  /// The audio of the device: two players of the audio package, one for the
+  /// effects and one for the music.
+  static AudioManager deviceAudio() => AudioManager(
+    cues,
+    AudioplayersSoundPlayer(AudioPlayer()),
+    AudioplayersSoundPlayer(AudioPlayer()),
+    'audio/music_loop.wav',
+  );
 
   static const int _linesBoardRadius = 4;
   static const int _mergeBoardRadius = 2;
@@ -164,7 +191,9 @@ class CompositionRoot {
     );
     final sessions = SecureSessionStore(secureStorage ?? FlutterSecureStore());
     final player = CurrentPlayer(sessions, _clock);
-    final sessionManager = SessionManager();
+    final sessionManager = SessionManager([
+      if (_audio case final ISessionListener listener) listener,
+    ]);
 
     final startGame = StartGameUseCase(
       registry,
