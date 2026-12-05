@@ -30,15 +30,31 @@ class AudioManager implements IAudioOutput, ISessionListener {
   final String _musicAsset;
   bool _effectsOn = false;
   bool _musicOn = false;
+  bool _inForeground = true;
+
+  bool get _musicPlaying => _musicOn && _inForeground;
 
   @override
   void applyPreferences(Preferences preferences) {
     _effectsOn = preferences.effectsOn;
-    final wasPlaying = _musicOn;
-    _musicOn = preferences.musicOn && _musicAsset.isNotEmpty;
-    if (_musicOn && !wasPlaying) {
+    _switchMusic(
+      () => _musicOn = preferences.musicOn && _musicAsset.isNotEmpty,
+    );
+  }
+
+  /// Stops the music while the app is hidden, so it never sounds from the
+  /// background.
+  void appHidden() => _switchMusic(() => _inForeground = false);
+
+  /// Plays the music again when the app comes back, if it is on.
+  void appShown() => _switchMusic(() => _inForeground = true);
+
+  void _switchMusic(void Function() change) {
+    final wasPlaying = _musicPlaying;
+    change();
+    if (_musicPlaying && !wasPlaying) {
       _music.loop(_musicAsset);
-    } else if (!_musicOn && wasPlaying) {
+    } else if (!_musicPlaying && wasPlaying) {
       _music.stop();
     }
   }

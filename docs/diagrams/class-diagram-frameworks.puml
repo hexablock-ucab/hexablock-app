@@ -89,10 +89,13 @@ package "app / platform" {
     -musicAsset : String
     -effectsOn : bool
     -musicOn : bool
+    -inForeground : bool
     --
     +AudioManager(cues : Map<String, String>, effects : ISoundPlayer, music : ISoundPlayer, musicAsset : String)
     +onSessionUpdated(update : SessionUpdate) : void
     +applyPreferences(preferences : Preferences) : void
+    +appHidden() : void
+    +appShown() : void
   }
   interface ISoundPlayer << (◆,#5F6B7A) interface >> #E6E9ED {
     --

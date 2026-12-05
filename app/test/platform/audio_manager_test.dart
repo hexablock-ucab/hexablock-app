@@ -62,6 +62,27 @@ void main() {
     },
   );
 
+  test(
+    'should_stop_the_music_and_play_it_again_when_the_app_is_hidden_and_shown',
+    () {
+      final music = _RecordingSoundPlayer();
+      final audio = AudioManager(
+        cues,
+        _RecordingSoundPlayer(),
+        music,
+        'audio/music.wav',
+      )..applyPreferences(Preferences.firstLaunch('es'));
+
+      audio
+        ..appHidden()
+        ..appHidden()
+        ..appShown();
+
+      expect(music.stops, 1);
+      expect(music.looped, ['audio/music.wav', 'audio/music.wav']);
+    },
+  );
+
   test('should_play_no_music_when_the_app_has_no_music_asset', () {
     final music = _RecordingSoundPlayer();
     final audio = AudioManager(cues, _RecordingSoundPlayer(), music, '');

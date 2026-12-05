@@ -2665,10 +2665,10 @@ Renders a hexagonal board: axial ⇄ pixel conversion for pointy hexagons (a pos
 
 frameworks · `app` · `platform` · Facade (facade), Singleton (singleton), Observer (concrete observer) · Traces: FR-09, C-06, NFR-02, MD-16
 
-Facade over the audio subsystem (two ISoundPlayers over AudioPlayers, an external package): the use cases see only IAudioOutput. As an ISessionListener it plays the cue of the strongest effect kind of a session update (cues: event kind → asset, strongest first, given by the composition root with the entries of every variant; unknown kinds play nothing), when the effects are on. applyPreferences keeps the two switches and starts or stops the looping music (none while musicAsset is empty). Singleton by injection (assignment §3.3 names AudioManager): one audio output for the whole app, created once by the composition root.
+Facade over the audio subsystem (two ISoundPlayers over AudioPlayers, an external package): the use cases see only IAudioOutput. As an ISessionListener it plays the cue of the strongest effect kind of a session update (cues: event kind → asset, strongest first, given by the composition root with the entries of every variant; unknown kinds play nothing), when the effects are on. applyPreferences keeps the two switches and starts or stops the looping music (none while musicAsset is empty); appHidden stops it while the app is hidden and appShown plays it again. Singleton by injection (assignment §3.3 names AudioManager): one audio output for the whole app, created once by the composition root.
 
-- **Attributes:** `-cues: Map<String, String>`, `-effects: ISoundPlayer`, `-music: ISoundPlayer`, `-musicAsset: String`, `-effectsOn: bool`, `-musicOn: bool`
-- **Operations:** `+AudioManager(cues : Map<String, String>, effects : ISoundPlayer, music : ISoundPlayer, musicAsset : String)`, `+onSessionUpdated(update : SessionUpdate) : void`, `+applyPreferences(preferences : Preferences) : void`
+- **Attributes:** `-cues: Map<String, String>`, `-effects: ISoundPlayer`, `-music: ISoundPlayer`, `-musicAsset: String`, `-effectsOn: bool`, `-musicOn: bool`, `-inForeground: bool`
+- **Operations:** `+AudioManager(cues : Map<String, String>, effects : ISoundPlayer, music : ISoundPlayer, musicAsset : String)`, `+onSessionUpdated(update : SessionUpdate) : void`, `+applyPreferences(preferences : Preferences) : void`, `+appHidden() : void`, `+appShown() : void`
 - **Relations:** realization `IAudioOutput`; realization `ISessionListener`; association `ISoundPlayer` [1] effects; association `ISoundPlayer` [1] music
 
 #### `ISoundPlayer` — interface

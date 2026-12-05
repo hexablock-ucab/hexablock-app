@@ -634,11 +634,13 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Task:** Play the sound map of `docs/ui/audio/` behind the switches of Settings.
 - **Prompts (faithful paraphrase; original in Spanish):**
   - "Let's check for pull requests and see what else to do." — then "yes" to the sound proposal.
-- **Result:** `AudioManager` over two `ISoundPlayer`s (`AudioplayersSoundPlayer`), the cues in `CompositionRoot`, the effects `move-applied` and `state-restored` in `GameSession`, 9 effects in the app's assets, tests, the class model and the notices. The music and the jingles wait for their files.
+  - "Can't you generate those sounds instead of me downloading them?" — then "Generate them yourself!"
+
+- **Result:** `AudioManager` over two `ISoundPlayer`s (`AudioplayersSoundPlayer`), the cues in `CompositionRoot`, the effects `move-applied` and `state-restored` in `GameSession`, 9 effects in the app's assets, tests, the class model and the notices. Then an original music loop and two jingles, synthesized by a NumPy script kept in `docs/ui/audio/synth/`, and the music stopped while the app is hidden.
 - **Team modifications:** Pending review.
-- **Errors and corrections:** Two analyzer infos in the new test (directive order, a public field without a type) — `dart analyze`; fixed. A relation to the external `AudioPlayer` refused by the class-model generator; removed.
+- **Errors and corrections:** Two analyzer infos in the new test (directive order, a public field without a type) — `dart analyze`; fixed. A relation to the external `AudioPlayer` refused by the class-model generator; removed. `setForeground` refused as a mechanical setter; renamed to `appHidden` and `appShown`.
 - **Verification:** The new application test passes in the workspace; `check-test-names`, `check-architecture`, `generate-ui --check`, `class-model --check` and `dart format` pass. The rest runs in CI.
-- **Lessons:** A thin interface over a plugin keeps the logic testable without the platform.
+- **Lessons:** A thin interface over a plugin keeps the logic testable without the platform; the AI cannot listen to what it synthesizes, so it checked the files by their spectrogram, loudness and loop seam, and the team still has to listen to them.
 
 ## Critical evaluation
 
@@ -675,6 +677,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-04 | The test API's "seen" mark was erased by the first-launch save, so How to play covered the board in 15 widget tests | The `quality` check of PR #43 | Code |
 | 2026-12-05 | Directive order and an untyped public field in the audio test | `dart analyze` in the workspace | Code |
 | 2026-12-05 | A relation to an external type in the class model | The class-model generator | Process |
+| 2026-12-05 | `setForeground` named as a setter, against the naming rule of the model | The class-model generator (`mechanical-accessor`) | Design |
 | 2026-12-02 | The adapters rule matched `hexablock_application` as if it were `hexablock_app`; E1 was pushed without running `check-architecture.mjs` | The `quality` check of PR #33 | Tooling |
 | 2026-12-02 | Part 2 worker wrote engine code before tests instead of RED → GREEN; `TileColor` doc comment named variants in `core/`; `IUndoable.undo()` as `void` made `CapabilitySet.undo()` answer `true` on refused restores | Reported in task log and validated with 3 deliberate mutations (5 tests failed); grep check; review and T9 RED → GREEN fix | Process / Design |
 | 2026-12-04 | One test in `game_engine_test.dart` performed a second Act inside Assert and another called a `when*` helper in Arrange | T9 audit of `packages/hexablock_engine/test/` against AAA rules | Testing |

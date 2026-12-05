@@ -79,11 +79,10 @@ class CompositionRoot {
   final IRandomSource _random;
 
   /// The cue of each effect kind, strongest first (FR-09; the sound map of
-  /// `docs/ui/audio/README.md`). The jingles of winning and losing and the
-  /// music are still to be chosen, so a win and a loss reuse two effects.
+  /// `docs/ui/audio/README.md`).
   static const Map<String, String> cues = {
-    'game-won': 'audio/confirmation_004.wav',
-    'game-lost': 'audio/back_002.wav',
+    'game-won': 'audio/jingle_win.wav',
+    'game-lost': 'audio/jingle_lose.wav',
     'target-reached': 'audio/maximize_006.wav',
     'block-removed': 'audio/confirmation_003.wav',
     'lines-cleared': 'audio/confirmation_002.wav',
@@ -100,7 +99,7 @@ class CompositionRoot {
     cues,
     AudioplayersSoundPlayer(AudioPlayer()),
     AudioplayersSoundPlayer(AudioPlayer()),
-    '',
+    'audio/music_loop.wav',
   );
 
   static const int _linesBoardRadius = 4;
