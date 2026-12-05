@@ -21,6 +21,7 @@ export 'src/presentation/level_select_view_model.dart';
 export 'src/presentation/settings_view_model.dart';
 export 'src/presentation/view_model.dart';
 export 'src/random/mulberry32.dart';
+export 'src/variants/drop_anchor.dart';
 export 'src/variants/hexa_fit/fit_level_mapper.dart';
 export 'src/variants/hexa_fit/fit_presenter.dart';
 export 'src/variants/hexa_fit/fit_state_mapper.dart';

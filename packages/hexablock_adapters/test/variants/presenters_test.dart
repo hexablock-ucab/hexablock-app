@@ -128,7 +128,17 @@ void main() {
       final turned = presenter.present(game.state, game.phase);
       final placed = [
         for (final position in game.state.board.coordinates)
-          if (game.state.canPlace(free.id, position)) position,
+          if (presenter
+              .toMove(
+                PlayerIntent.drop(slot, [
+                  position.component(0),
+                  position.component(1),
+                ]),
+                game.state,
+              )
+              .validate(game.state)
+              .accepted)
+            position,
       ].first;
       game.submit(
         presenter.toMove(
@@ -209,5 +219,45 @@ void main() {
       expect(view.stats.map((s) => s.labelKey), ['statScore', 'mergeTarget']);
       expect(view.stats.last.value, '2048');
     });
+  });
+
+  group('dropAnchor', () {
+    test('should_put_the_middle_cell_on_the_tapped_cell_when_a_line_of_three_is_dropped', () {
+      final line = [
+        Coordinate(const [0, 0]),
+        Coordinate(const [1, 0]),
+        Coordinate(const [2, 0]),
+      ];
+
+      final anchor = dropAnchor(line, const [3, -1]);
+
+      expect(anchor, Coordinate(const [2, -1]));
+    });
+
+    test('should_keep_the_tapped_cell_when_the_piece_has_one_cell', () {
+      final dot = [
+        Coordinate(const [0, 0]),
+      ];
+
+      final anchor = dropAnchor(dot, const [1, 2]);
+
+      expect(anchor, Coordinate(const [1, 2]));
+    });
+  });
+
+  group('SortPresenter gestures', () {
+    test(
+      'should_place_the_offered_stack_when_the_screen_drops_or_lifts_it',
+      () {
+        const presenter = SortPresenter();
+
+        final understood = [
+          presenter.understands(PlayerIntent.drop(0, const [0, 0])),
+          presenter.understands(PlayerIntent.lift(const [0, 0])),
+        ];
+
+        expect(understood, [isTrue, isTrue]);
+      },
+    );
   });
 }
