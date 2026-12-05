@@ -57,17 +57,20 @@ class SnapshotHistory<
     }
   }
 
-  /// Restores the state before the last move; when the engine does not take
-  /// the restore (a paused or finished game), the snapshot stays.
+  /// Restores the state before the last move and answers whether the engine
+  /// took the restore; when it does not (a paused or finished game), the
+  /// snapshot stays.
   @override
-  void undo() {
+  bool undo() {
     if (!canUndo) {
-      return;
+      return false;
     }
     final snapshot = _past.removeLast();
     if (!_restored(snapshot)) {
       _past.add(snapshot);
+      return false;
     }
+    return true;
   }
 
   // Whether the engine took the restore: it notifies `restored`, which
