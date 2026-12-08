@@ -4,6 +4,7 @@ import 'package:hexablock_adapters/hexablock_adapters.dart';
 import 'package:hexablock_application/hexablock_application.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'common/how_to_play.dart';
 import 'game/level_select_screen.dart';
 import 'game/preview_game.dart';
 import 'game/preview_screen.dart';
@@ -21,8 +22,12 @@ class HexaBlockApp extends StatefulWidget {
     required this.settings,
     required this.home,
     this.previews = const {},
+    this.howTo = const {},
     super.key,
   });
+
+  /// How each game is played, by game id (FR-17).
+  final Map<String, HowToPlay> howTo;
 
   /// The preferences.
   final SettingsViewModel settings;
@@ -68,6 +73,7 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
   void _play(
     String nameKey,
     PreviewLevels levels,
+    HowToPlay? howTo,
     int level, {
     bool replace = false,
   }) {
@@ -77,8 +83,10 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
         level: level,
         levelCount: levels.levelCount,
         open: levels.open,
-        onNextLevel: (next) => _play(nameKey, levels, next, replace: true),
+        onNextLevel: (next) =>
+            _play(nameKey, levels, howTo, next, replace: true),
         symbols: widget.settings.current.tileSymbols,
+        howTo: howTo,
       ),
     );
     final navigator = _navigator.currentState;
@@ -110,7 +118,12 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
         onOpenGame: (game) {
           final levels = widget.previews[game.gameId];
           if (levels == null) {
-            _push(GameEntryScreen(nameKey: game.nameKey));
+            _push(
+              GameEntryScreen(
+                nameKey: game.nameKey,
+                howTo: widget.howTo[game.gameId],
+              ),
+            );
             return;
           }
           _push(
@@ -118,7 +131,9 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
               nameKey: game.nameKey,
               hintKey: levels.hintKey,
               levelCount: levels.levelCount,
-              onPlay: (level) => _play(game.nameKey, levels, level),
+              howTo: widget.howTo[game.gameId],
+              onPlay: (level) =>
+                  _play(game.nameKey, levels, widget.howTo[game.gameId], level),
             ),
           );
         },

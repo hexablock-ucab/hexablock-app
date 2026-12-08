@@ -71,4 +71,19 @@ abstract final class ScreenKeys {
 
   /// The leave confirmation.
   static const leaveConfirmation = ValueKey<String>('dialog.leave');
+
+  /// The how-to-play option of the pause menu.
+  static const pauseHowToPlay = ValueKey<String>('dialog.pause.how-to-play');
+
+  /// The button that opens how to play.
+  static const howToPlayButton = ValueKey<String>('how-to-play.open');
+
+  /// The how-to-play modal.
+  static const howToPlay = ValueKey<String>('dialog.how-to-play');
+
+  /// The paused-clock chip of the how-to-play modal.
+  static const howToPlayClock = ValueKey<String>('dialog.how-to-play.clock');
+
+  /// The button that closes the how-to-play modal.
+  static const howToPlayGotIt = ValueKey<String>('dialog.how-to-play.got-it');
 }

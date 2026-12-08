@@ -5,6 +5,7 @@ import 'package:hexablock_application/hexablock_application.dart';
 import 'package:hexablock_engine/hexablock_engine.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../common/how_to_play.dart';
 import '../common/pause_menu.dart';
 import '../l10n/app_strings.dart';
 import '../rendering/board_palette.dart';
@@ -28,8 +29,12 @@ class PreviewScreen extends StatefulWidget {
     required this.open,
     required this.onNextLevel,
     required this.symbols,
+    required this.howTo,
     super.key,
   });
+
+  /// How the game is played; the pause menu opens it (FR-17).
+  final HowToPlay? howTo;
 
   /// The translation key of the game's name.
   final String nameKey;
@@ -83,7 +88,20 @@ class _PreviewScreenState extends State<PreviewScreen> {
   Future<void> _pause() async {
     final game = _game!;
     game.pause();
-    final choice = await showPauseMenu(context);
+    var choice = await showPauseMenu(context);
+    while (choice == PauseChoice.howToPlay) {
+      final howTo = widget.howTo;
+      if (!mounted) {
+        return;
+      }
+      if (howTo != null) {
+        await showHowToPlay(context, howTo);
+      }
+      if (!mounted) {
+        return;
+      }
+      choice = await showPauseMenu(context);
+    }
     if (!mounted) {
       return;
     }

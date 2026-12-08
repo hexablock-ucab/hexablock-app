@@ -90,6 +90,20 @@ class AppTestApi {
     await _tap(ScreenKeys.pauseQuit);
   }
 
+  /// The player taps the how-to-play button of the screen on top.
+  Future<void> whenThePlayerOpensHowToPlay() =>
+      _tap(ScreenKeys.howToPlayButton);
+
+  /// The player pauses and picks How to play.
+  Future<void> whenThePlayerPausesAndOpensHowToPlay() async {
+    await _tap(ScreenKeys.pauseButton);
+    await _tap(ScreenKeys.pauseHowToPlay);
+  }
+
+  /// The player closes how to play.
+  Future<void> whenThePlayerClosesHowToPlay() =>
+      _tap(ScreenKeys.howToPlayGotIt);
+
   /// The player taps the middle of the board.
   Future<void> whenThePlayerTapsTheMiddleOfTheBoard() => _tap(ScreenKeys.board);
 
@@ -131,6 +145,25 @@ class AppTestApi {
   /// The level select of a level game is on top.
   void thenTheLevelSelectIsShown() {
     expect(find.byKey(ScreenKeys.levelSelect), findsOneWidget);
+  }
+
+  /// How to play is open, with the paused-clock chip only when [clock].
+  void thenHowToPlayIsShown({required bool clock}) {
+    expect(find.byKey(ScreenKeys.howToPlay), findsOneWidget);
+    expect(
+      find.byKey(ScreenKeys.howToPlayClock),
+      clock ? findsOneWidget : findsNothing,
+    );
+  }
+
+  /// How to play is closed.
+  void thenHowToPlayIsClosed() {
+    expect(find.byKey(ScreenKeys.howToPlay), findsNothing);
+  }
+
+  /// The pause menu is open.
+  void thenThePauseMenuIsShown() {
+    expect(find.byKey(ScreenKeys.pauseMenu), findsOneWidget);
   }
 
   /// The screen of a game is on top.

@@ -61,6 +61,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-02 | [Hexa Fit rules on the engine (E4, part 1)](#2026-12-02--hexa-fit-rules-on-the-engine-e4-part-1-oddtasks0012-hexa-fit-rulesmd) |
 | 2026-12-02 | [Game views, presenters, hex renderer and a playable preview (E4 and E5, part 2)](#2026-12-02--game-views-presenters-hex-renderer-and-a-playable-preview-e4-and-e5-part-2-oddtasks0013-game-viewsmd) |
 | 2026-12-03 | [Level select, end-of-level panel and pause in the game preview (E4 and E5)](#2026-12-03--level-select-end-of-level-panel-and-pause-in-the-game-preview-e4-and-e5-oddtasks0013-game-viewsmd) |
+| 2026-12-03 | [How to play for the four games (FR-17)](#2026-12-03--how-to-play-for-the-four-games-fr-17-oddtasks0014-how-to-playmd) |
 | 2026-12-01 | [Home, settings, themes and languages (E1)](#2026-12-01--home-settings-themes-and-languages-e1-oddtasks0008-home-settings-navigationmd) |
 | 2026-12-02 | [Home and settings on the final class model (E1)](#2026-12-02--home-and-settings-on-the-final-class-model-e1-oddtasks0008-home-settings-navigationmd) |
 | 2026-11-25 | [App skeleton: pub workspace, composition root and CI](#2026-11-25--app-skeleton-pub-workspace-composition-root-and-ci-oddtasks0001-bootstrap-workspacemd) |
@@ -511,6 +512,20 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** `dart analyze --fatal-infos` with no issues on `app/lib` and `app/test` in the workspace; `check-test-names` and `check-architecture` pass; the widget tests run in CI.
 - **Lessons:** Keeping the preview behind one interface (`PreviewGame`) let the level select and the panels grow without touching the presenters.
 
+### 2026-12-03 — How to play for the four games (FR-17) ([odd/tasks/0014-how-to-play.md](odd/tasks/0014-how-to-play.md))
+
+- **Author:** Valentina Maza
+- **Tool / model:** Claude (claude.ai agent session, configured model Claude Opus 5.5); Flutter code analyzed in the workspace against the Flutter 3.47.8 sources, widget tests in CI.
+- **Task:** Open the how-to-play modal of mockups 19 to 19d from the level select, the entry screen and the pause menu (FR-17).
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - "Can we move forward?" (while E2 and E7 are pending)
+  - Picked "How to play" after the AI corrected its first proposal.
+- **Result:** `showHowToPlay` and `HowToPlayButton`, one layout for every game with a `HowToPlay` per game in the composition root; the button on the level select and on the entry screen; Pause → How to play in the preview, which returns to the pause menu with the game still paused.
+- **Team modifications:** Pending review.
+- **Errors and corrections:** The AI first proposed saving the local progress in the key-value store of the preferences; ADR-0007 keeps progress in drift and the model names `DriftProgressRepository`. The AI noticed it while reading the ADR, before writing code, and offered the options again. Also `use_build_context_synchronously` in the pause loop — `dart analyze`; fixed.
+- **Verification:** `dart analyze --fatal-infos` with no issues on `app/lib` and `app/test`; `check-test-names`, `check-architecture` and `generate-ui --check` pass; the widget tests run in CI.
+- **Lessons:** Read the ADR of the data before proposing where it is stored.
+
 ### 2026-11-28 — Offline play and synchronization ADR (D6, docs; no task document)
 
 - **Author:** Ali Dahouk
@@ -578,6 +593,8 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-02 | A Hexa Fit test expected moves after the game had already been won | The test run in the workspace | Code |
 | 2026-12-02 | Untyped collection literal, an unneeded import and a missing `const` in the game views | `dart analyze` in the workspace | Code |
 | 2026-12-03 | An import out of alphabetical order | `dart analyze` in the workspace | Code |
+| 2026-12-03 | Proposed the key-value store for the progress, against ADR-0007 | The AI read ADR-0007 before writing code | Design |
+| 2026-12-03 | `BuildContext` used across an async gap in the pause loop | `dart analyze` in the workspace | Code |
 | 2026-12-02 | The adapters rule matched `hexablock_application` as if it were `hexablock_app`; E1 was pushed without running `check-architecture.mjs` | The `quality` check of PR #33 | Tooling |
 | 2026-12-02 | Part 2 worker wrote engine code before tests instead of RED → GREEN; `TileColor` doc comment named variants in `core/`; `IUndoable.undo()` as `void` made `CapabilitySet.undo()` answer `true` on refused restores | Reported in task log and validated with 3 deliberate mutations (5 tests failed); grep check; review and T9 RED → GREEN fix | Process / Design |
 | 2026-12-04 | One test in `game_engine_test.dart` performed a second Act inside Assert and another called a `when*` helper in Arrange | T9 audit of `packages/hexablock_engine/test/` against AAA rules | Testing |
