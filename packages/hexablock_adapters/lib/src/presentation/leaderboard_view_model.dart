@@ -28,6 +28,7 @@ class LeaderboardViewModel extends ViewModel {
   bool _isLoading = false;
   bool _isOffline = false;
   bool _hasError = false;
+  int _latestRequest = 0;
 
   /// Currently selected game variant id.
   String get gameId => _gameId;
@@ -74,6 +75,8 @@ class LeaderboardViewModel extends ViewModel {
 
   /// Loads page [page] for [gameId] and [levelId] (empty for global).
   Future<void> load(String gameId, String levelId, int page) async {
+    // A slow answer (a cold server) must not replace a later selection.
+    final request = ++_latestRequest;
     _gameId = gameId;
     _levelId = levelId;
     _byLevel = levelId.isNotEmpty;
@@ -88,11 +91,17 @@ class LeaderboardViewModel extends ViewModel {
 
     try {
       final fetched = await _getLeaderboard.execute(gameId, levelId, page);
+      if (request != _latestRequest) {
+        return;
+      }
       _entries = page == 0
           ? fetched
           : List.unmodifiable([..._entries, ...fetched]);
       _hasMore = fetched.length >= _pageSize;
     } on RemoteError catch (e) {
+      if (request != _latestRequest) {
+        return;
+      }
       if (e.kind == RemoteErrorKind.offline ||
           e.kind == RemoteErrorKind.timeout) {
         _isOffline = true;
@@ -100,8 +109,10 @@ class LeaderboardViewModel extends ViewModel {
         _hasError = true;
       }
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      if (request == _latestRequest) {
+        _isLoading = false;
+        notifyListeners();
+      }
     }
   }
 

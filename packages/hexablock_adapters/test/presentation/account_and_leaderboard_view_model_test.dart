@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:hexablock_adapters/hexablock_adapters.dart';
 import 'package:hexablock_application/hexablock_application.dart';
 import 'package:test/test.dart';
@@ -116,6 +118,24 @@ void main() {
       expect(vm.isOffline, isTrue);
       expect(vm.entries, isEmpty);
     });
+
+    test(
+      'should_keep_the_selected_ranking_when_an_earlier_answer_arrives_late',
+      () async {
+        final leaderboard = _HeldLeaderboard();
+        final vm = LeaderboardViewModel(leaderboard);
+        final first = vm.selectGame('hexa-lines', hasLevels: false);
+        final second = vm.selectGame('hexa-merge', hasLevels: false);
+        leaderboard.answer('hexa-merge', 'merge-player');
+        await second;
+
+        leaderboard.answer('hexa-lines', 'lines-player');
+        await first;
+
+        expect(vm.gameId, 'hexa-merge');
+        expect(vm.entries.single.username, 'merge-player');
+      },
+    );
   });
 }
 
@@ -175,6 +195,33 @@ class _StubGetLeaderboard implements IGetLeaderboardUseCase {
     }
     return next;
   }
+}
+
+/// Answers each game when the test says so.
+class _HeldLeaderboard implements IGetLeaderboardUseCase {
+  final Map<String, Completer<List<LeaderboardEntry>>> _pending = {};
+
+  @override
+  Future<List<LeaderboardEntry>> execute(
+    String gameId,
+    String levelId,
+    int page,
+  ) => (_pending[gameId] = Completer()).future;
+
+  void answer(String gameId, String username) => _pending[gameId]!.complete([
+    LeaderboardEntry(
+      1,
+      'u-1',
+      username,
+      10,
+      0,
+      0,
+      0,
+      0,
+      DateTime.utc(2026, 12, 1),
+      false,
+    ),
+  ]);
 }
 
 class _StubListLevels implements IListLevelsUseCase {
