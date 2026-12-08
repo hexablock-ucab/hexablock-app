@@ -10,9 +10,12 @@ import '../drop_anchor.dart';
 /// that cell and a rotate turns the piece of that slot one step. Covered
 /// cells are presented by piece (`piece-<id>`), the free pieces in their
 /// orientation, and the moves as a statistic. The slot of a piece is its id.
+/// The middle of a piece is found on the [ITopology] it receives (C-31).
 class FitPresenter implements IVariantPresenter<FitMove, FitState> {
-  /// The presenter; it holds no state.
-  const FitPresenter();
+  /// The presenter on the board geometry [topology]; it holds no state.
+  const FitPresenter(ITopology topology) : _topology = topology;
+
+  final ITopology _topology;
 
   static const Set<Gesture> _gestures = {
     Gesture.drop,
@@ -59,6 +62,8 @@ class FitPresenter implements IVariantPresenter<FitMove, FitState> {
       false,
       false,
       0,
+      TrayUse.pickAndRotate,
+      const [],
     );
   }
 
@@ -70,16 +75,20 @@ class FitPresenter implements IVariantPresenter<FitMove, FitState> {
     return board.contains(at) && !board.isEmptyAt(at) ? board.cellAt(at) : -1;
   }
 
-  static Coordinate _anchor(FitState state, int slot, List<int> cell) {
+  Coordinate _anchor(FitState state, int slot, List<int> cell) {
     for (final piece in state.freePieces) {
       if (piece.id == slot) {
-        return dropAnchor(piece.cells, cell);
+        return dropAnchor(_topology, piece.cells, cell);
       }
     }
     return Coordinate(cell);
   }
 
   static String _key(int piece) => 'piece-$piece';
+
+  @override
+  Notice noticeOf(List<GameEvent> events, FitState state) =>
+      (key: '', args: const {});
 
   static List<int> _numbers(Coordinate at) => [
     for (var i = 0; i < at.dimension; i++) at.component(i),

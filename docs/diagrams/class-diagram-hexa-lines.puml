@@ -127,16 +127,18 @@ package "hexablock_adapters / variants/hexa_lines" {
   }
   class LinesPresenter << (●,#2F6DB5) >> #DCEBFA {
     --
-    +LinesPresenter()
+    +LinesPresenter(topology : ITopology)
     +understands(intent : PlayerIntent) : bool
     +toMove(intent : PlayerIntent, state : LinesState) : LinesMove
     +present(state : LinesState, phase : PhaseKind) : SessionView
+    +noticeOf(events : List<GameEvent>, state : LinesState) : Notice
   }
   class AssetLinesCatalog << (●,#2F6DB5) >> #DCEBFA {
     -topology : ITopology
+    -path : String
     --
-    +AssetLinesCatalog(assets : IAssetReader, topology : ITopology)
-    +load() : Future<List<LinesPiece>>
+    +AssetLinesCatalog(assets : IAssetReader, topology : ITopology, path : String)
+    +load() : Future<List<LinesPiece>> {exception InvalidValueError}
   }
   class LinesStateMapper << (●,#2F6DB5) Mapper >> #DCEBFA {
     -catalog : List<LinesPiece>
@@ -249,6 +251,7 @@ HexaLinesModule --> "1" IVariantPresenter : presenter
 HexaLinesModule --> "1" IStateCodec : codec
 LinesPresenter ..|> IVariantPresenter : <TMove -> LinesMove, TState -> LinesState>
 LinesPresenter --> SessionView : creates >
+LinesPresenter --> "1" ITopology : topology
 AssetLinesCatalog --> "1" IAssetReader : assets
 AssetLinesCatalog --> LinesPiece : creates >
 LinesStateMapper ..|> IStateCodec : <TState -> LinesState>

@@ -12,41 +12,29 @@ import 'level_mapper.dart';
 class DriftLevelRepository implements ILevelRepository {
   /// Creates the repository over [assets], [database] and [mapper].
   ///
-  /// [bundledPaths] overrides the default asset paths per game id (useful in
-  /// tests and when adding a fifth level-based variant).
+  /// The bundled levels of a game are every `.json` asset in
+  /// `<levels folder>/<gameId>/` (`assets/levels` unless given), so a new level file or a new level game
+  /// needs no change here (FR-04, C-31, NFR-01).
   DriftLevelRepository(
     IAssetReader assets,
     AppDatabase database,
     LevelMapper mapper, {
-    Map<String, List<String>>? bundledPaths,
+    this._levelsFolder = 'assets/levels',
   }) : _assets = assets,
        _database = database,
-       _mapper = mapper,
-       _bundledPaths = Map.unmodifiable({
-         for (final entry in (bundledPaths ?? defaultBundledPaths).entries)
-           entry.key: List<String>.unmodifiable(entry.value),
-       });
+       _mapper = mapper;
 
   static const String _syncCursorKey = 'levels.sync_cursor';
-
-  /// Default bundled level asset paths shipped with the app (FR-04).
-  static final Map<String, List<String>> defaultBundledPaths = Map.unmodifiable(
-    {
-      'hexa-fit': _numberedPaths('hexa-fit', 15),
-      'hexa-sort': _numberedPaths('hexa-sort', 10),
-    },
-  );
 
   final IAssetReader _assets;
   final AppDatabase _database;
   final LevelMapper _mapper;
-  final Map<String, List<String>> _bundledPaths;
+  final String _levelsFolder;
 
   @override
   Future<LevelCatalog> bundled(String gameId) async {
-    final paths = _bundledPaths[gameId] ?? const <String>[];
     final texts = await Future.wait([
-      for (final path in paths) _assets.readText(path),
+      for (final path in await _bundledPaths(gameId)) _assets.readText(path),
     ]);
     final headers = [
       for (final text in texts) _mapper.toHeader(_mapper.parse(text)),
@@ -98,8 +86,7 @@ class DriftLevelRepository implements ILevelRepository {
       return row.read<String>('document');
     }
 
-    final paths = _bundledPaths[header.gameId] ?? const <String>[];
-    for (final path in paths) {
+    for (final path in await _bundledPaths(header.gameId)) {
       final text = await _assets.readText(path);
       final parsed = _mapper.toHeader(_mapper.parse(text));
       if (parsed.id == header.id && parsed.version == header.version) {
@@ -162,8 +149,12 @@ class DriftLevelRepository implements ILevelRepository {
     );
   }
 
-  static List<String> _numberedPaths(String gameId, int count) => [
-    for (var i = 1; i <= count; i++)
-      'assets/levels/$gameId/$gameId-${i.toString().padLeft(3, '0')}.json',
-  ];
+  /// The level files bundled for [gameId], in name order.
+  Future<List<String>> _bundledPaths(String gameId) async {
+    final paths = await _assets.pathsIn('$_levelsFolder/$gameId/');
+    return [
+      for (final path in paths)
+        if (path.endsWith('.json')) path,
+    ]..sort();
+  }
 }

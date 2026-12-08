@@ -1,11 +1,12 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:hexablock_adapters/hexablock_adapters.dart';
 import 'package:hexablock_application/hexablock_application.dart';
 import 'package:hexablock_engine/hexablock_engine.dart';
 import 'package:test/test.dart';
+
+import '../support/disk_asset_reader.dart';
 
 /// Integration tests verifying offline-first sync end-to-end with real Drift
 /// repositories over `NativeDatabase.memory()`, real variant modules, real HTTP
@@ -29,13 +30,16 @@ void main() {
     late SyncWithServerUseCase sync;
     late SignInUseCase signIn;
 
-    setUp(() {
+    setUp(() async {
       db = AppDatabase(NativeDatabase.memory());
       clock = _FakeClock(DateTime.utc(2026, 12, 8, 12));
       final topology = HexTopology();
       final topologies = TopologyRegistry()..register(topology);
       const levelMapper = LevelMapper();
-      final linesCatalog = defaultLinesCatalog(topology);
+      final linesCatalog = await AssetLinesCatalog(
+        const DiskAssetReader(),
+        topology,
+      ).load();
       final random = Mulberry32(0);
 
       variants = VariantRegistry()
@@ -45,7 +49,7 @@ void main() {
             random,
             topology,
             4,
-            const LinesPresenter(),
+            LinesPresenter(topology),
             LinesStateMapper(topology, random, linesCatalog),
           ),
         )
@@ -53,7 +57,7 @@ void main() {
           HexaFitModule(
             FitLevelMapper(topologies, levelMapper),
             clock,
-            const FitPresenter(),
+            FitPresenter(topology),
           ),
         )
         ..register(
@@ -78,11 +82,7 @@ void main() {
         const ProgressRowMapper(),
         variants: variants,
       );
-      levels = DriftLevelRepository(
-        const _DiskAssetReader('../../app'),
-        db,
-        levelMapper,
-      );
+      levels = DriftLevelRepository(const DiskAssetReader(), db, levelMapper);
       secureStorage = _InMemorySecureStorage();
       sessions = SecureSessionStore(secureStorage);
       player = CurrentPlayer(sessions, clock);
@@ -413,13 +413,6 @@ class _FakeClock implements IClock {
   final DateTime _now;
   @override
   DateTime get now => _now;
-}
-
-class _DiskAssetReader implements IAssetReader {
-  const _DiskAssetReader(this._root);
-  final String _root;
-  @override
-  Future<String> readText(String path) => File('$_root/$path').readAsString();
 }
 
 class _InMemorySecureStorage implements ISecureStorage {

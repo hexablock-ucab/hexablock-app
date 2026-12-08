@@ -103,9 +103,12 @@ SessionUpdate _update(List<String> kinds) => SessionUpdate(
     false,
     false,
     0,
+    TrayUse.none,
+    const [],
   ),
   [for (final kind in kinds) (kind: kind, cells: const <List<int>>[])],
   '',
+  (key: '', args: const {}),
 );
 
 class _RecordingSoundPlayer implements ISoundPlayer {

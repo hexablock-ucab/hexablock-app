@@ -67,6 +67,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-04 | [How to play opens by itself the first time (FR-17)](#2026-12-04--how-to-play-opens-by-itself-the-first-time-fr-17-oddtasks0018-how-to-play-first-timemd) |
 | 2026-12-05 | [Sound effects and music (FR-09)](#2026-12-05--sound-effects-and-music-fr-09-oddtasks0019-soundmd) |
 | 2026-12-05 | [Place pieces where the player taps, the last one too](#2026-12-05--place-pieces-where-the-player-taps-the-last-one-too-oddtasks0020-place-piecesmd) |
+| 2026-12-08 | [Audit and merge of the stack #34 to #45](#2026-12-08--audit-and-merge-of-the-stack-34-to-45-oddtasks0021-stack-auditmd) |
 | 2026-12-01 | [Home, settings, themes and languages (E1)](#2026-12-01--home-settings-themes-and-languages-e1-oddtasks0008-home-settings-navigationmd) |
 | 2026-12-02 | [Home and settings on the final class model (E1)](#2026-12-02--home-and-settings-on-the-final-class-model-e1-oddtasks0008-home-settings-navigationmd) |
 | 2026-11-25 | [App skeleton: pub workspace, composition root and CI](#2026-11-25--app-skeleton-pub-workspace-composition-root-and-ci-oddtasks0001-bootstrap-workspacemd) |
@@ -75,7 +76,9 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-02 to 2026-12-04 | [Core of the generic engine and Mulberry32 adapter](#2026-12-02-to-2026-12-04--core-of-the-generic-engine-and-mulberry32-adapter-oddtasks0010-engine-coremd-pr-34) |
 | 2026-12-04 | [Hexa Lines and Hexa Merge variants and presenters (E3 and E6, part 1)](#2026-12-04--hexa-lines-and-hexa-merge-variants-and-presenters-e3-and-e6-part-1-oddtasks0014-hexa-lines-and-merge-variantsmd) |
 | 2026-12-04 | [Playable four variants: Layer 2 sessions/use cases, Layer 3 Drift persistence, and 4-variant Flutter UI (B2)](#2026-12-04--playable-four-variants-layer-2-sessionsuse-cases-layer-3-drift-persistence-and-4-variant-flutter-ui-b2-oddtasks0015-playable-four-variantsmd) |
-| 2026-12-08 | [Client API integration, offline sync, accounts, and leaderboards (N5)](#2026-12-08--client-api-integration-offline-sync-accounts-and-leaderboards-n5-oddtasks0021-api-client-syncmd) |
+| 2026-12-08 | [Credits and licenses screen (S20)](#2026-12-08--credits-and-licenses-screen-s20-oddtasks0026-creditsmd) |
+| 2026-12-08 | [Client API integration, offline sync, accounts, and leaderboards (N5)](#2026-12-08--client-api-integration-offline-sync-accounts-and-leaderboards-n5-oddtasks0023-api-client-syncmd) |
+| 2026-12-08 | [Client API branch updated with `main`](#2026-12-08--client-api-branch-updated-with-main-oddtasks0023-api-client-syncmd) |
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
 
@@ -657,10 +660,39 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** `dart analyze` reports nothing on the changed files; `check-test-names`, `check-architecture` and `dart format` pass. The rest runs in CI.
 - **Lessons:** Playing the build finds what the tests do not: no test placed the last piece of a tray.
 
-### 2026-12-08 — Client API integration, offline sync, accounts, and leaderboards (N5) ([odd/tasks/0021-api-client-sync.md](odd/tasks/0021-api-client-sync.md))
+### 2026-12-08 — Audit and merge of the stack #34 to #45 ([odd/tasks/0021-stack-audit.md](odd/tasks/0021-stack-audit.md))
+
+- **Author:** Eduard Velasco
+- **Tool / model:** Claude Code (CLI), model Claude Opus 5.5, with `architecture-reviewer` and `odd-worker` subagents on the same model.
+- **Task:** Audit the thirteen pull requests of the stack before merging them in `main`, fix the blocking findings in the branch where each was born, approve and squash-merge in order.
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - "Read and run the instructions of prompts/2026-12-08-noche/N1-auditoria-y-fusion.md" (audit, fix the blocking findings, approve and merge the stack).
+  - "The usage limit interrupted you. Continue where you stopped; commit and push what already works after every step."
+- **Result:** Four independent audits; blocking fixes in #34 (redo answers whether it restored), #36 and #37 (state transitions keep their invariant; Sort and Fit Testing APIs; one act per test), #40 (Hexa Merge class model), #41 (Continue opens the picked game; presenters describe the tray, hints and notices; levels and the Lines catalog read from assets; victory, defeat and locking widget tests; use case scripts split) and #45 (drop anchor through `ITopology`). The tests grew from 371 to 541.
+- **Team modifications:** Pending review by Valentina and Ali of the fixes made in their branches.
+- **Errors and corrections:**
+  - A merge of `feat/sound` into `fix/place-pieces` was pushed with four failing tests because the command filtered out the failure lines; found when reading the full output, fixed in the next commit before the merge of #45.
+  - The first commit message of the #41 fix was longer than commitlint allows and the next commit swallowed its staged files; undone with `git reset --soft` before any push.
+- **Verification:** before every push, `flutter analyze --fatal-infos --fatal-warnings`, `node tool/run-tests.mjs`, `check-coverage`, `check-architecture`, `check-test-names`, `generate-ui --check` and `class-model/generate.mjs --check`; CI green on every pull request before its merge.
+- **Lessons:** A stack merged by squash needs each branch to contain the one below; checking that the merge of `main` changes no file turns every conflict into a mechanical choice. Never filter a test run down to its summary line before reading whether it failed.
+
+### 2026-12-08 — Credits and licenses screen (S20) ([odd/tasks/0026-credits.md](odd/tasks/0026-credits.md))
+
+- **Author:** Valentina Maza
+- **Tool / model:** Claude (claude.ai agent session, configured model Claude Opus 5.5); `generate-ui --check`, test names, architecture and `dart format` in the workspace; the mockups rendered with Playwright at 390 × 844 @2x; the widget tests in CI.
+- **Task:** Build the credits screen of mockup 23 behind the Settings row that opened nothing.
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - "Review everything Ali and Eduard did and see what is left" — then "yes, let's do it" to the credits screen.
+- **Result:** `CreditsScreen` with the team, Kenney's sounds, the team's own music, Red Blob Games and Mulberry32, Flutter's license page and the version; `appVersion` checked against the pubspec; new strings in both languages; mockups 11 and 23 and their PNGs updated; a line in the notices.
+- **Team modifications:** Pending review.
+- **Errors and corrections:** The AI noticed that mockup 23 credited fonts the app does not ship and the music replaced in task 0019, and corrected the mockup instead of copying it. Two widget tests failed in CI: the Settings and Credits lists are lazy, so their last rows were not built in the test screen; the test API now scrolls to them first, and to the version at the foot of the credits before reading it.
+- **Verification:** `generate-ui --check`, `check-test-names`, `check-architecture` and `dart format` pass; the rendered mockup 11 differs from the old PNG only in the changed hint. The widget tests run in CI.
+- **Lessons:** A credits screen must list what the build ships, not what the mockups used.
+
+### 2026-12-08 — Client API integration, offline sync, accounts, and leaderboards (N5) ([odd/tasks/0023-api-client-sync.md](odd/tasks/0023-api-client-sync.md))
 
 - **Author:** Eduard Velasco / Ali Dahouk
-- **Pull request:** `feat/api-sync` (draft PR targeting `fix/place-pieces`)
+- **Pull request:** `feat/api-sync` (#46, draft, targets `main`)
 - **Tool / model:** Antigravity — Gemini 4 Neon (High).
 - **Task:** Build the complete client-side integration with `hexablock-api` across layers 2, 3, and 4 (accounts, offline-first progress synchronization with never-worsen merge, global and per-level leaderboards, incremental level download, OpenAPI 3.1 contract tests, Drift in-memory sync integration tests, class model update, and README offline sync section) while preserving full guest and offline playability (FR-11 to FR-15, FR-20 to FR-23, FR-25, NFR-02, NFR-03, NFR-06, NFR-07, C-05, C-22 to C-26, ADR-0009).
 - **Prompts (faithful paraphrase; original in Spanish):**
@@ -669,7 +701,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
   - Layer 2 (`packages/hexablock_application`): added `IAccountGateway`, `IProgressGateway`, `ILeaderboardGateway`, `ILevelGateway`, `IConnectivity`, `Credentials`, `AccountView`, `LeaderboardEntry`, `SyncStatus`, `SyncAnswer`, `LevelPage`, `RemoteError`, `RemoteErrorKind`, `RemoteErrorDetail`, and one-class use cases (`RegisterUseCase`, `SignInUseCase`, `SignOutUseCase`, `GetAccountUseCase`, `SyncWithServerUseCase`, `GetLeaderboardUseCase`) with unit tests.
   - Layer 3 (`packages/hexablock_adapters`): added pure-Dart `IHttpClient` transport port and `PackageHttpClient` adapter, FR-25 envelope/error mapper, `HttpAccountGateway`, `HttpProgressGateway`, `HttpLeaderboardGateway`, `HttpLevelGateway`, `SyncController`, `AccountViewModel`, `LeaderboardViewModel`, updated `HomeViewModel` and `GameViewModel` background sync hooks, plus unit, OpenAPI 3.1 client contract, and Drift in-memory integration tests.
   - Layer 4 (`app/`): added `AccountScreen`, `LeaderboardScreen`, `ConnectivityPlusMonitor` (`connectivity_plus`), `HomeScreen` sync chip and leaderboard entry, `SettingsScreen` account row, `CompositionRoot` wiring with `--dart-define=API_BASE_URL`, updated `docs/ui/l10n/` strings regenerated via `tool/generate-ui.mjs`, and widget tests.
-  - Docs: updated `docs/diagrams/class-model.json` (regenerated 16 files), `README.md` (*Offline play and sync*), and `odd/tasks/0021-api-client-sync.md`.
+  - Docs: updated `docs/diagrams/class-model.json` (regenerated 16 files), `README.md` (*Offline play and sync*), and `odd/tasks/0023-api-client-sync.md`.
 - **Team modifications:** Pending PR review and decisions on two contract open questions (live username availability check from mockup 21; pinned current-user leaderboard entry outside the loaded page from mockups 22/22b).
 - **Errors and corrections:**
   - The local `../hexablock-api` checkout was on an older branch using pre-P-1 `highScore`/`highScoreAt` fields instead of `origin/main`'s generic `stats` map — caught by checking `git log origin/main` and `gh pr diff 38`; implemented against `origin/main` `openapi.yaml` P-1 `stats` maps.
@@ -677,6 +709,19 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
   - Adding the Account section to `SettingsScreen` shifted the Theme selector below `y = 600` in widget tests, causing `AppTestApi._tap` to miss hit-testing after `ensureVisible` without settling — caught by `settings_test.dart` and fixed by calling `pumpAndSettle()` after `ensureVisible()`.
 - **Verification:** `dart format --output=none --set-exit-if-changed .`, `flutter analyze --fatal-infos --fatal-warnings`, `node tool/run-tests.mjs`, `node tool/check-coverage.mjs`, `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, `node tool/generate-ui.mjs --check`, `node tool/class-model/generate.mjs --check`, and `node --test "tool/**/*.test.mjs"`.
 - **Lessons:** Always check `origin/main` of the paired contract repository rather than assuming the sibling working tree is on `main`; isolating HTTP behind a small Layer-3 `IHttpClient` port lets unit, OpenAPI contract, Drift integration, and Flutter widget tests run fast and deterministically with zero live sockets.
+
+### 2026-12-08 — Client API branch updated with `main` ([odd/tasks/0023-api-client-sync.md](odd/tasks/0023-api-client-sync.md))
+
+- **Author:** Eduard Velasco
+- **Tool / model:** Claude Code (CLI), model Claude Sonnet 5.5.
+- **Task:** Bring #46 up to date with `main` after the stack was squash-merged, without a rebase, and renumber its task document to 0023.
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - "Read and run the instructions of prompts/2026-12-08-noche/C-actualizar-46.md" (merge the default branch, keep every `AI_USAGE.md` entry, renumber the task, run every check, publish the branch, note the `/leaderboards` endpoints in the PR).
+- **Result:** Merge commit with `main`; task renumbered; the sync integration test moved to the audited API; class diagrams generated again; PR description updated.
+- **Team modifications:** Pending review.
+- **Errors and corrections:** A plain merge reported about 80 conflicts, because the branch holds the unsquashed commits of the stack. Computing the merge with the tip of the stack as base (`git merge-tree --merge-base`) left 7 real ones; `class-model.json` was merged by element name and the diagrams generated from it.
+- **Verification:** `dart format`, `flutter analyze --fatal-infos --fatal-warnings`, `node tool/run-tests.mjs` (582 tests), `check-coverage`, `check-architecture`, `check-test-names`, `generate-ui --check` and `class-model/generate.mjs --check`.
+- **Lessons:** After a stack is merged by squash, the merge of a branch built on it needs the old tip of the stack as base.
 
 ## Critical evaluation
 
@@ -717,6 +762,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-02 | The adapters rule matched `hexablock_application` as if it were `hexablock_app`; E1 was pushed without running `check-architecture.mjs` | The `quality` check of PR #33 | Tooling |
 | 2026-12-02 | Part 2 worker wrote engine code before tests instead of RED → GREEN; `TileColor` doc comment named variants in `core/`; `IUndoable.undo()` as `void` made `CapabilitySet.undo()` answer `true` on refused restores | Reported in task log and validated with 3 deliberate mutations (5 tests failed); grep check; review and T9 RED → GREEN fix | Process / Design |
 | 2026-12-04 | One test in `game_engine_test.dart` performed a second Act inside Assert and another called a `when*` helper in Arrange | T9 audit of `packages/hexablock_engine/test/` against AAA rules | Testing |
+| 2026-12-08 | A merge pushed with four failing tests because the output was filtered; a commit that swallowed the staged files of a rejected one | Reading the full test output; `git show --stat` before pushing | Process |
 | 2026-12-08 | Initial read of sibling `../hexablock-api/docs/openapi.yaml` saw a stale local branch before checking `origin/main` P-1 `stats` schema; untyped collection literals in Dart 3.13 records; `SettingsScreen` account header shifted theme picker past 600 px in widget test before scroll settle | `git -C ../hexablock-api log origin/main`, `gh pr diff 38`, and local `flutter test` runs | Process / Code |
 - **Impact on productivity and quality:** TODO.
 

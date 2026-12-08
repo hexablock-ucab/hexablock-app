@@ -48,10 +48,12 @@ package "hexablock_adapters / levels" {
   interface IAssetReader << (►,#2F6DB5) interface >> #DCEBFA {
     --
     +readText(path : String) : Future<String>
+    +pathsIn(folder : String) : Future<List<String>>
   }
   class DriftLevelRepository << (●,#2F6DB5) >> #DCEBFA {
+    -levelsFolder : String
     --
-    +DriftLevelRepository(assets : IAssetReader, database : AppDatabase, mapper : LevelMapper)
+    +DriftLevelRepository(assets : IAssetReader, database : AppDatabase, mapper : LevelMapper, levelsFolder : String)
     +bundled(gameId : String) : Future<LevelCatalog>
     +downloaded(gameId : String) : Future<LevelCatalog>
     +documentOf(header : LevelHeader) : Future<String>
@@ -236,13 +238,17 @@ package "hexablock_adapters / presentation" {
     -view : SessionView
     -result : MoveResult
     -levelLocked : bool
+    -noticeKey : String
+    -noticeArgs : Map<String, Object>
     --
     +GameViewModel(startGame : IStartGameUseCase, continueGame : IContinueGameUseCase, applyMove : IApplyMoveUseCase, undoMove : IUndoMoveUseCase, redoMove : IRedoMoveUseCase, pauseGame : IPauseGameUseCase, resumeGame : IResumeGameUseCase, retryGame : IRetryGameUseCase, playNextLevel : IPlayNextLevelUseCase, leaveGame : ILeaveGameUseCase)
     +view() : SessionView
     +result() : MoveResult
     +levelLocked() : bool
+    +noticeKey() : String
+    +noticeArgs() : Map<String, Object>
     +start(gameId : String, levelId : String) : Future<void>
-    +continueLast() : Future<void>
+    +continueGame(gameId : String) : Future<void>
     +onIntent(intent : PlayerIntent) : Future<void>
     +onUndo() : void
     +onRedo() : void

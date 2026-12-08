@@ -97,6 +97,7 @@ package "hexablock_application / ports/output" {
     +understands(intent : PlayerIntent) : bool
     +toMove(intent : PlayerIntent, state : TState) : TMove
     +present(state : TState, phase : PhaseKind) : SessionView
+    +noticeOf(events : List<GameEvent>, state : TState) : Notice
   }
   interface IStateCodec<TState> << (►,#7E57C2) interface >> #ECE2F7 {
     --

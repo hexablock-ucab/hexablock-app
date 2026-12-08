@@ -1,8 +1,8 @@
-# 0021 — Client API integration, offline sync, accounts, and leaderboards
+# 0023 — Client API integration, offline sync, accounts, and leaderboards
 
 - **Status:** Verifying
 - **Owner:** Eduard Velasco / Ali Dahouk
-- **Branch / PR:** `feat/api-sync` · base `fix/place-pieces`
+- **Branch / PR:** `feat/api-sync` (#46, draft) · base `main`
 - **Requirements:** FR-11, FR-12, FR-13, FR-14, FR-15, FR-20, FR-21, FR-22, FR-23, FR-25, NFR-02, NFR-03, NFR-06, NFR-07, C-05, C-22, C-23, C-24, C-25, C-26, C-32
 - **ADRs:** 0002, 0003, 0006, 0007, 0009, 0010, 0012
 
@@ -40,7 +40,7 @@ All four game variants run end-to-end with local Drift persistence, but the clie
 - `packages/hexablock_application/lib/**`, `packages/hexablock_application/test/**`
 - `packages/hexablock_adapters/lib/**`, `packages/hexablock_adapters/test/**`, `packages/hexablock_adapters/pubspec.yaml`
 - `app/lib/**`, `app/test/**`, `app/pubspec.yaml`, `pubspec.lock`
-- `docs/ui/l10n/**`, `docs/diagrams/**`, `docs/domain-model.md`, `README.md`, `AI_USAGE.md`, `odd/tasks/0021-api-client-sync.md`
+- `docs/ui/l10n/**`, `docs/diagrams/**`, `docs/domain-model.md`, `README.md`, `AI_USAGE.md`, `odd/tasks/0023-api-client-sync.md`
 
 ## Tasks
 
@@ -82,8 +82,11 @@ node tool/class-model/generate.mjs --check
 
 ## Next step
 
-Review open questions with Eduard and merge `feat/api-sync` onto `main` after `fix/place-pieces` lands.
+Review the open questions with Eduard. When `hexablock-api` serves `/leaderboards`, run the end-to-end smoke test against it. Render the class diagram PNG and SVG files again before the delivery.
 
 ## Log
 
 - 2026-12-08 — Automated session started from `N5-cliente-api.md` and `00-comun.md` on branch `feat/api-sync` (base `origin/fix/place-pieces`).
+- 2026-12-08 — Number changed from 0021 to 0023: the numbers 0021 (stack audit), 0022 (preview), 0024 (drag), 0025 (save all) and 0026 (credits) are taken.
+- 2026-12-08 — Request (original in Spanish): "Bring PR #46 up to date: merge `origin/main`, no rebase; resolve the conflicts keeping every `AI_USAGE.md` entry; renumber the task to 0023 and update every reference; run all checks and publish the branch; check that #46 targets the default branch; note in the PR description which `/leaderboards` endpoints it expects from the API and in which API branch `openapi.yaml` defines them. Do not mark it ready and do not merge it."
+- 2026-12-08 — Merged `origin/main` (the stack squash-merged with the audit fixes, and #48). `sync_integration_test.dart` moved to the audited API (`AssetLinesCatalog`, presenters with a topology, `DiskAssetReader`); `CompositionRoot.buildApp` awaits `buildGraph` before it wires the sync. 582 tests pass; analyze, architecture, test names, `generate-ui --check`, coverage (engine 98.2 %, application 96.6 %) and the class model check pass.

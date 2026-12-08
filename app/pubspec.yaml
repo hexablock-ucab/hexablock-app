@@ -45,3 +45,5 @@ flutter:
     - assets/levels/hexa-fit/
     - assets/levels/hexa-sort/
     - assets/audio/
+    # The Hexa Lines piece catalog: configuration, not code (LINES-5).
+    - assets/catalogs/
