@@ -69,9 +69,9 @@ package "hexablock_engine / variants/hexa_fit" {
     +freePieces() : List<FitPiece>
     +isCovered() : bool
     +canPlace(piece : int, at : Coordinate) : bool
-    +withPlaced(piece : int, at : Coordinate) : FitState
-    +withLifted(piece : int) : FitState
-    +withRotated(piece : int, steps : int) : FitState
+    +withPlaced(piece : int, at : Coordinate) : FitState {exception InvalidValueError}
+    +withLifted(piece : int) : FitState {exception InvalidValueError}
+    +withRotated(piece : int, steps : int) : FitState {exception InvalidValueError}
   }
   class FitSnapshot << (▲,#D4A300) Memento >> #FFF4C2 {
     -placements : Map<int, Coordinate>

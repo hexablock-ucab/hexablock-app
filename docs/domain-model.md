@@ -12,7 +12,7 @@ It is the base of the class diagram (D7) and of the code.
 - **Immutable game state.** Every state, board and game value is immutable: an operation returns a new object (`board.withCell(at, cell)`). Only a few holders change over time, and only through their own operations: `GameEngine` (the current state and phase), `GameSession`, the undo histories, the stopwatch, the registries, the builders, `SessionManager` (the active game) and the view models.
 - **Private attributes, queries where they are read.** Every attribute is private (`-`). A value that another class needs (a screen, a mapper, a use case) is read through a query named after what the reader needs, only where some class reads it: `score() : int`, `isCovered() : bool`. In Dart it is a getter. There is no `{readOnly}`, no derived attribute (a computed value is a query) and no mechanical `getX()` or setter. A state's codec reads the whole state, so the states answer every value they hold; a snapshot is read only by its originator, through package (`~`) queries (GoF Memento's wide interface). The data classes of the boundaries (`«DTO»`, `«Request Model»`, `«Response Model»`, `«Event»`, `«Memento»`, `«Error»`) answer one query per value another class reads, named like the field (decision D-2 of 2026-12-02).
 - **Interfaces have operations only**, and draw no association: their operations show the types they use. Every interface is named `I` + a capital (`IGameRules`, `IClock`, `IVariantModule`), like the assignment's.
-- **Behavior with the data.** The game rules live in the domain, next to the data they protect. Each variant's state owns its transitions (`LinesState.withPiecePlaced`, `SortState.withCascade`, `MergeState.afterMerges`) and the questions about itself (`FitState.canPlace`, `SortState.canPlaceAt`); each level owns its rules (`FitLevel.starsFor`, `SortLevel.trayFrom`); each Fit piece turns itself (`FitPiece.rotated`). The variant's rules orchestrate them in the steps of the engine's cycle. The use cases hold the application rules (section 12) and decide no game rule.
+- **Behavior with the data.** The game rules live in the domain, next to the data they protect. Each variant's state owns its transitions (`LinesState.withPiecePlaced`, `SortState.withCascade`, `MergeState.withSlideApplied`) and the questions about itself (`FitState.canPlace`, `SortState.canPlaceAt`); each level owns its rules (`FitLevel.starsFor`, `SortLevel.trayFrom`); each Fit piece turns itself (`FitPiece.rotated`). The variant's rules orchestrate them in the steps of the engine's cycle. The use cases hold the application rules (section 12) and decide no game rule.
 - **No value objects (C-32, ADR-0010).** A single value is a Dart primitive or core type (`int`, `String`, `DateTime`); a closed set is an `enum` (`TileColor`, `PhaseKind`, `ThemeChoice`); a small group of values without behavior is a record. A class with behavior stays a class even when it holds one value (`NumberTile` carries the merge capability, `Coordinate` is the key of the board, `ProgressOwner` tells the guest from an account). Section 14 lists where each invariant is checked.
 - **Invariants at creation, exceptions on the operation.** A constructor, named constructor or builder refuses a value out of range with `InvalidValueError`, whose `check` names what failed (a level-format code, `board.topology`, or the broken invariant). A state the player can reach is never an error: a locked level is an answer of the use case (`StartResult.isLocked()`), not an `InvalidValueError`. The operation that raises it says so in its property string, `{exception InvalidValueError}` (Larman, *Applying UML and Patterns*, 7.6); `InvalidValueError` is drawn once, in the view of the core, with no line to it (D-1). An invariant names only what the constructor can check from its arguments; how a state evolves (a score that only grows) is kept by its transitions and written in the summary.
 - **Library-private constructors.** `Board`, `FitLevel`, `SortLevel` and `StackRecipe` have a constructor drawn with `~`: only `BoardBuilder`, `FitLevelBuilder`, `SortLevelBuilder` and `SortLevel` call them. Dart has no package visibility, so each class and its caller share one library (`part` files), or the constructor is marked `@internal`.
@@ -44,7 +44,7 @@ Dependencies point inward only (C-05). The ports the domain calls (`IClock`, `IR
 1. **Accept.** The current `GamePhase` says whether it accepts moves; a paused or finished game refuses them.
 2. **Validate.** `rules.validate(state, move)` returns a `Validation`: accepted, or refused with a translation key. A refused move changes nothing; the engine notifies a change with cause `moveRejected` and the key in `rejection`.
 3. **Apply.** `rules.apply(state, move)` returns the new state (place the piece, compact the tiles, count the move).
-4. **Resolve.** `rules.resolve(state)` runs the resolution rule of §1.5 (lines, cascade, merge) and returns a `Resolution`: the settled state and the variant's events. **Every variant scores here:** its rules call their `IScoringPolicy` in resolve, after the consequences are known, so the engine has no scoring step. In Merge, apply compacts the tiles and resolve merges the collisions (`SlideMergeRule.mergeCollisions`), as §3.1 defines the step.
+4. **Resolve.** `rules.resolve(state)` runs the resolution rule of §1.5 (lines, cascade, merge) and returns a `Resolution`: the settled state and the variant's events. **Every variant scores here:** its rules call their `IScoringPolicy` in resolve, after the consequences are known, so the engine has no scoring step. In Merge, apply compacts the tiles and merges the collisions (`SlideMergeRule.compact`, then `SlideMergeRule.mergeCollisions`), because the merge is part of the slide; resolve scores the merges, records the first target tile and spawns a new tile.
 5. **Evaluate.** `rules.evaluate(state)` returns a `GameEnd`: ongoing, won or lost.
 6. **Transition.** `phase.ended(end)` gives the next phase.
 7. **Notify.** The engine sends its listeners one `StateChange`: the state before and after, the cause `moveApplied`, the variant's events and the phase after.
@@ -207,7 +207,7 @@ The assignment says its names are indicative (§3.1). A reader of the assignment
 | `BlockRemoved` (`block-removed`) | `CascadeTransferRule` | a block of 10 or more left the board | `[at]` | FR-53, SORT-4 |
 | `TilesMerged` (`tiles-merged`) | `HexaMergeRules` | a swipe merged tiles | the cells of the merged tiles | FR-62 |
 | `TileSpawned` (`tile-spawned`) | `HexaMergeRules` | a new tile appeared | `[at]` | FR-63 |
-| `TargetReached` (`target-reached`) | `HexaMergeRules` | 2048 appeared for the first time | the cell of the target tile | FR-64, MERGE-1 |
+| `TargetReached` (`target-reached`) | `HexaMergeRules` | 2048 appeared for the first time | the cells whose merged tile reached the target on that move | FR-64, MERGE-1 |
 
 Each event class answers its own `kind()` and passes the cells it affects to `GameEvent`'s constructor; it keeps nothing else, because no listener reads more than the kind and the cells. These are the LineCleared, StackMerged and TileMerged of assignment §3.3; its GameOver is the phase change to won or lost, which `GameSession` turns into an effect (`game-won` or `game-lost`).
 
@@ -242,12 +242,12 @@ The originator is the state: it creates the snapshot (`toSnapshot`) and is the o
 | Variant | Snapshot | Keeps | Leaves out | Limit | Redo | Traces |
 |---|---|---|---|---|---|---|
 | Hexa Fit | `FitSnapshot` | board, placements, the pieces in their orientation | move count, clock | none | yes | FR-45, FIT-4 |
-| Hexa Merge | `MergeSnapshot` | board, score, tile source (with its cursor), target notice | — | 1 | no | FR-66, SCORE-2, MERGE-4 |
+| Hexa Merge | `MergeSnapshot` | board, score, the cursor of the tile source, target notice | — | 1 | no | FR-66, SCORE-2, MERGE-4 |
 
 1. The history listens to the engine and refreshes `latest` on every change. When the cause is `moveApplied`, it also keeps `before.toSnapshot()`, dropping the oldest beyond its limit; a new move clears the redo stack.
 2. `undo()` takes the last snapshot, asks `latest` for `restoredFrom(snapshot)`, gives the result to the engine through `IRestorable.restore`, and answers whether the engine took it (`false` when nothing can be undone or the phase refuses restores). What the snapshot leaves out stays as it is: Fit's move count keeps growing (FIT-4) and the clock keeps running.
-3. **Redo (Fit).** `undo()` pushes the snapshot of the state before the undo onto the redo stack; `redo()` restores it; a new move clears it.
-4. In Merge a swipe that changes nothing is refused by `validate`, so it never reaches the history. The snapshot holds the tile source, so undo brings back the same next tile (MERGE-4), and `targetReached`, so undoing the move that reached 2048 shows the notice again when it is reached again (FR-64).
+3. **Redo (Fit).** `undo()` pushes the snapshot of the state before the undo onto the redo stack; `redo()` restores it and answers whether the engine took it (`false` when nothing can be redone or the phase refuses restores); a new move clears it.
+4. In Merge a swipe that changes nothing is refused by `validate`, so it never reaches the history. The snapshot holds the cursor of the tile source and the state rebuilds its source at it (`restoredAt`), so undo brings back the same next tile (MERGE-4), and `targetReached`, so undoing the move that reached 2048 shows the notice again when it is reached again (FR-64).
 
 **Why Memento and not Command.** §3.3 offers Command for "history, undo and redo". The states are immutable, and undoing a Merge move must also bring back the random source (MERGE-4): a Command's `undo` would have to keep the whole state before the move, which is exactly a Memento. So undo and redo are Memento, no class claims Command, and the moves are records (Lines, Sort, Merge) or classes that validate and apply themselves (Fit), without `execute` or `undo` (team decision 14 of 2026-11-24; confirmed on 2026-12-02).
 
@@ -265,7 +265,7 @@ The originator is the state: it creates the snapshot (`toSnapshot`) and is the o
 | seed 1001, first five outputs | 606341916, 1148489751, 477154826, 1429770400, 2821583145 (state after them: 567895474) |
 | `hexa-sort-001` of the API schema examples (seed 1001, colors red, cyan, green, sizes 1–4): first three stacks, bottom to top | [red] · [cyan, red, red] · [cyan, red] (state after them: 3599191430) |
 
-- **Pieces.** `SeededPieceSource` turns draws into pieces with a recipe (`IPieceRecipe`: `CatalogRecipe`, `StackRecipe`, `TileSpawnRecipe`). Its `cursor()` is the generator state; `restoredAt(cursor)` rebuilds it. States hold `IPieceSource<TPiece>`, the abstraction, so the codecs and the Merge snapshot save and restore it without a cast (MD-07).
+- **Pieces.** `SeededPieceSource` turns draws into pieces with a recipe (`IPieceRecipe`: `CatalogRecipe`, `StackRecipe`, `TileSpawnRecipe`). Its `cursor()` is the generator state; `restoredAt(cursor)` rebuilds it. States hold `IPieceSource<TPiece>`, the abstraction, so the codecs save and restore it, and the Merge snapshot keeps its cursor, without a cast (MD-07).
 - **Seeds.** Sort takes the seed of its level (`SortLevel.trayFrom`, SORT-6). Lines and Merge take the seed `StartGameUseCase` gives every new session: the clock's microseconds masked to 32 bits; the clock is injected, so a test fixes it (NFR-05, MD-15). Fit draws nothing.
 - **Saving a game in progress (FR-16).** `GameSession.save()` asks the variant's `IStateCodec` (`LinesStateMapper`, `MergeStateMapper`, layer 3) to encode the whole state, source cursor included; `IVariantModule.resumeSession` decodes it (only for a variant that `savesGames()`) and calls `GameAssembler.resumeGame`. The resumed game draws exactly the pieces it would have drawn.
 
@@ -306,7 +306,7 @@ How to add a fifth variant, and what it does not touch: [`docs/EXTENSIBILITY.md`
 | Hexa Lines | `canPlace(slot, at)`, `anyPieceFits()`, `withPiecePlaced`, `withLinesCleared`, `withPointsAdded`, `withTrayRefilled` | validate, evaluate, apply, resolve |
 | Hexa Fit | `canPlace(piece, at)`, `isPlaced(piece)`, `isCovered()`, `withPlaced`, `withLifted`, `withRotated` (which asks `FitPiece.rotated`) | the Fit moves (`validate`, `applyTo`), which validate and apply delegate to; evaluate |
 | Hexa Sort | `canPlaceAt(at)`, `hasEmptyCell()`, `withStackPlaced`, `withCascade`, `withPointsAdded`; `SortLevel.isGoalMet(goals)` | validate, evaluate, apply, resolve |
-| Hexa Merge | `withSlid`, `afterMerges`, `withPointsAdded`, `withSpawn` | apply, resolve |
+| Hexa Merge | `withSlideApplied`, `withPointsAdded`, `targetReachedCellsLastMove()`, `withTargetReached`, `withTileSpawned` | apply, resolve |
 
 ## 12. Use cases
 
@@ -420,6 +420,7 @@ Every group of values without behavior is a named record (a Dart `typedef` with 
 | `SortMove` | `({Coordinate at})` | domain · `variants/hexa_sort` | `HexaSortRules.validate`: the cell is on the board and empty | Place the offered stack on an empty cell. | FR-51, SORT-7 |
 | `Cascade` | `({Board<ColorStack> board, List<TopBlock> removed, List<GameEvent> events})` | domain · `variants/hexa_sort` | `CascadeTransferRule.resolveFrom` | The board after a cascade, the blocks it removed and its events in order. | FR-52, FR-53, SORT-1, SORT-4 |
 | `MergeMove` | `({int direction})` | domain · `variants/hexa_merge` | `HexaMergeRules.validate`: the direction is below `Board.directionCount()` and the swipe changes the board (`SlideMergeRule.changes`) | Swipe in one of the topology's directions. | FR-61 |
+| `SpawnedState` | `({MergeState state, Coordinate at})` | domain · `variants/hexa_merge` | `MergeState.withTileSpawned`: `at` was an empty cell before the spawn and holds the new tile in `state` | The state after one tile spawned and the cell where it appeared. The Dart code writes this record inline as the return type of withTileSpawned. | FR-63 |
 | `SavedGame` | `({String gameId, String payload})` | application · `session` | `GameSession.save` (a non-empty payload from the codec) | A game in progress exported by its variant: the game id and an opaque payload only that variant's codec reads. | FR-16 |
 | `ProgressRecord` | `({String gameId, String levelId, GameResult best})` | application · `session` | `ApplyMoveUseCase` when it records a result, `SyncWithServerUseCase` when it stores the server's, and `ProgressRowMapper` when it reads a row: `levelId` is empty (an endless game) or starts with `gameId` | The best result of a game (empty `levelId`) or of one of its levels, for one owner (the repository keys it by `ProgressOwner`, ADR-0009). | FR-08, FR-12, FR-21 |
 | `LastPlayed` | `({String gameId, String levelId})` | application · `session` | `StartGameUseCase` when it remembers the game | The last game played and its level (empty for an endless game), for Continue. | FR-19 |
@@ -759,7 +760,7 @@ domain · `hexablock_engine` · `core/capabilities` · Traces: C-21, FR-45
 
 Optional capability: redo an undone move.
 
-- **Operations:** `+canRedo() : bool`, `+redo() : void`
+- **Operations:** `+canRedo() : bool`, `+redo() : bool`
 
 #### `ITimed` — interface
 
@@ -805,10 +806,10 @@ Caretaker. Listens to the engine and refreshes latest on every change, restores 
 
 domain · `hexablock_engine` · `core/memento` · Memento (caretaker) · Traces: FR-45, FIT-4
 
-A history that also redoes: undo pushes the snapshot of the state before the undo onto the future stack; redo restores it; a change with cause moveApplied clears the future.
+A history that also redoes: undo pushes the snapshot of the state before the undo onto the future stack; redo restores it and answers whether the engine took it (false when nothing can be redone or the phase refuses restores, and then both stacks stay as they were); a change with cause moveApplied clears the future.
 
 - **Attributes:** `-future: List<TSnapshot>`
-- **Operations:** `+RedoableSnapshotHistory(target : IRestorable<TState>, initial : TState)`, `+canRedo() : bool`, `+undo() : bool`, `+redo() : void`
+- **Operations:** `+RedoableSnapshotHistory(target : IRestorable<TState>, initial : TState)`, `+canRedo() : bool`, `+undo() : bool`, `+redo() : bool`
 - **Relations:** generalization `SnapshotHistory`; realization `IRedoable`
 
 **Folder `core/random`**
@@ -968,7 +969,7 @@ The whole state of a Hexa Lines game. start draws the first tray from the source
 
 domain · `hexablock_engine` · `variants/hexa_lines` · Traces: FR-31
 
-The three slots of offered pieces. A taken slot stays empty until the tray is empty; pieceAt answers only where hasPieceAt. refilled draws three pieces and returns the source after them.
+The three slots of offered pieces; a slot may be empty (the Dart list holds null there). A taken slot stays empty until the tray is empty; pieceAt answers only where hasPieceAt. refilled draws three pieces and returns the source after them.
 
 - **Invariant:** exactly 3 slots; each holds a piece or nothing.
 - **Attributes:** `-slots: List<LinesPiece>`
@@ -1077,7 +1078,7 @@ domain · `hexablock_engine` · `variants/hexa_fit` · Memento (originator) · T
 The state of a Hexa Fit game: the board covered by piece ids, every piece in its current orientation (a FitPiece turns itself), the placements (piece id → origin cell) and the move count. start takes every piece from the source until it is exhausted (FR-40). Each transition returns a new state and adds its moves (1, or the rotation steps; FIT-4). It keeps its consistency through its transitions: a piece is either placed or free, the board holds exactly the cells of the placed pieces, and the moves only grow.
 
 - **Attributes:** `-board: Board<int>`, `-pieces: List<FitPiece>`, `-placements: Map<int, Coordinate>`, `-moves: int`
-- **Operations:** `static +start(board : Board<int>, source : IPieceSource<FitPiece>) : FitState`, `+board() : Board<int>`, `+moves() : int`, `+toSnapshot() : FitSnapshot`, `+restoredFrom(snapshot : FitSnapshot) : FitState`, `+isPlaced(piece : int) : bool`, `+freePieces() : List<FitPiece>`, `+isCovered() : bool`, `+canPlace(piece : int, at : Coordinate) : bool`, `+withPlaced(piece : int, at : Coordinate) : FitState`, `+withLifted(piece : int) : FitState`, `+withRotated(piece : int, steps : int) : FitState`
+- **Operations:** `static +start(board : Board<int>, source : IPieceSource<FitPiece>) : FitState`, `+board() : Board<int>`, `+moves() : int`, `+toSnapshot() : FitSnapshot`, `+restoredFrom(snapshot : FitSnapshot) : FitState`, `+isPlaced(piece : int) : bool`, `+freePieces() : List<FitPiece>`, `+isCovered() : bool`, `+canPlace(piece : int, at : Coordinate) : bool`, `+withPlaced(piece : int, at : Coordinate) : FitState {exception InvalidValueError}`, `+withLifted(piece : int) : FitState {exception InvalidValueError}`, `+withRotated(piece : int, steps : int) : FitState {exception InvalidValueError}`
 - **Relations:** realization `ISnapshotable<FitState, FitSnapshot>`; association `Board` [1] board; aggregation `FitPiece` [*] pieces; association `FitSnapshot` (creates)
 
 #### `FitSnapshot` — memento
@@ -1230,7 +1231,7 @@ domain · `hexablock_engine` · `variants/hexa_sort` · Traces: FR-51, FR-53, FR
 The state of a Hexa Sort game: the board of stacks, the offered stack, the tray source, goals, moves, score, and the blocks the last cascade removed (tilesRemovedLastMove, for the scoring policy). start draws the first offered stack. canPlaceAt answers whether a cell is on the board and empty, so the rules ask instead of reading the board (tell, don't ask). Each transition returns a new state; goals, moves and score only grow.
 
 - **Attributes:** `-board: Board<ColorStack>`, `-offered: ColorStack`, `-source: IPieceSource<ColorStack>`, `-goals: int`, `-moves: int`, `-score: int`, `-lastRemoved: List<TopBlock>`
-- **Operations:** `static +start(board : Board<ColorStack>, source : IPieceSource<ColorStack>) : SortState`, `+board() : Board<ColorStack>`, `+offered() : ColorStack`, `+goals() : int`, `+moves() : int`, `+score() : int`, `+tilesRemovedLastMove() : int`, `+canPlaceAt(at : Coordinate) : bool`, `+hasEmptyCell() : bool`, `+withStackPlaced(at : Coordinate) : SortState`, `+withCascade(board : Board<ColorStack>, removed : List<TopBlock>) : SortState`, `+withPointsAdded(points : int) : SortState`
+- **Operations:** `static +start(board : Board<ColorStack>, source : IPieceSource<ColorStack>) : SortState`, `+board() : Board<ColorStack>`, `+offered() : ColorStack`, `+goals() : int`, `+moves() : int`, `+score() : int`, `+tilesRemovedLastMove() : int`, `+canPlaceAt(at : Coordinate) : bool`, `+hasEmptyCell() : bool`, `+withStackPlaced(at : Coordinate) : SortState {exception InvalidValueError}`, `+withCascade(board : Board<ColorStack>, removed : List<TopBlock>) : SortState`, `+withPointsAdded(points : int) : SortState {exception InvalidValueError}`
 - **Relations:** association `Board` [1] board; association `ColorStack` [1] offered; association `IPieceSource` [1] source; aggregation `TopBlock` [*] lastRemoved
 
 #### `HexaSortRules` — class
@@ -1316,7 +1317,7 @@ Dart typedef: the generic engine bound to this variant (UML «bind» with TCell 
 
 domain · `hexablock_engine` · `variants/hexa_merge` · Abstract Factory (concrete factory), Builder (director) · Traces: FR-60, FR-63, FR-66, MERGE-3, NFR-01, NFR-05
 
-Creates the whole Hexa Merge family: a regular board of the configured radius (2, FR-60) through BoardBuilder, the rules with the reusable SlideMergeRule<NumberTile> and the scoring policy (createScoringPolicy: MergeScoringPolicy), a state with two spawned tiles from its piece source (createPieceSource: a SeededPieceSource over a TileSpawnRecipe), the capability undo (one step, no redo), and the high-score progress model. Target (2048) and spawn odds are configuration.
+Creates the whole Hexa Merge family: a regular board of the configured radius (2, FR-60) through BoardBuilder, the rules with the reusable SlideMergeRule<NumberTile> and the scoring policy (createScoringPolicy: MergeScoringPolicy), a state with two spawned tiles from its piece source (createPieceSource: a SeededPieceSource over a TileSpawnRecipe), the capability undo (one step, no redo), and the high-score progress model. Target and spawn odds are configuration: the target goes to MergeState.start and may be absent (then 2048); the odds default to 10 in 100.
 
 - **Attributes:** `-seed: int`, `-random: IRandomSource`, `-topology: ITopology`, `-radius: int`, `-target: NumberTile`, `-fourPerHundred: int`
 - **Operations:** `+HexaMergeFactory(seed : int, random : IRandomSource, topology : ITopology, radius : int, target : NumberTile, fourPerHundred : int)`, `+createBoard() : Board<NumberTile>`, `+createRules() : IGameRules<NumberTile, MergeMove, MergeState>`, `+createInitialState(board : Board<NumberTile>) : MergeState`, `+createCapabilities(engine : GameEngine<NumberTile, MergeMove, MergeState>) : CapabilitySet`, `+createProgressModel() : IProgressModel`, `-createScoringPolicy() : IScoringPolicy<MergeState>`, `-createPieceSource() : IPieceSource<TileSpawn>`
@@ -1335,34 +1336,34 @@ The content of a Hexa Merge cell: the integer of §1.5, inside a class because t
 
 #### `MergeState` — class
 
-domain · `hexablock_engine` · `variants/hexa_merge` · Memento (originator) · Traces: FR-60, FR-64, FR-65, FR-66, FR-16, SCORE-2
+domain · `hexablock_engine` · `variants/hexa_merge` · Memento (originator) · Traces: FR-60, FR-62, FR-63, FR-64, FR-65, FR-66, FR-16, MERGE-4, SCORE-2
 
-The state of a Hexa Merge game. start spawns two tiles (MERGE-3). withSlid keeps the compacted board and the direction of the swipe; afterMerges keeps the board after the collisions and the merged tiles with their cells, and sets targetReached when a merged value reaches the target; undoing that move restores targetReached = false, so the notice can show again. Saved whole for FR-16 (the unnamed constructor is the codec's); sourceCursor is the generator state.
+The state of a Hexa Merge game. start spawns two tiles (MERGE-3); its target may be absent and then defaults to 2048 (FR-64). withSlideApplied keeps the board after the slide and the merged tiles with their cells (mergedLastMove); targetReachedCellsLastMove gives the cells whose merged tile reaches the target; withTargetReached records the first time; withTileSpawned adds one tile on an empty cell and answers the new state with that cell. Undoing the move that reached the target restores targetReached = false, so the notice can show again. Saved whole for FR-16 (the unnamed constructor is the codec's); sourceCursor is the generator state.
 
 - **Invariant:** score >= 0.
-- **Attributes:** `-board: Board<NumberTile>`, `-score: int`, `-source: IPieceSource<TileSpawn>`, `-targetReached: bool`, `-lastDirection: int`, `-mergedLastMove: Map<Coordinate, NumberTile>`
-- **Operations:** `static +start(board : Board<NumberTile>, source : IPieceSource<TileSpawn>) : MergeState`, `+MergeState(board : Board<NumberTile>, score : int, source : IPieceSource<TileSpawn>, targetReached : bool) {exception InvalidValueError}`, `+board() : Board<NumberTile>`, `+score() : int`, `+targetReached() : bool`, `+lastDirection() : int`, `+mergedLastMove() : Map<Coordinate, NumberTile>`, `+sourceCursor() : int`, `+toSnapshot() : MergeSnapshot`, `+restoredFrom(snapshot : MergeSnapshot) : MergeState`, `+withSlid(board : Board<NumberTile>, direction : int) : MergeState`, `+afterMerges(merged : MergedBoard<NumberTile>, target : NumberTile) : MergeState`, `+withPointsAdded(points : int) : MergeState`, `+withSpawn() : MergeState`
-- **Relations:** realization `ISnapshotable<MergeState, MergeSnapshot>`; association `Board` [1] board; association `IPieceSource` [1] source; association `MergeSnapshot` (creates)
+- **Attributes:** `-board: Board<NumberTile>`, `-score: int`, `-source: IPieceSource<TileSpawn>`, `-target: NumberTile`, `-targetReached: bool`, `-mergedLastMove: Map<Coordinate, NumberTile>`
+- **Operations:** `static +start(board : Board<NumberTile>, source : IPieceSource<TileSpawn>, target : NumberTile) : MergeState`, `+MergeState(board : Board<NumberTile>, score : int, source : IPieceSource<TileSpawn>, target : NumberTile, targetReached : bool, mergedLastMove : Map<Coordinate, NumberTile>) {exception InvalidValueError}`, `+board() : Board<NumberTile>`, `+score() : int`, `+target() : NumberTile`, `+targetReached() : bool`, `+mergedLastMove() : Map<Coordinate, NumberTile>`, `+targetReachedCellsLastMove() : List<Coordinate>`, `+sourceCursor() : int`, `+toSnapshot() : MergeSnapshot`, `+restoredFrom(snapshot : MergeSnapshot) : MergeState`, `+withSlideApplied(board : Board<NumberTile>, merged : Map<Coordinate, NumberTile>) : MergeState`, `+withPointsAdded(points : int) : MergeState`, `+withTargetReached() : MergeState`, `+withTileSpawned() : SpawnedState`
+- **Relations:** realization `ISnapshotable<MergeState, MergeSnapshot>`; association `Board` [1] board; association `IPieceSource` [1] source; association `NumberTile` [1] target; association `MergeSnapshot` (creates)
 
 #### `MergeSnapshot` — memento
 
 domain · `hexablock_engine` · `variants/hexa_merge` · Memento (memento) · Traces: SCORE-2, MERGE-4, FR-66
 
-Memento of Hexa Merge: board, score, the tile source with its generator state, and whether the target was reached. Undo brings back the same next tile (MERGE-4). Only MergeState reads it, through package queries (the wide interface of Memento).
+Memento of Hexa Merge: board, score, the cursor of the tile source (its generator state) and whether the target was reached. Undo brings back the same next tile (MERGE-4): MergeState rebuilds its source at the cursor (restoredAt). Only MergeState creates it and reads it: the constructor is library-private (~) and the reads are package queries (the wide interface of Memento); in Dart the snapshot is a part of merge_state.dart and MergeState reads its private fields.
 
-- **Attributes:** `-board: Board<NumberTile>`, `-score: int`, `-source: IPieceSource<TileSpawn>`, `-targetReached: bool`
-- **Operations:** `+MergeSnapshot(board : Board<NumberTile>, score : int, source : IPieceSource<TileSpawn>, targetReached : bool)`, `~board() : Board<NumberTile>`, `~score() : int`, `~source() : IPieceSource<TileSpawn>`, `~targetReached() : bool`
-- **Relations:** association `Board` [1] board; association `IPieceSource` [1] source
+- **Attributes:** `-board: Board<NumberTile>`, `-score: int`, `-sourceCursor: int`, `-targetReached: bool`
+- **Operations:** `~MergeSnapshot(board : Board<NumberTile>, score : int, sourceCursor : int, targetReached : bool)`, `~board() : Board<NumberTile>`, `~score() : int`, `~sourceCursor() : int`, `~targetReached() : bool`
+- **Relations:** association `Board` [1] board
 
 #### `HexaMergeRules` — class
 
 domain · `hexablock_engine` · `variants/hexa_merge` · Strategy (concrete strategy), Strategy (context) · Traces: FR-61, FR-62, FR-63, FR-64, FR-65, MERGE-1, MERGE-3, SCORE-2, C-19c
 
-Orchestrates; the reusable rule and the state hold the logic, in the steps of §3.1. validate: the direction is one of the board's and the swipe changes something (SlideMergeRule.changes), else "hexa-merge-nothing-moves", so a useless swipe never reaches the history. apply: SlideMergeRule.compact moves the tiles to the edge and state.withSlid keeps the board and the direction. resolve runs the resolution rule, merge on collision: SlideMergeRule.mergeCollisions, state.afterMerges, the scoring policy's points, state.withPointsAdded, then state.withSpawn adds one tile in an empty cell; TilesMerged, TileSpawned and, the first time, TargetReached are the events. evaluate: lost when SlideMergeRule.canSlide is false (MERGE-1). Strategy context of IScoringPolicy. outcomeOf: the end and the statistics "score".
+Orchestrates; the reusable rule and the state hold the logic. validate: the direction is one of the board's and the swipe changes something (SlideMergeRule.changes), else "hexa-merge-nothing-moves", so a useless swipe never reaches the history. apply: SlideMergeRule.compact moves the tiles to the edge, SlideMergeRule.mergeCollisions merges each pair once (MERGE-2), and state.withSlideApplied keeps the board and the merged tiles. resolve: the scoring policy gives the points of the merges and state.withPointsAdded adds them; the first time state.targetReachedCellsLastMove() is not empty, state.withTargetReached records it; state.withTileSpawned adds one tile in an empty cell. TilesMerged (when tiles merged), TargetReached (the first time) and TileSpawned are the events. evaluate: lost when SlideMergeRule.canSlide is false (MERGE-1). Strategy context of IScoringPolicy. outcomeOf: the end and the statistics "score".
 
-- **Attributes:** `-slide: SlideMergeRule<NumberTile>`, `-scoring: IScoringPolicy<MergeState>`, `-target: NumberTile`
-- **Operations:** `+HexaMergeRules(slide : SlideMergeRule<NumberTile>, scoring : IScoringPolicy<MergeState>, target : NumberTile)`, `+boardOf(state : MergeState) : Board<NumberTile>`, `+validate(state : MergeState, move : MergeMove) : Validation`, `+apply(state : MergeState, move : MergeMove) : MergeState`, `+resolve(state : MergeState) : Resolution<MergeState>`, `+evaluate(state : MergeState) : GameEnd`, `+outcomeOf(state : MergeState) : GameOutcome`
-- **Relations:** realization `IGameRules<NumberTile, MergeMove, MergeState>`; association `SlideMergeRule` [1] slide; association `IScoringPolicy` [1] scoring; association `TilesMerged` (creates); association `TileSpawned` (creates); association `TargetReached` (creates)
+- **Attributes:** `-scoring: IScoringPolicy<MergeState>`, `-slideRule: SlideMergeRule<NumberTile>`
+- **Operations:** `+HexaMergeRules(scoring : IScoringPolicy<MergeState>, slideRule : SlideMergeRule<NumberTile>)`, `+boardOf(state : MergeState) : Board<NumberTile>`, `+validate(state : MergeState, move : MergeMove) : Validation`, `+apply(state : MergeState, move : MergeMove) : MergeState`, `+resolve(state : MergeState) : Resolution<MergeState>`, `+evaluate(state : MergeState) : GameEnd`, `+outcomeOf(state : MergeState) : GameOutcome`
+- **Relations:** realization `IGameRules<NumberTile, MergeMove, MergeState>`; association `IScoringPolicy` [1] scoring; association `SlideMergeRule` [1] slideRule; association `TilesMerged` (creates); association `TileSpawned` (creates); association `TargetReached` (creates)
 
 #### `TileSpawn` — class
 
@@ -1372,7 +1373,7 @@ A tile to add after a move: its value and a raw draw that picks one of the empty
 
 - **Invariant:** tile value is 2 or 4; 0 <= slotDraw <= 2^32 - 1.
 - **Attributes:** `-tile: NumberTile`, `-slotDraw: int`
-- **Operations:** `+TileSpawn(tile : NumberTile, slotDraw : int) {exception InvalidValueError}`, `+tile() : NumberTile`, `+cellIn(empty : List<Coordinate>) : Coordinate`
+- **Operations:** `+TileSpawn(tile : NumberTile, slotDraw : int) {exception InvalidValueError}`, `+tile() : NumberTile`, `+selectCell(empty : List<Coordinate>) : Coordinate`
 - **Relations:** association `NumberTile` [1] tile
 
 #### `TileSpawnRecipe` — class
@@ -1401,7 +1402,7 @@ domain · `hexablock_engine` · `variants/hexa_merge` · Traces: FR-62, C-06
 
 One or more merges happened (kind "tiles-merged"); the cells are where the merged tiles now lie. The TileMerged event of assignment §3.3.
 
-- **Operations:** `+TilesMerged(cells : List<Coordinate>)`, `+kind() : String`
+- **Operations:** `+TilesMerged(cells : Iterable<Coordinate>)`, `+kind() : String`
 - **Relations:** generalization `GameEvent`
 
 #### `TileSpawned` — event
@@ -1417,9 +1418,9 @@ A new tile appeared (kind "tile-spawned"); the cell is [at].
 
 domain · `hexablock_engine` · `variants/hexa_merge` · Traces: FR-64, MERGE-1
 
-The target tile (2048) appeared for the first time (kind "target-reached"); the cell is where it lies.
+The target tile (2048) appeared for the first time (kind "target-reached"); the cells are those whose merged tile reached the target on that move.
 
-- **Operations:** `+TargetReached(at : Coordinate)`, `+kind() : String`
+- **Operations:** `+TargetReached(cells : Iterable<Coordinate>)`, `+kind() : String`
 - **Relations:** generalization `GameEvent`
 
 ### Use cases (`hexablock_application`)

@@ -107,9 +107,9 @@ package "hexablock_engine / variants/hexa_sort" {
     +tilesRemovedLastMove() : int
     +canPlaceAt(at : Coordinate) : bool
     +hasEmptyCell() : bool
-    +withStackPlaced(at : Coordinate) : SortState
+    +withStackPlaced(at : Coordinate) : SortState {exception InvalidValueError}
     +withCascade(board : Board<ColorStack>, removed : List<TopBlock>) : SortState
-    +withPointsAdded(points : int) : SortState
+    +withPointsAdded(points : int) : SortState {exception InvalidValueError}
   }
   class HexaSortRules << (▲,#D4A300) >> #FFF4C2 {
     --
