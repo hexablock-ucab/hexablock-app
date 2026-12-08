@@ -64,12 +64,17 @@ int _rotateFirstFitPiece(HexaFitEngine game) {
   return slot;
 }
 
-/// The first cell where the first free Hexa Fit piece fits.
-Coordinate _firstFitFor(HexaFitEngine game) {
-  final free = game.state.freePieces.first;
+/// The first cell a player can tap to drop the piece in [slot]: the drop
+/// lands the middle of the piece on the tapped cell (dropAnchor).
+Coordinate _firstFitFor(HexaFitEngine game, int slot) {
+  final presenter = FitPresenter(HexTopology());
   return [
     for (final position in game.state.board.coordinates)
-      if (game.state.canPlace(free.id, position)) position,
+      if (presenter
+          .toMove(PlayerIntent.drop(slot, _cell(position)), game.state)
+          .validate(game.state)
+          .accepted)
+        position,
   ].first;
 }
 
@@ -181,7 +186,7 @@ void main() {
       final game = _fitGame();
       final slot = _rotateFirstFitPiece(game);
       final free = game.state.freePieces.first;
-      final placed = _firstFitFor(game);
+      final placed = _firstFitFor(game, slot);
 
       game.submit(
         presenter.toMove(PlayerIntent.drop(slot, _cell(placed)), game.state),
@@ -198,7 +203,7 @@ void main() {
     test('should_return_the_piece_to_the_tray_when_the_player_lifts_it', () {
       final game = _fitGame();
       final slot = _rotateFirstFitPiece(game);
-      final placed = _firstFitFor(game);
+      final placed = _firstFitFor(game, slot);
       game.submit(
         presenter.toMove(PlayerIntent.drop(slot, _cell(placed)), game.state),
       );
