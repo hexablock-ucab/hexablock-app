@@ -65,7 +65,7 @@ Placements that are not obvious:
 
 `packages/hexablock_adapters` implements local persistence in plain Dart over SQLite (`drift`, [ADR-0007](docs/adr/0007-local-data-and-view-models.md), [ADR-0012](docs/adr/0012-repositories-in-the-adapters-layer.md)):
 
-- **`AppDatabase`** defines tables for progress, saved games, and downloaded/cached levels, and supports `AppDatabase.inMemory()` (`NativeDatabase.memory()`) for integration and widget tests (C-24a, C-24c).
+- **`AppDatabase`** defines tables for progress, saved games, and downloaded/cached levels, and receives its executor: integration and widget tests pass `NativeDatabase.memory()` (C-24a, C-24c), and `app/lib/platform/database_opener.dart` opens a SQLite file on a phone or SQLite on WebAssembly in a browser.
 - **`DriftProgressRepository`** persists level completions, stars, best moves/time, and endless high scores with never-worsen merge semantics and pending-sync tracking.
 - **`DriftSavedGameRepository`** stores and restores encoded snapshots produced by `LinesStateCodec` and `MergeStateCodec`.
 - **`LocalLevelRepository`** merges bundled levels (read through `IAssetReader`) with locally stored levels and builds domain level objects through `FitLevelMapper` and `SortLevelMapper`.
@@ -427,6 +427,26 @@ flutter run          # on a connected device or emulator
   - A bundle identifier can be registered by one Apple ID only. If `ve.edu.ucab.hexablock.hexablockApp` is taken by a teammate's account, change it locally to a unique one and do not commit that change.
   - Never commit `DEVELOPMENT_TEAM`: the signing team is personal, so `project.pbxproj` keeps none.
   - The installation expires after a few days; repeat it just before the professor tests the app.
+
+### Preview on your phone (Windows, no Mac)
+
+Two ways, both from a Windows PC and an iPhone. Run the commands at the repository root, after `flutter pub get`.
+
+**1. In the browser, in seconds** (to work on the look). The PC and the iPhone are on the same Wi-Fi.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tool/serve-lan.ps1          # development, with hot reload
+powershell -ExecutionPolicy Bypass -File tool/serve-lan-release.ps1  # optimized build, to judge speed and animations
+```
+
+- The script prints the address for the iPhone. The first time it asks for administrator rights to open that port in Windows Firewall, for private networks only.
+- In development, open `http://localhost:8081` on the PC and the printed address on the iPhone, **one tab each**. Save a file, then press `r` in the terminal: both reload and keep their state (`R` restarts the app, `q` quits). Each browser has its own Flutter server, because Flutter 3.47.8 loses hot reload when two browsers share one.
+- In Safari, *Share > Add to Home Screen* opens it full screen with the HexaBlock icon.
+- The web version is a preview, not a delivery. Each address keeps its own progress in the browser, apart from the phone app. Browsers hold the music back until you interact (switch it off and on in Settings), and signing in will not work over the plain HTTP of the local network, because the secure storage needs HTTPS.
+
+**2. As an installed app** (to check the real thing): GitHub builds an unsigned IPA and Sideloadly installs it with a free Apple ID. See [docs/ios-sideload.md](docs/ios-sideload.md).
+
+The web build runs SQLite as WebAssembly: `app/web/sqlite3.wasm` and `app/web/drift_worker.js` are the released files of [sqlite3.dart](https://github.com/simolus3/sqlite3.dart/releases) and [drift](https://github.com/simolus3/drift/releases) for the versions of `pubspec.lock`. After upgrading either package, run `node tool/fetch-web-sqlite.mjs`; a test of the tools fails in CI until you do. `node tool/generate-app-icons.mjs` redraws the web and iOS icons.
 
 ## Running Tests
 
