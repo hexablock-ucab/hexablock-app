@@ -77,6 +77,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-04 | [Hexa Lines and Hexa Merge variants and presenters (E3 and E6, part 1)](#2026-12-04--hexa-lines-and-hexa-merge-variants-and-presenters-e3-and-e6-part-1-oddtasks0014-hexa-lines-and-merge-variantsmd) |
 | 2026-12-04 | [Playable four variants: Layer 2 sessions/use cases, Layer 3 Drift persistence, and 4-variant Flutter UI (B2)](#2026-12-04--playable-four-variants-layer-2-sessionsuse-cases-layer-3-drift-persistence-and-4-variant-flutter-ui-b2-oddtasks0015-playable-four-variantsmd) |
 | 2026-12-08 | [Credits and licenses screen (S20)](#2026-12-08--credits-and-licenses-screen-s20-oddtasks0026-creditsmd) |
+| 2026-12-08 | [Save and resume games in progress for all four variants](#2026-12-08--save-and-resume-games-in-progress-for-all-four-variants-oddtasks0025-save-all-variantsmd) |
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
 
@@ -687,6 +688,24 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** `generate-ui --check`, `check-test-names`, `check-architecture` and `dart format` pass; the rendered mockup 11 differs from the old PNG only in the changed hint. The widget tests run in CI.
 - **Lessons:** A credits screen must list what the build ships, not what the mockups used.
 
+### 2026-12-08 — Save and resume games in progress for all four variants ([odd/tasks/0025-save-all-variants.md](odd/tasks/0025-save-all-variants.md))
+
+- **Author:** Eduard Velasco
+- **Tool / model:** Google Antigravity — Gemini 4 Neon.
+- **Task:** Extend FR-16 and FR-19 identically in `hexablock-app` and `hexablock-api` so all four variants (Hexa Lines, Hexa Fit, Hexa Sort, Hexa Merge) save and resume their own in-progress game independently on the device — including Fit elapsed time and undo/redo history and Sort's seeded random cursor — saving on leave, pause and `AppLifecycleState.paused`, showing Home card saved badges and offering Continue vs. New game (FR-16, FR-19, FR-45, FIT-5, NFR-04, NFR-05, C-20, C-22, C-24c, C-25).
+- **Prompts (faithful paraphrase; originals in Spanish):**
+  - "Read and execute `N4-guardar-los-cuatro.md` and `00-comun.md`: update FR-16 and FR-19 identically in both repos (`hexablock-api` on branch `feat/save-all-variants`), add Fit and Sort state codecs persisting full state (Fit pieces/rotations, moves, elapsed time, undo/redo history; Sort board, stacks, goals, score, moves, seeded RNG state), save on leave/pause/`AppLifecycleState.paused`, discard on win/loss, show saved badges on Home cards and offer Continue or New game, add codec round-trip, SQLite multi-variant integration, and widget tests, and update `class-model.json`."
+  - "The stack was merged into `main`: merge `origin/main` without rebasing (preserving all `AI_USAGE.md` entries and `main` fixes), renumber the ODD task to `0025`, run all quality checks, and open/retarget the draft PR against `main`."
+- **Result:** Identical `docs/requirements.md` update in `hexablock-app` and `hexablock-api` (`feat/save-all-variants`); domain restore constructors (`FitState.restore`, `SortState.restore`, `GameStopwatch.resumed`, `SnapshotHistory.restored`, `RedoableSnapshotHistory.restored`, `HexaFitFactory.resumed`); Layer 2 `SavedGame.levelId`, `GameSummary.savedLevelId`, `LevelSummary.hasSavedGame`, `IVariantModule.resumeSession(saved, [levelDocument])`, `ContinueGameUseCase` loading level documents and discarding stale saves, `ListLevelsUseCase` reporting saved levels; Layer 3 `FitStateMapper` (including elapsed seconds and undo/redo history), `SortStateMapper` (preserving `sourceCursor` via `restoredAt`), `HexaFitModule` and `HexaSortModule` wired with `savesGames => true`, `AppDatabase` schema migration v1 -> v2 (`saved_games.level_id`), `DriftSavedGameRepository` persisting `levelId`; Layer 4 `AppLifecycleState.paused` observer in `GameScreen`, Home card saved badges, Level Select "Continue · Level N" card, Resume/New game dialog, bilingual ARB strings; codec round-trip, SQLite multi-variant integration, and widget tests; updated `class-model.json` and 16 regenerated class-model outputs, `README.md`, and `docs/EXTENSIBILITY.md`.
+- **Team modifications:** Pending review by Eduard, Valentina, and Ali on the draft PR.
+- **Errors and corrections:**
+  - `TopologyRegistry.byId` was assumed when adding `topologyOf` to `FitLevelMapper` and `SortLevelMapper` — caught by `flutter analyze`; corrected to `_topologies.resolve(...)`.
+  - A `0..1` multiplicity on `ListLevelsUseCase` -> `ISavedGameRepository` in `class-model.json` failed `[optional-type]` in `class-model/generate.mjs --check` — corrected to `1` matching `ListGamesUseCase`.
+  - Checking `boardHidden` widget rendering while `AppLifecycleState.paused` is active in a widget test failed because `TestWidgetsFlutterBinding` disables frames while paused — verified real SQLite persistence directly during pause and resumed UI state after `AppLifecycleState.resumed`.
+  - After merging `origin/main`, two `FitLevel`/`SortLevel` test helpers referenced non-existent `.header.id` / `.levelId` getters (levels encapsulate their header) — caught by `flutter analyze`; corrected to pass `header.id` from the test builder.
+- **Verification:** `dart format --output=none --set-exit-if-changed .`, `flutter analyze --fatal-infos --fatal-warnings`, `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, `node tool/generate-ui.mjs --check`, `node tool/class-model/generate.mjs --check`, `node tool/run-tests.mjs` across all 4 packages, `node tool/check-coverage.mjs`, and SHA-256 comparison confirming `docs/requirements.md` is byte-for-byte identical in both repositories.
+- **Lessons:** Checking canonical class names in `class-model.json` before coding prevented creating duplicate `*StateCodec` adapters next to `LinesStateMapper` and `MergeStateMapper`. Merging a squash-merged `main` by classifying files against the previously merged branch commit turns dozens of `add/add` conflicts into a clean 3-way merge.
+
 ## Critical evaluation
 
 - **Approximate share of code with AI assistance:** TODO (updated at the end of the project).
@@ -727,6 +746,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-02 | Part 2 worker wrote engine code before tests instead of RED → GREEN; `TileColor` doc comment named variants in `core/`; `IUndoable.undo()` as `void` made `CapabilitySet.undo()` answer `true` on refused restores | Reported in task log and validated with 3 deliberate mutations (5 tests failed); grep check; review and T9 RED → GREEN fix | Process / Design |
 | 2026-12-04 | One test in `game_engine_test.dart` performed a second Act inside Assert and another called a `when*` helper in Arrange | T9 audit of `packages/hexablock_engine/test/` against AAA rules | Testing |
 | 2026-12-08 | A merge pushed with four failing tests because the output was filtered; a commit that swallowed the staged files of a rejected one | Reading the full test output; `git show --stat` before pushing | Process |
+| 2026-12-08 | Assumed `TopologyRegistry.byId`, `0..1` multiplicity in `class-model.json`, and public `level.header` getter in test doubles; asserted widget frames while `AppLifecycleState.paused` | `flutter analyze`, `class-model/generate.mjs --check`, and `flutter test` in the workspace | Code / Tooling |
 - **Impact on productivity and quality:** TODO.
 
 ## Effective prompts

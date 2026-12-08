@@ -1,8 +1,8 @@
-# 0021 — Save and resume games in progress for all four variants
+# 0025 — Save and resume games in progress for all four variants
 
-- **Status:** In progress
+- **Status:** Verifying
 - **Owner:** Eduard Velasco
-- **Branch / PR:** `feat/save-all-variants` (base `fix/place-pieces`) · linked API PR `feat/save-all-variants`
+- **Branch / PR:** `feat/save-all-variants` (base `main`) · linked API PR `feat/save-all-variants` (base `main`)
 - **Requirements:** FR-16, FR-19, FR-45, FIT-5, NFR-04, NFR-05, C-20, C-22, C-24c, C-25
 - **ADRs:** 0003, 0007, 0010, 0011, 0012
 
@@ -47,7 +47,7 @@ Every variant (Hexa Lines, Hexa Fit, Hexa Sort, Hexa Merge) saves its own game i
 - `packages/hexablock_application/**`
 - `packages/hexablock_adapters/**`
 - `app/**`
-- `docs/ui/l10n/**`, `docs/diagrams/class-model.json` (and generated outputs), `docs/domain-model.md`, `README.md`, `AI_USAGE.md`, `odd/tasks/0021-save-all-variants.md`
+- `docs/ui/l10n/**`, `docs/diagrams/class-model.json` (and generated outputs), `docs/domain-model.md`, `README.md`, `docs/EXTENSIBILITY.md`, `AI_USAGE.md`, `odd/tasks/0025-save-all-variants.md`
 
 ## Tasks
 

@@ -22,7 +22,7 @@ Each dimension of variability of the assignment (§1.5) has its place; `docs/dom
 | Piece source | `IPieceSource<TPiece>`, `IPieceRecipe<TPiece>` | `SeededPieceSource` with `CatalogRecipe`, `StackRecipe`, `TileSpawnRecipe`; `FixedPieceSource` | the variant's factory or level | C-19d |
 | Undo, redo, timer | `IUndoable`, `IRedoable`, `ITimed` in a `CapabilitySet` | `SnapshotHistory`, `RedoableSnapshotHistory`, `GameStopwatch` | the variant's factory (`createCapabilities`) | C-21 |
 | Intents, views and notices of one variant | `IVariantPresenter<TMove, TState>` (layer 2 port): `understands`/`toMove`, `present` (the `SessionView` with its `TrayUse` and `hintKeys`), `noticeOf` (its own events → `Notice`) | `LinesPresenter`, `FitPresenter`, `SortPresenter`, `MergePresenter` | the variant's module, into its `GameSession` | C-20, C-22 |
-| Saved game in progress | `IStateCodec<TState>` (layer 2 port) | `LinesStateMapper`, `MergeStateMapper` | the variant's module | FR-16 |
+| Saved game in progress | `IStateCodec<TState>` (layer 2 port) | `LinesStateMapper`, `FitStateMapper`, `SortStateMapper`, `MergeStateMapper` | the variant's module | FR-16 |
 | Level file | a level entity and its builder (GoF Builder) | `FitLevel` with `FitLevelBuilder`, `SortLevel` with `SortLevelBuilder`, directed by `FitLevelMapper`, `SortLevelMapper` | the variant's module; `DriftLevelRepository` finds the files of every game in `assets/levels/<gameId>/` through `IAssetReader.pathsIn` | ADR-0006, FR-04 |
 | Lines piece catalog | configuration asset `app/assets/catalogs/hexa-lines.json` | read by `AssetLinesCatalog` (checks 1–5 cells and a known color) | `CompositionRoot`, which loads it once and gives it to `HexaLinesModule` | LINES-5 |
 | Cell shape | `ITopology` (Strategy) and `IBoardRenderer` | `HexTopology`, `HexBoardRenderer` | `CompositionRoot`, into `TopologyRegistry` | ADR-0004, C-31 |
@@ -66,7 +66,7 @@ Hexa Fill (assignment §3.1): paint cells under constraints. Say its cell holds 
 - `app/lib/rendering/board_palette.dart`: only if the presenter emits a fill key that is not a tile color, `piece-<id>` or `merge-<value>`.
 - Audio: the app wires `SilentAudioOutput` today, so there is no cue map to extend yet.
 
-**An endless fifth variant** follows the same steps without a level entity, level mapper, level folder or level-select hint. If it saves games in progress (FR-16), it adds a codec `implements IStateCodec<TState>` in `variants/<id>/` and answers `savesGames` true; Continue and leaving then work through `ContinueGameUseCase` and `LeaveGameUseCase` unchanged. Its configuration (a radius, a target) is a value the composition root passes to its module.
+**An endless fifth variant** follows the same steps without a level entity, level mapper, level folder or level-select hint. Any variant (endless or level-based) that saves games in progress (FR-16) adds a codec `implements IStateCodec<TState>` in `variants/<id>/` and answers `savesGames` true; Continue, pausing, leaving and background saves then work through `ContinueGameUseCase`, `PauseGameUseCase` and `LeaveGameUseCase` unchanged. Its configuration (a radius, a target) is a value the composition root passes to its module.
 
 **Do not change:** everything in *The engine never changes*, the other variants, `GameScreen` and `GameViewModel` (they render the neutral `SessionView`, the `Notice` of each `SessionUpdate` and the game and level each `StartResult` names), `DriftLevelRepository` and the use cases (they reach the variant only through `IVariantModule` and `IPlayableSession`).
 
