@@ -511,5 +511,28 @@ void main() {
         );
       },
     );
+
+    test('should_refuse_relocation_when_target_overlaps_another_piece', () {
+      final game = FitTestApi.onALine()
+          .givenPlaced(0, 0, 0)
+          .givenPlaced(1, 2, 0);
+
+      final overlapping = game.whenRelocating(0, 1, 0);
+
+      expect(overlapping, isFalse);
+      expect(game.thenState.moves, 2);
+      expect(game.thenState.board.cellAt(FitMother.at(0, 0)), 0);
+      expect(game.thenState.board.cellAt(FitMother.at(2, 0)), 1);
+    });
+
+    test('should_refuse_relocation_when_target_leaves_the_figure', () {
+      final game = FitTestApi.onALine().givenPlaced(0, 0, 0);
+
+      final outside = game.whenRelocating(0, 5, 0);
+
+      expect(outside, isFalse);
+      expect(game.thenState.moves, 1);
+      expect(game.thenState.board.cellAt(FitMother.at(0, 0)), 0);
+    });
   });
 }

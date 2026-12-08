@@ -18,12 +18,43 @@ class FitTestApi {
 
   /// Starts a new game of the default level through [GameAssembler.newGame]
   /// and [HexaFitFactory].
-  factory FitTestApi.newGame({int parMoves = 3, int parSeconds = 30}) {
+  factory FitTestApi.newGame({int parMoves = 3, int parSeconds = 30}) =>
+      FitTestApi._start(
+        FitMother.level(parMoves: parMoves, parSeconds: parSeconds),
+      );
+
+  /// A new game on a line of six cells with three dominoes, which has room to
+  /// relocate a piece onto another one.
+  factory FitTestApi.onALine() => FitTestApi._start(
+    FitMother.level(
+      figure: const [
+        [0, 0],
+        [1, 0],
+        [2, 0],
+        [3, 0],
+        [4, 0],
+        [5, 0],
+      ],
+      pieces: const [
+        [
+          [0, 0],
+          [1, 0],
+        ],
+        [
+          [0, 0],
+          [1, 0],
+        ],
+        [
+          [0, 0],
+          [1, 0],
+        ],
+      ],
+    ),
+  );
+
+  factory FitTestApi._start(FitLevel level) {
     final clock = FakeClock();
-    final factory = FitMother.factory(
-      level: FitMother.level(parMoves: parMoves, parSeconds: parSeconds),
-      clock: clock,
-    );
+    final factory = FitMother.factory(level: level, clock: clock);
     return FitTestApi._(clock, const GameAssembler().newGame(factory));
   }
 
