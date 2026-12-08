@@ -1,6 +1,6 @@
 # 0021 — Audit and merge of the pull request stack #34 to #45
 
-- **Status:** In progress
+- **Status:** Done
 - **Owner:** Eduard Velasco (with Claude Code)
 - **Branch / PR:** the fixes live in the branch of the pull request where each defect was born; this document travels in `fix/place-pieces` · #45
 - **Requirements:** C-05, C-12, C-20, C-23 to C-25, C-31, NFR-01, NFR-02, FR-16, FR-19, LINES-5, FIT-7
@@ -49,4 +49,4 @@ Every pull request of the stack (#34 → #32 → #33 → #36 → … → #45) re
 - 2026-12-08 — Each fix was made test first by an `odd-worker` in the branch's worktree, checked by the parent and propagated upward with `git merge` (no rebase, no force push).
 - 2026-12-08 — Eduard (verbatim): "Te interrumpió el límite de uso. Continúa exactamente donde quedaste. Antes de seguir: revisa git status y git log, haz commit de lo que ya funciona y push, para no perder trabajo si vuelve a cortarse. Desde ahora haz commit y push al cerrar cada paso. Luego termina la tarea según tus instrucciones originales."
 - 2026-12-08 — A merge of `feat/sound` into `fix/place-pieces` was pushed with four failing tests (the output filter hid the failure); fixed in the next commit (cee3eb8) before #45 was merged.
-- 2026-12-08 — Merged so far: #34, #32, #33, #36, #37, #38, #39.
+- 2026-12-08 — Squash-merged in order, each after a green CI: #34, #32, #33, #36, #37, #38, #39, #40, #41, #42, #43, #44; #45 last, with this document. After each squash the next branch merged `main`; every merge was checked to change no file of the branch.
