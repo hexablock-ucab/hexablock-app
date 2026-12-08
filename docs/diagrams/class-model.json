@@ -9405,7 +9405,10 @@
           "visibility": "public",
           "static": false,
           "abstract": false,
-          "kind": "query"
+          "kind": "query",
+          "exceptions": [
+            "InvalidValueError"
+          ]
         },
         {
           "name": "withCascade",
@@ -9437,7 +9440,10 @@
           "visibility": "public",
           "static": false,
           "abstract": false,
-          "kind": "query"
+          "kind": "query",
+          "exceptions": [
+            "InvalidValueError"
+          ]
         }
       ],
       "literals": [],

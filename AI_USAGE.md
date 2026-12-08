@@ -60,6 +60,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-02 | [Level reading on the engine core and the final class model (E10)](#2026-12-02--level-reading-on-the-engine-core-and-the-final-class-model-e10-oddtasks0007-level-buildersmd) |
 | 2026-12-01 | [Home, settings, themes and languages (E1)](#2026-12-01--home-settings-themes-and-languages-e1-oddtasks0008-home-settings-navigationmd) |
 | 2026-12-02 | [Home and settings on the final class model (E1)](#2026-12-02--home-and-settings-on-the-final-class-model-e1-oddtasks0008-home-settings-navigationmd) |
+| 2026-12-02 | [Hexa Sort rules on the engine (E5, part 1)](#2026-12-02--hexa-sort-rules-on-the-engine-e5-part-1-oddtasks0011-hexa-sort-rulesmd) |
 | 2026-11-25 | [App skeleton: pub workspace, composition root and CI](#2026-11-25--app-skeleton-pub-workspace-composition-root-and-ci-oddtasks0001-bootstrap-workspacemd) |
 | 2026-11-28 | [Offline play and synchronization ADR (D6)](#2026-11-28--offline-play-and-synchronization-adr-d6-docs-no-task-document) |
 | 2026-12-01 | [App skeleton ready for review](#2026-12-01--app-skeleton-ready-for-review-testing-rules-material_ui-and-adapter-placement-oddtasks0001-bootstrap-workspacemd) |
@@ -496,6 +497,19 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** Local CI run in T9 (2026-12-04, exact exit codes in `odd/tasks/0010-engine-core.md`): `dart format` (0 changed), `flutter analyze --fatal-infos --fatal-warnings` (0 issues), `node tool/run-tests.mjs` (132 engine + 10 adapter + 1 app = 143 passed), `node tool/check-architecture.mjs` (OK), `node tool/check-test-names.mjs` (143 OK), `node tool/check-coverage.mjs` (98.6% in `packages/hexablock_engine/lib`, 98.5% total), `node tool/class-model/generate.mjs --check` (16 files match), `node --test "tool/**/*.test.mjs"` (59/60 pass; 56/56 class-model tests pass, 1 known Windows-only failure in `tool/sync-levels.test.mjs`), and Conventional Commits check on `origin/main..HEAD`.
 - **Lessons:** Enforcing test-first discipline catches contract gaps early (a `void` `undo()` hid refused restores behind `CapabilitySet`); when an agent slips out of RED → GREEN, deliberate mutation checks and a strict AAA audit expose missing assertions and hidden second acts before review.
 
+### 2026-12-02 — Hexa Sort rules on the engine (E5, part 1) ([odd/tasks/0011-hexa-sort-rules.md](odd/tasks/0011-hexa-sort-rules.md))
+
+- **Author:** Valentina Maza
+- **Tool / model:** Claude (claude.ai agent session, configured model Claude Opus 5.5), with Dart 3.14 in the workspace and a stand-in for `package:test`; CI runs the real toolchain.
+- **Task:** E5 of the plan, the part that does not need the game session: the Hexa Sort rules on the generic engine of #34 (FR-50 to FR-56, SORT-1 to SORT-8).
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - "All checked; what do we do to keep going?"
+- **Result:** `CascadeTransferRule` (SORT-1 to SORT-4, with `StackTransferred` and `BlockRemoved`), `SortState`, `HexaSortRules`, `HexaSortEngine`, `SortScoringPolicy`, `SortLevelProgress` and `HexaSortFactory`, with 17 tests: the cascade cases, the refused cell, a placed move, the win on a full board, the loss, a replay of five moves and the progress order.
+- **Team modifications:** Pending review. Open question 1 of task 0011: `SortState` keeps the cell of the last placement, which the model does not draw.
+- **Errors and corrections:** Two test names without `_when_` — `tool/check-test-names.mjs`; renamed.
+- **Verification:** in the workspace, `dart format` clean, `dart analyze --fatal-infos` with no issues, engine 182 tests and adapters 19 pass; `check-architecture` and `check-test-names` pass.
+- **Lessons:** Writing the SORT examples as tests first made the order rules of SORT-2 and SORT-3 concrete before the code.
+
 ## Critical evaluation
 
 - **Approximate share of code with AI assistance:** TODO (updated at the end of the project).
@@ -521,6 +535,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-11-25 | The test-name check skipped tests whose name `dart format` moved to the next line | The count it printed (2) did not match the tests that ran (4) | Tooling |
 | 2026-12-01 | A static constant and a field with the same name in `SortLevelBuilder`; one-line `if` statements against the lint set | `flutter test` and `flutter analyze` on the MacBook Neo | Code |
 | 2026-12-02 | A helper defined twice in the test support; upper-case check codes in test names | `dart analyze` and `check-test-names.mjs` in the workspace | Code |
+| 2026-12-02 | Two Hexa Sort test names without `_when_` | `check-test-names.mjs` in the workspace | Code |
 | 2026-12-02 | The adapters rule matched `hexablock_application` as if it were `hexablock_app`; E1 was pushed without running `check-architecture.mjs` | The `quality` check of PR #33 | Tooling |
 | 2026-12-02 | Part 2 worker wrote engine code before tests instead of RED → GREEN; `TileColor` doc comment named variants in `core/`; `IUndoable.undo()` as `void` made `CapabilitySet.undo()` answer `true` on refused restores | Reported in task log and validated with 3 deliberate mutations (5 tests failed); grep check; review and T9 RED → GREEN fix | Process / Design |
 | 2026-12-04 | One test in `game_engine_test.dart` performed a second Act inside Assert and another called a `when*` helper in Arrange | T9 audit of `packages/hexablock_engine/test/` against AAA rules | Testing |
