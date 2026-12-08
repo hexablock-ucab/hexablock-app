@@ -65,7 +65,7 @@ package "hexablock_adapters / levels" {
 package "hexablock_adapters / persistence" {
   class DriftProgressRepository << (●,#2F6DB5) >> #DCEBFA {
     --
-    +DriftProgressRepository(database : AppDatabase, mapper : ProgressRowMapper)
+    +DriftProgressRepository(database : AppDatabase, mapper : ProgressRowMapper, variants : VariantRegistry)
     +hasBest(owner : ProgressOwner, gameId : String, levelId : String) : Future<bool>
     +bestOf(owner : ProgressOwner, gameId : String, levelId : String) : Future<ProgressRecord>
     +allOf(owner : ProgressOwner, gameId : String) : Future<List<ProgressRecord>>
@@ -294,6 +294,9 @@ package "hexablock_application / ports/output" {
   interface ISessionListener << (►,#7E57C2) interface >> #ECE2F7
   interface IConnectivity << (►,#7E57C2) interface >> #ECE2F7
 }
+package "hexablock_application / variants" {
+  class VariantRegistry << (■,#7E57C2) >> #ECE2F7
+}
 package "hexablock_engine / core/time" {
   interface IClock << (►,#D4A300) interface >> #FFF4C2
 }
@@ -329,6 +332,7 @@ package "hexablock_application / session" {
 hide LevelHeader members
 hide ILevelRepository members
 hide IProgressRepository members
+hide VariantRegistry members
 hide ISavedGameRepository members
 hide IPreferencesRepository members
 hide ISessionStore members
@@ -370,6 +374,7 @@ DriftLevelRepository --> "1" AppDatabase : database
 DriftProgressRepository ..|> IProgressRepository
 DriftProgressRepository --> "1" ProgressRowMapper : mapper
 DriftProgressRepository --> "1" AppDatabase : database
+DriftProgressRepository --> "1" VariantRegistry : variants
 DriftSavedGameRepository ..|> ISavedGameRepository
 DriftSavedGameRepository --> "1" AppDatabase : database
 ProgressRowMapper --> ProgressDto : creates >

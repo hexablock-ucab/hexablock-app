@@ -74,17 +74,6 @@ class HexaFitModule implements IVariantModule {
   }
 
   @override
-  bool isBetter(GameResult candidate, GameResult best) {
-    final stars = (candidate.stats['stars'] ?? 0) - (best.stats['stars'] ?? 0);
-    if (stars != 0) {
-      return stars > 0;
-    }
-    for (final key in const ['moves', 'seconds']) {
-      final diff = (candidate.stats[key] ?? 0) - (best.stats[key] ?? 0);
-      if (diff != 0) {
-        return diff < 0;
-      }
-    }
-    return candidate.achievedAt.isBefore(best.achievedAt);
-  }
+  bool isBetter(GameResult candidate, GameResult best) =>
+      FitLevelProgress.outranks(candidate, best);
 }

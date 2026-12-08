@@ -145,6 +145,7 @@ package "hexablock_engine / variants/hexa_sort" {
     +earnsResult(outcome : GameOutcome) : bool
     +resultOf(outcome : GameOutcome, at : DateTime) : GameResult {exception InvalidValueError}
     +isBetter(candidate : GameResult, best : GameResult) : bool
+    {static} +outranks(candidate : GameResult, best : GameResult) : bool
   }
   class StackTransferred << (▲,#D4A300) Event >> #FFF4C2 {
     --

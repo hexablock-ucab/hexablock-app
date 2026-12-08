@@ -8225,6 +8225,24 @@
           "static": false,
           "abstract": false,
           "kind": "query"
+        },
+        {
+          "name": "outranks",
+          "parameters": [
+            {
+              "name": "candidate",
+              "type": "GameResult"
+            },
+            {
+              "name": "best",
+              "type": "GameResult"
+            }
+          ],
+          "returns": "bool",
+          "visibility": "public",
+          "static": true,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -8261,7 +8279,7 @@
         "C-19e"
       ],
       "invariant": null,
-      "summary": "Hexa Fit progress for one level: a covered figure earns a result (a Fit level is never lost, FR-43) with \"stars\" from the level (level.starsFor(moves, seconds), FIT-3), \"moves\" and \"seconds\", so the par is not copied here; better by stars, then fewer moves, then fewer seconds (RANK-1)."
+      "summary": "Hexa Fit progress for one level: a covered figure earns a result (a Fit level is never lost, FR-43) with \"stars\" from the level (level.starsFor(moves, seconds), FIT-3), \"moves\" and \"seconds\", so the par is not copied here; better by stars, then fewer moves, then fewer seconds (RANK-1). outranks is the RANK-1 order of the variant (more stars, then fewer moves, then fewer seconds, then the earlier date); it is static because it needs no level, so isBetter, the variant module and the sync all use this one order."
     },
     {
       "name": "HexaSortEngine",
@@ -10049,6 +10067,24 @@
           "static": false,
           "abstract": false,
           "kind": "query"
+        },
+        {
+          "name": "outranks",
+          "parameters": [
+            {
+              "name": "candidate",
+              "type": "GameResult"
+            },
+            {
+              "name": "best",
+              "type": "GameResult"
+            }
+          ],
+          "returns": "bool",
+          "visibility": "public",
+          "static": true,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -10084,7 +10120,7 @@
         "C-19e"
       ],
       "invariant": null,
-      "summary": "Hexa Sort progress for one level: only a won level earns a result (SORT-7), with \"stars\" from the level (level.starsFor(moves)), \"moves\" and the informative \"score\"; the thresholds are not copied here; better by stars, then fewer moves (RANK-1)."
+      "summary": "Hexa Sort progress for one level: only a won level earns a result (SORT-7), with \"stars\" from the level (level.starsFor(moves)), \"moves\" and the informative \"score\"; the thresholds are not copied here; better by stars, then fewer moves (RANK-1). outranks is the RANK-1 order of the variant (more stars, then fewer moves, then the earlier date); it is static because it needs no level, so isBetter, the variant module and the sync all use this one order."
     },
     {
       "name": "StackTransferred",
@@ -20117,6 +20153,12 @@
           "type": "ProgressRowMapper",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "variants",
+          "type": "VariantRegistry",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -20130,6 +20172,10 @@
             {
               "name": "mapper",
               "type": "ProgressRowMapper"
+            },
+            {
+              "name": "variants",
+              "type": "VariantRegistry"
             }
           ],
           "returns": null,
@@ -20319,6 +20365,15 @@
           "multiplicity": "1",
           "role": "database",
           "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "VariantRegistry",
+          "targetType": "VariantRegistry",
+          "label": null,
+          "multiplicity": "1",
+          "role": "variants",
+          "bindings": null
         }
       ],
       "patterns": [
@@ -20333,7 +20388,7 @@
         "ADR-0007"
       ],
       "invariant": null,
-      "summary": "Progress per owner, game and level, and the pending-sync marks, in the drift database (SQLite, ADR-0007, ADR-0009 §1). Adapter of AppDatabase to IProgressRepository."
+      "summary": "Progress per owner, game and level, and the pending-sync marks, in the drift database (SQLite, ADR-0007, ADR-0009 §1). Adapter of AppDatabase to IProgressRepository. save never worsens a stored best: it asks the variant's module in the registry, whose order is the engine's progress model (RANK-1)."
     },
     {
       "name": "DriftSavedGameRepository",

@@ -141,6 +141,7 @@ package "hexablock_engine / variants/hexa_fit" {
     +earnsResult(outcome : GameOutcome) : bool
     +resultOf(outcome : GameOutcome, at : DateTime) : GameResult {exception InvalidValueError}
     +isBetter(candidate : GameResult, best : GameResult) : bool
+    {static} +outranks(candidate : GameResult, best : GameResult) : bool
   }
 }
 package "hexablock_adapters / variants/hexa_fit" {

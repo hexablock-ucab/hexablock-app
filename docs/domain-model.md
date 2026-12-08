@@ -1153,10 +1153,10 @@ Builds a FitLevel from the raw parts of a level file and reports every refusal a
 
 domain · `hexablock_engine` · `variants/hexa_fit` · Strategy (concrete strategy) · Traces: FIT-3, FR-44, RANK-1, C-19e
 
-Hexa Fit progress for one level: a covered figure earns a result (a Fit level is never lost, FR-43) with "stars" from the level (level.starsFor(moves, seconds), FIT-3), "moves" and "seconds", so the par is not copied here; better by stars, then fewer moves, then fewer seconds (RANK-1).
+Hexa Fit progress for one level: a covered figure earns a result (a Fit level is never lost, FR-43) with "stars" from the level (level.starsFor(moves, seconds), FIT-3), "moves" and "seconds", so the par is not copied here; better by stars, then fewer moves, then fewer seconds (RANK-1). outranks is the RANK-1 order of the variant (more stars, then fewer moves, then fewer seconds, then the earlier date); it is static because it needs no level, so isBetter, the variant module and the sync all use this one order.
 
 - **Attributes:** `-level: FitLevel`
-- **Operations:** `+FitLevelProgress(level : FitLevel)`, `+earnsResult(outcome : GameOutcome) : bool`, `+resultOf(outcome : GameOutcome, at : DateTime) : GameResult {exception InvalidValueError}`, `+isBetter(candidate : GameResult, best : GameResult) : bool`
+- **Operations:** `+FitLevelProgress(level : FitLevel)`, `+earnsResult(outcome : GameOutcome) : bool`, `+resultOf(outcome : GameOutcome, at : DateTime) : GameResult {exception InvalidValueError}`, `+isBetter(candidate : GameResult, best : GameResult) : bool`, `static +outranks(candidate : GameResult, best : GameResult) : bool`
 - **Relations:** realization `IProgressModel`; association `FitLevel` [1] level
 
 ### Hexa Sort (domain)
@@ -1276,10 +1276,10 @@ domain · `hexablock_engine` · `variants/hexa_sort` · Strategy (concrete strat
 
 domain · `hexablock_engine` · `variants/hexa_sort` · Strategy (concrete strategy) · Traces: SORT-7, RANK-1, C-19e
 
-Hexa Sort progress for one level: only a won level earns a result (SORT-7), with "stars" from the level (level.starsFor(moves)), "moves" and the informative "score"; the thresholds are not copied here; better by stars, then fewer moves (RANK-1).
+Hexa Sort progress for one level: only a won level earns a result (SORT-7), with "stars" from the level (level.starsFor(moves)), "moves" and the informative "score"; the thresholds are not copied here; better by stars, then fewer moves (RANK-1). outranks is the RANK-1 order of the variant (more stars, then fewer moves, then the earlier date); it is static because it needs no level, so isBetter, the variant module and the sync all use this one order.
 
 - **Attributes:** `-level: SortLevel`
-- **Operations:** `+SortLevelProgress(level : SortLevel)`, `+earnsResult(outcome : GameOutcome) : bool`, `+resultOf(outcome : GameOutcome, at : DateTime) : GameResult {exception InvalidValueError}`, `+isBetter(candidate : GameResult, best : GameResult) : bool`
+- **Operations:** `+SortLevelProgress(level : SortLevel)`, `+earnsResult(outcome : GameOutcome) : bool`, `+resultOf(outcome : GameOutcome, at : DateTime) : GameResult {exception InvalidValueError}`, `+isBetter(candidate : GameResult, best : GameResult) : bool`, `static +outranks(candidate : GameResult, best : GameResult) : bool`
 - **Relations:** realization `IProgressModel`; association `SortLevel` [1] level
 
 #### `StackTransferred` — event
@@ -2206,11 +2206,11 @@ Bundled level assets (through IAssetReader) and downloaded definitions in the dr
 
 adapters · `hexablock_adapters` · `persistence` · Adapter (adapter) · Traces: FR-08, NFR-02, ADR-0007
 
-Progress per owner, game and level, and the pending-sync marks, in the drift database (SQLite, ADR-0007, ADR-0009 §1). Adapter of AppDatabase to IProgressRepository.
+Progress per owner, game and level, and the pending-sync marks, in the drift database (SQLite, ADR-0007, ADR-0009 §1). Adapter of AppDatabase to IProgressRepository. save never worsens a stored best: it asks the variant's module in the registry, whose order is the engine's progress model (RANK-1).
 
-- **Attributes:** `-database: AppDatabase`, `-mapper: ProgressRowMapper`
-- **Operations:** `+DriftProgressRepository(database : AppDatabase, mapper : ProgressRowMapper)`, `+hasBest(owner : ProgressOwner, gameId : String, levelId : String) : Future<bool>`, `+bestOf(owner : ProgressOwner, gameId : String, levelId : String) : Future<ProgressRecord>`, `+allOf(owner : ProgressOwner, gameId : String) : Future<List<ProgressRecord>>`, `+save(owner : ProgressOwner, record : ProgressRecord) : Future<void>`, `+replaceAll(owner : ProgressOwner, gameId : String, records : List<ProgressRecord>) : Future<void>`, `+discardAll(owner : ProgressOwner, gameId : String) : Future<void>`, `+pendingGames(owner : ProgressOwner) : Future<List<String>>`, `+clearPending(owner : ProgressOwner, gameId : String) : Future<void>`
-- **Relations:** realization `IProgressRepository`; association `ProgressRowMapper` [1] mapper; association `AppDatabase` [1] database
+- **Attributes:** `-database: AppDatabase`, `-mapper: ProgressRowMapper`, `-variants: VariantRegistry`
+- **Operations:** `+DriftProgressRepository(database : AppDatabase, mapper : ProgressRowMapper, variants : VariantRegistry)`, `+hasBest(owner : ProgressOwner, gameId : String, levelId : String) : Future<bool>`, `+bestOf(owner : ProgressOwner, gameId : String, levelId : String) : Future<ProgressRecord>`, `+allOf(owner : ProgressOwner, gameId : String) : Future<List<ProgressRecord>>`, `+save(owner : ProgressOwner, record : ProgressRecord) : Future<void>`, `+replaceAll(owner : ProgressOwner, gameId : String, records : List<ProgressRecord>) : Future<void>`, `+discardAll(owner : ProgressOwner, gameId : String) : Future<void>`, `+pendingGames(owner : ProgressOwner) : Future<List<String>>`, `+clearPending(owner : ProgressOwner, gameId : String) : Future<void>`
+- **Relations:** realization `IProgressRepository`; association `ProgressRowMapper` [1] mapper; association `AppDatabase` [1] database; association `VariantRegistry` [1] variants
 
 #### `DriftSavedGameRepository` — class
 

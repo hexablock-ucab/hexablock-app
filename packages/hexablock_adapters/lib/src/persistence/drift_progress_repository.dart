@@ -6,39 +6,27 @@ import 'app_database.dart';
 import 'progress_dto.dart';
 import 'progress_row_mapper.dart';
 
-/// Comparator deciding whether [candidate] strictly improves on [best] for
-/// [gameId] (RANK-1).
-typedef ProgressComparator = bool Function(
-  String gameId,
-  GameResult candidate,
-  GameResult best,
-);
-
 /// Drift SQLite implementation of [IProgressRepository] (ADR-0007, ADR-0009,
 /// ADR-0012, FR-08, RANK-1).
 ///
 /// Enforces "never worsen" semantics on [save]: if a stored record already
 /// exists for the same `(owner, gameId, levelId)` and the incoming result is
 /// not strictly better under the variant's RANK-1 order, the stored best is
-/// preserved untouched.
+/// preserved untouched. The order is the one of the variant's module, which
+/// takes it from the variant's progress model in the engine.
 class DriftProgressRepository implements IProgressRepository {
-  /// Creates the repository over [database] and [mapper].
-  ///
-  /// When [variants] or [isBetter] is provided, [save] uses it to enforce
-  /// "never worsen" ordering; otherwise it falls back to the standard
-  /// level/endless RANK-1 order.
+  /// Creates the repository over [database] and [mapper]; [variants] gives
+  /// the RANK-1 order of each game for [save].
   DriftProgressRepository(
     AppDatabase database,
     ProgressRowMapper mapper, {
-    this._variants,
-    this._isBetter,
+    required this._variants,
   }) : _database = database,
        _mapper = mapper;
 
   final AppDatabase _database;
   final ProgressRowMapper _mapper;
-  final VariantRegistry? _variants;
-  final ProgressComparator? _isBetter;
+  final VariantRegistry _variants;
 
   @override
   Future<bool> hasBest(
@@ -210,45 +198,6 @@ class DriftProgressRepository implements IProgressRepository {
     ),
   );
 
-  bool _improves(String gameId, GameResult candidate, GameResult best) {
-    final custom = _isBetter;
-    if (custom != null) {
-      return custom(gameId, candidate, best);
-    }
-    final variants = _variants;
-    if (variants != null) {
-      for (final module in variants.all()) {
-        if (module.gameId == gameId) {
-          return module.isBetter(candidate, best);
-        }
-      }
-    }
-    return _defaultIsBetter(candidate, best);
-  }
-
-  static bool _defaultIsBetter(GameResult candidate, GameResult best) {
-    if (candidate.stats.containsKey('stars') ||
-        best.stats.containsKey('stars')) {
-      final stars =
-          (candidate.stats['stars'] ?? 0) - (best.stats['stars'] ?? 0);
-      if (stars != 0) {
-        return stars > 0;
-      }
-      for (final key in const ['moves', 'seconds']) {
-        if (!candidate.stats.containsKey(key) && !best.stats.containsKey(key)) {
-          continue;
-        }
-        final diff = (candidate.stats[key] ?? 0) - (best.stats[key] ?? 0);
-        if (diff != 0) {
-          return diff < 0;
-        }
-      }
-      return candidate.achievedAt.isBefore(best.achievedAt);
-    }
-    final candidateScore = candidate.stats['score'] ?? 0;
-    final bestScore = best.stats['score'] ?? 0;
-    return candidateScore > bestScore ||
-        (candidateScore == bestScore &&
-            candidate.achievedAt.isBefore(best.achievedAt));
-  }
+  bool _improves(String gameId, GameResult candidate, GameResult best) =>
+      _variants.moduleFor(gameId).isBetter(candidate, best);
 }
