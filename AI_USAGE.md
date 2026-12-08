@@ -76,6 +76,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-02 to 2026-12-04 | [Core of the generic engine and Mulberry32 adapter](#2026-12-02-to-2026-12-04--core-of-the-generic-engine-and-mulberry32-adapter-oddtasks0010-engine-coremd-pr-34) |
 | 2026-12-04 | [Hexa Lines and Hexa Merge variants and presenters (E3 and E6, part 1)](#2026-12-04--hexa-lines-and-hexa-merge-variants-and-presenters-e3-and-e6-part-1-oddtasks0014-hexa-lines-and-merge-variantsmd) |
 | 2026-12-04 | [Playable four variants: Layer 2 sessions/use cases, Layer 3 Drift persistence, and 4-variant Flutter UI (B2)](#2026-12-04--playable-four-variants-layer-2-sessionsuse-cases-layer-3-drift-persistence-and-4-variant-flutter-ui-b2-oddtasks0015-playable-four-variantsmd) |
+| 2026-12-08 | [Web preview, LAN scripts and an unsigned IPA for iPhones without a Mac](#2026-12-08--web-preview-lan-scripts-and-an-unsigned-ipa-for-iphones-without-a-mac-oddtasks0022-web-and-iphone-previewmd) |
 | 2026-12-08 | [Credits and licenses screen (S20)](#2026-12-08--credits-and-licenses-screen-s20-oddtasks0026-creditsmd) |
 | 2026-12-08 | [One RANK-1 order per variant](#2026-12-08--one-rank-1-order-per-variant-oddtasks0027-one-rankingmd) |
 | 2026-12-08 | [README without TODOs and the classes missing from the class model](#2026-12-08--readme-without-todos-and-the-classes-missing-from-the-class-model-oddtasks0028-readme-and-class-modelmd) |
@@ -675,6 +676,19 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
   - The first commit message of the #41 fix was longer than commitlint allows and the next commit swallowed its staged files; undone with `git reset --soft` before any push.
 - **Verification:** before every push, `flutter analyze --fatal-infos --fatal-warnings`, `node tool/run-tests.mjs`, `check-coverage`, `check-architecture`, `check-test-names`, `generate-ui --check` and `class-model/generate.mjs --check`; CI green on every pull request before its merge.
 - **Lessons:** A stack merged by squash needs each branch to contain the one below; checking that the merge of `main` changes no file turns every conflict into a mechanical choice. Never filter a test run down to its summary line before reading whether it failed.
+
+### 2026-12-08 — Web preview, LAN scripts and an unsigned IPA for iPhones without a Mac ([odd/tasks/0022-web-and-iphone-preview.md](odd/tasks/0022-web-and-iphone-preview.md))
+
+- **Author:** Eduard Velasco
+- **Tool / model:** Claude Code, Claude Sonnet 5.5 (main session; `architecture-reviewer` for the layer change); Context7 for the drift web setup; Playwright with Brave and WebKit to play the web build.
+- **Task:** Let a developer with Windows and an iPhone see UI changes in minutes, and install the app on the iPhone without a Mac.
+- **Prompts (verbatim, from the task file Eduard asked the session to run):**
+  - "que Eduard, que tiene PC con Windows y un iPhone pero no Mac, pueda iterar la parte visual en minutos: ver la app a la vez en el navegador del PC y en el Safari del iPhone por la misma Wi-Fi, con hot reload. Además, poder instalar la app de verdad en el iPhone sin Mac."
+- **Result:** the web platform with HexaBlock name and icons; the database opened per platform in `app/`; `tool/serve-lan.ps1` and `tool/serve-lan-release.ps1`; `ios-unsigned.yml`; `docs/ios-sideload.md`.
+- **Team modifications:** None; approved in review in pull request #47. Before the merge, a second Claude Code session (Claude Sonnet 5.5) reviewed the diff, merged `main` and resolved the two conflicts.
+- **Errors and corrections:** The prompt expected one Flutter web server to hot reload several browsers; observed on Flutter 3.47.8, the second browser stayed blank or broke the reload for both, and `--no-dds` did not help, so the AI runs one server per browser. A first edit that should have removed `--no-dds` did not apply and one test ran with the wrong flag; the AI noticed and repeated it. Its first shutdown of the two servers would have left Flutter running; fixed with a process-tree kill. The independent architecture review found that ADR-0007 names `drift_flutter` as the opener while the code (before this task and in its first version) opened the database by hand; the AI adopted `drift_flutter`.
+- **Verification:** `flutter analyze`, 371 tests, coverage gate, architecture, test names, UI and class-model checks pass; engine (246) and use case (33) tests also pass compiled to JavaScript. The release build was played in headless Brave (four variants, progress kept after a reload) and in WebKit at iPhone size over the local network address (Hexa Fit, progress kept). One `r` reloaded two browsers and kept the open screen. Not verified: a physical iPhone, Safari itself, the Windows Firewall rule (it needs an administrator) and the sideload with Sideloadly.
+- **Lessons:** "Works with several browsers" had to be observed, not assumed. Playing the real build in the engine of the target browser checks what compiling does not.
 
 ### 2026-12-08 — Credits and licenses screen (S20) ([odd/tasks/0026-credits.md](odd/tasks/0026-credits.md))
 

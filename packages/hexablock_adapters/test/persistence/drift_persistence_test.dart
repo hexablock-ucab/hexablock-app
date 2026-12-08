@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:drift/native.dart';
 import 'package:hexablock_adapters/hexablock_adapters.dart';
 import 'package:hexablock_application/hexablock_application.dart';
 import 'package:test/test.dart';
@@ -322,7 +323,7 @@ void main() {
         addTearDown(() => folder.delete(recursive: true));
         final path = '${folder.path}/hexablock.sqlite';
         final owner = ProgressOwner.guest();
-        final first = AppDatabase.file(path);
+        final first = AppDatabase(NativeDatabase(File(path)));
         await DriftProgressRepository(
           first,
           const ProgressRowMapper(),
@@ -336,7 +337,7 @@ void main() {
           ),
         ));
         await first.close();
-        final again = AppDatabase.file(path);
+        final again = AppDatabase(NativeDatabase(File(path)));
         addTearDown(again.close);
 
         final stored = await DriftProgressRepository(

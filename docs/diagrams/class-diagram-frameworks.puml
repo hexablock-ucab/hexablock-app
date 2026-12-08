@@ -166,7 +166,7 @@ package "app / platform" {
 package "app / composition" {
   class CompositionRoot << (◆,#5F6B7A) >> #E6E9ED {
     --
-    +CompositionRoot()
+    +CompositionRoot(database : AppDatabase, store : IKeyValueStore, secureStorage : ISecureStorage, assets : IAssetReader, audio : IAudioOutput, clock : IClock, random : IRandomSource, deviceLanguage : String)
     +buildGraph() : Future<ApplicationGraph>
   }
 }
@@ -217,6 +217,7 @@ package "hexablock_adapters / levels" {
 package "hexablock_adapters / persistence" {
   interface IKeyValueStore << (►,#2F6DB5) interface >> #DCEBFA
   interface ISecureStorage << (►,#2F6DB5) interface >> #DCEBFA
+  class AppDatabase << (●,#2F6DB5) >> #DCEBFA
 }
 package "hexablock_application / variants" {
   class VariantRegistry << (■,#7E57C2) >> #ECE2F7
@@ -263,6 +264,7 @@ hide IAssetReader members
 hide IKeyValueStore members
 hide ISecureStorage members
 hide IConnectivity members
+hide AppDatabase members
 hide VariantRegistry members
 hide HexTopology members
 hide TopologyRegistry members
@@ -295,6 +297,7 @@ FlutterAssetReader ..|> IAssetReader
 SharedPreferencesStore ..|> IKeyValueStore
 FlutterSecureStore ..|> ISecureStorage
 ConnectivityPlusMonitor ..|> IConnectivity
+CompositionRoot --> "1" AppDatabase : database
 CompositionRoot --> "1" VariantRegistry : registry
 CompositionRoot --> HexTopology : creates >
 CompositionRoot --> TopologyRegistry : creates >

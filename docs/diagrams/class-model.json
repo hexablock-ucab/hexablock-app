@@ -26883,6 +26883,12 @@
       "typeParameters": [],
       "attributes": [
         {
+          "name": "database",
+          "type": "AppDatabase",
+          "visibility": "private",
+          "static": false
+        },
+        {
           "name": "registry",
           "type": "VariantRegistry",
           "visibility": "private",
@@ -26892,7 +26898,40 @@
       "operations": [
         {
           "name": "CompositionRoot",
-          "parameters": [],
+          "parameters": [
+            {
+              "name": "database",
+              "type": "AppDatabase"
+            },
+            {
+              "name": "store",
+              "type": "IKeyValueStore"
+            },
+            {
+              "name": "secureStorage",
+              "type": "ISecureStorage"
+            },
+            {
+              "name": "assets",
+              "type": "IAssetReader"
+            },
+            {
+              "name": "audio",
+              "type": "IAudioOutput"
+            },
+            {
+              "name": "clock",
+              "type": "IClock"
+            },
+            {
+              "name": "random",
+              "type": "IRandomSource"
+            },
+            {
+              "name": "deviceLanguage",
+              "type": "String"
+            }
+          ],
           "returns": null,
           "visibility": "public",
           "static": false,
@@ -26911,6 +26950,15 @@
       ],
       "literals": [],
       "relations": [
+        {
+          "type": "association",
+          "target": "AppDatabase",
+          "targetType": "AppDatabase",
+          "label": null,
+          "multiplicity": "1",
+          "role": "database",
+          "bindings": null
+        },
         {
           "type": "association",
           "target": "VariantRegistry",
