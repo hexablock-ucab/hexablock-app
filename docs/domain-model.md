@@ -454,6 +454,7 @@ The types of external packages that the model names. They are adaptees or subsys
 | `AudioPlayer` | `audioplayers` (FR-09) | `AudioplayersSoundPlayer` (Adapter: adaptee) |
 | `Canvas` | `dart:ui` | `IBoardRenderer` |
 | `Offset` | `dart:ui` | `IBoardRenderer` |
+| `Size` | `dart:ui` | `IBoardRenderer`: the space a board has to fit in |
 | `Color` | `dart:ui` | `IBoardRenderer` |
 | `BuildContext` | `package:flutter/widgets.dart` | the screens |
 | `Widget` | `package:flutter/widgets.dart` | the screens |
@@ -2659,9 +2660,19 @@ frameworks · `app` · `game` · Strategy (context), Observer (concrete observer
 
 The one game screen for every variant, observer of its GameViewModel. Draws the SessionView with the board renderer, animates the cells of each effect, turns gestures into PlayerIntents (the renderer maps positions to cells and swipes to directions), shows undo, redo, the timer and the victory or defeat panel from the view model. Never names a variant. Strategy context of IBoardRenderer.
 
-- **Attributes:** `-viewModel: GameViewModel`, `-renderer: IBoardRenderer`
-- **Operations:** `+GameScreen(viewModel : GameViewModel, renderer : IBoardRenderer)`, `+build(context : BuildContext) : Widget`
-- **Relations:** association `GameViewModel` [1] viewModel; association `IBoardRenderer` [1] renderer
+- **Attributes:** `-viewModel: GameViewModel`, `-renderer: IBoardRenderer`, `-topology: ITopology`
+- **Operations:** `+GameScreen(viewModel : GameViewModel, renderer : IBoardRenderer, topology : ITopology)`, `+build(context : BuildContext) : Widget`
+- **Relations:** association `GameViewModel` [1] viewModel; association `IBoardRenderer` [1] renderer; association `ITopology` [1] topology; association `DraggedPiece` (creates)
+
+#### `DraggedPiece` — class
+
+frameworks · `app` · `game` · Traces: FR-32, FR-41, FIT-8
+
+The piece that floats above the finger while it is dragged or flies back.
+
+- **Attributes:** `-piece: PieceView`, `-center: Offset`, `-renderer: IBoardRenderer`, `-palette: Map<String, Color>`, `-symbols: bool`
+- **Operations:** `+DraggedPiece(piece : PieceView, center : Offset, renderer : IBoardRenderer, palette : Map<String, Color>, symbols : bool)`, `+build(context : BuildContext) : Widget`
+- **Relations:** association `IBoardRenderer` [1] renderer; association `PieceView` [1] piece
 
 **Folder `home`**
 
@@ -2750,7 +2761,7 @@ frameworks · `app` · `rendering` · Strategy (strategy) · Traces: ADR-0004, N
 
 Draws a board view and the tray pieces (paintPiece: a piece is cells of the same topology, so the screen does no geometry), and maps screen positions and gestures back to cell positions and directions: cellAt answers only where hitsCell, and directionOf only where isSwipe. One per topology (C-31: square cells are a new renderer). Every variant's look comes from the neutral CellView (fills bottom to top and a label), so drawing varies by topology, not by variant.
 
-- **Operations:** `+paint(canvas : Canvas, board : BoardView, palette : Map<String, Color>, symbols : bool) : void`, `+paintPiece(canvas : Canvas, piece : PieceView, at : Offset, palette : Map<String, Color>) : void`, `+hitsCell(position : Offset, board : BoardView) : bool`, `+cellAt(position : Offset, board : BoardView) : List<int>`, `+isSwipe(gesture : Offset) : bool`, `+directionOf(gesture : Offset) : int`
+- **Operations:** `+paint(canvas : Canvas, board : BoardView, palette : Map<String, Color>, symbols : bool) : void`, `+paintPiece(canvas : Canvas, piece : PieceView, at : Offset, palette : Map<String, Color>) : void`, `+hitsCell(position : Offset, board : BoardView) : bool`, `+cellAt(position : Offset, board : BoardView) : List<int>`, `+isSwipe(gesture : Offset) : bool`, `+directionOf(gesture : Offset) : int`, `+cellSize() : double`, `+fitted(board : BoardView, space : Size) : IBoardRenderer`, `+sized(cellSize : double, origin : Offset) : IBoardRenderer`, `+centreOf(position : List<int>) : Offset`, `+pieceCellOffset(piece : PieceView, cell : List<int>) : Offset`, `+paintPreview(canvas : Canvas, cells : Iterable<List<int>>, valid : bool, palette : Map<String, Color>) : void`
 
 #### `HexBoardRenderer` — class
 
@@ -2759,7 +2770,7 @@ frameworks · `app` · `rendering` · Strategy (concrete strategy) · Traces: AD
 Renders a hexagonal board: axial ⇄ pixel conversion for pointy hexagons (a position is [q, r]; adapted from Red Blob Games, "Hexagonal Grids", https://www.redblobgames.com/grids/hexagons/), each cell's fills as layers and its label, and a symbol per palette key when the preference asks for it (FR-18).
 
 - **Attributes:** `-cellSize: double`, `-origin: Offset`
-- **Operations:** `+HexBoardRenderer(cellSize : double, origin : Offset)`, `+paint(canvas : Canvas, board : BoardView, palette : Map<String, Color>, symbols : bool) : void`, `+paintPiece(canvas : Canvas, piece : PieceView, at : Offset, palette : Map<String, Color>) : void`, `+hitsCell(position : Offset, board : BoardView) : bool`, `+cellAt(position : Offset, board : BoardView) : List<int>`, `+isSwipe(gesture : Offset) : bool`, `+directionOf(gesture : Offset) : int`
+- **Operations:** `+HexBoardRenderer(cellSize : double, origin : Offset)`, `+paint(canvas : Canvas, board : BoardView, palette : Map<String, Color>, symbols : bool) : void`, `+paintPiece(canvas : Canvas, piece : PieceView, at : Offset, palette : Map<String, Color>) : void`, `+hitsCell(position : Offset, board : BoardView) : bool`, `+cellAt(position : Offset, board : BoardView) : List<int>`, `+isSwipe(gesture : Offset) : bool`, `+directionOf(gesture : Offset) : int`, `+cellSize() : double`, `+fitted(board : BoardView, space : Size) : HexBoardRenderer`, `+sized(cellSize : double, origin : Offset) : HexBoardRenderer`, `+centreOf(position : List<int>) : Offset`, `+pieceCellOffset(piece : PieceView, cell : List<int>) : Offset`, `+paintPreview(canvas : Canvas, cells : Iterable<List<int>>, valid : bool, palette : Map<String, Color>) : void`
 - **Relations:** realization `IBoardRenderer`
 
 #### `BoardPalette` — class
@@ -2857,7 +2868,7 @@ frameworks · `app` · `composition` · Traces: C-20, C-22, NFR-01, NFR-02
 
 The Main component (Martin, ch. 26): creates every object with a single scope (the topology registry with HexTopology, the Mulberry32 generator, the clock, the variant registry, SessionManager, CurrentPlayer, AudioManager with the sound entries of every variant, the database, the repositories, gateways and use cases), loads the Lines catalog (AssetLinesCatalog), picks the board renderer of the registered topology, registers the four variant modules with their configuration (radius, target, odds, catalog), wires the view models and starts the SyncController. The only place that names the variants, the topologies and the generator.
 
-- **Attributes:** `-database: AppDatabase`, `-registry: VariantRegistry`
+- **Attributes:** `-database: AppDatabase`, `-registry: VariantRegistry`, `-topology: ITopology`
 - **Operations:** `+CompositionRoot(database : AppDatabase, store : IKeyValueStore, secureStorage : ISecureStorage, assets : IAssetReader, audio : IAudioOutput, clock : IClock, random : IRandomSource, deviceLanguage : String)`, `+buildGraph() : Future<ApplicationGraph>`
 - **Relations:** association `AppDatabase` [1] database; association `VariantRegistry` [1] registry; association `HexTopology` (creates); association `TopologyRegistry` (creates); association `Mulberry32` (creates); association `SystemClock` (creates); association `AudioManager` (creates); association `HexBoardRenderer` (creates); association `HexaLinesModule` (creates); association `HexaFitModule` (creates); association `HexaSortModule` (creates); association `HexaMergeModule` (creates); association `SessionManager` (creates); association `AssetLinesCatalog` (creates); association `SyncController` (creates); association `SilentAudioOutput` [1] (creates)
 

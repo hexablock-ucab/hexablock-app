@@ -46,10 +46,15 @@ class HexBoardRenderer implements IBoardRenderer {
   static const String dropInvalidFillKey = 'drop-invalid-fill';
 
   /// The radius of each hexagon in logical pixels.
+  @override
   double get cellSize => _cellSize;
 
-  /// Builds a renderer whose hexagons fit [board] inside [space].
-  static HexBoardRenderer fit(BoardView board, Size space) {
+  @override
+  HexBoardRenderer sized(double cellSize, [Offset origin = Offset.zero]) =>
+      HexBoardRenderer(cellSize, origin);
+
+  @override
+  HexBoardRenderer fitted(BoardView board, Size space) {
     final unit = HexBoardRenderer(1, Offset.zero);
     var minX = double.infinity;
     var maxX = -double.infinity;
@@ -86,6 +91,7 @@ class HexBoardRenderer implements IBoardRenderer {
   };
 
   /// The centre of the cell [q, r] on screen.
+  @override
   Offset centreOf(List<int> position) {
     final q = position[0];
     final r = position[1];
@@ -163,6 +169,7 @@ class HexBoardRenderer implements IBoardRenderer {
 
   /// Screen offset from [at] (the visual center passed to [paintPiece]) to the
   /// center of [relativeCell] within [piece].
+  @override
   Offset pieceCellOffset(PieceView piece, List<int> relativeCell) {
     if (piece.cells.isEmpty) {
       return Offset.zero;
@@ -178,6 +185,7 @@ class HexBoardRenderer implements IBoardRenderer {
 
   /// Shades [cells] on the board to preview where a dragged piece would land,
   /// using the `drop-valid` or `drop-invalid` tokens (FR-32, FR-41, NFR-07c).
+  @override
   void paintPreview(
     Canvas canvas,
     Iterable<List<int>> cells,

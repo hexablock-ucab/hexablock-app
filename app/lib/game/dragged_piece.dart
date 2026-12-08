@@ -1,7 +1,7 @@
 import 'package:hexablock_application/hexablock_application.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../rendering/hex_board_renderer.dart';
+import '../rendering/board_renderer.dart';
 import '../screen_keys.dart';
 
 /// Floating piece drawn above the player's finger during a drag or return
@@ -11,11 +11,11 @@ import '../screen_keys.dart';
 /// isolated from the gesture and placement mechanics of `GameScreen`.
 class DraggedPiece extends StatelessWidget {
   /// Creates the floating piece overlay centered at [center] in its parent
-  /// [Stack], drawn at [cellSize] hex radius.
+  /// [Stack], drawn by [renderer] at its cell size.
   const DraggedPiece({
     required this.piece,
     required this.center,
-    required this.cellSize,
+    required this.renderer,
     required this.palette,
     this.symbols = false,
     super.key,
@@ -27,8 +27,8 @@ class DraggedPiece extends StatelessWidget {
   /// The visual center of the piece in the parent [Stack]'s coordinates.
   final Offset center;
 
-  /// The hexagon radius matching the board's cells.
-  final double cellSize;
+  /// A renderer with cells as large as the board's.
+  final IBoardRenderer renderer;
 
   /// The active theme's board palette.
   final Map<String, Color> palette;
@@ -44,7 +44,7 @@ class DraggedPiece extends StatelessWidget {
         painter: _DraggedPiecePainter(
           piece: piece,
           center: center,
-          cellSize: cellSize,
+          renderer: renderer,
           palette: palette,
           symbols: symbols,
         ),
@@ -57,14 +57,14 @@ class _DraggedPiecePainter extends CustomPainter {
   const _DraggedPiecePainter({
     required this.piece,
     required this.center,
-    required this.cellSize,
+    required this.renderer,
     required this.palette,
     required this.symbols,
   });
 
   final PieceView piece;
   final Offset center;
-  final double cellSize;
+  final IBoardRenderer renderer;
   final Map<String, Color> palette;
   final bool symbols;
 
@@ -73,7 +73,6 @@ class _DraggedPiecePainter extends CustomPainter {
     if (piece.cells.isEmpty) {
       return;
     }
-    final renderer = HexBoardRenderer(cellSize, Offset.zero);
     // Subtle drop shadow underneath the floating piece so it separates from
     // the board and preview shading below.
     final shadowPalette = <String, Color>{
@@ -83,7 +82,7 @@ class _DraggedPiecePainter extends CustomPainter {
     renderer
       ..paintPiece(canvas, piece, center.translate(0, 6), shadowPalette)
       ..paintPiece(canvas, piece, center, palette);
-    if (symbols && HexBoardRenderer.symbolOf.containsKey(piece.fill)) {
+    if (symbols) {
       final boardAsPiece = BoardView([
         for (final cell in piece.cells)
           CellView(cell, [piece.fill], '', const []),
@@ -93,10 +92,9 @@ class _DraggedPiecePainter extends CustomPainter {
       final shift =
           renderer.pieceCellOffset(piece, first) -
           (renderer.centreOf(first) - Offset.zero);
-      HexBoardRenderer(
-        cellSize,
-        center + shift,
-      ).paint(canvas, boardAsPiece, palette, true);
+      renderer
+          .sized(renderer.cellSize, center + shift)
+          .paint(canvas, boardAsPiece, palette, true);
     }
   }
 
@@ -104,6 +102,6 @@ class _DraggedPiecePainter extends CustomPainter {
   bool shouldRepaint(_DraggedPiecePainter oldDelegate) =>
       oldDelegate.piece != piece ||
       oldDelegate.center != center ||
-      oldDelegate.cellSize != cellSize ||
+      oldDelegate.renderer.cellSize != renderer.cellSize ||
       oldDelegate.symbols != symbols;
 }

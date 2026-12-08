@@ -34,6 +34,14 @@
       ]
     },
     {
+      "id": "the-composition-root-picks-the-board-shape",
+      "paths": ["app/lib"],
+      "except": ["app/lib/composition_root.dart", "app/lib/rendering"],
+      "forbidden": [
+        { "pattern": "\\b(HexTopology|HexBoardRenderer)\\b|hex_board_renderer\\.dart", "reason": "A screen receives the topology and the renderer, so another cell shape needs no edit in it (C-31, ADR-0004)." }
+      ]
+    },
+    {
       "id": "engine-has-no-variant-conditionals",
       "paths": ["packages/hexablock_engine/lib/src/core"],
       "forbidden": [

@@ -26565,6 +26565,12 @@
           "type": "IBoardRenderer",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "topology",
+          "type": "ITopology",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -26578,6 +26584,10 @@
             {
               "name": "renderer",
               "type": "IBoardRenderer"
+            },
+            {
+              "name": "topology",
+              "type": "ITopology"
             }
           ],
           "returns": null,
@@ -26620,6 +26630,24 @@
           "multiplicity": "1",
           "role": "renderer",
           "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ITopology",
+          "targetType": "ITopology",
+          "label": null,
+          "multiplicity": "1",
+          "role": "topology",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "DraggedPiece",
+          "targetType": "DraggedPiece",
+          "label": "creates",
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
         }
       ],
       "patterns": [
@@ -26640,6 +26668,124 @@
       ],
       "invariant": null,
       "summary": "The one game screen for every variant, observer of its GameViewModel. Draws the SessionView with the board renderer, animates the cells of each effect, turns gestures into PlayerIntents (the renderer maps positions to cells and swipes to directions), shows undo, redo, the timer and the victory or defeat panel from the view model. Never names a variant. Strategy context of IBoardRenderer."
+    },
+    {
+      "name": "DraggedPiece",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "game",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "piece",
+          "type": "PieceView",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "center",
+          "type": "Offset",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "renderer",
+          "type": "IBoardRenderer",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "palette",
+          "type": "Map<String, Color>",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "symbols",
+          "type": "bool",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "DraggedPiece",
+          "parameters": [
+            {
+              "name": "piece",
+              "type": "PieceView"
+            },
+            {
+              "name": "center",
+              "type": "Offset"
+            },
+            {
+              "name": "renderer",
+              "type": "IBoardRenderer"
+            },
+            {
+              "name": "palette",
+              "type": "Map<String, Color>"
+            },
+            {
+              "name": "symbols",
+              "type": "bool"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "build",
+          "parameters": [
+            {
+              "name": "context",
+              "type": "BuildContext"
+            }
+          ],
+          "returns": "Widget",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "association",
+          "target": "IBoardRenderer",
+          "targetType": "IBoardRenderer",
+          "label": null,
+          "multiplicity": "1",
+          "role": "renderer",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "PieceView",
+          "targetType": "PieceView",
+          "label": null,
+          "multiplicity": "1",
+          "role": "piece",
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "FR-32",
+        "FR-41",
+        "FIT-8"
+      ],
+      "invariant": null,
+      "summary": "The piece that floats above the finger while it is dragged or flies back."
     },
     {
       "name": "HomeScreen",
@@ -27162,6 +27308,109 @@
           "static": false,
           "abstract": true,
           "kind": "query"
+        },
+        {
+          "name": "cellSize",
+          "parameters": [],
+          "returns": "double",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        },
+        {
+          "name": "fitted",
+          "parameters": [
+            {
+              "name": "board",
+              "type": "BoardView"
+            },
+            {
+              "name": "space",
+              "type": "Size"
+            }
+          ],
+          "returns": "IBoardRenderer",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        },
+        {
+          "name": "sized",
+          "parameters": [
+            {
+              "name": "cellSize",
+              "type": "double"
+            },
+            {
+              "name": "origin",
+              "type": "Offset"
+            }
+          ],
+          "returns": "IBoardRenderer",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        },
+        {
+          "name": "centreOf",
+          "parameters": [
+            {
+              "name": "position",
+              "type": "List<int>"
+            }
+          ],
+          "returns": "Offset",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        },
+        {
+          "name": "pieceCellOffset",
+          "parameters": [
+            {
+              "name": "piece",
+              "type": "PieceView"
+            },
+            {
+              "name": "cell",
+              "type": "List<int>"
+            }
+          ],
+          "returns": "Offset",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        },
+        {
+          "name": "paintPreview",
+          "parameters": [
+            {
+              "name": "canvas",
+              "type": "Canvas"
+            },
+            {
+              "name": "cells",
+              "type": "Iterable<List<int>>"
+            },
+            {
+              "name": "valid",
+              "type": "bool"
+            },
+            {
+              "name": "palette",
+              "type": "Map<String, Color>"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "command"
         }
       ],
       "literals": [],
@@ -27338,6 +27587,109 @@
           "static": false,
           "abstract": false,
           "kind": "query"
+        },
+        {
+          "name": "cellSize",
+          "parameters": [],
+          "returns": "double",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "fitted",
+          "parameters": [
+            {
+              "name": "board",
+              "type": "BoardView"
+            },
+            {
+              "name": "space",
+              "type": "Size"
+            }
+          ],
+          "returns": "HexBoardRenderer",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "sized",
+          "parameters": [
+            {
+              "name": "cellSize",
+              "type": "double"
+            },
+            {
+              "name": "origin",
+              "type": "Offset"
+            }
+          ],
+          "returns": "HexBoardRenderer",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "centreOf",
+          "parameters": [
+            {
+              "name": "position",
+              "type": "List<int>"
+            }
+          ],
+          "returns": "Offset",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "pieceCellOffset",
+          "parameters": [
+            {
+              "name": "piece",
+              "type": "PieceView"
+            },
+            {
+              "name": "cell",
+              "type": "List<int>"
+            }
+          ],
+          "returns": "Offset",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "paintPreview",
+          "parameters": [
+            {
+              "name": "canvas",
+              "type": "Canvas"
+            },
+            {
+              "name": "cells",
+              "type": "Iterable<List<int>>"
+            },
+            {
+              "name": "valid",
+              "type": "bool"
+            },
+            {
+              "name": "palette",
+              "type": "Map<String, Color>"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
         }
       ],
       "literals": [],
@@ -28120,6 +28472,12 @@
         {
           "name": "registry",
           "type": "VariantRegistry",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "topology",
+          "type": "ITopology",
           "visibility": "private",
           "static": false
         }
@@ -29380,6 +29738,11 @@
       "name": "Offset",
       "from": "`dart:ui`",
       "usedBy": "`IBoardRenderer`"
+    },
+    {
+      "name": "Size",
+      "from": "`dart:ui`",
+      "usedBy": "`IBoardRenderer`: the space a board has to fit in"
     },
     {
       "name": "Color",

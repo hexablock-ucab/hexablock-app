@@ -11,7 +11,7 @@ import '../common/how_to_play.dart';
 import '../common/pause_menu.dart';
 import '../l10n/app_strings.dart';
 import '../rendering/board_palette.dart';
-import '../rendering/hex_board_renderer.dart';
+import '../rendering/board_renderer.dart';
 import '../screen_keys.dart';
 import 'dragged_piece.dart';
 
@@ -26,6 +26,8 @@ class GameScreen extends StatefulWidget {
   /// Creates the game screen backed by [viewModel].
   const GameScreen({
     required this.viewModel,
+    required this.renderer,
+    required this.topology,
     required this.gameId,
     required this.nameKey,
     required this.symbols,
@@ -59,6 +61,13 @@ class GameScreen extends StatefulWidget {
 
   /// Whether tiles show a symbol besides their color (FR-18).
   final bool symbols;
+
+  /// Draws cells of the board's shape; the composition root picks it (C-31).
+  final IBoardRenderer renderer;
+
+  /// The geometry of the board, to preview where a piece would land (C-31,
+  /// ADR-0004).
+  final ITopology topology;
 
   /// How the game is played; shown from the header and pause menu (FR-17).
   final HowToPlay? howTo;
@@ -126,8 +135,6 @@ class _GameScreenState extends State<GameScreen>
   /// Short magnet radius (in board hex radii) to snap to the nearest valid
   /// neighboring cell when slightly off-center.
   static const double _magnetRadiusFactor = 1.45;
-
-  static final HexTopology _hexTopology = HexTopology();
 
   final GlobalKey _stackKey = GlobalKey();
   final GlobalKey _boardKey = GlobalKey();
@@ -428,7 +435,7 @@ class _GameScreenState extends State<GameScreen>
     if (boardBox == null) {
       return 24;
     }
-    return HexBoardRenderer.fit(view.board, boardBox.size).cellSize;
+    return widget.renderer.fitted(view.board, boardBox.size).cellSize;
   }
 
   static String _cellKey(List<int> cell) => '${cell[0]},${cell[1]}';
@@ -489,7 +496,7 @@ class _GameScreenState extends State<GameScreen>
     if (boardBox == null) {
       return false;
     }
-    final renderer = HexBoardRenderer.fit(view.board, boardBox.size);
+    final renderer = widget.renderer.fitted(view.board, boardBox.size);
     final ownKeys = <String>{};
     var centroidLocal = Offset.zero;
     var count = 0;
@@ -553,9 +560,9 @@ class _GameScreenState extends State<GameScreen>
       return;
     }
 
-    final renderer = HexBoardRenderer.fit(view.board, boardBox.size);
+    final renderer = widget.renderer.fitted(view.board, boardBox.size);
     final visualBoardLocal = boardBox.globalToLocal(visualGlobal);
-    final middleCell = dropMiddleCell(_hexTopology, drag.piece.cells);
+    final middleCell = dropMiddleCell(widget.topology, drag.piece.cells);
     final drawnMiddleLocal =
         visualBoardLocal + renderer.pieceCellOffset(drag.piece, middleCell);
     final rawTarget = renderer.cellAt(drawnMiddleLocal, view.board);
@@ -565,7 +572,11 @@ class _GameScreenState extends State<GameScreen>
     };
 
     List<List<int>> boardCellsFor(List<int> target) => [
-      for (final pos in dropFootprint(_hexTopology, drag.piece.cells, target))
+      for (final pos in dropFootprint(
+        widget.topology,
+        drag.piece.cells,
+        target,
+      ))
         if (boardLookup.containsKey(_cellKey(pos))) pos,
     ];
 
@@ -573,7 +584,7 @@ class _GameScreenState extends State<GameScreen>
       if (!drag.fromBoard || drag.ownBoardCells.isEmpty) {
         return false;
       }
-      final fp = dropFootprint(_hexTopology, drag.piece.cells, target);
+      final fp = dropFootprint(widget.topology, drag.piece.cells, target);
       return fp.length == drag.ownBoardCells.length &&
           fp.every((pos) => drag.ownBoardCells.contains(_cellKey(pos)));
     }
@@ -595,18 +606,12 @@ class _GameScreenState extends State<GameScreen>
     // Short-radius magnet: snap to the closest valid immediate neighbor within
     // `_magnetRadiusFactor * cellSize` of the floating piece's middle cell.
     final magnetRadius = renderer.cellSize * _magnetRadiusFactor;
-    const neighborSteps = [
-      [1, 0],
-      [1, -1],
-      [0, -1],
-      [-1, 0],
-      [-1, 1],
-      [0, 1],
-    ];
     List<int>? bestNeighbor;
     var bestDistance = double.infinity;
-    for (final step in neighborSteps) {
-      final candidate = [rawTarget[0] + step[0], rawTarget[1] + step[1]];
+    for (final neighbor in widget.topology.neighborsOf(Coordinate(rawTarget))) {
+      final candidate = [
+        for (var i = 0; i < neighbor.dimension; i++) neighbor.component(i),
+      ];
       final dist = (renderer.centreOf(candidate) - drawnMiddleLocal).distance;
       if (dist <= magnetRadius &&
           dist < bestDistance &&
@@ -998,6 +1003,7 @@ class _GameScreenState extends State<GameScreen>
                           ),
                         )
                       : _BoardArea(
+                          renderer: widget.renderer,
                           boardKey: _boardKey,
                           board: _presentedBoard(view.board),
                           boardHidden: view.boardHidden,
@@ -1033,6 +1039,7 @@ class _GameScreenState extends State<GameScreen>
                           Padding(
                             padding: const EdgeInsets.only(right: 16),
                             child: _PieceTile(
+                              renderer: widget.renderer,
                               slotKey: _keyForSlot(piece.slot),
                               piece: piece,
                               palette: palette,
@@ -1076,6 +1083,7 @@ class _GameScreenState extends State<GameScreen>
                               for (var i = 0; i < tray.length; i++) ...[
                                 if (i > 0) const SizedBox(width: 10),
                                 _PieceTile(
+                                  renderer: widget.renderer,
                                   slotKey: _keyForSlot(tray[i].slot),
                                   piece: tray[i],
                                   palette: palette,
@@ -1138,7 +1146,7 @@ class _GameScreenState extends State<GameScreen>
               DraggedPiece(
                 piece: floatingPiece,
                 center: floatingCenter,
-                cellSize: _currentBoardCellSize(view),
+                renderer: widget.renderer.sized(_currentBoardCellSize(view)),
                 palette: palette,
                 symbols: widget.symbols,
               ),
@@ -1284,6 +1292,7 @@ class _Stat extends StatelessWidget {
 /// relocation drags, and 6-direction swipes (ADR-0004, FIT-8).
 class _BoardArea extends StatefulWidget {
   const _BoardArea({
+    required this.renderer,
     required this.boardKey,
     required this.board,
     required this.boardHidden,
@@ -1299,6 +1308,7 @@ class _BoardArea extends StatefulWidget {
     required this.onPieceDragCancel,
   });
 
+  final IBoardRenderer renderer;
   final GlobalKey boardKey;
   final BoardView board;
   final bool boardHidden;
@@ -1328,7 +1338,10 @@ class _BoardAreaState extends State<_BoardArea> {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final renderer = HexBoardRenderer.fit(widget.board, constraints.biggest);
+      final renderer = widget.renderer.fitted(
+        widget.board,
+        constraints.biggest,
+      );
       return SizedBox(
         key: widget.boardKey,
         width: constraints.maxWidth,
@@ -1412,7 +1425,7 @@ class _BoardPainter extends CustomPainter {
     required this.symbols,
   });
 
-  final HexBoardRenderer renderer;
+  final IBoardRenderer renderer;
   final BoardView board;
   final bool boardHidden;
   final List<List<int>> previewCells;
@@ -1439,6 +1452,7 @@ class _BoardPainter extends CustomPainter {
 /// 60° left/right rotation buttons when the game's tray pieces rotate.
 class _PieceTile extends StatefulWidget {
   const _PieceTile({
+    required this.renderer,
     required this.slotKey,
     required this.piece,
     required this.palette,
@@ -1456,6 +1470,7 @@ class _PieceTile extends StatefulWidget {
     required this.onDragCancel,
   });
 
+  final IBoardRenderer renderer;
   final GlobalKey slotKey;
   final PieceView piece;
   final Map<String, Color> palette;
@@ -1575,7 +1590,7 @@ class _PieceTileState extends State<_PieceTile> {
                 height: widget.showRotateButtons ? 74 : 88,
                 child: CustomPaint(
                   painter: _PiecePainter(
-                    HexBoardRenderer(hexSize, Offset.zero),
+                    widget.renderer.sized(hexSize),
                     widget.piece,
                     widget.palette,
                   ),
@@ -1618,7 +1633,7 @@ class _PieceTileState extends State<_PieceTile> {
 class _PiecePainter extends CustomPainter {
   _PiecePainter(this.renderer, this.piece, this.palette);
 
-  final HexBoardRenderer renderer;
+  final IBoardRenderer renderer;
   final PieceView piece;
   final Map<String, Color> palette;
 

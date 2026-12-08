@@ -454,7 +454,7 @@ class AppTestApi {
     final board = BoardView([
       for (final c in figure) CellView(c, const [], '', const []),
     ]);
-    final renderer = HexBoardRenderer.fit(board, rect.size);
+    final renderer = HexBoardRenderer(1, Offset.zero).fitted(board, rect.size);
     return rect.topLeft + renderer.centreOf(cell);
   }
 
@@ -467,7 +467,7 @@ class AppTestApi {
     final board = BoardView([
       for (final c in figure) CellView(c, const [], '', const []),
     ]);
-    final renderer = HexBoardRenderer.fit(board, rect.size);
+    final renderer = HexBoardRenderer(1, Offset.zero).fitted(board, rect.size);
     final piece = PieceView(0, pieceCells, 'red');
     final middle = dropMiddleCell(HexTopology(), pieceCells);
     final visualLocal =
