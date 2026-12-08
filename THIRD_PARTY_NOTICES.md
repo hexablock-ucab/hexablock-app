@@ -1,6 +1,6 @@
 # Third-Party Notices and Credits
 
-The team cites every source of code, algorithms, assets and tools that it did not write. Code adapted from a source also carries an `// Adapted from: <title>, <url>` comment where it is used.
+The team cites every source of code, algorithms, assets and tools that it did not write. The app shows the assets it ships and the references of its algorithms in Settings → Credits (`app/lib/settings/credits_screen.dart`), and Flutter's license page lists the open-source packages. Code adapted from a source also carries an `// Adapted from: <title>, <url>` comment where it is used.
 
 ## Algorithms and references
 

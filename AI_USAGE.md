@@ -76,6 +76,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-02 to 2026-12-04 | [Core of the generic engine and Mulberry32 adapter](#2026-12-02-to-2026-12-04--core-of-the-generic-engine-and-mulberry32-adapter-oddtasks0010-engine-coremd-pr-34) |
 | 2026-12-04 | [Hexa Lines and Hexa Merge variants and presenters (E3 and E6, part 1)](#2026-12-04--hexa-lines-and-hexa-merge-variants-and-presenters-e3-and-e6-part-1-oddtasks0014-hexa-lines-and-merge-variantsmd) |
 | 2026-12-04 | [Playable four variants: Layer 2 sessions/use cases, Layer 3 Drift persistence, and 4-variant Flutter UI (B2)](#2026-12-04--playable-four-variants-layer-2-sessionsuse-cases-layer-3-drift-persistence-and-4-variant-flutter-ui-b2-oddtasks0015-playable-four-variantsmd) |
+| 2026-12-08 | [Credits and licenses screen (S20)](#2026-12-08--credits-and-licenses-screen-s20-oddtasks0026-creditsmd) |
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
 
@@ -672,6 +673,19 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
   - The first commit message of the #41 fix was longer than commitlint allows and the next commit swallowed its staged files; undone with `git reset --soft` before any push.
 - **Verification:** before every push, `flutter analyze --fatal-infos --fatal-warnings`, `node tool/run-tests.mjs`, `check-coverage`, `check-architecture`, `check-test-names`, `generate-ui --check` and `class-model/generate.mjs --check`; CI green on every pull request before its merge.
 - **Lessons:** A stack merged by squash needs each branch to contain the one below; checking that the merge of `main` changes no file turns every conflict into a mechanical choice. Never filter a test run down to its summary line before reading whether it failed.
+
+### 2026-12-08 — Credits and licenses screen (S20) ([odd/tasks/0026-credits.md](odd/tasks/0026-credits.md))
+
+- **Author:** Valentina Maza
+- **Tool / model:** Claude (claude.ai agent session, configured model Claude Opus 5.5); `generate-ui --check`, test names, architecture and `dart format` in the workspace; the mockups rendered with Playwright at 390 × 844 @2x; the widget tests in CI.
+- **Task:** Build the credits screen of mockup 23 behind the Settings row that opened nothing.
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - "Review everything Ali and Eduard did and see what is left" — then "yes, let's do it" to the credits screen.
+- **Result:** `CreditsScreen` with the team, Kenney's sounds, the team's own music, Red Blob Games and Mulberry32, Flutter's license page and the version; `appVersion` checked against the pubspec; new strings in both languages; mockups 11 and 23 and their PNGs updated; a line in the notices.
+- **Team modifications:** Pending review.
+- **Errors and corrections:** The AI noticed that mockup 23 credited fonts the app does not ship and the music replaced in task 0019, and corrected the mockup instead of copying it. Two widget tests failed in CI: the Settings and Credits lists are lazy, so their last rows were not built in the test screen; the test API now scrolls to them first, and to the version at the foot of the credits before reading it.
+- **Verification:** `generate-ui --check`, `check-test-names`, `check-architecture` and `dart format` pass; the rendered mockup 11 differs from the old PNG only in the changed hint. The widget tests run in CI.
+- **Lessons:** A credits screen must list what the build ships, not what the mockups used.
 
 ## Critical evaluation
 
