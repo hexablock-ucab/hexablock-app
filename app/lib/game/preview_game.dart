@@ -80,6 +80,8 @@ class EnginePreviewGame<TCell, TMove, TState>
       _capabilities.canUndo,
       _capabilities.canRedo,
       _capabilities.elapsedSeconds,
+      base.trayUse,
+      base.hintKeys,
     );
   }
 

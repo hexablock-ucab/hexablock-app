@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import 'composition_root.dart';
 
-void main() {
-  runApp(CompositionRoot().buildApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(await CompositionRoot().buildApp());
 }

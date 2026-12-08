@@ -17,9 +17,9 @@ import 'preview_game.dart';
 /// game screen of E2 arrives (mockups 06 and 07).
 ///
 /// It draws the neutral view, turns taps into intents and never names a
-/// variant: a tray with one piece plays by tapping an empty cell (Sort); a
-/// tray with several pieces plays by picking a piece, then a cell, and a
-/// tap on a covered cell lifts its piece (Fit).
+/// variant: a given piece plays by tapping an empty cell (`TrayUse.given`);
+/// otherwise the player picks a piece, then a cell, and a tap on a covered
+/// cell lifts its piece.
 class PreviewScreen extends StatefulWidget {
   /// The screen of the game [open] starts; [nameKey] is its title.
   const PreviewScreen({
@@ -133,7 +133,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
 
   void _onCell(List<int> cell, SessionView view) {
     final game = _game!;
-    if (view.tray.length == 1) {
+    if (view.trayUse == TrayUse.given) {
       game.submit(PlayerIntent.tap(cell));
       return;
     }
@@ -199,12 +199,12 @@ class _PreviewScreenState extends State<PreviewScreen> {
               children: [
                 for (final stat in view.stats)
                   _Stat(strings.text(stat.labelKey), stat.value),
-                if (tray.length > 1 || view.elapsedSeconds > 0)
+                if (view.trayUse != TrayUse.given || view.elapsedSeconds > 0)
                   _Stat(strings.text('statTime'), _clock(view.elapsedSeconds)),
               ],
             ),
           ),
-          if (tray.length > 1)
+          if (view.trayUse != TrayUse.given)
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -237,21 +237,24 @@ class _PreviewScreenState extends State<PreviewScreen> {
               onRetry: _start,
               onLevels: () => Navigator.of(context).pop(),
             )
-          else if (tray.length == 1)
+          else if (view.trayUse == TrayUse.given)
             Padding(
               padding: const EdgeInsets.all(16),
               child: Row(
                 children: [
-                  _PieceTile(
-                    piece: tray.single,
-                    palette: palette,
-                    selected: true,
-                    onTap: null,
-                  ),
-                  const SizedBox(width: 16),
+                  for (final piece in tray)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 16),
+                      child: _PieceTile(
+                        piece: piece,
+                        palette: palette,
+                        selected: true,
+                        onTap: null,
+                      ),
+                    ),
                   Expanded(
                     child: Text(
-                      strings.text('sortTapEmpty'),
+                      view.hintKeys.map(strings.text).join(' · '),
                       style: theme.textTheme.titleMedium,
                     ),
                   ),
@@ -273,10 +276,10 @@ class _PreviewScreenState extends State<PreviewScreen> {
                         palette: palette,
                         selected: piece.slot == selected,
                         onTap: () => setState(() {
-                          if (_selectedSlot == piece.slot) {
-                            _game!.submit(PlayerIntent.rotate(piece.slot));
-                          } else {
+                          if (_selectedSlot != piece.slot) {
                             _selectedSlot = piece.slot;
+                          } else if (view.trayUse == TrayUse.pickAndRotate) {
+                            _game!.submit(PlayerIntent.rotate(piece.slot));
                           }
                         }),
                       ),
