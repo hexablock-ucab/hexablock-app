@@ -663,7 +663,7 @@ class FitTestModule implements IVariantModule {
 
   @override
   bool isBetter(GameResult candidate, GameResult best) =>
-      (candidate.stats['stars'] ?? 0) > (best.stats['stars'] ?? 0);
+      FitLevelProgress.outranks(candidate, best);
 }
 
 /// Real-engine Hexa Sort test module.
@@ -735,7 +735,7 @@ class SortTestModule implements IVariantModule {
 
   @override
   bool isBetter(GameResult candidate, GameResult best) =>
-      (candidate.stats['stars'] ?? 0) > (best.stats['stars'] ?? 0);
+      SortLevelProgress.outranks(candidate, best);
 }
 
 /// Real-engine Hexa Lines test module with save/resume codec.

@@ -76,6 +76,9 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-02 to 2026-12-04 | [Core of the generic engine and Mulberry32 adapter](#2026-12-02-to-2026-12-04--core-of-the-generic-engine-and-mulberry32-adapter-oddtasks0010-engine-coremd-pr-34) |
 | 2026-12-04 | [Hexa Lines and Hexa Merge variants and presenters (E3 and E6, part 1)](#2026-12-04--hexa-lines-and-hexa-merge-variants-and-presenters-e3-and-e6-part-1-oddtasks0014-hexa-lines-and-merge-variantsmd) |
 | 2026-12-04 | [Playable four variants: Layer 2 sessions/use cases, Layer 3 Drift persistence, and 4-variant Flutter UI (B2)](#2026-12-04--playable-four-variants-layer-2-sessionsuse-cases-layer-3-drift-persistence-and-4-variant-flutter-ui-b2-oddtasks0015-playable-four-variantsmd) |
+| 2026-12-08 | [Web preview, LAN scripts and an unsigned IPA for iPhones without a Mac](#2026-12-08--web-preview-lan-scripts-and-an-unsigned-ipa-for-iphones-without-a-mac-oddtasks0022-web-and-iphone-previewmd) |
+| 2026-12-08 | [Credits and licenses screen (S20)](#2026-12-08--credits-and-licenses-screen-s20-oddtasks0026-creditsmd) |
+| 2026-12-08 | [One RANK-1 order per variant](#2026-12-08--one-rank-1-order-per-variant-oddtasks0027-one-rankingmd) |
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
 
@@ -681,10 +684,36 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Prompts (verbatim, from the task file Eduard asked the session to run):**
   - "que Eduard, que tiene PC con Windows y un iPhone pero no Mac, pueda iterar la parte visual en minutos: ver la app a la vez en el navegador del PC y en el Safari del iPhone por la misma Wi-Fi, con hot reload. Además, poder instalar la app de verdad en el iPhone sin Mac."
 - **Result:** the web platform with HexaBlock name and icons; the database opened per platform in `app/`; `tool/serve-lan.ps1` and `tool/serve-lan-release.ps1`; `ios-unsigned.yml`; `docs/ios-sideload.md`.
-- **Team modifications:** Pending review.
+- **Team modifications:** None; approved in review in pull request #47. Before the merge, a second Claude Code session (Claude Sonnet 5.5) reviewed the diff, merged `main` and resolved the two conflicts.
 - **Errors and corrections:** The prompt expected one Flutter web server to hot reload several browsers; observed on Flutter 3.47.8, the second browser stayed blank or broke the reload for both, and `--no-dds` did not help, so the AI runs one server per browser. A first edit that should have removed `--no-dds` did not apply and one test ran with the wrong flag; the AI noticed and repeated it. Its first shutdown of the two servers would have left Flutter running; fixed with a process-tree kill. The independent architecture review found that ADR-0007 names `drift_flutter` as the opener while the code (before this task and in its first version) opened the database by hand; the AI adopted `drift_flutter`.
 - **Verification:** `flutter analyze`, 371 tests, coverage gate, architecture, test names, UI and class-model checks pass; engine (246) and use case (33) tests also pass compiled to JavaScript. The release build was played in headless Brave (four variants, progress kept after a reload) and in WebKit at iPhone size over the local network address (Hexa Fit, progress kept). One `r` reloaded two browsers and kept the open screen. Not verified: a physical iPhone, Safari itself, the Windows Firewall rule (it needs an administrator) and the sideload with Sideloadly.
 - **Lessons:** "Works with several browsers" had to be observed, not assumed. Playing the real build in the engine of the target browser checks what compiling does not.
+
+### 2026-12-08 — Credits and licenses screen (S20) ([odd/tasks/0026-credits.md](odd/tasks/0026-credits.md))
+
+- **Author:** Valentina Maza
+- **Tool / model:** Claude (claude.ai agent session, configured model Claude Opus 5.5); `generate-ui --check`, test names, architecture and `dart format` in the workspace; the mockups rendered with Playwright at 390 × 844 @2x; the widget tests in CI.
+- **Task:** Build the credits screen of mockup 23 behind the Settings row that opened nothing.
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - "Review everything Ali and Eduard did and see what is left" — then "yes, let's do it" to the credits screen.
+- **Result:** `CreditsScreen` with the team, Kenney's sounds, the team's own music, Red Blob Games and Mulberry32, Flutter's license page and the version; `appVersion` checked against the pubspec; new strings in both languages; mockups 11 and 23 and their PNGs updated; a line in the notices.
+- **Team modifications:** Pending review.
+- **Errors and corrections:** The AI noticed that mockup 23 credited fonts the app does not ship and the music replaced in task 0019, and corrected the mockup instead of copying it. Two widget tests failed in CI: the Settings and Credits lists are lazy, so their last rows were not built in the test screen; the test API now scrolls to them first, and to the version at the foot of the credits before reading it.
+- **Verification:** `generate-ui --check`, `check-test-names`, `check-architecture` and `dart format` pass; the rendered mockup 11 differs from the old PNG only in the changed hint. The widget tests run in CI.
+- **Lessons:** A credits screen must list what the build ships, not what the mockups used.
+
+### 2026-12-08 — One RANK-1 order per variant ([odd/tasks/0027-one-ranking.md](odd/tasks/0027-one-ranking.md))
+
+- **Author:** Valentina Maza
+- **Tool / model:** Claude (claude.ai agent session, configured model Claude Opus 5.5); engine and application tests, `dart analyze`, `dart format`, the class-model generator and the repository checks in the workspace; the adapters tests in CI.
+- **Task:** Remove the copies of the ranking that the audit of #45 listed.
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - Eduard's message forwarded: "unify the ranking of results, which today is implemented in three places".
+- **Result:** `FitLevelProgress.outranks` and `SortLevelProgress.outranks`; the Fit and Sort modules call them; `DriftProgressRepository` requires the registry and asks the game's module, without `ProgressComparator` or a fallback order; test modules and class model updated.
+- **Team modifications:** Pending review.
+- **Errors and corrections:** The AI first considered removing the ranking from the repository, since the use case already compares through the session; it kept it after seeing that the sync of #46 compares local and remote results through `IVariantModule.isBetter`, without a session. The application's Fit and Sort test modules compared stars only; they now use the engine's order, and their tests still pass.
+- **Verification:** 26 engine and 8 application test files pass; architecture, test names, tool tests, class model, UI constants and `dart format` pass. The adapters tests run in CI.
+- **Lessons:** An order that needs no state can be a static function of the class that owns it, so callers without that state reuse it instead of copying it.
 
 ## Critical evaluation
 

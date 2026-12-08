@@ -5,6 +5,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock_adapters/hexablock_adapters.dart';
+import 'package:hexablock_app/app_info.dart';
 import 'package:hexablock_app/composition_root.dart';
 import 'package:hexablock_app/game/game_screen.dart';
 import 'package:hexablock_app/l10n/app_strings.dart';
@@ -201,6 +202,30 @@ class AppTestApi {
   /// The player taps the settings button of the home screen.
   Future<void> whenThePlayerOpensTheSettings() =>
       _tap(ScreenKeys.settingsButton);
+
+  /// The player opens the credits from the settings, scrolling down to
+  /// their row, the last of the list.
+  Future<void> whenThePlayerOpensTheCredits() async {
+    await _tap(ScreenKeys.settingsButton);
+    await _scrollTo(ScreenKeys.settings, ScreenKeys.creditsRow);
+    await _tap(ScreenKeys.creditsRow);
+  }
+
+  /// The player scrolls down the credits and taps the open-source licenses.
+  Future<void> whenThePlayerOpensTheLicenses() async {
+    await _scrollTo(ScreenKeys.credits, ScreenKeys.openSourceLicenses);
+    await _tap(ScreenKeys.openSourceLicenses);
+  }
+
+  /// Scrolls the list of the screen [screen] until [target] is built; a
+  /// lazy list does not build the rows below the fold.
+  Future<void> _scrollTo(Key screen, Key target) => _tester.scrollUntilVisible(
+    find.byKey(target),
+    200,
+    scrollable: find
+        .descendant(of: find.byKey(screen), matching: find.byType(Scrollable))
+        .first,
+  );
 
   /// The player taps the card of [gameId].
   Future<void> whenThePlayerOpensTheGame(String gameId) =>
@@ -474,6 +499,24 @@ class AppTestApi {
   /// The settings screen is on top.
   void thenTheSettingsScreenIsShown() {
     expect(find.byKey(ScreenKeys.settings), findsOneWidget);
+  }
+
+  /// The credits show the team and, at their foot, the version of the app
+  /// in [language].
+  Future<void> thenTheCreditsShowTheTeamAndTheVersion(Language language) async {
+    expect(find.byKey(ScreenKeys.credits), findsOneWidget);
+    expect(find.text('Valentina Maza'), findsOneWidget);
+    await _scrollTo(ScreenKeys.credits, ScreenKeys.appVersion);
+    final version = _tester.widget<Text>(find.byKey(ScreenKeys.appVersion));
+    expect(
+      version.data,
+      AppStrings(language).text('versionLabel', {'version': appVersion}),
+    );
+  }
+
+  /// Flutter's page of open-source licenses is on top.
+  void thenTheLicensesAreShown() {
+    expect(find.byType(LicensePage), findsOneWidget);
   }
 
   /// The level select of a level game is on top.
