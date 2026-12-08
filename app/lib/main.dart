@@ -3,9 +3,11 @@ import 'package:flutter/widgets.dart';
 import 'composition_root.dart';
 import 'platform/database_opener.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final audio = CompositionRoot.deviceAudio();
   AppLifecycleListener(onHide: audio.appHidden, onShow: audio.appShown);
-  runApp(CompositionRoot(database: openAppDatabase(), audio: audio).buildApp());
+  runApp(
+    await CompositionRoot(database: openAppDatabase(), audio: audio).buildApp(),
+  );
 }

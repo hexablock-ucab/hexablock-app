@@ -6,6 +6,8 @@ import 'package:hexablock_application/hexablock_application.dart';
 import 'package:hexablock_engine/hexablock_engine.dart';
 import 'package:test/test.dart';
 
+import '../support/disk_asset_reader.dart';
+
 void main() {
   group('DriftProgressRepository', () {
     late AppDatabase database;
@@ -261,7 +263,7 @@ void main() {
     setUp(() {
       database = AppDatabase(NativeDatabase.memory());
       repository = DriftLevelRepository(
-        const _DiskAssetReader('../../app'),
+        const DiskAssetReader(),
         database,
         const LevelMapper(),
       );
@@ -340,15 +342,6 @@ void main() {
       },
     );
   });
-}
-
-class _DiskAssetReader implements IAssetReader {
-  const _DiskAssetReader(this._root);
-
-  final String _root;
-
-  @override
-  Future<String> readText(String path) => File('$_root/$path').readAsString();
 }
 
 class _InMemorySecureStorage implements ISecureStorage {

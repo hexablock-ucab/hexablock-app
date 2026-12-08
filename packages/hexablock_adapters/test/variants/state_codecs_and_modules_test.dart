@@ -6,11 +6,20 @@ import 'package:hexablock_application/hexablock_application.dart';
 import 'package:hexablock_engine/hexablock_engine.dart';
 import 'package:test/test.dart';
 
+import '../support/disk_asset_reader.dart';
+
 void main() {
   final hexTopology = HexTopology();
   final topologies = TopologyRegistry()..register(hexTopology);
   const levelMapper = LevelMapper();
-  final linesCatalog = defaultLinesCatalog(hexTopology);
+  late List<LinesPiece> linesCatalog;
+
+  setUpAll(() async {
+    linesCatalog = await AssetLinesCatalog(
+      const DiskAssetReader(),
+      hexTopology,
+    ).load();
+  });
 
   String readBundledLevel(String gameId, int number) => File(
     '../../app/assets/levels/$gameId/$gameId-${number.toString().padLeft(3, '0')}.json',

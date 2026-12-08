@@ -40,18 +40,20 @@ class RedoableSnapshotHistory<
     return restored;
   }
 
-  /// Restores the state the last undo left; when the engine does not take
-  /// the restore, both stacks stay as they were.
+  /// Restores the state the last undo left and answers whether the engine
+  /// took the restore; when it does not, both stacks stay as they were.
   @override
-  void redo() {
+  bool redo() {
     if (!canRedo) {
-      return;
+      return false;
     }
     final snapshot = _future.removeLast();
     _past.add(_latest.toSnapshot());
     if (!_restored(snapshot)) {
       _past.removeLast();
       _future.add(snapshot);
+      return false;
     }
+    return true;
   }
 }

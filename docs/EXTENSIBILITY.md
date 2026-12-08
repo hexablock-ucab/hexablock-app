@@ -21,12 +21,13 @@ Each dimension of variability of the assignment (§1.5) has its place; `docs/dom
 | Result | the statistics of `GameOutcome` and `GameResult`, key → value | `score`; `stars`, `moves`, `seconds` | the variant's rules (`outcomeOf`) and progress model | P-1, NFR-01 |
 | Piece source | `IPieceSource<TPiece>`, `IPieceRecipe<TPiece>` | `SeededPieceSource` with `CatalogRecipe`, `StackRecipe`, `TileSpawnRecipe`; `FixedPieceSource` | the variant's factory or level | C-19d |
 | Undo, redo, timer | `IUndoable`, `IRedoable`, `ITimed` in a `CapabilitySet` | `SnapshotHistory`, `RedoableSnapshotHistory`, `GameStopwatch` | the variant's factory (`createCapabilities`) | C-21 |
-| Intents and views of one variant | `IVariantPresenter<TMove, TState>` (layer 2 port) | `LinesPresenter`, `FitPresenter`, `SortPresenter`, `MergePresenter` | the variant's module, into its `GameSession` | C-20, C-22 |
+| Intents, views and notices of one variant | `IVariantPresenter<TMove, TState>` (layer 2 port): `understands`/`toMove`, `present` (the `SessionView` with its `TrayUse` and `hintKeys`), `noticeOf` (its own events → `Notice`) | `LinesPresenter`, `FitPresenter`, `SortPresenter`, `MergePresenter` | the variant's module, into its `GameSession` | C-20, C-22 |
 | Saved game in progress | `IStateCodec<TState>` (layer 2 port) | `LinesStateMapper`, `MergeStateMapper` | the variant's module | FR-16 |
-| Level file | a level entity and its builder (GoF Builder) | `FitLevel` with `FitLevelBuilder`, `SortLevel` with `SortLevelBuilder`, directed by `FitLevelMapper`, `SortLevelMapper` | the variant's module | ADR-0006 |
+| Level file | a level entity and its builder (GoF Builder) | `FitLevel` with `FitLevelBuilder`, `SortLevel` with `SortLevelBuilder`, directed by `FitLevelMapper`, `SortLevelMapper` | the variant's module; `DriftLevelRepository` finds the files of every game in `assets/levels/<gameId>/` through `IAssetReader.pathsIn` | ADR-0006, FR-04 |
+| Lines piece catalog | configuration asset `app/assets/catalogs/hexa-lines.json` | read by `AssetLinesCatalog` (checks 1–5 cells and a known color) | `CompositionRoot`, which loads it once and gives it to `HexaLinesModule` | LINES-5 |
 | Cell shape | `ITopology` (Strategy) and `IBoardRenderer` | `HexTopology`, `HexBoardRenderer` | `CompositionRoot`, into `TopologyRegistry` | ADR-0004, C-31 |
 | Random algorithm | `IRandomSource` | `Mulberry32` (layer 3) | `CompositionRoot` | ADR-0011 |
-| Persistence, network, audio, connectivity | the output ports of layers 2 and 3 | `Drift…Repository`, `KeyValuePreferencesRepository`, `SecureSessionStore`, `Http…Gateway`, `AudioManager`, `ConnectivityPlusMonitor` and the plugin drivers | `CompositionRoot` | ADR-0007, ADR-0012, NFR-02 |
+| Persistence, network, audio, connectivity | the output ports of layers 2 and 3 | `Drift…Repository`, `KeyValuePreferencesRepository`, `SecureSessionStore`, `SilentAudioOutput` and the plugin drivers (designed, not yet in the code: `Http…Gateway`, `AudioManager`, `ConnectivityPlusMonitor`) | `CompositionRoot` | ADR-0007, ADR-0012, NFR-02 |
 
 ## The engine never changes
 
@@ -34,7 +35,7 @@ These classes are written once and serve every variant. No step below edits them
 
 - **Domain, `core/`:** `GameEngine`, `IGameRules`, `IGameFactory`, `GameAssembler`, `Board`, `BoardBuilder`, `Coordinate`, `ITopology`, `TopologyRegistry`, `Shape`, the phases (`GamePhase` and its four phases), `GameEvent`, `StateChange`, `IStateListener`, `CapabilitySet`, the histories, `GameStopwatch`, `IRandomSource`, the piece sources, `IScoringPolicy`, `IProgressModel`, `GameOutcome`, `GameResult`, `LevelHeader`, `LevelCatalog`, `LineClearRule`, `SlideMergeRule`.
 - **Use cases:** every input port and use case, `SessionManager`, `CurrentPlayer`, `GameSession`, `IPlayableSession`, `IVariantModule`, `VariantRegistry`, the output ports, the request and response models.
-- **Adapters and app:** the repositories, gateways, view models and controllers, the screens, `IBoardRenderer`, `HexBoardRenderer`, `AudioManager`.
+- **Adapters and app:** the repositories (including `DriftLevelRepository`: it lists the level folder of any game id), gateways, view models and controllers, the screens (`HomeScreen`, `LevelSelectScreen`, `GameScreen`: it draws the tray, the hint and the notices from the `SessionView`, `SessionUpdate` and `GameViewModel`, and never names a variant), `IBoardRenderer`, `HexBoardRenderer`, `FlutterAssetReader`.
 
 ## 1. Add a fifth variant (for example Hexa Fill)
 
@@ -51,15 +52,23 @@ Hexa Fill (assignment §3.1): paint cells under constraints. Say its cell holds 
 | 1 | `hexa_fill_engine.dart` | `typedef HexaFillEngine = GameEngine<TileColor, FillMove, FillState>;` (the `«bind»`) |
 | 1 | `fill_level.dart`, `fill_level_builder.dart`, `fill_level_progress.dart` | the level entity (its checks, its empty board, its stars), its builder (assembles a level file) and its `IProgressModel` (which statistics earn stars, and its RANK-1 order) |
 | 3 | `hexa_fill_module.dart` | `HexaFillModule implements IVariantModule`: maps the level document, builds the factory, `GameAssembler().newGame(factory)`, wraps the engine in a `GameSession` with its presenter; `checkLevel` runs its level builder; `isBetter` is its progress model's order |
-| 3 | `fill_presenter.dart` | `FillPresenter implements IVariantPresenter<FillMove, FillState>`: understands a tap (`Gesture.tap`) and turns it into a `FillMove`; the state → `SessionView` (fills, labels, stats) |
+| 3 | `fill_presenter.dart` | `FillPresenter implements IVariantPresenter<FillMove, FillState>`: understands a tap (`Gesture.tap`) and turns it into a `FillMove`; the state → `SessionView` (fills, labels, stats, how the tray is used as a `TrayUse` literal, and the translation keys of the hint under the board); `noticeOf` turns its own events into a `Notice` (key and values) or answers an empty key |
 | 3 | `fill_level_mapper.dart` | `FillLevelMapper`: level document → `FillLevel` through `FillLevelBuilder` |
-| 4 | i18n entries | its name, rules and stat labels (`nameKey`, `rulesKey`, and one label per new statistic key) |
-| data | `levels/hexa-fill/*.json` | its levels, with `"gameId": "hexa-fill"` (a new value in the API level schema) |
+| ui | entries in `docs/ui/l10n/app_es.arb` and `app_en.arb`, then `node tool/generate-ui.mjs` | its name and rules (`nameKey`, `rulesKey`), one label per new statistic key, its hint and notice keys, its How to play steps and, for a level game, its level-select hint |
+| ui | `variant-fill` in both themes of `docs/ui/tokens.json`, then `node tool/generate-ui.mjs` | the color of its card, How to play and Continue (`DesignColors.gameColor` reads `variant-<name>` for `hexa-<name>`) |
+| data | `levels/hexa-fill/*.json` in `hexablock-api`, copied to `app/assets/levels/hexa-fill/` by `node tool/sync-levels.mjs` | its levels, with `"gameId": "hexa-fill"` (a new value in the API level schema) |
 | tests | `test/variants/hexa_fill/…` | rule tests through `GameEngine` with a seeded fake source; a level-loading test with the real files |
 
-**Configure** (additions only, in `CompositionRoot`): register the module in `VariantRegistry` (one line) and add the sound of each new event kind to the cue map of `AudioManager`.
+**Configure** (additions only):
 
-**Do not change:** everything in *The engine never changes*, the other variants, `GameScreen` (it draws the neutral `SessionView`) and the use cases (they reach the variant only through `IVariantModule` and `IPlayableSession`).
+- `app/lib/composition_root.dart`: register the module in `VariantRegistry` (one line), add its entry to the How to play map (`_howTo`: step keys, stars key, whether it stops a clock) and, for a level game, its level-select hint (`levelSelectHints`).
+- `app/pubspec.yaml`: for a level game, declare its folder `assets/levels/hexa-fill/` under `flutter: assets:` (Flutter bundles only the folders listed there, one level deep). Nothing else names its levels: `DriftLevelRepository` lists that folder.
+- `app/lib/rendering/board_palette.dart`: only if the presenter emits a fill key that is not a tile color, `piece-<id>` or `merge-<value>`.
+- Audio: the app wires `SilentAudioOutput` today, so there is no cue map to extend yet.
+
+**An endless fifth variant** follows the same steps without a level entity, level mapper, level folder or level-select hint. If it saves games in progress (FR-16), it adds a codec `implements IStateCodec<TState>` in `variants/<id>/` and answers `savesGames` true; Continue and leaving then work through `ContinueGameUseCase` and `LeaveGameUseCase` unchanged. Its configuration (a radius, a target) is a value the composition root passes to its module.
+
+**Do not change:** everything in *The engine never changes*, the other variants, `GameScreen` and `GameViewModel` (they render the neutral `SessionView`, the `Notice` of each `SessionUpdate` and the game and level each `StartResult` names), `DriftLevelRepository` and the use cases (they reach the variant only through `IVariantModule` and `IPlayableSession`).
 
 **A new kind of result needs no new field (P-1).** A finished game reports its statistics as key → value pairs (`GameOutcome`, `GameResult`, `MoveResult`, `LevelSummary`); the core never reads a key, only the variant's progress model does, and the screen shows each statistic with the label of its key. So a variant that measures something new (cells painted, a combo) adds a key and a label: `GameOutcome`, `GameResult`, the response models and the progress repository stay as they are.
 
@@ -74,7 +83,7 @@ Hexa Fill (assignment §3.1): paint cells under constraints. Say its cell holds 
 |---|---|---|---|
 | A new board size | `CompositionRoot` (the `radius` of `HexaLinesModule` or `HexaMergeModule`) or the level file (`board` of Fit or Sort) | one value of configuration | every class |
 | A different scoring policy | a new class `implements IScoringPolicy<LinesState>` (or another state) in `variants/<id>/` | one line in that variant's factory (`createScoringPolicy`) | the rules, the engine, the use cases |
-| A new piece shape | Lines: a new entry of the piece catalog asset (LINES-5); Fit: the level file | data only | every class |
+| A new piece shape | Lines: a new entry `{"color": "<tile color>", "cells": [[q, r], …]}` in `app/assets/catalogs/hexa-lines.json` (LINES-5; `AssetLinesCatalog` refuses a shape outside 1–5 cells or an unknown color when the app starts); Fit: the level file | data only | every class |
 | A new spawn rule in Merge | a new `IPieceRecipe<TileSpawn>` | one line in `HexaMergeFactory` (`createPieceSource`) | `SeededPieceSource`, `MergeState` |
 
 ## 3. Change a low-level detail (C-31, NFR-02)
@@ -87,7 +96,7 @@ Hexa Fill (assignment §3.1): paint cells under constraints. Say its cell holds 
 | Another backend | new gateways for `IProgressGateway`, `ILeaderboardGateway`, `IAccountGateway`, `ILevelGateway` | `CompositionRoot` | the use cases and the domain |
 | Another random algorithm | a class `implements IRandomSource` in `hexablock_adapters` | `CompositionRoot` | factories, recipes, states; but the levels of Sort were tuned on Mulberry32, so their thresholds must be checked again (`docs/domain-model.md` §9) |
 | Another user interface | new widgets and renderer in `app/` | `CompositionRoot` | the view models and everything inward |
-| New levels | level files (API `levels/`, then `tool/sync-levels.mjs`) | none | every class |
+| New levels | level files (API `levels/`, then `node tool/sync-levels.mjs`, which copies them to `app/assets/levels/<gameId>/`) | none for an existing game: the folder is already declared and `DriftLevelRepository` lists it (a level 016 of Fit is found as is) | every class |
 
 ## 4. Checklist for the demonstration
 

@@ -59,6 +59,8 @@ class FitPresenter implements IVariantPresenter<FitMove, FitState> {
       false,
       false,
       0,
+      TrayUse.pickAndRotate,
+      const [],
     );
   }
 
@@ -80,6 +82,10 @@ class FitPresenter implements IVariantPresenter<FitMove, FitState> {
   }
 
   static String _key(int piece) => 'piece-$piece';
+
+  @override
+  Notice noticeOf(List<GameEvent> events, FitState state) =>
+      (key: '', args: const {});
 
   static List<int> _numbers(Coordinate at) => [
     for (var i = 0; i < at.dimension; i++) at.component(i),

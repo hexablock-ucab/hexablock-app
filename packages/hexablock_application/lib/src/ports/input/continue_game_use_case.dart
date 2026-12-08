@@ -1,9 +1,9 @@
 import '../../session/start_result.dart';
 import '../output/session_listener.dart';
 
-/// Continue the last game played from the home screen (FR-16, FR-19).
+/// Continue one game from the home screen (FR-16, FR-19).
 abstract interface class IContinueGameUseCase {
-  /// Resumes the saved game or restarts the last level played, attaching
-  /// [output].
-  Future<StartResult> execute(ISessionListener output);
+  /// Resumes the saved game of [gameId] or restarts its last level played,
+  /// attaching [output]; the answer names the game and level that started.
+  Future<StartResult> execute(String gameId, ISessionListener output);
 }
