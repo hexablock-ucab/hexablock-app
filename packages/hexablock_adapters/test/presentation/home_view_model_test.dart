@@ -1,5 +1,6 @@
 import 'package:hexablock_adapters/hexablock_adapters.dart';
 import 'package:hexablock_application/hexablock_application.dart';
+import 'package:hexablock_engine/hexablock_engine.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -35,4 +36,20 @@ class _TestGame implements IVariantModule {
 
   @override
   String get rulesKey => 'rules.$_gameId';
+
+  @override
+  bool get savesGames => false;
+
+  @override
+  IPlayableSession startSession(String levelDocument, int seed) =>
+      throw UnimplementedError();
+
+  @override
+  IPlayableSession resumeSession(SavedGame saved) => throw UnimplementedError();
+
+  @override
+  bool checkLevel(String document) => false;
+
+  @override
+  bool isBetter(GameResult candidate, GameResult best) => false;
 }

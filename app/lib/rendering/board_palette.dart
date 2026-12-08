@@ -16,6 +16,20 @@ abstract final class BoardPalette {
     'violet',
   ];
 
+  static const List<int> _mergeValues = [
+    2,
+    4,
+    8,
+    16,
+    32,
+    64,
+    128,
+    256,
+    512,
+    1024,
+    2048,
+  ];
+
   /// The palette of the theme of [context], for boards of up to
   /// [pieces] Hexa Fit pieces.
   static Map<String, Color> of(BuildContext context, {int pieces = 12}) {
@@ -24,6 +38,10 @@ abstract final class BoardPalette {
       for (final name in _tiles) name: colors.color('tile-$name'),
       for (var id = 0; id < pieces; id++)
         'piece-$id': colors.color('tile-${_tiles[(id + 4) % _tiles.length]}'),
+      for (final value in _mergeValues)
+        'merge-$value': colors.color('merge-$value'),
+      'merge-4096': colors.color('merge-2048'),
+      'merge-8192': colors.color('merge-2048'),
       HexBoardRenderer.emptyKey: colors.color('cell-empty'),
       HexBoardRenderer.lineKey: colors.color('line-strong'),
       HexBoardRenderer.inkKey: colors.color('ink-on-tile'),

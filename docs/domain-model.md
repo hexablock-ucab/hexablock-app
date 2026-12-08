@@ -185,7 +185,7 @@ The assignment says its names are indicative (§3.1). A reader of the assignment
 - `restore` (undo, redo) is accepted only while playing; a finished game cannot be rewound.
 - In Lines and Merge, the endless games, `LostPhase` is the end of the game: its result is the score, shown on the defeat screen with the option to play again (FR-07, FR-36, FR-67).
 - **No "resolving" and no "menu" phase.** Resolving is step 4 of `submit`, which runs synchronously; menus belong to the interface.
-- **Reaching 2048 is a notice, not a phase** (MERGE-1, FR-64).
+- **Reaching the target is a notice, not a phase** (MERGE-1, FR-64). The target is 2048 unless `HexaMergeFactory` is given another; `MergePresenter.noticeOf` turns the event `target-reached` into the `Notice` `mergeReachedTitle` with the configured value, so the screen shows whatever the variant tells it.
 - **Pause hides the board when the game is timed.** The rule is the variant's: `HexaFitFactory` builds the `CapabilitySet` that answers true to `hidesBoardWhilePaused()`, and `GameSession` copies it into `SessionView.boardHidden` while the phase is paused, so the player cannot study a Fit level with the clock stopped (FIT-6). The screen only obeys the flag (MD-22).
 
 ## 6. Observer, at three levels
@@ -232,7 +232,7 @@ How a capability reaches the use cases and the screen without a type check (C-20
 1. `IGameFactory.createCapabilities(engine)` builds the histories and the stopwatch, registers them as listeners of that engine, and returns the `CapabilitySet`.
 2. The variant module hands it to `GameSession`, which keeps it and never gives it away.
 3. `UndoMoveUseCase` tells the active session to undo (`IPlayableSession.undo()`) while the game is in progress; the session tells its `CapabilitySet`, which answers for the capability it may lack: without an undo history it does nothing and answers false (tell, don't ask).
-4. `GameSession` puts `canUndo()`, `canRedo()` and `elapsedSeconds()` in every `SessionView`; `GameViewModel` shows the buttons and the timer from the view and never sees the session (the use cases answer views, not sessions).
+4. `GameSession` puts `canUndo()`, `canRedo()` and `elapsedSeconds()` in every `SessionView`, next to the `trayUse()` and `hintKeys()` the presenter decides; `GameViewModel` and `GameScreen` show the buttons, the tray, the hint and the timer from the view and never see the session (the use cases answer views, not sessions). The screen never infers a capability from the number of tray pieces or from a variant id: a lone Fit piece can still be picked and turned because its view says `pickAndRotate`.
 5. When the game is timed, `GameSession` adds the seconds to the rules' `GameOutcome` (`withSeconds`), so the time reaches the progress model inside layer 2 (MD-02).
 
 ## 8. Undo snapshots (Memento)
@@ -317,7 +317,7 @@ A use case holds the **application rules**: it orchestrates entities and ports, 
 | `ListGamesUseCase` | see the games on the home screen | games in registration order, each with the current player's best result, whether a saved game exists and whether it is the last one played | `should_mark_the_game_with_a_saved_game_when_one_is_stored` |
 | `ListLevelsUseCase` | choose a level | the bundled and downloaded catalogs merged (higher version wins), each level locked until the previous one is completed (LEVEL-1); answers `LevelSummary`, no domain object | `should_lock_level_3_when_only_level_1_is_completed` |
 | `StartGameUseCase` | play a game or a level | a locked level is answered, not raised: `StartResult.isLocked()` and no session (LEVEL-1, MD-13; a locked level is a state of the player's progress, not an invalid value); a fresh seed from the clock; the document of the level version that won; the session activated with the caller's output boundary and the audio; the game remembered as last played; the answer is a `StartResult` with the first view, never the session | `should_answer_locked_and_start_nothing_when_the_level_is_locked` |
-| `ContinueGameUseCase` | Continue (FR-19) | resume the saved game of the last game played when its variant saves games (FR-16), else start its last level again | `should_resume_the_saved_game_with_the_same_next_piece_when_continuing` |
+| `ContinueGameUseCase` | Continue (FR-19) | for the game it is given: resume its saved game when its variant saves games and one is stored (FR-16), else start again its last level played when it is the last game played, a new game when it is endless, or its first level otherwise; the answer names the game and the level that started | `should_resume_the_saved_lines_game_when_merge_was_played_after_it` |
 | `RetryGameUseCase` | retry, new game (FR-06, FR-07) | the same game and level again, with a new seed | `should_start_a_new_game_of_the_same_level_when_retrying` |
 | `PlayNextLevelUseCase` | next level (FR-06) | the next level of the catalog, answered as locked (`StartResult.isLocked()`) while it is | `should_start_level_2_when_level_1_was_just_won` |
 | `LeaveGameUseCase` | leave the game screen | save a game in progress when its variant can (FR-16); discard it when the game is over; close the active session | `should_save_the_game_when_leaving_an_unfinished_merge_game` |
@@ -429,6 +429,7 @@ Every group of values without behavior is a named record (a Dart `typedef` with 
 | `SyncAnswer` | `({bool authorized, List<ProgressRecord> merged})` | application · `session` | `HttpProgressGateway`: `authorized` is false when the API refuses the token (401), and then `merged` is empty | What the server answered to a progress sync: whether it accepted the session and, if so, the merged progress of the game. | FR-12, FR-21 |
 | `StatLine` | `({String labelKey, String value})` | application · `session` | the presenter that builds the view | One statistic of the game screen: the translation key of its label and its value as text. | C-20 |
 | `Effect` | `({String kind, List<List<int>> cells})` | application · `session` | `GameSession`, from the kind and the cells of each event | One effect to animate and to sound: the event kind and the positions of its cells (the numbers of each `Coordinate`). | FR-09, C-20 |
+| `Notice` | `({String key, Map<String, Object> args})` | application · `session` | the presenter of the variant that builds it (`IVariantPresenter.noticeOf`) | A message the variant tells the player once, after a move: the translation key and the values of its placeholders; an empty key means none (Hexa Merge: `mergeReachedTitle` with its configured target). | FR-64, MERGE-1, C-20 |
 
 <!-- END GENERATED RECORDS -->
 
@@ -1454,9 +1455,9 @@ Start a game of any variant, by game id and, for level games, level; the caller 
 
 application · `hexablock_application` · `ports/input` · Traces: FR-16, FR-19
 
-Continue the last game played (FR-19), from the home screen.
+Continue one game from the home screen (FR-16, FR-19): the Continue card passes the last game played, and the card of an endless game passes its own id.
 
-- **Operations:** `+execute(output : ISessionListener) : Future<StartResult>`
+- **Operations:** `+execute(gameId : String, output : ISessionListener) : Future<StartResult>`
 
 #### `IRetryGameUseCase` — interface (input port)
 
@@ -1622,11 +1623,11 @@ Answers a locked level as a StartResult with isLocked and starts nothing (LEVEL-
 
 application · `hexablock_application` · `use_cases` · Traces: FR-16, FR-19, C-22
 
-Resumes the saved game of the last game played when its variant saves games and one is stored (IVariantModule.savesGames(), ISavedGameRepository.hasSaved, IVariantModule.resumeSession, FR-16); otherwise starts its last level again through IStartGameUseCase. Offered only while ISavedGameRepository.hasLastPlayed() (GameSummary.isLastPlayed()). Its answer is a StartResult, locked only when the last level is no longer unlocked for the current player.
+Continues the game it is given (gameId): resumes that game's saved game when its variant saves games and one is stored (IVariantModule.savesGames(), ISavedGameRepository.hasSaved, IVariantModule.resumeSession, FR-16) and remembers it as the last game played; otherwise starts again, through IStartGameUseCase, the last level played when that game is the last one played (ISavedGameRepository.lastPlayed()), a new game when it is endless, or its first level (LevelCatalog.inOrder(), always unlocked by LEVEL-1) when another game was played last. Its answer is a StartResult that names the game and the level that actually started, locked only when the last level is no longer unlocked for the current player.
 
-- **Attributes:** `-savedGames: ISavedGameRepository`, `-registry: VariantRegistry`, `-sessions: SessionManager`, `-startGame: IStartGameUseCase`
-- **Operations:** `+ContinueGameUseCase(savedGames : ISavedGameRepository, registry : VariantRegistry, sessions : SessionManager, startGame : IStartGameUseCase)`, `+execute(output : ISessionListener) : Future<StartResult>`
-- **Relations:** realization `IContinueGameUseCase`; association `ISavedGameRepository` [1] savedGames; association `VariantRegistry` [1] registry; association `SessionManager` [1] sessions; association `IStartGameUseCase` [1] startGame; association `StartResult` (creates)
+- **Attributes:** `-savedGames: ISavedGameRepository`, `-levels: ILevelRepository`, `-registry: VariantRegistry`, `-sessions: SessionManager`, `-startGame: IStartGameUseCase`
+- **Operations:** `+ContinueGameUseCase(savedGames : ISavedGameRepository, levels : ILevelRepository, registry : VariantRegistry, sessions : SessionManager, startGame : IStartGameUseCase)`, `+execute(gameId : String, output : ISessionListener) : Future<StartResult>`
+- **Relations:** realization `IContinueGameUseCase`; association `ISavedGameRepository` [1] savedGames; association `ILevelRepository` [1] levels; association `VariantRegistry` [1] registry; association `SessionManager` [1] sessions; association `IStartGameUseCase` [1] startGame; association `StartResult` (creates)
 
 #### `RetryGameUseCase` — use case
 
@@ -1913,9 +1914,9 @@ Output port of the game session (Martin, ch. 22: the use case calls an output bo
 
 application · `hexablock_application` · `ports/output` · Strategy (strategy) · Traces: C-20, C-22, MD-02
 
-Output port that one variant implements in layer 3, with two roles of Martin's ch. 23: controller (understands and toMove turn a neutral intent into the variant's move; toMove only where understands) and presenter (present turns a state into the neutral view of the game screen). GameSession calls both, so they are one port (ISP: no client uses only one); GameSession is the Strategy context.
+Output port that one variant implements in layer 3, with two roles of Martin's ch. 23: controller (understands and toMove turn a neutral intent into the variant's move; toMove only where understands) and presenter (present turns a state into the neutral view of the game screen, with its TrayUse and hint keys; noticeOf turns the variant's own events into a Notice, since only the variant knows its event kinds). GameSession calls both, so they are one port (ISP: no client uses only one); GameSession is the Strategy context.
 
-- **Operations:** `+understands(intent : PlayerIntent) : bool`, `+toMove(intent : PlayerIntent, state : TState) : TMove`, `+present(state : TState, phase : PhaseKind) : SessionView`
+- **Operations:** `+understands(intent : PlayerIntent) : bool`, `+toMove(intent : PlayerIntent, state : TState) : TMove`, `+present(state : TState, phase : PhaseKind) : SessionView`, `+noticeOf(events : List<GameEvent>, state : TState) : Notice`
 
 #### `IStateCodec<TState>` — interface (output port)
 
@@ -1986,12 +1987,12 @@ The kinds of player intent: the closed set of gestures the game screen recognize
 
 #### `SessionView` — response model
 
-application · `hexablock_application` · `session` · Traces: C-20, C-22, FR-03, FIT-6
+application · `hexablock_application` · `session` · Traces: C-20, C-22, FR-03, FIT-6, NFR-01
 
-Everything the game screen draws, the same for every variant. boardHidden copies the rule of the variant (CapabilitySet.hidesBoardWhilePaused(), FIT-6) while paused; canUndo, canRedo and elapsedSeconds come from the capabilities. The screen only obeys.
+Everything the game screen draws, the same for every variant. boardHidden copies the rule of the variant (CapabilitySet.hidesBoardWhilePaused(), FIT-6) while paused; canUndo, canRedo and elapsedSeconds come from the capabilities. The screen only obeys. trayUse and hintKeys come from the presenter of the variant: how the tray is used (TrayUse) and the translation keys of the hint under the board, so the screen never infers them from the number of tray pieces.
 
-- **Attributes:** `-board: BoardView`, `-tray: List<PieceView>`, `-stats: List<StatLine>`, `-phase: PhaseKind`, `-boardHidden: bool`, `-canUndo: bool`, `-canRedo: bool`, `-elapsedSeconds: int`
-- **Operations:** `+SessionView(board : BoardView, tray : List<PieceView>, stats : List<StatLine>, phase : PhaseKind, boardHidden : bool, canUndo : bool, canRedo : bool, elapsedSeconds : int)`, `+board() : BoardView`, `+tray() : List<PieceView>`, `+stats() : List<StatLine>`, `+phase() : PhaseKind`, `+boardHidden() : bool`, `+canUndo() : bool`, `+canRedo() : bool`, `+elapsedSeconds() : int`
+- **Attributes:** `-board: BoardView`, `-tray: List<PieceView>`, `-stats: List<StatLine>`, `-phase: PhaseKind`, `-boardHidden: bool`, `-canUndo: bool`, `-canRedo: bool`, `-elapsedSeconds: int`, `-trayUse: TrayUse`, `-hintKeys: List<String>`
+- **Operations:** `+SessionView(board : BoardView, tray : List<PieceView>, stats : List<StatLine>, phase : PhaseKind, boardHidden : bool, canUndo : bool, canRedo : bool, elapsedSeconds : int, trayUse : TrayUse, hintKeys : List<String>)`, `+board() : BoardView`, `+tray() : List<PieceView>`, `+stats() : List<StatLine>`, `+phase() : PhaseKind`, `+boardHidden() : bool`, `+canUndo() : bool`, `+canRedo() : bool`, `+elapsedSeconds() : int`, `+trayUse() : TrayUse`, `+hintKeys() : List<String>`
 - **Relations:** composition `BoardView` [1] board; composition `PieceView` [*] tray
 
 #### `BoardView` — response model
@@ -2026,10 +2027,10 @@ A tray piece to draw: its slot, which the drop and rotate intents send back (Pla
 
 application · `hexablock_application` · `session` · Traces: FR-09, C-19c, C-20
 
-What a session sends after each change: the new view (with its phase), one effect per event (kind and positions, for sound and animation), and the translation key of a rejected move (empty otherwise).
+What a session sends after each change: the new view (with its phase), one effect per event (kind and positions, for sound and animation), the translation key of a rejected move (empty otherwise) and the Notice of the variant for that change (IVariantPresenter.noticeOf; an empty key otherwise).
 
-- **Attributes:** `-view: SessionView`, `-effects: List<Effect>`, `-rejection: String`
-- **Operations:** `+SessionUpdate(view : SessionView, effects : List<Effect>, rejection : String)`, `+view() : SessionView`, `+effects() : List<Effect>`, `+rejection() : String`
+- **Attributes:** `-view: SessionView`, `-effects: List<Effect>`, `-rejection: String`, `-notice: Notice`
+- **Operations:** `+SessionUpdate(view : SessionView, effects : List<Effect>, rejection : String, notice : Notice)`, `+view() : SessionView`, `+effects() : List<Effect>`, `+rejection() : String`, `+notice() : Notice`
 - **Relations:** association `SessionView` [1] view
 
 #### `GameSummary` — response model
@@ -2054,10 +2055,10 @@ The answer of one move, for the game screen: whether the game is over (isOver():
 
 application · `hexablock_application` · `session` · Traces: FR-02, FR-03, LEVEL-1, FR-06, FR-19
 
-The answer of a use case that opens a game (start, continue, retry, next level): whether the level asked for is still locked (LEVEL-1) and, when it is not, the first view of the game. A locked level is a state of the player's progress, not an invalid value, so it is an answer and never an InvalidValueError (decision of 2026-12-02). view is read only when isLocked is false; a locked answer starts no session. Primitives and response models only (Martin, ch. 22).
+The answer of a use case that opens a game (start, continue, retry, next level): whether the level asked for is still locked (LEVEL-1) and, when it is not, the game and the level that actually started (levelId empty for an endless game; FR-19) and the first view of the game. The view model shows the game and level of the answer, never the ones it asked for. A locked level is a state of the player's progress, not an invalid value, so it is an answer and never an InvalidValueError (decision of 2026-12-02). gameId, levelId and view are read only when isLocked is false; a locked answer starts no session. Primitives and response models only (Martin, ch. 22).
 
-- **Attributes:** `-isLocked: bool`, `-view: SessionView`
-- **Operations:** `+StartResult(isLocked : bool, view : SessionView)`, `+isLocked() : bool`, `+view() : SessionView`
+- **Attributes:** `-isLocked: bool`, `-gameId: String`, `-levelId: String`, `-view: SessionView`
+- **Operations:** `+StartResult(isLocked : bool, gameId : String, levelId : String, view : SessionView)`, `+isLocked() : bool`, `+gameId() : String`, `+levelId() : String`, `+view() : SessionView`
 - **Relations:** composition `SessionView` [1] view
 
 #### `LevelSummary` — response model
@@ -2151,6 +2152,14 @@ What the last sync achieved, for the indicator of ADR-0009 §1: everything synce
 
 - **Literals:** `synced`, `pending`, `offline`
 
+#### `TrayUse` — enum
+
+application · `hexablock_application` · `session` · Traces: C-20, NFR-01, FR-32, FR-41, FR-42, FR-51, FR-61
+
+How the player uses the tray of a variant, which the game screen obeys without naming the variant: none (no tray, Merge), pick (pick a piece, then a cell; Lines), pickAndRotate (pick, and a picked piece turns; Fit) and given (the piece is given and a tap on a cell plays it; Sort).
+
+- **Literals:** `none`, `pick`, `pickAndRotate`, `given`
+
 ### Interface adapters, generic (`hexablock_adapters`)
 
 **Folder `levels`**
@@ -2177,18 +2186,18 @@ Level document (JSON) → LevelDto → LevelHeader. The variant level mappers st
 
 adapters · `hexablock_adapters` · `levels` · Traces: FR-04, NFR-02
 
-Output port declared in layer 3: reads a bundled text asset. The Flutter app implements it, so this package does not import Flutter (the technique D-4 applies to the repositories).
+Output port declared in layer 3: reads a bundled text asset (readText) and lists the assets bundled in a folder (pathsIn), so the level files and the Lines catalog are found from data. The Flutter app implements it, so this package does not import Flutter (the technique D-4 applies to the repositories).
 
-- **Operations:** `+readText(path : String) : Future<String>`
+- **Operations:** `+readText(path : String) : Future<String>`, `+pathsIn(folder : String) : Future<List<String>>`
 
 #### `DriftLevelRepository` — class
 
-adapters · `hexablock_adapters` · `levels` · Adapter (adapter) · Traces: FR-04, FR-14, FR-15, NFR-02, ADR-0007
+adapters · `hexablock_adapters` · `levels` · Adapter (adapter) · Traces: FR-04, FR-14, FR-15, NFR-02, ADR-0007, NFR-01, C-31
 
-Bundled level assets (through IAssetReader) and downloaded definitions in the drift database (ADR-0007), with the sync cursor. It returns both catalogs and decides nothing (MD-12). Adapter of AppDatabase to ILevelRepository.
+Bundled level assets (through IAssetReader) and downloaded definitions in the drift database (ADR-0007), with the sync cursor. The bundled levels of a game are every .json asset in <levelsFolder>/<gameId>/ (IAssetReader.pathsIn; assets/levels unless the composition root says otherwise), so a new level file or a new level game needs no change here and the repository names no variant. It returns both catalogs and decides nothing (MD-12). Adapter of AppDatabase to ILevelRepository.
 
-- **Attributes:** `-assets: IAssetReader`, `-database: AppDatabase`, `-mapper: LevelMapper`
-- **Operations:** `+DriftLevelRepository(assets : IAssetReader, database : AppDatabase, mapper : LevelMapper)`, `+bundled(gameId : String) : Future<LevelCatalog>`, `+downloaded(gameId : String) : Future<LevelCatalog>`, `+documentOf(header : LevelHeader) : Future<String>`, `+store(levels : List<LevelDocument>) : Future<void>`, `+syncCursor() : Future<DateTime>`, `+keepSyncCursor(at : DateTime) : Future<void>`
+- **Attributes:** `-assets: IAssetReader`, `-database: AppDatabase`, `-mapper: LevelMapper`, `-levelsFolder: String`
+- **Operations:** `+DriftLevelRepository(assets : IAssetReader, database : AppDatabase, mapper : LevelMapper, levelsFolder : String)`, `+bundled(gameId : String) : Future<LevelCatalog>`, `+downloaded(gameId : String) : Future<LevelCatalog>`, `+documentOf(header : LevelHeader) : Future<String>`, `+store(levels : List<LevelDocument>) : Future<void>`, `+syncCursor() : Future<DateTime>`, `+keepSyncCursor(at : DateTime) : Future<void>`
 - **Relations:** realization `ILevelRepository`; association `IAssetReader` [1] assets; association `LevelMapper` [1] mapper; association `AppDatabase` [1] database
 
 **Folder `persistence`**
@@ -2376,10 +2385,10 @@ Levels of a level-based game with progress and locks.
 
 adapters · `hexablock_adapters` · `presentation` · Observer (concrete observer), Observer (concrete subject) · Traces: FR-03, FR-06, FR-07, C-21, C-22, FR-09
 
-The game screen and its victory and defeat panels for any variant: the view the session sends (as an ISessionListener, the output boundary it passes to start, continueLast, onRetry and onNextLevel), which buttons to show (canUndo, canRedo and the timer come in the view), and the MoveResult of the last move, with retry, next level (only when hasNextLevel) and leave. It forwards every gesture to a use case and decides no rule (the board hidden while paused comes in the view, MD-22). When a start, retry or next level answers a locked level (StartResult.isLocked()), it keeps no view and answers levelLocked, and the screen returns to the level selector.
+The game screen and its victory and defeat panels for any variant: the view the session sends (as an ISessionListener, the output boundary it passes to start, continueGame, onRetry and onNextLevel), which buttons to show (canUndo, canRedo and the timer come in the view), and the MoveResult of the last move, with retry, next level (only when hasNextLevel) and leave. It forwards every gesture to a use case and decides no rule (the board hidden while paused comes in the view, MD-22). When a start, retry or next level answers a locked level (StartResult.isLocked()), it keeps no view and answers levelLocked, and the screen returns to the level selector. The game and level it shows are the ones each StartResult names (StartResult.gameId(), StartResult.levelId()), so Continue shows the game that really started. The notice it shows is the rejection of a move or else the Notice of the variant (SessionUpdate.notice()), key and values, never a key of its own.
 
-- **Attributes:** `-startGame: IStartGameUseCase`, `-continueGame: IContinueGameUseCase`, `-applyMove: IApplyMoveUseCase`, `-undoMove: IUndoMoveUseCase`, `-redoMove: IRedoMoveUseCase`, `-pauseGame: IPauseGameUseCase`, `-resumeGame: IResumeGameUseCase`, `-retryGame: IRetryGameUseCase`, `-playNextLevel: IPlayNextLevelUseCase`, `-leaveGame: ILeaveGameUseCase`, `-view: SessionView`, `-result: MoveResult`, `-levelLocked: bool`
-- **Operations:** `+GameViewModel(startGame : IStartGameUseCase, continueGame : IContinueGameUseCase, applyMove : IApplyMoveUseCase, undoMove : IUndoMoveUseCase, redoMove : IRedoMoveUseCase, pauseGame : IPauseGameUseCase, resumeGame : IResumeGameUseCase, retryGame : IRetryGameUseCase, playNextLevel : IPlayNextLevelUseCase, leaveGame : ILeaveGameUseCase)`, `+view() : SessionView`, `+result() : MoveResult`, `+levelLocked() : bool`, `+start(gameId : String, levelId : String) : Future<void>`, `+continueLast() : Future<void>`, `+onIntent(intent : PlayerIntent) : Future<void>`, `+onUndo() : void`, `+onRedo() : void`, `+onPause() : Future<void>`, `+onResume() : void`, `+onRetry() : Future<void>`, `+onNextLevel() : Future<void>`, `+onLeave() : Future<void>`, `+onSessionUpdated(update : SessionUpdate) : void`
+- **Attributes:** `-startGame: IStartGameUseCase`, `-continueGame: IContinueGameUseCase`, `-applyMove: IApplyMoveUseCase`, `-undoMove: IUndoMoveUseCase`, `-redoMove: IRedoMoveUseCase`, `-pauseGame: IPauseGameUseCase`, `-resumeGame: IResumeGameUseCase`, `-retryGame: IRetryGameUseCase`, `-playNextLevel: IPlayNextLevelUseCase`, `-leaveGame: ILeaveGameUseCase`, `-view: SessionView`, `-result: MoveResult`, `-levelLocked: bool`, `-noticeKey: String`, `-noticeArgs: Map<String, Object>`
+- **Operations:** `+GameViewModel(startGame : IStartGameUseCase, continueGame : IContinueGameUseCase, applyMove : IApplyMoveUseCase, undoMove : IUndoMoveUseCase, redoMove : IRedoMoveUseCase, pauseGame : IPauseGameUseCase, resumeGame : IResumeGameUseCase, retryGame : IRetryGameUseCase, playNextLevel : IPlayNextLevelUseCase, leaveGame : ILeaveGameUseCase)`, `+view() : SessionView`, `+result() : MoveResult`, `+levelLocked() : bool`, `+noticeKey() : String`, `+noticeArgs() : Map<String, Object>`, `+start(gameId : String, levelId : String) : Future<void>`, `+continueGame(gameId : String) : Future<void>`, `+onIntent(intent : PlayerIntent) : Future<void>`, `+onUndo() : void`, `+onRedo() : void`, `+onPause() : Future<void>`, `+onResume() : void`, `+onRetry() : Future<void>`, `+onNextLevel() : Future<void>`, `+onLeave() : Future<void>`, `+onSessionUpdated(update : SessionUpdate) : void`
 - **Relations:** generalization `ViewModel`; realization `ISessionListener`; association `IStartGameUseCase` [1] startGame; association `IContinueGameUseCase` [1] continueGame; association `IApplyMoveUseCase` [1] applyMove; association `IUndoMoveUseCase` [1] undoMove; association `IRedoMoveUseCase` [1] redoMove; association `IPauseGameUseCase` [1] pauseGame; association `IResumeGameUseCase` [1] resumeGame; association `IRetryGameUseCase` [1] retryGame; association `IPlayNextLevelUseCase` [1] playNextLevel; association `ILeaveGameUseCase` [1] leaveGame
 
 #### `LeaderboardViewModel` — viewmodel
@@ -2442,19 +2451,20 @@ The Hexa Lines module: builds HexaLinesFactory with the seed, the catalog and th
 
 adapters · `hexablock_adapters` · `variants/hexa_lines` · Strategy (concrete strategy) · Traces: C-20, FR-32, FR-34
 
-Hexa Lines: understands a drop, which becomes a LinesMove (the slot and the Coordinate of the cell); presents the board colors, the three tray pieces, score and streak.
+Hexa Lines: understands a drop, which becomes a LinesMove (the slot and the Coordinate of the cell); presents the board colors, the three tray pieces, score and streak. Its tray is pick; it tells no notice.
 
-- **Operations:** `+LinesPresenter()`, `+understands(intent : PlayerIntent) : bool`, `+toMove(intent : PlayerIntent, state : LinesState) : LinesMove`, `+present(state : LinesState, phase : PhaseKind) : SessionView`
+- **Operations:** `+LinesPresenter()`, `+understands(intent : PlayerIntent) : bool`, `+toMove(intent : PlayerIntent, state : LinesState) : LinesMove`, `+present(state : LinesState, phase : PhaseKind) : SessionView`, `+noticeOf(events : List<GameEvent>, state : LinesState) : Notice`
 - **Relations:** realization `IVariantPresenter<LinesMove, LinesState>`; association `SessionView` (creates)
 
 #### `AssetLinesCatalog` — class
 
 adapters · `hexablock_adapters` · `variants/hexa_lines` · Traces: FR-31, LINES-5, C-31
 
-Loads the Hexa Lines piece catalog from its configuration asset (LINES-5) through IAssetReader and builds its LinesPieces: it reads, so it is named after where the catalog comes from, not as a mapper (AM-77). The composition root loads it once and gives the catalog to HexaLinesModule.
+Loads the Hexa Lines piece catalog from its configuration asset (assets/catalogs/hexa-lines.json, LINES-5) through IAssetReader and builds its LinesPieces, in the order of the asset, which the random draws index (a saved game keeps its tray; after a catalog change its next draws come from the new catalog): it reads, so it is named after where the catalog comes from, not as a mapper (AM-77). It checks the asset when it reads it. The composition root loads it once and gives the catalog to HexaLinesModule.
 
-- **Attributes:** `-assets: IAssetReader`, `-topology: ITopology`
-- **Operations:** `+AssetLinesCatalog(assets : IAssetReader, topology : ITopology)`, `+load() : Future<List<LinesPiece>>`
+- **Invariant:** Refuses an empty catalog (catalog-empty), an unknown color (lines-piece-color) and, through LinesPiece, a shape outside 1 to 5 cells (lines-piece-size).
+- **Attributes:** `-assets: IAssetReader`, `-topology: ITopology`, `-path: String`
+- **Operations:** `+AssetLinesCatalog(assets : IAssetReader, topology : ITopology, path : String)`, `+load() : Future<List<LinesPiece>> {exception InvalidValueError}`
 - **Relations:** association `IAssetReader` [1] assets; association `LinesPiece` (creates)
 
 #### `LinesStateMapper` — mapper
@@ -2485,9 +2495,9 @@ The Hexa Fit module: maps the level document to a FitLevel, builds HexaFitFactor
 
 adapters · `hexablock_adapters` · `variants/hexa_fit` · Strategy (concrete strategy) · Traces: C-20, FR-41, FR-42, FR-44
 
-Hexa Fit: understands drop (PlaceFitPiece), lift (RemoveFitPiece of the piece at that cell) and rotate (RotateFitPiece by one step); presents covered cells by piece, the free pieces in their orientation (FitPiece.cells()) and the moves.
+Hexa Fit: understands drop (PlaceFitPiece), lift (RemoveFitPiece of the piece at that cell) and rotate (RotateFitPiece by one step); presents covered cells by piece, the free pieces in their orientation (FitPiece.cells()) and the moves. Its tray is pickAndRotate, also with one piece left; it tells no notice.
 
-- **Operations:** `+FitPresenter()`, `+understands(intent : PlayerIntent) : bool`, `+toMove(intent : PlayerIntent, state : FitState) : FitMove`, `+present(state : FitState, phase : PhaseKind) : SessionView`
+- **Operations:** `+FitPresenter()`, `+understands(intent : PlayerIntent) : bool`, `+toMove(intent : PlayerIntent, state : FitState) : FitMove`, `+present(state : FitState, phase : PhaseKind) : SessionView`, `+noticeOf(events : List<GameEvent>, state : FitState) : Notice`
 - **Relations:** realization `IVariantPresenter<FitMove, FitState>`; association `SessionView` (creates)
 
 #### `FitLevelMapper` — mapper
@@ -2518,9 +2528,9 @@ The Hexa Sort module: maps the level document to a SortLevel, builds HexaSortFac
 
 adapters · `hexablock_adapters` · `variants/hexa_sort` · Strategy (concrete strategy) · Traces: C-20, FR-51, FR-54
 
-Hexa Sort: understands a tap, which becomes a SortMove; presents the stacks as fills bottom to top, the offered stack, goals and moves.
+Hexa Sort: understands a tap, which becomes a SortMove; presents the stacks as fills bottom to top, the offered stack, goals and moves. Its tray is given, with the hint sortTapEmpty; it tells no notice.
 
-- **Operations:** `+SortPresenter()`, `+understands(intent : PlayerIntent) : bool`, `+toMove(intent : PlayerIntent, state : SortState) : SortMove`, `+present(state : SortState, phase : PhaseKind) : SessionView`
+- **Operations:** `+SortPresenter()`, `+understands(intent : PlayerIntent) : bool`, `+toMove(intent : PlayerIntent, state : SortState) : SortMove`, `+present(state : SortState, phase : PhaseKind) : SessionView`, `+noticeOf(events : List<GameEvent>, state : SortState) : Notice`
 - **Relations:** realization `IVariantPresenter<SortMove, SortState>`; association `SessionView` (creates)
 
 #### `SortLevelMapper` — mapper
@@ -2541,19 +2551,19 @@ Level document → SortLevel through a new SortLevelBuilder per level, so every 
 
 adapters · `hexablock_adapters` · `variants/hexa_merge` · Traces: C-20, C-22, NFR-01
 
-The Hexa Merge module: builds HexaMergeFactory with the seed, the configured radius, target 2048 and spawn odds, assembles the engine and wraps it in a GameSession with its presenter and codec. It saves games (FR-16) and has no levels; isBetter is the high-score order.
+The Hexa Merge module: builds HexaMergeFactory with the seed, the configured radius, target 2048 and the spawn odds it receives (fourPerHundred, 10 by default), assembles the engine and wraps it in a GameSession with its presenter and codec. It saves games (FR-16) and has no levels; isBetter is the high-score order.
 
-- **Attributes:** `-gameId: String`, `-nameKey: String`, `-rulesKey: String`, `-hasLevels: bool`, `-random: IRandomSource`, `-topology: ITopology`, `-radius: int`, `-presenter: IVariantPresenter<MergeMove, MergeState>`, `-codec: IStateCodec<MergeState>`
-- **Operations:** `+HexaMergeModule(random : IRandomSource, topology : ITopology, radius : int, presenter : IVariantPresenter<MergeMove, MergeState>, codec : IStateCodec<MergeState>)`, `+gameId() : String`, `+nameKey() : String`, `+rulesKey() : String`, `+hasLevels() : bool`, `+savesGames() : bool`, `+startSession(levelDocument : String, seed : int) : IPlayableSession`, `+resumeSession(saved : SavedGame) : IPlayableSession`, `+checkLevel(document : String) : bool`, `+isBetter(candidate : GameResult, best : GameResult) : bool`
+- **Attributes:** `-gameId: String`, `-nameKey: String`, `-rulesKey: String`, `-hasLevels: bool`, `-random: IRandomSource`, `-topology: ITopology`, `-radius: int`, `-presenter: IVariantPresenter<MergeMove, MergeState>`, `-codec: IStateCodec<MergeState>`, `-fourPerHundred: int`
+- **Operations:** `+HexaMergeModule(random : IRandomSource, topology : ITopology, radius : int, presenter : IVariantPresenter<MergeMove, MergeState>, codec : IStateCodec<MergeState>, fourPerHundred : int)`, `+gameId() : String`, `+nameKey() : String`, `+rulesKey() : String`, `+hasLevels() : bool`, `+savesGames() : bool`, `+startSession(levelDocument : String, seed : int) : IPlayableSession`, `+resumeSession(saved : SavedGame) : IPlayableSession`, `+checkLevel(document : String) : bool`, `+isBetter(candidate : GameResult, best : GameResult) : bool`
 - **Relations:** realization `IVariantModule`; association `GameSession` (creates); association `GameAssembler` (uses); association `HexaMergeFactory` (creates); association `IVariantPresenter` [1] presenter; association `IStateCodec` [1] codec
 
 #### `MergePresenter` — class
 
-adapters · `hexablock_adapters` · `variants/hexa_merge` · Strategy (concrete strategy) · Traces: C-20, FR-61, FR-64, FR-65
+adapters · `hexablock_adapters` · `variants/hexa_merge` · Strategy (concrete strategy) · Traces: C-20, FR-61, FR-64, FR-65, MERGE-1
 
-Hexa Merge: understands a swipe, which becomes a MergeMove; presents tile values as labels and fills, the score and the target notice.
+Hexa Merge: understands a swipe, which becomes a MergeMove; presents tile values as labels and fills, no tray (TrayUse none) with the hints mergeSwipe and mergeRule, the score and, once reached, the target. The first time the target tile forms (its event target-reached), noticeOf answers mergeReachedTitle with the target the factory configures (MergeState.target()), never a fixed 2048 (MERGE-1, FR-64).
 
-- **Operations:** `+MergePresenter()`, `+understands(intent : PlayerIntent) : bool`, `+toMove(intent : PlayerIntent, state : MergeState) : MergeMove`, `+present(state : MergeState, phase : PhaseKind) : SessionView`
+- **Operations:** `+MergePresenter()`, `+understands(intent : PlayerIntent) : bool`, `+toMove(intent : PlayerIntent, state : MergeState) : MergeMove`, `+present(state : MergeState, phase : PhaseKind) : SessionView`, `+noticeOf(events : List<GameEvent>, state : MergeState) : Notice`
 - **Relations:** realization `IVariantPresenter<MergeMove, MergeState>`; association `SessionView` (creates)
 
 #### `MergeStateMapper` — mapper
@@ -2676,9 +2686,9 @@ Facade over the audio subsystem (two AudioPlayers, an external package): the use
 
 frameworks · `app` · `platform` · Adapter (adapter) · Traces: FR-04
 
-Reads bundled assets with rootBundle.
+Reads bundled assets with rootBundle and lists them with the asset manifest (AssetManifest.loadFromAssetBundle, listAssets), so a file added to a folder declared in pubspec.yaml is found without a code change.
 
-- **Operations:** `+FlutterAssetReader()`, `+readText(path : String) : Future<String>`
+- **Operations:** `+FlutterAssetReader()`, `+readText(path : String) : Future<String>`, `+pathsIn(folder : String) : Future<List<String>>`
 - **Relations:** realization `IAssetReader`
 
 #### `SharedPreferencesStore` — class

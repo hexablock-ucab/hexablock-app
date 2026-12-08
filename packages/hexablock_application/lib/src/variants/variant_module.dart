@@ -1,8 +1,10 @@
-/// The extension contract of a variant (C-20, NFR-01); an output port,
-/// because the modules of layer 3 implement it.
-///
-/// This is the part the home screen needs. Starting, resuming and checking
-/// a level, and the RANK-1 order, come in with the game sessions (E3–E6).
+import 'package:hexablock_engine/hexablock_engine.dart';
+
+import '../session/saved_game.dart';
+import 'playable_session.dart';
+
+/// The extension contract of a variant, without type parameters (C-20,
+/// NFR-01); an output port implemented by each variant module in layer 3.
 abstract interface class IVariantModule {
   /// The id of the game.
   String get gameId;
@@ -15,4 +17,20 @@ abstract interface class IVariantModule {
 
   /// Whether it is played by levels.
   bool get hasLevels;
+
+  /// Whether it saves games in progress (FR-16; Lines and Merge).
+  bool get savesGames;
+
+  /// Starts a new session for [levelDocument] (empty for endless) and [seed].
+  IPlayableSession startSession(String levelDocument, int seed);
+
+  /// Resumes a previously saved game; only where [savesGames].
+  IPlayableSession resumeSession(SavedGame saved);
+
+  /// Checks whether a downloaded level [document] is valid for this variant.
+  bool checkLevel(String document);
+
+  /// Whether [candidate] is better than [best] under this variant's RANK-1
+  /// order.
+  bool isBetter(GameResult candidate, GameResult best);
 }

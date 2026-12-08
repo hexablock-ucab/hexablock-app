@@ -2,6 +2,7 @@ import 'package:hexablock_engine/hexablock_engine.dart';
 
 import 'board_view.dart';
 import 'piece_view.dart';
+import 'tray_use.dart';
 
 /// One statistic of the game screen: the translation key of its label and
 /// its value as text.
@@ -20,6 +21,8 @@ class SessionView {
     bool canUndo,
     bool canRedo,
     int elapsedSeconds,
+    TrayUse trayUse,
+    List<String> hintKeys,
   ) : _board = board,
       _tray = List.unmodifiable(tray),
       _stats = List.unmodifiable(stats),
@@ -27,7 +30,9 @@ class SessionView {
       _boardHidden = boardHidden,
       _canUndo = canUndo,
       _canRedo = canRedo,
-      _elapsedSeconds = elapsedSeconds;
+      _elapsedSeconds = elapsedSeconds,
+      _trayUse = trayUse,
+      _hintKeys = List.unmodifiable(hintKeys);
 
   final BoardView _board;
   final List<PieceView> _tray;
@@ -37,6 +42,8 @@ class SessionView {
   final bool _canUndo;
   final bool _canRedo;
   final int _elapsedSeconds;
+  final TrayUse _trayUse;
+  final List<String> _hintKeys;
 
   /// The board.
   BoardView get board => _board;
@@ -61,4 +68,10 @@ class SessionView {
 
   /// The seconds of a timed game.
   int get elapsedSeconds => _elapsedSeconds;
+
+  /// How the player uses the tray, as the variant decides.
+  TrayUse get trayUse => _trayUse;
+
+  /// Translation keys of the hint shown under the board; empty for none.
+  List<String> get hintKeys => _hintKeys;
 }

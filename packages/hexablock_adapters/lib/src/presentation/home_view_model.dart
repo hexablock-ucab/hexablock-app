@@ -18,6 +18,16 @@ class HomeViewModel extends ViewModel {
   /// Whether a card is the last game played, so Continue is shown.
   bool get canContinue => _games.any((game) => game.isLastPlayed);
 
+  /// The last game played, or null when none has been played yet.
+  GameSummary? get lastPlayed {
+    for (final game in _games) {
+      if (game.isLastPlayed) {
+        return game;
+      }
+    }
+    return null;
+  }
+
   /// Lists the games and redraws.
   Future<void> load() async {
     _games = await _listGames.execute();

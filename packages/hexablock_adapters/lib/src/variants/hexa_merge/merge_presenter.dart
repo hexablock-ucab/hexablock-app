@@ -4,9 +4,10 @@ import 'package:hexablock_engine/hexablock_engine.dart';
 /// Hexa Merge for the game screen (C-20, FR-61, FR-64, FR-65).
 ///
 /// A swipe becomes a [MergeMove] in that direction. Occupied cells are
-/// presented with `'merge-<value>'` fills and `'<value>'` labels, the tray is
-/// empty, and the statistics report the score and, once reached, the target
-/// notice.
+/// presented with `'merge-<value>'` fills and `'<value>'` labels, there is
+/// no tray, the hint tells how to swipe, the statistics report the score and,
+/// once reached, the target; the first time the target forms, [noticeOf]
+/// tells the player its configured value.
 class MergePresenter implements IVariantPresenter<MergeMove, MergeState> {
   /// The presenter; it holds no state.
   const MergePresenter();
@@ -44,8 +45,20 @@ class MergePresenter implements IVariantPresenter<MergeMove, MergeState> {
       false,
       false,
       0,
+      TrayUse.none,
+      const ['mergeSwipe', 'mergeRule'],
     );
   }
+
+  /// The first time the target tile forms, the player is told its value,
+  /// which the factory configures (MERGE-1, FR-64).
+  @override
+  Notice noticeOf(List<GameEvent> events, MergeState state) =>
+      events.any((event) => event.kind == _targetReached)
+      ? (key: 'mergeReachedTitle', args: {'target': state.target.value})
+      : (key: '', args: const {});
+
+  static const String _targetReached = 'target-reached';
 
   static List<int> _numbers(Coordinate at) => [
     for (var i = 0; i < at.dimension; i++) at.component(i),
