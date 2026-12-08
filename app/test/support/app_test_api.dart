@@ -3,10 +3,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock_adapters/hexablock_adapters.dart';
 import 'package:hexablock_app/composition_root.dart';
 import 'package:hexablock_app/l10n/app_strings.dart';
+import 'package:hexablock_app/rendering/hex_board_renderer.dart';
 import 'package:hexablock_app/screen_keys.dart';
 import 'package:hexablock_application/hexablock_application.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'fixed_clock.dart';
 import 'in_memory_key_value_store.dart';
 import 'in_memory_secure_storage.dart';
 
@@ -84,6 +86,7 @@ class AppTestApi {
         store: _store,
         secureStorage: _secureStorage,
         database: db,
+        clock: FixedClock(DateTime.utc(2026, 12, 8, 12)),
         deviceLanguage: 'es',
       ).buildApp(),
     );
@@ -132,6 +135,151 @@ class AppTestApi {
   /// The player picks tray piece [slot].
   Future<void> whenThePlayerPicksTrayPiece(int slot) =>
       _tap(ScreenKeys.traySlot(slot));
+
+  /// The player rotates tray piece [slot] 60° to the left (FIT-2).
+  Future<void> whenThePlayerRotatesPieceLeft(int slot) =>
+      _tap(ScreenKeys.trayRotateLeft(slot));
+
+  /// The player rotates tray piece [slot] 60° to the right (FIT-2).
+  Future<void> whenThePlayerRotatesPieceRight(int slot) =>
+      _tap(ScreenKeys.trayRotateRight(slot));
+
+  /// The player drags tray piece [slot] to an offset from the board center.
+  Future<void> whenThePlayerDragsTrayPieceToBoardOffset(
+    int slot,
+    Offset offsetFromBoardCenter, {
+    bool timed = false,
+  }) async {
+    final slotFinder = find.byKey(ScreenKeys.traySlot(slot));
+    await _tester.ensureVisible(slotFinder);
+    final from = _tester.getCenter(slotFinder);
+    final boardCenter = _tester.getCenter(find.byKey(ScreenKeys.board));
+    final delta = (boardCenter + offsetFromBoardCenter) - from;
+    if (timed) {
+      await _tester.timedDrag(
+        slotFinder,
+        delta,
+        const Duration(milliseconds: 240),
+      );
+    } else {
+      await _tester.drag(slotFinder, delta);
+    }
+    await _tester.pumpAndSettle();
+  }
+
+  /// The player drags tray piece [slot] so its middle cell lands over [cell]
+  /// on a board with [figure] coordinates.
+  Future<void> whenThePlayerDragsTrayPieceToCell(
+    int slot,
+    List<int> cell, {
+    required List<List<int>> figure,
+    List<List<int>> pieceCells = const [
+      [0, 0],
+    ],
+    bool timed = false,
+  }) async {
+    final slotFinder = find.byKey(ScreenKeys.traySlot(slot));
+    await _tester.ensureVisible(slotFinder);
+    final from = _tester.getCenter(slotFinder);
+    final to = _fingerForBoardCell(
+      cell,
+      figure: figure,
+      pieceCells: pieceCells,
+    );
+    if (timed) {
+      await _tester.timedDrag(
+        slotFinder,
+        to - from,
+        const Duration(milliseconds: 240),
+      );
+    } else {
+      await _tester.drag(slotFinder, to - from);
+    }
+    await _tester.pumpAndSettle();
+  }
+
+  /// The player drags an already-placed piece from board cell [fromCell] so its
+  /// middle cell lands over [toCell] on [figure] (FIT-8).
+  Future<void> whenThePlayerDragsPlacedPieceBetweenCells(
+    List<int> fromCell,
+    List<int> toCell, {
+    required List<List<int>> figure,
+    List<List<int>> pieceCells = const [
+      [0, 0],
+    ],
+  }) async {
+    final from = _centreOfBoardCell(fromCell, figure: figure);
+    final to = _fingerForBoardCell(
+      toCell,
+      figure: figure,
+      pieceCells: pieceCells,
+    );
+    await _tester.timedDragFrom(
+      from,
+      to - from,
+      const Duration(milliseconds: 240),
+    );
+    await _tester.pumpAndSettle();
+  }
+
+  /// The player drags an already-placed piece from board cell [fromCell] down
+  /// onto tray piece [toSlot] (removing it from the figure, FIT-8).
+  Future<void> whenThePlayerDragsPlacedPieceToTray(
+    List<int> fromCell,
+    int toSlot, {
+    required List<List<int>> figure,
+  }) async {
+    final from = _centreOfBoardCell(fromCell, figure: figure);
+    final to = _tester.getCenter(find.byKey(ScreenKeys.traySlot(toSlot)));
+    await _tester.timedDragFrom(
+      from,
+      to - from,
+      const Duration(milliseconds: 240),
+    );
+    await _tester.pumpAndSettle();
+  }
+
+  /// Starts holding and dragging tray piece [slot] by [delta] without releasing
+  /// yet, returning the live [TestGesture] so the test can inspect the overlay.
+  Future<TestGesture> whenThePlayerHoldsAndDragsTrayPiece(
+    int slot,
+    Offset delta,
+  ) async {
+    final from = _tester.getCenter(find.byKey(ScreenKeys.traySlot(slot)));
+    final gesture = await _tester.startGesture(from);
+    await _tester.pump();
+    await gesture.moveBy(delta / 2);
+    await _tester.pump(const Duration(milliseconds: 16));
+    await gesture.moveBy(delta / 2);
+    await _tester.pump(const Duration(milliseconds: 16));
+    return gesture;
+  }
+
+  Offset _centreOfBoardCell(List<int> cell, {required List<List<int>> figure}) {
+    final rect = _tester.getRect(find.byKey(ScreenKeys.board));
+    final board = BoardView([
+      for (final c in figure) CellView(c, const [], '', const []),
+    ]);
+    final renderer = HexBoardRenderer.fit(board, rect.size);
+    return rect.topLeft + renderer.centreOf(cell);
+  }
+
+  Offset _fingerForBoardCell(
+    List<int> cell, {
+    required List<List<int>> figure,
+    required List<List<int>> pieceCells,
+  }) {
+    final rect = _tester.getRect(find.byKey(ScreenKeys.board));
+    final board = BoardView([
+      for (final c in figure) CellView(c, const [], '', const []),
+    ]);
+    final renderer = HexBoardRenderer.fit(board, rect.size);
+    final piece = PieceView(0, pieceCells, 'red');
+    final middle = dropMiddleCell(pieceCells);
+    final visualLocal =
+        renderer.centreOf(cell) - renderer.pieceCellOffset(piece, middle);
+    return rect.topLeft + visualLocal.translate(0, 44);
+  }
 
   /// The player taps the undo button.
   Future<void> whenThePlayerTapsUndo() => _tap(ScreenKeys.undoButton);
@@ -250,6 +398,37 @@ class AppTestApi {
   /// Tray piece [slot] is no longer in the tray.
   void thenTrayPieceIsGone(int slot) {
     expect(find.byKey(ScreenKeys.traySlot(slot)), findsNothing);
+  }
+
+  /// Both rotate-left and rotate-right buttons of tray [slot] are enabled, and
+  /// meet the 48 × 48 dp touch target minimum (NFR-07b).
+  void thenPieceRotationIsEnabled(int slot) {
+    expect(_isButtonEnabled(ScreenKeys.trayRotateLeft(slot)), isTrue);
+    expect(_isButtonEnabled(ScreenKeys.trayRotateRight(slot)), isTrue);
+    for (final key in [
+      ScreenKeys.trayRotateLeft(slot),
+      ScreenKeys.trayRotateRight(slot),
+    ]) {
+      final size = _tester.getSize(find.byKey(key));
+      expect(size.width, greaterThanOrEqualTo(48));
+      expect(size.height, greaterThanOrEqualTo(48));
+    }
+  }
+
+  /// Both rotate buttons of tray [slot] are disabled while placed (FIT-7).
+  void thenPieceRotationIsDisabled(int slot) {
+    expect(_isButtonEnabled(ScreenKeys.trayRotateLeft(slot)), isFalse);
+    expect(_isButtonEnabled(ScreenKeys.trayRotateRight(slot)), isFalse);
+  }
+
+  /// The floating dragged-piece overlay is visible on screen.
+  void thenDraggedPieceOverlayIsShown() {
+    expect(find.byKey(ScreenKeys.draggedPiece), findsOneWidget);
+  }
+
+  /// The floating dragged-piece overlay is no longer on screen.
+  void thenDraggedPieceOverlayIsGone() {
+    expect(find.byKey(ScreenKeys.draggedPiece), findsNothing);
   }
 
   /// The Continue card is shown on the home screen.
