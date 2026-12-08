@@ -9,6 +9,13 @@ The team cites every source of code, algorithms, assets and tools that it did no
 | Red Blob Games, *Hexagonal Grids* — https://www.redblobgames.com/grids/hexagons/ | Axial coordinates, neighbors, rotation and lines on hex grids (reference for algorithms) | TODO: files that adapt it, each with an `// Adapted from:` comment |
 | Tommy Ettinger, *Mulberry32* (2017, public domain, CC0) — https://gist.github.com/tommyettinger/46a874533244883189143505d203312c | The seeded random generator of the domain (NFR-05) | `docs/domain-model.md` §9; `packages/hexablock_adapters/lib/src/random/mulberry32.dart` |
 
+## Binaries in the repository (web preview only)
+
+| File | Source | License |
+|---|---|---|
+| `app/web/sqlite3.wasm` | [sqlite3.dart](https://github.com/simolus3/sqlite3.dart) release of the version in `app/web/sqlite-web.json`, Simon Binder: [SQLite](https://sqlite.org) compiled to WebAssembly | MIT (the package); SQLite is public domain |
+| `app/web/drift_worker.js` | [drift](https://github.com/simolus3/drift) release of the version in `app/web/sqlite-web.json`, Simon Binder | MIT |
+
 ## Development tools (not shipped in the app)
 
 | Tool | License | Used for |
@@ -17,6 +24,7 @@ The team cites every source of code, algorithms, assets and tools that it did no
 | [lefthook](https://github.com/evilmartians/lefthook) | MIT | Git hooks |
 | [actions/checkout](https://github.com/actions/checkout), [actions/setup-node](https://github.com/actions/setup-node) | MIT | CI |
 | [subosito/flutter-action](https://github.com/subosito/flutter-action) | MIT | Installs Flutter in CI |
+| [actions/upload-artifact](https://github.com/actions/upload-artifact) | MIT | Publishes the unsigned IPA |
 | [wagoid/commitlint-github-action](https://github.com/wagoid/commitlint-github-action) | MIT | Checks commit messages in CI |
 | [amannn/action-semantic-pull-request](https://github.com/amannn/action-semantic-pull-request) | MIT | Checks pull request titles in CI |
 | [Cytoscape.js](https://js.cytoscape.org) 3.30.2, The Cytoscape Consortium | MIT (its license header is kept inside the file) | Draws the graph of `docs/diagrams/class-explorer.html`, embedded in that file so it opens offline |
