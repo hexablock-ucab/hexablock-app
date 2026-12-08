@@ -373,6 +373,66 @@ class AppTestApi {
     await _tester.pumpAndSettle();
   }
 
+  /// The player drags the piece on [fromCell] to a corner of the board area,
+  /// away from the figure and from the tray (FIT-8).
+  Future<void> whenThePlayerDragsPlacedPieceOffTheFigure(
+    List<int> fromCell, {
+    required List<List<int>> figure,
+  }) async {
+    final from = _centreOfBoardCell(fromCell, figure: figure);
+    final corner =
+        _tester.getRect(find.byKey(ScreenKeys.board)).topLeft +
+        const Offset(12, 12);
+    await _tester.timedDragFrom(
+      from,
+      corner - from,
+      const Duration(milliseconds: 240),
+    );
+    await _tester.pumpAndSettle();
+  }
+
+  /// The player drags the piece on [fromCell] towards tray piece [toSlot], and
+  /// the system cancels the touch before the finger lifts (a call, a system
+  /// gesture).
+  Future<void> whenTheTouchIsCancelledWhileDraggingAPlacedPiece(
+    List<int> fromCell,
+    int toSlot, {
+    required List<List<int>> figure,
+  }) async {
+    final from = _centreOfBoardCell(fromCell, figure: figure);
+    final to = _tester.getCenter(find.byKey(ScreenKeys.traySlot(toSlot)));
+    final gesture = await _tester.startGesture(from);
+    await _tester.pump();
+    for (var step = 0; step < 4; step++) {
+      await gesture.moveBy((to - from) / 4);
+      await _tester.pump(const Duration(milliseconds: 16));
+    }
+    await gesture.cancel();
+    await _tester.pumpAndSettle();
+  }
+
+  /// The player flicks the piece on [fromCell] to [toCell]: one pointer move
+  /// covers the whole way, so the gesture is recognized far from the piece.
+  Future<void> whenThePlayerFlicksPlacedPieceBetweenCells(
+    List<int> fromCell,
+    List<int> toCell, {
+    required List<List<int>> figure,
+    required List<List<int>> pieceCells,
+  }) async {
+    final from = _centreOfBoardCell(fromCell, figure: figure);
+    final to = _fingerForBoardCell(
+      toCell,
+      figure: figure,
+      pieceCells: pieceCells,
+    );
+    final gesture = await _tester.startGesture(from);
+    await _tester.pump();
+    await gesture.moveBy(to - from);
+    await _tester.pump(const Duration(milliseconds: 16));
+    await gesture.up();
+    await _tester.pumpAndSettle();
+  }
+
   /// Starts holding and dragging tray piece [slot] by [delta] without releasing
   /// yet, returning the live [TestGesture] so the test can inspect the overlay.
   Future<TestGesture> whenThePlayerHoldsAndDragsTrayPiece(

@@ -887,248 +887,263 @@ class _GameScreenState extends State<GameScreen>
               : null);
 
     return SafeArea(
-      child: Stack(
-        key: _stackKey,
-        children: [
-          Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                child: Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: 24,
-                  runSpacing: 8,
-                  children: [
-                    for (final stat in view.stats)
-                      _Stat(strings.text(stat.labelKey), stat.value),
-                    if (showTimer)
-                      _Stat(
-                        strings.text('statTime'),
-                        _clock(math.max(_shownSeconds, view.elapsedSeconds)),
-                      ),
-                  ],
-                ),
-              ),
-              if (showControls)
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    IconButton(
-                      key: ScreenKeys.undoButton,
-                      tooltip: strings.text('actionUndo'),
-                      onPressed: view.canUndo ? widget.viewModel.undo : null,
-                      icon: const Icon(Icons.undo),
-                    ),
-                    IconButton(
-                      key: ScreenKeys.redoButton,
-                      tooltip: strings.text('actionRedo'),
-                      onPressed: view.canRedo ? widget.viewModel.redo : null,
-                      icon: const Icon(Icons.redo),
-                    ),
-                    if (selected != null && showRotateButtons)
-                      IconButton(
-                        key: ScreenKeys.rotateButton,
-                        tooltip: strings.text('actionRotate'),
-                        onPressed: () => unawaited(
-                          widget.viewModel.apply(PlayerIntent.rotate(selected)),
-                        ),
-                        icon: const Icon(Icons.rotate_right),
-                      ),
-                  ],
-                ),
-              if (noticeKey.isNotEmpty)
+      // A touch the system cancels (a call, a system gesture) ends an accepted
+      // pan with `onPanEnd`, which would drop or remove the piece. The drag is
+      // discarded first, so it applies nothing.
+      child: Listener(
+        onPointerCancel: (_) => setState(_cancelDrag),
+        child: Stack(
+          key: _stackKey,
+          children: [
+            Column(
+              children: [
                 Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
-                    vertical: 4,
+                    vertical: 8,
                   ),
-                  child: Material(
-                    key: ScreenKeys.noticeBanner,
-                    color: colors.surfaceContainerHigh,
-                    borderRadius: BorderRadius.circular(12),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(12),
-                      onTap: widget.viewModel.clearNotice,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        child: Text(
-                          strings.text(noticeKey, widget.viewModel.noticeArgs),
-                          style: theme.textTheme.bodyMedium,
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              Expanded(
-                child: view.boardHidden
-                    ? Center(
-                        key: ScreenKeys.boardHidden,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.visibility_off,
-                              size: 48,
-                              color: colors.onSurfaceVariant,
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              strings.text('pauseBoardHidden'),
-                              style: theme.textTheme.bodyLarge,
-                              textAlign: TextAlign.center,
-                            ),
-                          ],
-                        ),
-                      )
-                    : _BoardArea(
-                        boardKey: _boardKey,
-                        board: _presentedBoard(view.board),
-                        boardHidden: view.boardHidden,
-                        previewCells: activeDrag?.previewCells ?? const [],
-                        previewValid: activeDrag?.fits ?? false,
-                        palette: palette,
-                        symbols: widget.symbols,
-                        onCell: (cell) => unawaited(_onCell(cell, view)),
-                        onSwipe: (dir) => unawaited(_onSwipe(dir, view)),
-                        onTryStartPieceDrag: (cell, global) =>
-                            _tryStartBoardPieceDrag(cell, global, view),
-                        onPieceDragUpdate: (global) =>
-                            _updateDrag(global, view),
-                        onPieceDragEnd: () => unawaited(_endDrag()),
-                        onPieceDragCancel: () => setState(_cancelDrag),
-                      ),
-              ),
-              if (view.phase == PhaseKind.won || view.phase == PhaseKind.lost)
-                _ResultPanel(
-                  won: view.phase == PhaseKind.won,
-                  result: widget.viewModel.lastResult,
-                  isLevelGame: _levelNumber != null,
-                  onNext: () => unawaited(_playNextLevel()),
-                  onRetry: () => unawaited(_retry()),
-                  onLeave: () => unawaited(_leaveAndPop()),
-                )
-              else if (view.trayUse == TrayUse.given && tray.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
+                  child: Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 24,
+                    runSpacing: 8,
                     children: [
-                      for (final piece in tray)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 16),
-                          child: _PieceTile(
-                            slotKey: _keyForSlot(piece.slot),
-                            piece: piece,
-                            palette: palette,
-                            selected: true,
-                            liftedFromTray: false,
-                            showRotateButtons: false,
-                            rotateTooltip: '',
-                            scrollController: _trayScroll,
-                            onTap: null,
-                            onRotateLeft: null,
-                            onRotateRight: null,
-                            onDragStart: (_) {},
-                            onDragUpdate: (_) {},
-                            onDragEnd: () {},
-                            onDragCancel: () {},
-                          ),
+                      for (final stat in view.stats)
+                        _Stat(strings.text(stat.labelKey), stat.value),
+                      if (showTimer)
+                        _Stat(
+                          strings.text('statTime'),
+                          _clock(math.max(_shownSeconds, view.elapsedSeconds)),
                         ),
-                      Expanded(
-                        child: Text(hint, style: theme.textTheme.titleMedium),
-                      ),
                     ],
                   ),
-                )
-              else if (_picksPieces(view) && tray.isNotEmpty)
-                Container(
-                  key: _trayKey,
-                  height: showRotateButtons ? 142 : 108,
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: LayoutBuilder(
-                    builder: (context, constraints) => SingleChildScrollView(
-                      controller: _trayScroll,
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                          minWidth: math.max(0, constraints.maxWidth - 24),
+                ),
+                if (showControls)
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      IconButton(
+                        key: ScreenKeys.undoButton,
+                        tooltip: strings.text('actionUndo'),
+                        onPressed: view.canUndo ? widget.viewModel.undo : null,
+                        icon: const Icon(Icons.undo),
+                      ),
+                      IconButton(
+                        key: ScreenKeys.redoButton,
+                        tooltip: strings.text('actionRedo'),
+                        onPressed: view.canRedo ? widget.viewModel.redo : null,
+                        icon: const Icon(Icons.redo),
+                      ),
+                      if (selected != null && showRotateButtons)
+                        IconButton(
+                          key: ScreenKeys.rotateButton,
+                          tooltip: strings.text('actionRotate'),
+                          onPressed: () => unawaited(
+                            widget.viewModel.apply(
+                              PlayerIntent.rotate(selected),
+                            ),
+                          ),
+                          icon: const Icon(Icons.rotate_right),
                         ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            for (var i = 0; i < tray.length; i++) ...[
-                              if (i > 0) const SizedBox(width: 10),
-                              _PieceTile(
-                                slotKey: _keyForSlot(tray[i].slot),
-                                piece: tray[i],
-                                palette: palette,
-                                selected:
-                                    !tray[i].isPlaced &&
-                                    tray[i].slot == selected,
-                                liftedFromTray: tray[i].slot == liftedTraySlot,
-                                showRotateButtons: showRotateButtons,
-                                rotateTooltip: strings.text('actionRotate'),
-                                scrollController: _trayScroll,
-                                onTap: tray[i].isPlaced
-                                    ? null
-                                    : () => _onTrayPiece(tray[i], view),
-                                onRotateLeft: tray[i].canRotate
-                                    ? () => unawaited(
-                                        widget.viewModel.apply(
-                                          PlayerIntent.rotate(tray[i].slot, -1),
-                                        ),
-                                      )
-                                    : null,
-                                onRotateRight: tray[i].canRotate
-                                    ? () => unawaited(
-                                        widget.viewModel.apply(
-                                          PlayerIntent.rotate(tray[i].slot),
-                                        ),
-                                      )
-                                    : null,
-                                onDragStart: (global) =>
-                                    _startTrayDrag(tray[i], global, view),
-                                onDragUpdate: (global) =>
-                                    _updateDrag(global, view),
-                                onDragEnd: () => unawaited(_endDrag()),
-                                onDragCancel: () => setState(_cancelDrag),
-                              ),
-                            ],
-                          ],
+                    ],
+                  ),
+                if (noticeKey.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 4,
+                    ),
+                    child: Material(
+                      key: ScreenKeys.noticeBanner,
+                      color: colors.surfaceContainerHigh,
+                      borderRadius: BorderRadius.circular(12),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: widget.viewModel.clearNotice,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          child: Text(
+                            strings.text(
+                              noticeKey,
+                              widget.viewModel.noticeArgs,
+                            ),
+                            style: theme.textTheme.bodyMedium,
+                            textAlign: TextAlign.center,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                )
-              else if (hint.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Text(
-                    hint,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
+                Expanded(
+                  child: view.boardHidden
+                      ? Center(
+                          key: ScreenKeys.boardHidden,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.visibility_off,
+                                size: 48,
+                                color: colors.onSurfaceVariant,
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                strings.text('pauseBoardHidden'),
+                                style: theme.textTheme.bodyLarge,
+                                textAlign: TextAlign.center,
+                              ),
+                            ],
+                          ),
+                        )
+                      : _BoardArea(
+                          boardKey: _boardKey,
+                          board: _presentedBoard(view.board),
+                          boardHidden: view.boardHidden,
+                          previewCells: activeDrag?.previewCells ?? const [],
+                          previewValid: activeDrag?.fits ?? false,
+                          palette: palette,
+                          symbols: widget.symbols,
+                          onCell: (cell) => unawaited(_onCell(cell, view)),
+                          onSwipe: (dir) => unawaited(_onSwipe(dir, view)),
+                          onTryStartPieceDrag: (cell, global) =>
+                              _tryStartBoardPieceDrag(cell, global, view),
+                          onPieceDragUpdate: (global) =>
+                              _updateDrag(global, view),
+                          onPieceDragEnd: () => unawaited(_endDrag()),
+                          onPieceDragCancel: () => setState(_cancelDrag),
+                        ),
                 ),
-            ],
-          ),
-          if (floatingPiece != null && floatingCenter != null)
-            DraggedPiece(
-              piece: floatingPiece,
-              center: floatingCenter,
-              cellSize: _currentBoardCellSize(view),
-              palette: palette,
-              symbols: widget.symbols,
+                if (view.phase == PhaseKind.won || view.phase == PhaseKind.lost)
+                  _ResultPanel(
+                    won: view.phase == PhaseKind.won,
+                    result: widget.viewModel.lastResult,
+                    isLevelGame: _levelNumber != null,
+                    onNext: () => unawaited(_playNextLevel()),
+                    onRetry: () => unawaited(_retry()),
+                    onLeave: () => unawaited(_leaveAndPop()),
+                  )
+                else if (view.trayUse == TrayUse.given && tray.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
+                      children: [
+                        for (final piece in tray)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 16),
+                            child: _PieceTile(
+                              slotKey: _keyForSlot(piece.slot),
+                              piece: piece,
+                              palette: palette,
+                              selected: true,
+                              liftedFromTray: false,
+                              showRotateButtons: false,
+                              rotateTooltip: '',
+                              scrollController: _trayScroll,
+                              onTap: null,
+                              onRotateLeft: null,
+                              onRotateRight: null,
+                              onDragStart: (_) {},
+                              onDragUpdate: (_) {},
+                              onDragEnd: () {},
+                              onDragCancel: () {},
+                            ),
+                          ),
+                        Expanded(
+                          child: Text(hint, style: theme.textTheme.titleMedium),
+                        ),
+                      ],
+                    ),
+                  )
+                else if (_picksPieces(view) && tray.isNotEmpty)
+                  Container(
+                    key: _trayKey,
+                    height: showRotateButtons ? 142 : 108,
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) => SingleChildScrollView(
+                        controller: _trayScroll,
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minWidth: math.max(0, constraints.maxWidth - 24),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              for (var i = 0; i < tray.length; i++) ...[
+                                if (i > 0) const SizedBox(width: 10),
+                                _PieceTile(
+                                  slotKey: _keyForSlot(tray[i].slot),
+                                  piece: tray[i],
+                                  palette: palette,
+                                  selected:
+                                      !tray[i].isPlaced &&
+                                      tray[i].slot == selected,
+                                  liftedFromTray:
+                                      tray[i].slot == liftedTraySlot,
+                                  showRotateButtons: showRotateButtons,
+                                  rotateTooltip: strings.text('actionRotate'),
+                                  scrollController: _trayScroll,
+                                  onTap: tray[i].isPlaced
+                                      ? null
+                                      : () => _onTrayPiece(tray[i], view),
+                                  onRotateLeft: tray[i].canRotate
+                                      ? () => unawaited(
+                                          widget.viewModel.apply(
+                                            PlayerIntent.rotate(
+                                              tray[i].slot,
+                                              -1,
+                                            ),
+                                          ),
+                                        )
+                                      : null,
+                                  onRotateRight: tray[i].canRotate
+                                      ? () => unawaited(
+                                          widget.viewModel.apply(
+                                            PlayerIntent.rotate(tray[i].slot),
+                                          ),
+                                        )
+                                      : null,
+                                  onDragStart: (global) =>
+                                      _startTrayDrag(tray[i], global, view),
+                                  onDragUpdate: (global) =>
+                                      _updateDrag(global, view),
+                                  onDragEnd: () => unawaited(_endDrag()),
+                                  onDragCancel: () => setState(_cancelDrag),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  )
+                else if (hint.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Text(
+                      hint,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+              ],
             ),
-        ],
+            if (floatingPiece != null && floatingCenter != null)
+              DraggedPiece(
+                piece: floatingPiece,
+                center: floatingCenter,
+                cellSize: _currentBoardCellSize(view),
+                palette: palette,
+                symbols: widget.symbols,
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -1306,6 +1321,9 @@ class _BoardArea extends StatefulWidget {
 class _BoardAreaState extends State<_BoardArea> {
   Offset _panDelta = Offset.zero;
   bool _draggingBoardPiece = false;
+  // Where the finger landed. The pan is recognized only after it moved past
+  // the touch slop, which can already be another cell.
+  DragDownDetails? _down;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -1325,15 +1343,19 @@ class _BoardAreaState extends State<_BoardArea> {
               );
             }
           },
+          onPanDown: (details) => _down = details,
           onPanStart: (details) {
             _panDelta = Offset.zero;
             _draggingBoardPiece = false;
-            if (renderer.hitsCell(details.localPosition, widget.board)) {
-              final cell = renderer.cellAt(details.localPosition, widget.board);
+            final local = _down?.localPosition ?? details.localPosition;
+            if (renderer.hitsCell(local, widget.board)) {
               _draggingBoardPiece = widget.onTryStartPieceDrag(
-                cell,
-                details.globalPosition,
+                renderer.cellAt(local, widget.board),
+                _down?.globalPosition ?? details.globalPosition,
               );
+              if (_draggingBoardPiece) {
+                widget.onPieceDragUpdate(details.globalPosition);
+              }
             }
           },
           onPanUpdate: (details) {

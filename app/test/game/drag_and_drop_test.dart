@@ -233,4 +233,81 @@ void main() {
         ..thenPieceRotationIsEnabled(0);
     },
   );
+
+  testWidgets(
+    'should_remove_placed_piece_in_one_move_when_dropped_away_from_the_figure',
+    (tester) async {
+      final app = AppTestApi(tester).givenAFreshInstallation();
+      await app.whenThePlayerStartsTheApp();
+      await app.whenThePlayerOpensTheGame('hexa-fit');
+      await app.whenThePlayerPicksTheLevel(1);
+      await app.whenThePlayerDragsTrayPieceToCell(
+        0,
+        const [0, -1],
+        figure: _fitLevel1Figure,
+        pieceCells: _fitLevel1Piece0,
+      );
+
+      await app.whenThePlayerDragsPlacedPieceOffTheFigure(const [
+        0,
+        -1,
+      ], figure: _fitLevel1Figure);
+
+      app
+        ..thenTheStatShows('statMoves', '2')
+        ..thenPieceRotationIsEnabled(0);
+    },
+  );
+
+  testWidgets(
+    'should_keep_the_piece_without_counting_a_move_when_the_drag_is_cancelled',
+    (tester) async {
+      final app = AppTestApi(tester).givenAFreshInstallation();
+      await app.whenThePlayerStartsTheApp();
+      await app.whenThePlayerOpensTheGame('hexa-fit');
+      await app.whenThePlayerPicksTheLevel(1);
+      await app.whenThePlayerDragsTrayPieceToCell(
+        0,
+        const [0, -1],
+        figure: _fitLevel1Figure,
+        pieceCells: _fitLevel1Piece0,
+      );
+
+      await app.whenTheTouchIsCancelledWhileDraggingAPlacedPiece(
+        const [0, -1],
+        0,
+        figure: _fitLevel1Figure,
+      );
+
+      app
+        ..thenDraggedPieceOverlayIsGone()
+        ..thenTheStatShows('statMoves', '1')
+        ..thenPieceRotationIsDisabled(0);
+    },
+  );
+
+  testWidgets(
+    'should_move_the_piece_under_the_finger_when_the_first_motion_leaves_it',
+    (tester) async {
+      final app = AppTestApi(tester).givenAFreshInstallation();
+      await app.whenThePlayerStartsTheApp();
+      await app.whenThePlayerOpensTheGame('hexa-fit');
+      await app.whenThePlayerPicksTheLevel(1);
+      await app.whenThePlayerDragsTrayPieceToCell(
+        0,
+        const [0, -1],
+        figure: _fitLevel1Figure,
+        pieceCells: _fitLevel1Piece0,
+      );
+
+      await app.whenThePlayerFlicksPlacedPieceBetweenCells(
+        const [0, -1],
+        const [0, 0],
+        figure: _fitLevel1Figure,
+        pieceCells: _fitLevel1Piece0,
+      );
+
+      app.thenTheStatShows('statMoves', '2');
+    },
+  );
 }
