@@ -69,20 +69,20 @@ class ContinueGameUseCase implements IContinueGameUseCase {
     );
   }
 
-  /// The last level played of [gameId], its first level when another game
-  /// was played last, or empty for an endless game.
+  /// The last level played of [gameId]; its first level when another game was
+  /// played last or that level left the catalog; empty for an endless game.
   Future<String> _levelToStart(String gameId, bool hasLevels) async {
-    if (await _savedGames.hasLastPlayed()) {
-      final last = await _savedGames.lastPlayed();
-      if (last.gameId == gameId) {
-        return last.levelId;
-      }
-    }
     if (!hasLevels) {
       return '';
     }
     final catalog = (await _levels.bundled(gameId))
         .mergedWith(await _levels.downloaded(gameId));
+    if (await _savedGames.hasLastPlayed()) {
+      final last = await _savedGames.lastPlayed();
+      if (last.gameId == gameId && catalog.contains(last.levelId)) {
+        return last.levelId;
+      }
+    }
     return catalog.inOrder.first.id;
   }
 }
