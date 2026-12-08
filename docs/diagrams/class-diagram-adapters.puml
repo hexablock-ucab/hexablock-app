@@ -140,33 +140,52 @@ package "hexablock_adapters / persistence" {
 }
 package "hexablock_adapters / remote" {
   class HttpProgressGateway << (●,#2F6DB5) >> #DCEBFA {
-    -client : Client
     -baseUrl : Uri
     --
-    +HttpProgressGateway(client : Client, baseUrl : Uri)
-    +sync(gameId : String, local : List<ProgressRecord>, session : AuthSession) : Future<SyncAnswer>
+    +HttpProgressGateway(client : IHttpClient, baseUrl : Uri)
+    +sync(gameId : String, local : List<ProgressRecord>, session : AuthSession) : Future<SyncAnswer> {exception RemoteError}
   }
   class HttpLeaderboardGateway << (●,#2F6DB5) >> #DCEBFA {
-    -client : Client
     -baseUrl : Uri
     --
-    +HttpLeaderboardGateway(client : Client, baseUrl : Uri)
-    +fetch(gameId : String, levelId : String, limit : int, offset : int) : Future<List<LeaderboardEntry>>
+    +HttpLeaderboardGateway(client : IHttpClient, baseUrl : Uri)
+    +fetch(gameId : String, levelId : String, limit : int, offset : int) : Future<List<LeaderboardEntry>> {exception RemoteError}
   }
   class HttpAccountGateway << (●,#2F6DB5) >> #DCEBFA {
-    -client : Client
     -baseUrl : Uri
     --
-    +HttpAccountGateway(client : Client, baseUrl : Uri)
-    +register(credentials : Credentials) : Future<AuthSession>
-    +signIn(credentials : Credentials) : Future<AuthSession>
+    +HttpAccountGateway(client : IHttpClient, baseUrl : Uri, clock : IClock)
+    +register(credentials : Credentials) : Future<AuthSession> {exception RemoteError}
+    +signIn(credentials : Credentials) : Future<AuthSession> {exception RemoteError}
   }
   class HttpLevelGateway << (●,#2F6DB5) >> #DCEBFA {
-    -client : Client
     -baseUrl : Uri
     --
-    +HttpLevelGateway(client : Client, baseUrl : Uri, mapper : LevelMapper)
-    +fetchSince(cursor : DateTime) : Future<LevelPage>
+    +HttpLevelGateway(client : IHttpClient, baseUrl : Uri, mapper : LevelMapper)
+    +fetchSince(cursor : DateTime) : Future<LevelPage> {exception RemoteError}
+  }
+  enum HttpTransportFailure << (●,#2F6DB5) >> #DCEBFA {
+    offline
+    timeout
+  }
+  class HttpTransportException << (●,#2F6DB5) Error >> #DCEBFA {
+    -failure : HttpTransportFailure
+    -message : String
+    --
+    +HttpTransportException(failure : HttpTransportFailure, message : String)
+    +failure() : HttpTransportFailure
+    +message() : String
+  }
+  interface IHttpClient << (►,#2F6DB5) >> #DCEBFA {
+    --
+    +send(request : HttpRequest) : Future<HttpResponse> {exception HttpTransportException}
+  }
+  class PackageHttpClient << (●,#2F6DB5) >> #DCEBFA {
+    -client : Client
+    --
+    +PackageHttpClient(client : Client)
+    +send(request : HttpRequest) : Future<HttpResponse> {exception HttpTransportException}
+    +close() : void
   }
 }
 package "hexablock_adapters / system" {
@@ -329,8 +348,8 @@ hide ISessionStore members
 hide IProgressGateway members
 hide ILeaderboardGateway members
 hide IAccountGateway members
-hide ILevelGateway members
 hide IClock members
+hide ILevelGateway members
 hide IRandomSource members
 hide IListGamesUseCase members
 hide ISyncWithServerUseCase members
@@ -372,10 +391,15 @@ KeyValuePreferencesRepository --> "1" IKeyValueStore : store
 SecureSessionStore ..|> ISessionStore
 SecureSessionStore --> "1" ISecureStorage : storage
 HttpProgressGateway ..|> IProgressGateway
+HttpProgressGateway --> "1" IHttpClient : client
 HttpLeaderboardGateway ..|> ILeaderboardGateway
+HttpLeaderboardGateway --> "1" IHttpClient : client
 HttpAccountGateway ..|> IAccountGateway
+HttpAccountGateway --> "1" IHttpClient : client
+HttpAccountGateway --> "1" IClock : clock
 HttpLevelGateway ..|> ILevelGateway
 HttpLevelGateway --> "1" LevelMapper : mapper
+HttpLevelGateway --> "1" IHttpClient : client
 SystemClock ..|> IClock
 Mulberry32 ..|> IRandomSource
 HomeViewModel --|> ViewModel
@@ -408,6 +432,7 @@ AccountViewModel --> "1" IGetAccountUseCase : getAccount
 AccountViewModel --> Credentials : creates >
 SyncController --> "1" IConnectivity : connectivity
 SyncController --> "1" ISyncWithServerUseCase : sync
+PackageHttpClient ..|> IHttpClient
 
 note right of DriftLevelRepository : Adapter: adapter
 note right of DriftProgressRepository : Adapter: adapter
@@ -426,6 +451,7 @@ note right of GameViewModel : Observer: concrete observer\nObserver: concrete su
 note right of LeaderboardViewModel : Observer: concrete subject
 note right of SettingsViewModel : Observer: concrete subject
 note right of AccountViewModel : Observer: concrete subject
+note right of PackageHttpClient : Adapter: adapter
 
 legend right
   <b>Layer</b> (docs/diagrams/README.md)

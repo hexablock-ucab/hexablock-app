@@ -366,7 +366,7 @@ Participants by pattern (generated):
 | Builder | `BoardBuilder` (builder), `HexaLinesFactory` (director), `FitLevel` (product), `FitLevel` (director), `FitLevelBuilder` (builder), `SortLevel` (product), `SortLevel` (director), `SortLevelBuilder` (builder), `HexaMergeFactory` (director), `FitLevelMapper` (director), `SortLevelMapper` (director) |
 | State | `GameEngine` (context), `GamePhase` (state), `PlayingPhase` (concrete state), `PausedPhase` (concrete state), `WonPhase` (concrete state), `LostPhase` (concrete state) |
 | Observer | `GameEngine` (concrete subject), `IStateListener` (observer), `SnapshotHistory` (concrete observer), `GameStopwatch` (concrete observer), `ISessionListener` (observer), `GameSession` (concrete observer), `GameSession` (concrete subject), `ViewModel` (subject), `HomeViewModel` (concrete subject), `LevelSelectViewModel` (concrete subject), `GameViewModel` (concrete observer), `GameViewModel` (concrete subject), `LeaderboardViewModel` (concrete subject), `SettingsViewModel` (concrete subject), `AccountViewModel` (concrete subject), `GameScreen` (concrete observer), `HomeScreen` (concrete observer), `LevelSelectScreen` (concrete observer), `SettingsScreen` (concrete observer), `AccountScreen` (concrete observer), `LeaderboardScreen` (concrete observer), `AudioManager` (concrete observer) |
-| Adapter | `GameEngine` (adaptee), `ApplyMoveUseCase` (client), `SessionManager` (client), `IPlayableSession` (target), `GameSession` (adapter), `DriftLevelRepository` (adapter), `DriftProgressRepository` (adapter), `DriftSavedGameRepository` (adapter), `AppDatabase` (adaptee), `KeyValuePreferencesRepository` (adapter), `SecureSessionStore` (adapter), `HttpProgressGateway` (adapter), `HttpLeaderboardGateway` (adapter), `HttpAccountGateway` (adapter), `HttpLevelGateway` (adapter), `AudioplayersSoundPlayer` (adapter), `FlutterAssetReader` (adapter), `SharedPreferencesStore` (adapter), `FlutterSecureStore` (adapter), `ConnectivityPlusMonitor` (adapter) |
+| Adapter | `GameEngine` (adaptee), `ApplyMoveUseCase` (client), `SessionManager` (client), `IPlayableSession` (target), `GameSession` (adapter), `DriftLevelRepository` (adapter), `DriftProgressRepository` (adapter), `DriftSavedGameRepository` (adapter), `AppDatabase` (adaptee), `KeyValuePreferencesRepository` (adapter), `SecureSessionStore` (adapter), `HttpProgressGateway` (adapter), `HttpLeaderboardGateway` (adapter), `HttpAccountGateway` (adapter), `HttpLevelGateway` (adapter), `AudioplayersSoundPlayer` (adapter), `FlutterAssetReader` (adapter), `SharedPreferencesStore` (adapter), `FlutterSecureStore` (adapter), `ConnectivityPlusMonitor` (adapter), `PackageHttpClient` (adapter) |
 | Abstract Factory | `IGameFactory` (abstract factory), `GameAssembler` (client), `HexaLinesFactory` (concrete factory), `HexaFitFactory` (concrete factory), `HexaSortFactory` (concrete factory), `HexaMergeFactory` (concrete factory) |
 | Memento | `ISnapshotable` (originator), `SnapshotHistory` (caretaker), `RedoableSnapshotHistory` (caretaker), `FitState` (originator), `FitSnapshot` (memento), `MergeState` (originator), `MergeSnapshot` (memento) |
 | Facade | `GetPreferencesUseCase` (client), `ChangePreferencesUseCase` (client), `IAudioOutput` (facade interface), `AudioManager` (facade), `ISoundPlayer` (subsystem) |
@@ -428,6 +428,9 @@ Every group of values without behavior is a named record (a Dart `typedef` with 
 | `SyncAnswer` | `({bool authorized, List<ProgressRecord> merged})` | application · `session` | `HttpProgressGateway`: `authorized` is false when the API refuses the token (401), and then `merged` is empty | What the server answered to a progress sync: whether it accepted the session and, if so, the merged progress of the game. | FR-12, FR-21 |
 | `StatLine` | `({String labelKey, String value})` | application · `session` | the presenter that builds the view | One statistic of the game screen: the translation key of its label and its value as text. | C-20 |
 | `Effect` | `({String kind, List<List<int>> cells})` | application · `session` | `GameSession`, from the kind and the cells of each event | One effect to animate and to sound: the event kind and the positions of its cells (the numbers of each `Coordinate`). | FR-09, C-20 |
+| `RemoteErrorDetail` | `({String field, String issue})` | application · `session` | Http*Gateway error parser from the FR-25 error envelope | One field-level validation or domain failure detail returned by the API. | FR-25, FR-11, FR-12 |
+| `HttpRequest` | `({String method, Uri uri, Map<String, String> headers, String body, Duration timeout})` | adapters · `remote` | Http*Gateway adapters when sending a REST request | Outbound HTTP request passed to IHttpClient (body is empty when omitted). | NFR-02, FR-25 |
+| `HttpResponse` | `({int statusCode, String body, Map<String, String> headers})` | adapters · `remote` | IHttpClient implementations returning an HTTP response | Inbound HTTP response parsed by the layer-3 remote gateways. | NFR-02, FR-25 |
 
 <!-- END GENERATED RECORDS -->
 
@@ -440,7 +443,7 @@ The types of external packages that the model names. They are adaptees or subsys
 
 | Type | From | Used by |
 |---|---|---|
-| `Client` | `package:http` (HTTP client) | the `Http…Gateway` adapters (Adapter: adaptee) |
+| `Client` | `package:http` (HTTP client) | PackageHttpClient (Adapter: adaptee behind IHttpClient) |
 | `QueryExecutor` | `package:drift` (ADR-0007) | `AppDatabase`: tests pass `NativeDatabase.memory()`, the app the native opener of `drift_flutter` |
 | `SharedPreferencesAsync` | `package:shared_preferences` (ADR-0007) | `SharedPreferencesStore` (Adapter: adaptee) |
 | `FlutterSecureStorage` | `package:flutter_secure_storage` (ADR-0007) | `FlutterSecureStore` (Adapter: adaptee) |
@@ -1866,7 +1869,7 @@ application · `hexablock_application` · `ports/output` · Traces: FR-12, FR-21
 
 Remote progress, as the contract offers it: PUT /progress/sync for one game id, which answers the merged progress (openapi.yaml, MD-05), or that the token was refused (401).
 
-- **Operations:** `+sync(gameId : String, local : List<ProgressRecord>, session : AuthSession) : Future<SyncAnswer>`
+- **Operations:** `+sync(gameId : String, local : List<ProgressRecord>, session : AuthSession) : Future<SyncAnswer> {exception RemoteError}`
 
 #### `ILeaderboardGateway` — interface (output port)
 
@@ -1874,7 +1877,7 @@ application · `hexablock_application` · `ports/output` · Traces: FR-13, FR-22
 
 Remote leaderboards: GET /leaderboards/{gameId} and /leaderboards/{gameId}/levels/{levelId}, paginated.
 
-- **Operations:** `+fetch(gameId : String, levelId : String, limit : int, offset : int) : Future<List<LeaderboardEntry>>`
+- **Operations:** `+fetch(gameId : String, levelId : String, limit : int, offset : int) : Future<List<LeaderboardEntry>> {exception RemoteError}`
 
 #### `IAccountGateway` — interface (output port)
 
@@ -1882,7 +1885,7 @@ application · `hexablock_application` · `ports/output` · Traces: FR-11, FR-20
 
 Remote accounts: POST /auth/register (email, username, password) and POST /auth/login (email, password).
 
-- **Operations:** `+register(credentials : Credentials) : Future<AuthSession>`, `+signIn(credentials : Credentials) : Future<AuthSession>`
+- **Operations:** `+register(credentials : Credentials) : Future<AuthSession> {exception RemoteError}`, `+signIn(credentials : Credentials) : Future<AuthSession> {exception RemoteError}`
 
 #### `ILevelGateway` — interface (output port)
 
@@ -1890,7 +1893,7 @@ application · `hexablock_application` · `ports/output` · Traces: FR-14, FR-23
 
 Remote levels: GET /levels?updatedAfter=cursor (no cursor before the first sync), which answers the levels and the new cursor syncedAt.
 
-- **Operations:** `+fetchSince(cursor : DateTime) : Future<LevelPage>`
+- **Operations:** `+fetchSince(cursor : DateTime) : Future<LevelPage> {exception RemoteError}`
 
 #### `IAudioOutput` — interface (output port)
 
@@ -2150,6 +2153,23 @@ What the last sync achieved, for the indicator of ADR-0009 §1: everything synce
 
 - **Literals:** `synced`, `pending`, `offline`
 
+#### `RemoteErrorKind` — enum
+
+application · `hexablock_application` · `session` · Traces: FR-11, FR-15, FR-25
+
+Categories of remote API and transport failures translated into domain outcomes.
+
+- **Literals:** `offline`, `timeout`, `unauthorized`, `invalidCredentials`, `emailTaken`, `usernameTaken`, `validation`, `notFound`, `conflict`, `server`
+
+#### `RemoteError` — error
+
+application · `hexablock_application` · `session` · Traces: FR-11, FR-15, FR-25, ADR-0009
+
+Application error raised by remote gateways when an API call returns an FR-25 error envelope or fails at the transport layer.
+
+- **Attributes:** `-kind: RemoteErrorKind`, `-code: String`, `-message: String`, `-details: List<RemoteErrorDetail>`
+- **Operations:** `+RemoteError(kind : RemoteErrorKind, code : String, message : String, details : List<RemoteErrorDetail>)`, `+kind() : RemoteErrorKind`, `+code() : String`, `+message() : String`, `+details() : List<RemoteErrorDetail>`
+
 ### Interface adapters, generic (`hexablock_adapters`)
 
 **Folder `levels`**
@@ -2282,9 +2302,9 @@ adapters · `hexablock_adapters` · `remote` · Adapter (adapter) · Traces: FR-
 
 PUT /progress/sync with the bearer token; maps the SyncProgressRequest body and the GameProgress answer itself (each gateway maps its own resource of the contract, AM-81), and answers authorized false on 401. A request timeout above the cold start of the server (ADR-0009 §1).
 
-- **Attributes:** `-client: Client`, `-baseUrl: Uri`
-- **Operations:** `+HttpProgressGateway(client : Client, baseUrl : Uri)`, `+sync(gameId : String, local : List<ProgressRecord>, session : AuthSession) : Future<SyncAnswer>`
-- **Relations:** realization `IProgressGateway`
+- **Attributes:** `-client: IHttpClient`, `-baseUrl: Uri`
+- **Operations:** `+HttpProgressGateway(client : IHttpClient, baseUrl : Uri)`, `+sync(gameId : String, local : List<ProgressRecord>, session : AuthSession) : Future<SyncAnswer> {exception RemoteError}`
+- **Relations:** realization `IProgressGateway`; association `IHttpClient` [1] client
 
 #### `HttpLeaderboardGateway` — class
 
@@ -2292,9 +2312,9 @@ adapters · `hexablock_adapters` · `remote` · Adapter (adapter) · Traces: FR-
 
 GET /leaderboards/{gameId}[/levels/{levelId}]?limit&offset; maps each entry of the contract to a LeaderboardEntry.
 
-- **Attributes:** `-client: Client`, `-baseUrl: Uri`
-- **Operations:** `+HttpLeaderboardGateway(client : Client, baseUrl : Uri)`, `+fetch(gameId : String, levelId : String, limit : int, offset : int) : Future<List<LeaderboardEntry>>`
-- **Relations:** realization `ILeaderboardGateway`
+- **Attributes:** `-client: IHttpClient`, `-baseUrl: Uri`
+- **Operations:** `+HttpLeaderboardGateway(client : IHttpClient, baseUrl : Uri)`, `+fetch(gameId : String, levelId : String, limit : int, offset : int) : Future<List<LeaderboardEntry>> {exception RemoteError}`
+- **Relations:** realization `ILeaderboardGateway`; association `IHttpClient` [1] client
 
 #### `HttpAccountGateway` — class
 
@@ -2302,9 +2322,9 @@ adapters · `hexablock_adapters` · `remote` · Adapter (adapter) · Traces: FR-
 
 POST /auth/register and /auth/login; maps AuthData (user, accessToken, expiresIn) to AuthSession.
 
-- **Attributes:** `-client: Client`, `-baseUrl: Uri`
-- **Operations:** `+HttpAccountGateway(client : Client, baseUrl : Uri)`, `+register(credentials : Credentials) : Future<AuthSession>`, `+signIn(credentials : Credentials) : Future<AuthSession>`
-- **Relations:** realization `IAccountGateway`
+- **Attributes:** `-client: IHttpClient`, `-baseUrl: Uri`, `-clock: IClock`
+- **Operations:** `+HttpAccountGateway(client : IHttpClient, baseUrl : Uri, clock : IClock)`, `+register(credentials : Credentials) : Future<AuthSession> {exception RemoteError}`, `+signIn(credentials : Credentials) : Future<AuthSession> {exception RemoteError}`
+- **Relations:** realization `IAccountGateway`; association `IHttpClient` [1] client; association `IClock` [1] clock
 
 #### `HttpLevelGateway` — class
 
@@ -2312,9 +2332,44 @@ adapters · `hexablock_adapters` · `remote` · Adapter (adapter) · Traces: FR-
 
 GET /levels?updatedAfter=cursor; reads each level document with LevelMapper (the same format as the bundled levels, so one mapper serves both) and returns data.syncedAt as the new cursor.
 
-- **Attributes:** `-client: Client`, `-baseUrl: Uri`, `-mapper: LevelMapper`
-- **Operations:** `+HttpLevelGateway(client : Client, baseUrl : Uri, mapper : LevelMapper)`, `+fetchSince(cursor : DateTime) : Future<LevelPage>`
-- **Relations:** realization `ILevelGateway`; association `LevelMapper` [1] mapper
+- **Attributes:** `-client: IHttpClient`, `-baseUrl: Uri`, `-mapper: LevelMapper`
+- **Operations:** `+HttpLevelGateway(client : IHttpClient, baseUrl : Uri, mapper : LevelMapper)`, `+fetchSince(cursor : DateTime) : Future<LevelPage> {exception RemoteError}`
+- **Relations:** realization `ILevelGateway`; association `LevelMapper` [1] mapper; association `IHttpClient` [1] client
+
+#### `HttpTransportFailure` — enum
+
+adapters · `hexablock_adapters` · `remote` · Traces: FR-15, NFR-02, ADR-0009
+
+Transport-level failure kind before an HTTP response arrives.
+
+- **Literals:** `offline`, `timeout`
+
+#### `HttpTransportException` — error
+
+adapters · `hexablock_adapters` · `remote` · Traces: FR-15, NFR-02, ADR-0009
+
+Raised by IHttpClient when connectivity is lost or the request times out.
+
+- **Attributes:** `-failure: HttpTransportFailure`, `-message: String`
+- **Operations:** `+HttpTransportException(failure : HttpTransportFailure, message : String)`, `+failure() : HttpTransportFailure`, `+message() : String`
+
+#### `IHttpClient` — interface (output port)
+
+adapters · `hexablock_adapters` · `remote` · Traces: NFR-02, C-23, ADR-0009
+
+Layer-3 HTTP transport port so the remote gateways stay pure Dart and unit-testable with a fake client.
+
+- **Operations:** `+send(request : HttpRequest) : Future<HttpResponse> {exception HttpTransportException}`
+
+#### `PackageHttpClient` — class
+
+adapters · `hexablock_adapters` · `remote` · Adapter (adapter) · Traces: NFR-02, ADR-0009
+
+Adapter wrapping package:http Client behind IHttpClient with timeout and offline error translation.
+
+- **Attributes:** `-client: Client`
+- **Operations:** `+PackageHttpClient(client : Client)`, `+send(request : HttpRequest) : Future<HttpResponse> {exception HttpTransportException}`, `+close() : void`
+- **Relations:** realization `IHttpClient`
 
 **Folder `system`**
 

@@ -7,7 +7,7 @@
 > Semester project — *Desarrollo de Software*, Universidad Católica Andrés Bello (UCAB), 2026-2.
 > Team: Valentina Maza · Ali Dahouk · Eduard Velasco — see [Team](#team).
 
-> **Project status:** all four variants (Hexa Lines, Hexa Fit, Hexa Sort, Hexa Merge) are playable end-to-end across all four Clean Architecture layers with local SQLite persistence (drift), session management, and unit, integration, and widget test suites. Backend sync and leaderboards follow next; sections marked *TODO* are filled as that work lands.
+> **Project status:** all four variants (Hexa Lines, Hexa Fit, Hexa Sort, Hexa Merge) are playable end-to-end across all four Clean Architecture layers with local SQLite persistence (drift), offline-first progress synchronization, user accounts, global and per-level leaderboards, incremental level downloads, and unit, integration, contract, and widget test suites.
 
 ## Description
 
@@ -357,17 +357,25 @@ Excerpt from [`seeded_piece_source.dart#L24-L32`](packages/hexablock_engine/lib/
 
 ## Offline play and sync
 
-The game is fully playable without a network connection. Levels ship inside the app, progress is saved on the device, and both sync with the [HexaBlock API](https://github.com/hexablock-ucab/hexablock-api) when the player is signed in and the connection returns; new or changed levels are downloaded on sync.
+The game is fully playable as a guest and without a network connection ([FR-11](docs/requirements.md), [FR-15](docs/requirements.md), [ADR-0009](docs/adr/0009-offline-sync.md)). All bundled levels ship inside the app (`app/assets/levels/`), local progress is stored in SQLite (`DriftProgressRepository`) keyed by `ProgressOwner` (`guest` or `userId`) with a per-`(owner, gameId)` pending-sync queue, the Bearer JWT is stored exclusively via `ISessionStore` (`SecureSessionStore` → `flutter_secure_storage`), and device preferences and saved in-progress games stay strictly local.
 
-> TODO (offline and sync ADR): what is stored on the device, when sync runs and how changes from two devices are reconciled.
+**Base URL configuration:** set the backend URL at build/run time with `--dart-define=API_BASE_URL=https://<host>/api/v1` (defaults to `http://localhost:3000/api/v1` for local development). Every remote gateway uses a 60-second request timeout so background sync survives free-tier cold starts without blocking play.
+
+**When synchronization runs (`SyncWithServerUseCase` & `SyncController`):**
+
+1. **On launch** (`HomeViewModel.load`), non-blocking in the background (downloads new/updated levels even for guests; syncs progress if signed in).
+2. **Immediately after registration or sign-in** (`RegisterUseCase`, `SignInUseCase`), syncing all registered variants so offline guest progress merges with the account at once.
+3. **On connectivity recovery** (`SyncController` subscribed to `IConnectivity.whenOnline` via `ConnectivityPlusMonitor`).
+4. **After finishing a level or endless game** (`GameViewModel.apply`), silently in the background.
+5. **On demand** from the Account screen or the Home sync status chip.
 
 | Situation | What the app does |
 |---|---|
-| No connection | TODO |
-| The API is unreachable or returns an error | TODO |
-| The player is not signed in | TODO |
-| A level is new or changed on the server | TODO |
-| The same progress changed on two devices | TODO |
+| No connection | All four variants remain playable offline; improvements save to SQLite under the active owner and stay queued in `pending_sync`. `SyncWithServerUseCase` returns `SyncStatus.offline` without touching local data; the leaderboard shows a non-blocking offline notice. |
+| The API is unreachable or returns an error | Transport timeouts and `5xx` responses keep local records and pending marks intact so the next sync retries automatically. `401 UNAUTHORIZED` clears **only** the stored session in `ISessionStore`, keeps every local record and pending mark untouched, and invites the player to sign in again. Permanent `400`/`404` rejections for a single level entry omit only the offending item from the outbound retry while keeping it on the device. |
+| The player is not signed in | Guest progress is stored under `ProgressOwner.guest()`. Public incremental level sync (`GET /levels?updatedAfter=...`) still runs when online; progress sync runs once the player registers or signs in, moving guest records into the signed-in account without touching any other account's local progress. |
+| A level is new or changed on the server | `HttpLevelGateway` downloads levels updated since the stored server `syncedAt` cursor. Each level is validated individually through its variant's domain builder (`FitLevelBuilder` / `SortLevelBuilder`) before being stored in SQLite; malformed levels are discarded individually, valid ones merge with bundled assets by highest `version`, and the server's `syncedAt` becomes the next cursor. |
+| The same progress changed on two devices | `PUT /progress/sync` delegates cross-device merge to the API (highest score / union of completed levels / best `RANK-1` result per level, commutative and idempotent). When the response returns, `SyncWithServerUseCase` reconciles it against current local storage with `IVariantModule.isBetter` so any better record achieved while the request was in flight is preserved and kept pending for the next sync — a record is never worsened ([FR-12](docs/requirements.md)). |
 
 ## Levels
 

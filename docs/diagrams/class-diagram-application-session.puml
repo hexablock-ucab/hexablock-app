@@ -320,6 +320,30 @@ package "hexablock_application / session" {
     pending
     offline
   }
+  enum RemoteErrorKind << (■,#7E57C2) >> #ECE2F7 {
+    offline
+    timeout
+    unauthorized
+    invalidCredentials
+    emailTaken
+    usernameTaken
+    validation
+    notFound
+    conflict
+    server
+  }
+  class RemoteError << (■,#7E57C2) Error >> #ECE2F7 {
+    -kind : RemoteErrorKind
+    -code : String
+    -message : String
+    -details : List<RemoteErrorDetail>
+    --
+    +RemoteError(kind : RemoteErrorKind, code : String, message : String, details : List<RemoteErrorDetail>)
+    +kind() : RemoteErrorKind
+    +code() : String
+    +message() : String
+    +details() : List<RemoteErrorDetail>
+  }
 }
 package "hexablock_engine / core/events" {
   interface IStateListener<TState> << (►,#D4A300) interface >> #FFF4C2

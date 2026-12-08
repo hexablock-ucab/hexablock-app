@@ -15839,7 +15839,10 @@
           "visibility": "public",
           "static": false,
           "abstract": true,
-          "kind": "command"
+          "kind": "command",
+          "exceptions": [
+            "RemoteError"
+          ]
         }
       ],
       "literals": [],
@@ -15891,7 +15894,10 @@
           "visibility": "public",
           "static": false,
           "abstract": true,
-          "kind": "query"
+          "kind": "query",
+          "exceptions": [
+            "RemoteError"
+          ]
         }
       ],
       "literals": [],
@@ -15930,7 +15936,10 @@
           "visibility": "public",
           "static": false,
           "abstract": true,
-          "kind": "command"
+          "kind": "command",
+          "exceptions": [
+            "RemoteError"
+          ]
         },
         {
           "name": "signIn",
@@ -15944,7 +15953,10 @@
           "visibility": "public",
           "static": false,
           "abstract": true,
-          "kind": "command"
+          "kind": "command",
+          "exceptions": [
+            "RemoteError"
+          ]
         }
       ],
       "literals": [],
@@ -15983,7 +15995,10 @@
           "visibility": "public",
           "static": false,
           "abstract": true,
-          "kind": "query"
+          "kind": "query",
+          "exceptions": [
+            "RemoteError"
+          ]
         }
       ],
       "literals": [],
@@ -20952,7 +20967,7 @@
       "attributes": [
         {
           "name": "client",
-          "type": "Client",
+          "type": "IHttpClient",
           "visibility": "private",
           "static": false
         },
@@ -20969,7 +20984,7 @@
           "parameters": [
             {
               "name": "client",
-              "type": "Client"
+              "type": "IHttpClient"
             },
             {
               "name": "baseUrl",
@@ -21002,7 +21017,10 @@
           "visibility": "public",
           "static": false,
           "abstract": false,
-          "kind": "command"
+          "kind": "command",
+          "exceptions": [
+            "RemoteError"
+          ]
         }
       ],
       "literals": [],
@@ -21014,6 +21032,15 @@
           "label": null,
           "multiplicity": null,
           "role": null,
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "IHttpClient",
+          "targetType": "IHttpClient",
+          "label": null,
+          "multiplicity": "1",
+          "role": "client",
           "bindings": null
         }
       ],
@@ -21045,7 +21072,7 @@
       "attributes": [
         {
           "name": "client",
-          "type": "Client",
+          "type": "IHttpClient",
           "visibility": "private",
           "static": false
         },
@@ -21062,7 +21089,7 @@
           "parameters": [
             {
               "name": "client",
-              "type": "Client"
+              "type": "IHttpClient"
             },
             {
               "name": "baseUrl",
@@ -21099,7 +21126,10 @@
           "visibility": "public",
           "static": false,
           "abstract": false,
-          "kind": "query"
+          "kind": "query",
+          "exceptions": [
+            "RemoteError"
+          ]
         }
       ],
       "literals": [],
@@ -21111,6 +21141,15 @@
           "label": null,
           "multiplicity": null,
           "role": null,
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "IHttpClient",
+          "targetType": "IHttpClient",
+          "label": null,
+          "multiplicity": "1",
+          "role": "client",
           "bindings": null
         }
       ],
@@ -21142,13 +21181,19 @@
       "attributes": [
         {
           "name": "client",
-          "type": "Client",
+          "type": "IHttpClient",
           "visibility": "private",
           "static": false
         },
         {
           "name": "baseUrl",
           "type": "Uri",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "clock",
+          "type": "IClock",
           "visibility": "private",
           "static": false
         }
@@ -21159,11 +21204,15 @@
           "parameters": [
             {
               "name": "client",
-              "type": "Client"
+              "type": "IHttpClient"
             },
             {
               "name": "baseUrl",
               "type": "Uri"
+            },
+            {
+              "name": "clock",
+              "type": "IClock"
             }
           ],
           "returns": null,
@@ -21184,7 +21233,10 @@
           "visibility": "public",
           "static": false,
           "abstract": false,
-          "kind": "command"
+          "kind": "command",
+          "exceptions": [
+            "RemoteError"
+          ]
         },
         {
           "name": "signIn",
@@ -21198,7 +21250,10 @@
           "visibility": "public",
           "static": false,
           "abstract": false,
-          "kind": "command"
+          "kind": "command",
+          "exceptions": [
+            "RemoteError"
+          ]
         }
       ],
       "literals": [],
@@ -21210,6 +21265,24 @@
           "label": null,
           "multiplicity": null,
           "role": null,
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "IHttpClient",
+          "targetType": "IHttpClient",
+          "label": null,
+          "multiplicity": "1",
+          "role": "client",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "IClock",
+          "targetType": "IClock",
+          "label": null,
+          "multiplicity": "1",
+          "role": "clock",
           "bindings": null
         }
       ],
@@ -21241,7 +21314,7 @@
       "attributes": [
         {
           "name": "client",
-          "type": "Client",
+          "type": "IHttpClient",
           "visibility": "private",
           "static": false
         },
@@ -21264,7 +21337,7 @@
           "parameters": [
             {
               "name": "client",
-              "type": "Client"
+              "type": "IHttpClient"
             },
             {
               "name": "baseUrl",
@@ -21293,7 +21366,10 @@
           "visibility": "public",
           "static": false,
           "abstract": false,
-          "kind": "query"
+          "kind": "query",
+          "exceptions": [
+            "RemoteError"
+          ]
         }
       ],
       "literals": [],
@@ -21314,6 +21390,15 @@
           "label": null,
           "multiplicity": "1",
           "role": "mapper",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "IHttpClient",
+          "targetType": "IHttpClient",
+          "label": null,
+          "multiplicity": "1",
+          "role": "client",
           "bindings": null
         }
       ],
@@ -26524,6 +26609,381 @@
       ],
       "invariant": null,
       "summary": "The Main component (Martin, ch. 26): creates every object with a single scope (the topology registry with HexTopology, the Mulberry32 generator, the clock, the variant registry, SessionManager, CurrentPlayer, AudioManager with the sound entries of every variant, the database, the repositories, gateways and use cases), loads the Lines catalog (AssetLinesCatalog), picks the board renderer of the registered topology, registers the four variant modules with their configuration (radius, target, odds, catalog), wires the view models and starts the SyncController. The only place that names the variants, the topologies and the generator."
+    },
+    {
+      "name": "RemoteErrorKind",
+      "kind": "enum",
+      "stereotypes": [],
+      "layer": "application",
+      "port": null,
+      "package": "hexablock_application",
+      "folder": "session",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [],
+      "literals": [
+        "offline",
+        "timeout",
+        "unauthorized",
+        "invalidCredentials",
+        "emailTaken",
+        "usernameTaken",
+        "validation",
+        "notFound",
+        "conflict",
+        "server"
+      ],
+      "relations": [],
+      "patterns": [],
+      "traces": [
+        "FR-11",
+        "FR-15",
+        "FR-25"
+      ],
+      "invariant": null,
+      "summary": "Categories of remote API and transport failures translated into domain outcomes."
+    },
+    {
+      "name": "RemoteError",
+      "kind": "class",
+      "stereotypes": [
+        "Error"
+      ],
+      "layer": "application",
+      "port": null,
+      "package": "hexablock_application",
+      "folder": "session",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "kind",
+          "type": "RemoteErrorKind",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "code",
+          "type": "String",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "message",
+          "type": "String",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "details",
+          "type": "List<RemoteErrorDetail>",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "RemoteError",
+          "parameters": [
+            {
+              "name": "kind",
+              "type": "RemoteErrorKind"
+            },
+            {
+              "name": "code",
+              "type": "String"
+            },
+            {
+              "name": "message",
+              "type": "String"
+            },
+            {
+              "name": "details",
+              "type": "List<RemoteErrorDetail>"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "kind",
+          "parameters": [],
+          "returns": "RemoteErrorKind",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "code",
+          "parameters": [],
+          "returns": "String",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "message",
+          "parameters": [],
+          "returns": "String",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "details",
+          "parameters": [],
+          "returns": "List<RemoteErrorDetail>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [],
+      "patterns": [],
+      "traces": [
+        "FR-11",
+        "FR-15",
+        "FR-25",
+        "ADR-0009"
+      ],
+      "invariant": null,
+      "summary": "Application error raised by remote gateways when an API call returns an FR-25 error envelope or fails at the transport layer."
+    },
+    {
+      "name": "HttpTransportFailure",
+      "kind": "enum",
+      "stereotypes": [],
+      "layer": "adapters",
+      "port": null,
+      "package": "hexablock_adapters",
+      "folder": "remote",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [],
+      "literals": [
+        "offline",
+        "timeout"
+      ],
+      "relations": [],
+      "patterns": [],
+      "traces": [
+        "FR-15",
+        "NFR-02",
+        "ADR-0009"
+      ],
+      "invariant": null,
+      "summary": "Transport-level failure kind before an HTTP response arrives."
+    },
+    {
+      "name": "HttpTransportException",
+      "kind": "class",
+      "stereotypes": [
+        "Error"
+      ],
+      "layer": "adapters",
+      "port": null,
+      "package": "hexablock_adapters",
+      "folder": "remote",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "failure",
+          "type": "HttpTransportFailure",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "message",
+          "type": "String",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "HttpTransportException",
+          "parameters": [
+            {
+              "name": "failure",
+              "type": "HttpTransportFailure"
+            },
+            {
+              "name": "message",
+              "type": "String"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "failure",
+          "parameters": [],
+          "returns": "HttpTransportFailure",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "message",
+          "parameters": [],
+          "returns": "String",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [],
+      "patterns": [],
+      "traces": [
+        "FR-15",
+        "NFR-02",
+        "ADR-0009"
+      ],
+      "invariant": null,
+      "summary": "Raised by IHttpClient when connectivity is lost or the request times out."
+    },
+    {
+      "name": "IHttpClient",
+      "kind": "interface",
+      "stereotypes": [],
+      "layer": "adapters",
+      "port": "output",
+      "package": "hexablock_adapters",
+      "folder": "remote",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "send",
+          "parameters": [
+            {
+              "name": "request",
+              "type": "HttpRequest"
+            }
+          ],
+          "returns": "Future<HttpResponse>",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "command",
+          "exceptions": [
+            "HttpTransportException"
+          ]
+        }
+      ],
+      "literals": [],
+      "relations": [],
+      "patterns": [],
+      "traces": [
+        "NFR-02",
+        "C-23",
+        "ADR-0009"
+      ],
+      "invariant": null,
+      "summary": "Layer-3 HTTP transport port so the remote gateways stay pure Dart and unit-testable with a fake client."
+    },
+    {
+      "name": "PackageHttpClient",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "adapters",
+      "port": null,
+      "package": "hexablock_adapters",
+      "folder": "remote",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "client",
+          "type": "Client",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "PackageHttpClient",
+          "parameters": [
+            {
+              "name": "client",
+              "type": "Client"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "send",
+          "parameters": [
+            {
+              "name": "request",
+              "type": "HttpRequest"
+            }
+          ],
+          "returns": "Future<HttpResponse>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command",
+          "exceptions": [
+            "HttpTransportException"
+          ]
+        },
+        {
+          "name": "close",
+          "parameters": [],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "realization",
+          "target": "IHttpClient",
+          "targetType": "IHttpClient",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        }
+      ],
+      "patterns": [
+        {
+          "pattern": "Adapter",
+          "role": "Adapter"
+        }
+      ],
+      "traces": [
+        "NFR-02",
+        "ADR-0009"
+      ],
+      "invariant": null,
+      "summary": "Adapter wrapping package:http Client behind IHttpClient with timeout and offline error translation."
     }
   ],
   "records": [
@@ -26818,13 +27278,50 @@
         "FR-09",
         "C-20"
       ]
+    },
+    {
+      "name": "RemoteErrorDetail",
+      "fields": "({String field, String issue})",
+      "layer": "application",
+      "folder": "session",
+      "checkedBy": "Http*Gateway error parser from the FR-25 error envelope",
+      "summary": "One field-level validation or domain failure detail returned by the API.",
+      "traces": [
+        "FR-25",
+        "FR-11",
+        "FR-12"
+      ]
+    },
+    {
+      "name": "HttpRequest",
+      "fields": "({String method, Uri uri, Map<String, String> headers, String body, Duration timeout})",
+      "layer": "adapters",
+      "folder": "remote",
+      "checkedBy": "Http*Gateway adapters when sending a REST request",
+      "summary": "Outbound HTTP request passed to IHttpClient (body is empty when omitted).",
+      "traces": [
+        "NFR-02",
+        "FR-25"
+      ]
+    },
+    {
+      "name": "HttpResponse",
+      "fields": "({int statusCode, String body, Map<String, String> headers})",
+      "layer": "adapters",
+      "folder": "remote",
+      "checkedBy": "IHttpClient implementations returning an HTTP response",
+      "summary": "Inbound HTTP response parsed by the layer-3 remote gateways.",
+      "traces": [
+        "NFR-02",
+        "FR-25"
+      ]
     }
   ],
   "externalTypes": [
     {
       "name": "Client",
       "from": "`package:http` (HTTP client)",
-      "usedBy": "the `Http…Gateway` adapters (Adapter: adaptee)"
+      "usedBy": "PackageHttpClient (Adapter: adaptee behind IHttpClient)"
     },
     {
       "name": "QueryExecutor",

@@ -69,20 +69,20 @@ package "hexablock_application / ports/output" {
   }
   interface IProgressGateway << (►,#7E57C2) interface >> #ECE2F7 {
     --
-    +sync(gameId : String, local : List<ProgressRecord>, session : AuthSession) : Future<SyncAnswer>
+    +sync(gameId : String, local : List<ProgressRecord>, session : AuthSession) : Future<SyncAnswer> {exception RemoteError}
   }
   interface ILeaderboardGateway << (►,#7E57C2) interface >> #ECE2F7 {
     --
-    +fetch(gameId : String, levelId : String, limit : int, offset : int) : Future<List<LeaderboardEntry>>
+    +fetch(gameId : String, levelId : String, limit : int, offset : int) : Future<List<LeaderboardEntry>> {exception RemoteError}
   }
   interface IAccountGateway << (►,#7E57C2) interface >> #ECE2F7 {
     --
-    +register(credentials : Credentials) : Future<AuthSession>
-    +signIn(credentials : Credentials) : Future<AuthSession>
+    +register(credentials : Credentials) : Future<AuthSession> {exception RemoteError}
+    +signIn(credentials : Credentials) : Future<AuthSession> {exception RemoteError}
   }
   interface ILevelGateway << (►,#7E57C2) interface >> #ECE2F7 {
     --
-    +fetchSince(cursor : DateTime) : Future<LevelPage>
+    +fetchSince(cursor : DateTime) : Future<LevelPage> {exception RemoteError}
   }
   interface IAudioOutput << (►,#7E57C2) interface >> #ECE2F7 {
     --
