@@ -20,10 +20,9 @@ class DriftProgressRepository implements IProgressRepository {
   DriftProgressRepository(
     AppDatabase database,
     ProgressRowMapper mapper, {
-    required VariantRegistry variants,
+    required this._variants,
   }) : _database = database,
-       _mapper = mapper,
-       _variants = variants;
+       _mapper = mapper;
 
   final AppDatabase _database;
   final ProgressRowMapper _mapper;
