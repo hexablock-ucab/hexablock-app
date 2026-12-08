@@ -1,6 +1,6 @@
 # 0021 — Client API integration, offline sync, accounts, and leaderboards
 
-- **Status:** In progress
+- **Status:** Verifying
 - **Owner:** Eduard Velasco / Ali Dahouk
 - **Branch / PR:** `feat/api-sync` · base `fix/place-pieces`
 - **Requirements:** FR-11, FR-12, FR-13, FR-14, FR-15, FR-20, FR-21, FR-22, FR-23, FR-25, NFR-02, NFR-03, NFR-06, NFR-07, C-05, C-22, C-23, C-24, C-25, C-26, C-32
@@ -44,12 +44,12 @@ All four game variants run end-to-end with local Drift persistence, but the clie
 
 ## Tasks
 
-- [ ] **T1** (S1–S4) Layer 2 ports, models, errors, use cases, and unit tests in `hexablock_application`.
-- [ ] **T2** (S2–S5) Layer 3 `IHttpClient`, HTTP gateways, `SyncController`, `AccountViewModel`, `LeaderboardViewModel`, updated `HomeViewModel`, and `GameViewModel` background sync hook.
-- [ ] **T3** (S2, S3, S5) Layer 3 adapter unit tests, client-side OpenAPI contract tests, and Drift in-memory sync integration tests.
-- [ ] **T4** (S6) Layer 4 `AccountScreen`, `LeaderboardScreen`, connectivity monitor, l10n updates, `CompositionRoot` wiring (`API_BASE_URL`), `HomeScreen`/`SettingsScreen` entry points, and widget tests.
-- [ ] **T5** Update `docs/diagrams/class-model.json` and regenerate diagrams/D1, update `README.md` *Offline play and sync*, and add `AI_USAGE.md` entry.
-- [ ] **T6** Run all CI quality gates and open draft PR targeting `fix/place-pieces`.
+- [x] **T1** (S1–S4) Layer 2 ports, models, errors, use cases, and unit tests in `hexablock_application`.
+- [x] **T2** (S2–S5) Layer 3 `IHttpClient`, HTTP gateways, `SyncController`, `AccountViewModel`, `LeaderboardViewModel`, updated `HomeViewModel`, and `GameViewModel` background sync hook.
+- [x] **T3** (S2, S3, S5) Layer 3 adapter unit tests, client-side OpenAPI contract tests, and Drift in-memory sync integration tests.
+- [x] **T4** (S6) Layer 4 `AccountScreen`, `LeaderboardScreen`, connectivity monitor, l10n updates, `CompositionRoot` wiring (`API_BASE_URL`), `HomeScreen`/`SettingsScreen` entry points, and widget tests.
+- [x] **T5** Update `docs/diagrams/class-model.json` and regenerate diagrams/D1, update `README.md` *Offline play and sync*, and add `AI_USAGE.md` entry.
+- [x] **T6** Run all CI quality gates and open draft PR targeting `fix/place-pieces`.
 
 ## Verification
 
@@ -68,12 +68,12 @@ node tool/class-model/generate.mjs --check
 
 | Spec | Evidence | Verdict |
 |---|---|---|
-| S1 | Pending | Pending |
-| S2 | Pending | Pending |
-| S3 | Pending | Pending |
-| S4 | Pending | Pending |
-| S5 | Pending | Pending |
-| S6 | Pending | Pending |
+| S1 | `account_and_leaderboard_test.dart` (Layer 2), `account_and_leaderboard_view_model_test.dart` (Layer 3), `app/test/account/account_and_leaderboard_test.dart` (Layer 4) | PASS |
+| S2 | `sync_with_server_test.dart` (Layer 2), `sync_integration_test.dart` (Layer 3 Drift `NativeDatabase.memory()`), `hexablock_application` 96.8% line coverage | PASS |
+| S3 | `sync_with_server_test.dart`, `http_gateways_test.dart`, `sync_integration_test.dart` (Fit `F1` hole rejected, valid `hexa-fit-016` stored and listed) | PASS |
+| S4 | `account_and_leaderboard_test.dart`, `http_gateways_test.dart`, `account_and_leaderboard_view_model_test.dart`, `app/test/account/account_and_leaderboard_test.dart` | PASS |
+| S5 | `http_gateways_test.dart`, `openapi_contract_test.dart` (OpenAPI 3.1 + P-1 `stats` contract verification) | PASS |
+| S6 | `app/test/account/account_and_leaderboard_test.dart` & `app/test/settings/settings_test.dart` (360 × 780 dp, es/en, 44/44 app tests pass) | PASS |
 
 ## Open questions
 

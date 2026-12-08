@@ -75,6 +75,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-02 to 2026-12-04 | [Core of the generic engine and Mulberry32 adapter](#2026-12-02-to-2026-12-04--core-of-the-generic-engine-and-mulberry32-adapter-oddtasks0010-engine-coremd-pr-34) |
 | 2026-12-04 | [Hexa Lines and Hexa Merge variants and presenters (E3 and E6, part 1)](#2026-12-04--hexa-lines-and-hexa-merge-variants-and-presenters-e3-and-e6-part-1-oddtasks0014-hexa-lines-and-merge-variantsmd) |
 | 2026-12-04 | [Playable four variants: Layer 2 sessions/use cases, Layer 3 Drift persistence, and 4-variant Flutter UI (B2)](#2026-12-04--playable-four-variants-layer-2-sessionsuse-cases-layer-3-drift-persistence-and-4-variant-flutter-ui-b2-oddtasks0015-playable-four-variantsmd) |
+| 2026-12-08 | [Client API integration, offline sync, accounts, and leaderboards (N5)](#2026-12-08--client-api-integration-offline-sync-accounts-and-leaderboards-n5-oddtasks0021-api-client-syncmd) |
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
 
@@ -656,6 +657,27 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** `dart analyze` reports nothing on the changed files; `check-test-names`, `check-architecture` and `dart format` pass. The rest runs in CI.
 - **Lessons:** Playing the build finds what the tests do not: no test placed the last piece of a tray.
 
+### 2026-12-08 — Client API integration, offline sync, accounts, and leaderboards (N5) ([odd/tasks/0021-api-client-sync.md](odd/tasks/0021-api-client-sync.md))
+
+- **Author:** Eduard Velasco / Ali Dahouk
+- **Pull request:** `feat/api-sync` (draft PR targeting `fix/place-pieces`)
+- **Tool / model:** Antigravity — Gemini 4 Neon (High).
+- **Task:** Build the complete client-side integration with `hexablock-api` across layers 2, 3, and 4 (accounts, offline-first progress synchronization with never-worsen merge, global and per-level leaderboards, incremental level download, OpenAPI 3.1 contract tests, Drift in-memory sync integration tests, class model update, and README offline sync section) while preserving full guest and offline playability (FR-11 to FR-15, FR-20 to FR-23, FR-25, NFR-02, NFR-03, NFR-06, NFR-07, C-05, C-22 to C-26, ADR-0009).
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - "Read and execute `N5-cliente-api.md` and `00-comun.md` on branch `feat/api-sync` (base `origin/fix/place-pieces`): add Layer 2 ports and one-class use cases for auth, progress sync, leaderboards, and incremental levels; Layer 3 pure-Dart HTTP adapters behind an injected HTTP client port matching `hexablock-api` `origin/main` `openapi.yaml` (P-1 `stats` map) and PR #38 with `--dart-define=API_BASE_URL`, 60 s cold-start timeout, `ISessionStore`, and domain error translation; sync triggers on sign-in, connectivity recovery, and game completion; Layer 4 Account and Leaderboard screens following mockups `20`, `21`, `22`, and `22b` with logic in Layer 3 view models; client-side contract tests, adapter unit tests, Drift in-memory sync integration tests, and widget tests; update `class-model.json` and README *Offline play and sync*; note any contract gaps under Open questions for Eduard."
+- **Result:**
+  - Layer 2 (`packages/hexablock_application`): added `IAccountGateway`, `IProgressGateway`, `ILeaderboardGateway`, `ILevelGateway`, `IConnectivity`, `Credentials`, `AccountView`, `LeaderboardEntry`, `SyncStatus`, `SyncAnswer`, `LevelPage`, `RemoteError`, `RemoteErrorKind`, `RemoteErrorDetail`, and one-class use cases (`RegisterUseCase`, `SignInUseCase`, `SignOutUseCase`, `GetAccountUseCase`, `SyncWithServerUseCase`, `GetLeaderboardUseCase`) with unit tests.
+  - Layer 3 (`packages/hexablock_adapters`): added pure-Dart `IHttpClient` transport port and `PackageHttpClient` adapter, FR-25 envelope/error mapper, `HttpAccountGateway`, `HttpProgressGateway`, `HttpLeaderboardGateway`, `HttpLevelGateway`, `SyncController`, `AccountViewModel`, `LeaderboardViewModel`, updated `HomeViewModel` and `GameViewModel` background sync hooks, plus unit, OpenAPI 3.1 client contract, and Drift in-memory integration tests.
+  - Layer 4 (`app/`): added `AccountScreen`, `LeaderboardScreen`, `ConnectivityPlusMonitor` (`connectivity_plus`), `HomeScreen` sync chip and leaderboard entry, `SettingsScreen` account row, `CompositionRoot` wiring with `--dart-define=API_BASE_URL`, updated `docs/ui/l10n/` strings regenerated via `tool/generate-ui.mjs`, and widget tests.
+  - Docs: updated `docs/diagrams/class-model.json` (regenerated 16 files), `README.md` (*Offline play and sync*), and `odd/tasks/0021-api-client-sync.md`.
+- **Team modifications:** Pending PR review and decisions on two contract open questions (live username availability check from mockup 21; pinned current-user leaderboard entry outside the loaded page from mockups 22/22b).
+- **Errors and corrections:**
+  - The local `../hexablock-api` checkout was on an older branch using pre-P-1 `highScore`/`highScoreAt` fields instead of `origin/main`'s generic `stats` map — caught by checking `git log origin/main` and `gh pr diff 38`; implemented against `origin/main` `openapi.yaml` P-1 `stats` maps.
+  - Dart 3.13 record literals with untyped `const {}` / `List.unmodifiable(...)` failed type inference against typed `HttpResponse` / `LevelPage` / `SyncAnswer` records — caught by `flutter test` and fixed with explicit type arguments.
+  - Adding the Account section to `SettingsScreen` shifted the Theme selector below `y = 600` in widget tests, causing `AppTestApi._tap` to miss hit-testing after `ensureVisible` without settling — caught by `settings_test.dart` and fixed by calling `pumpAndSettle()` after `ensureVisible()`.
+- **Verification:** `dart format --output=none --set-exit-if-changed .`, `flutter analyze --fatal-infos --fatal-warnings`, `node tool/run-tests.mjs`, `node tool/check-coverage.mjs`, `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, `node tool/generate-ui.mjs --check`, `node tool/class-model/generate.mjs --check`, and `node --test "tool/**/*.test.mjs"`.
+- **Lessons:** Always check `origin/main` of the paired contract repository rather than assuming the sibling working tree is on `main`; isolating HTTP behind a small Layer-3 `IHttpClient` port lets unit, OpenAPI contract, Drift integration, and Flutter widget tests run fast and deterministically with zero live sockets.
+
 ## Critical evaluation
 
 - **Approximate share of code with AI assistance:** TODO (updated at the end of the project).
@@ -695,6 +717,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-02 | The adapters rule matched `hexablock_application` as if it were `hexablock_app`; E1 was pushed without running `check-architecture.mjs` | The `quality` check of PR #33 | Tooling |
 | 2026-12-02 | Part 2 worker wrote engine code before tests instead of RED → GREEN; `TileColor` doc comment named variants in `core/`; `IUndoable.undo()` as `void` made `CapabilitySet.undo()` answer `true` on refused restores | Reported in task log and validated with 3 deliberate mutations (5 tests failed); grep check; review and T9 RED → GREEN fix | Process / Design |
 | 2026-12-04 | One test in `game_engine_test.dart` performed a second Act inside Assert and another called a `when*` helper in Arrange | T9 audit of `packages/hexablock_engine/test/` against AAA rules | Testing |
+| 2026-12-08 | Initial read of sibling `../hexablock-api/docs/openapi.yaml` saw a stale local branch before checking `origin/main` P-1 `stats` schema; untyped collection literals in Dart 3.13 records; `SettingsScreen` account header shifted theme picker past 600 px in widget test before scroll settle | `git -C ../hexablock-api log origin/main`, `gh pr diff 38`, and local `flutter test` runs | Process / Code |
 - **Impact on productivity and quality:** TODO.
 
 ## Effective prompts
