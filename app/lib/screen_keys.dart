@@ -43,8 +43,26 @@ abstract final class ScreenKeys {
   static ValueKey<String> gameCard(String gameId) =>
       ValueKey<String>('home.game.$gameId');
 
+  /// The saved-game badge on the home card of [gameId] (FR-16, FR-19).
+  static ValueKey<String> savedGameBadge(String gameId) =>
+      ValueKey<String>('home.game.$gameId.saved');
+
   /// The Continue card on the home screen (FR-19).
   static const continueCard = ValueKey<String>('home.continue');
+
+  /// The Continue saved-level card on level select (FR-16).
+  static const levelSelectContinueCard = ValueKey<String>(
+    'level-select.continue',
+  );
+
+  /// The resume-or-new-game dialog when entering a variant with a save (FR-16).
+  static const resumeDialog = ValueKey<String>('dialog.resume');
+
+  /// The Continue button of the resume-or-new-game dialog.
+  static const resumeContinue = ValueKey<String>('dialog.resume.continue');
+
+  /// The New game button of the resume-or-new-game dialog.
+  static const resumeNewGame = ValueKey<String>('dialog.resume.new-game');
 
   /// The undo button on the game screen.
   static const undoButton = ValueKey<String>('game.undo');

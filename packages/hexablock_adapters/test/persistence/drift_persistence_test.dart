@@ -1,10 +1,12 @@
 import 'dart:io';
 
+import 'package:drift/native.dart';
 import 'package:hexablock_adapters/hexablock_adapters.dart';
 import 'package:hexablock_application/hexablock_application.dart';
 import 'package:test/test.dart';
 
 import '../support/persistence_test_api.dart';
+import '../support/ranked_variants.dart';
 
 typedef _Api = PersistenceTestApi;
 
@@ -13,6 +15,34 @@ void main() {
 
   setUp(() => api = PersistenceTestApi());
   tearDown(() => api.dispose());
+
+  group('AppDatabase migration', () {
+    test('should_keep_the_saved_game_when_a_version_1_database_is_upgraded', () async {
+      // The saved-game table as version 1 created it, with a game in it.
+      final old = AppDatabase(
+        NativeDatabase.memory(
+          setup: (raw) => raw
+            ..execute(
+              'CREATE TABLE saved_games ('
+              'game_id TEXT NOT NULL PRIMARY KEY, payload TEXT NOT NULL)',
+            )
+            ..execute(
+              "INSERT INTO saved_games VALUES ('hexa-lines', '{\"score\":42}')",
+            )
+            ..execute('PRAGMA user_version = 1'),
+        ),
+      );
+      addTearDown(old.close);
+
+      final loaded = await DriftSavedGameRepository(old).load('hexa-lines');
+
+      expect(loaded, (
+        gameId: 'hexa-lines',
+        levelId: '',
+        payload: '{"score":42}',
+      ));
+    });
+  });
 
   group('DriftProgressRepository', () {
     test('should_keep_existing_best_when_saving_worse_endless_score', () async {
@@ -189,12 +219,31 @@ void main() {
     );
 
     test('should_persist_the_saved_game_when_stored_in_sqlite', () async {
-      const game = (gameId: 'hexa-lines', payload: '{"score":42}');
+      const game = (gameId: 'hexa-lines', levelId: '', payload: '{"score":42}');
 
       await api.savedGames.save(game);
 
       expect(await api.savedGames.hasSaved('hexa-lines'), isTrue);
       expect(await api.savedGames.load('hexa-lines'), game);
+    });
+
+    test('should_keep_level_id_and_separate_saves_per_variant_when_multiple_games_are_saved', () async {
+      const fit = (
+        gameId: 'hexa-fit',
+        levelId: 'hexa-fit-002',
+        payload: '{"moves":4}',
+      );
+      const sort = (
+        gameId: 'hexa-sort',
+        levelId: 'hexa-sort-003',
+        payload: '{"moves":7}',
+      );
+      await api.savedGames.save(fit);
+
+      await api.savedGames.save(sort);
+
+      expect(await api.savedGames.load('hexa-fit'), fit);
+      expect(await api.savedGames.load('hexa-sort'), sort);
     });
 
     test('should_persist_the_last_played_game_when_stored_in_sqlite', () async {
@@ -321,25 +370,27 @@ void main() {
         addTearDown(() => folder.delete(recursive: true));
         final path = '${folder.path}/hexablock.sqlite';
         final owner = ProgressOwner.guest();
-        final first = AppDatabase.file(path);
-        await DriftProgressRepository(first, const ProgressRowMapper()).save(
-          owner,
-          (
-            gameId: 'hexa-fit',
-            levelId: 'hexa-fit-001',
-            best: (
-              stats: const {'stars': 2, 'moves': 7, 'seconds': 30},
-              achievedAt: DateTime.utc(2026, 12, 4, 10),
-            ),
+        final first = AppDatabase(NativeDatabase(File(path)));
+        await DriftProgressRepository(
+          first,
+          const ProgressRowMapper(),
+          variants: rankedVariants(),
+        ).save(owner, (
+          gameId: 'hexa-fit',
+          levelId: 'hexa-fit-001',
+          best: (
+            stats: const {'stars': 2, 'moves': 7, 'seconds': 30},
+            achievedAt: DateTime.utc(2026, 12, 4, 10),
           ),
-        );
+        ));
         await first.close();
-        final again = AppDatabase.file(path);
+        final again = AppDatabase(NativeDatabase(File(path)));
         addTearDown(again.close);
 
         final stored = await DriftProgressRepository(
           again,
           const ProgressRowMapper(),
+          variants: rankedVariants(),
         ).bestOf(owner, 'hexa-fit', 'hexa-fit-001');
 
         expect(stored.best.stats['stars'], 2);

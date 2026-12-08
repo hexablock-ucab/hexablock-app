@@ -4,6 +4,7 @@ import 'package:hexablock_application/hexablock_application.dart';
 import 'package:hexablock_engine/hexablock_engine.dart';
 
 import 'disk_asset_reader.dart';
+import 'ranked_variants.dart';
 
 /// Testing API of the drift repositories and the secure session store
 /// (AGENTS.md §5).
@@ -18,6 +19,7 @@ class PersistenceTestApi {
   late final DriftProgressRepository progress = DriftProgressRepository(
     _database,
     const ProgressRowMapper(),
+    variants: rankedVariants(),
   );
 
   /// The saved-game repository under test.
@@ -96,8 +98,11 @@ class PersistenceTestApi {
       (await progress.bestOf(owner, 'hexa-merge', '')).best.stats['score'];
 
   /// A Hexa Lines game is saved.
-  Future<void> givenASavedLinesGame() =>
-      savedGames.save((gameId: 'hexa-lines', payload: '{"score":42}'));
+  Future<void> givenASavedLinesGame() => savedGames.save((
+    gameId: 'hexa-lines',
+    levelId: '',
+    payload: '{"score":42}',
+  ));
 
   /// The bundled header of the first Hexa Fit level.
   Future<LevelHeader> firstFitHeader() async =>

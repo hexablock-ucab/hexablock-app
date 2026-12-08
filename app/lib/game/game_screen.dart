@@ -118,7 +118,7 @@ class _ReturningPiece {
 }
 
 class _GameScreenState extends State<GameScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   /// Upward shift applied while dragging so the player's finger does not hide
   /// the piece or the board cells underneath it.
   static const double _fingerLift = 44;
@@ -140,7 +140,10 @@ class _GameScreenState extends State<GameScreen>
   final Stopwatch _displayClock = Stopwatch();
   int? _selectedSlot;
   int? _levelNumber;
+  int _baseSeconds = 0;
   int _shownSeconds = 0;
+  bool _pauseMenuOpen = false;
+  bool _backgroundPaused = false;
 
   _ActiveDrag? _drag;
   _ReturningPiece? _returning;
@@ -148,6 +151,7 @@ class _GameScreenState extends State<GameScreen>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _levelNumber = widget.levelNumber;
     _returnController =
         AnimationController(
@@ -168,6 +172,22 @@ class _GameScreenState extends State<GameScreen>
     unawaited(_open());
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final view = widget.viewModel.view;
+    if (state == AppLifecycleState.paused) {
+      if (view != null && view.phase == PhaseKind.playing) {
+        _backgroundPaused = true;
+        unawaited(widget.viewModel.pause());
+      }
+    } else if (state == AppLifecycleState.resumed) {
+      if (_backgroundPaused && !_pauseMenuOpen) {
+        _backgroundPaused = false;
+        widget.viewModel.resume();
+      }
+    }
+  }
+
   Future<void> _open() async {
     final started = widget.continueSaved
         ? await widget.viewModel.continueGame(widget.gameId)
@@ -180,7 +200,8 @@ class _GameScreenState extends State<GameScreen>
       return;
     }
     _syncLevelNumber();
-    _shownSeconds = widget.viewModel.view?.elapsedSeconds ?? 0;
+    _baseSeconds = widget.viewModel.view?.elapsedSeconds ?? 0;
+    _shownSeconds = _baseSeconds;
     _displayClock
       ..reset()
       ..start();
@@ -194,11 +215,14 @@ class _GameScreenState extends State<GameScreen>
 
   Future<void> _showHowToFirst(HowToPlay howTo) async {
     final vm = widget.viewModel;
+    _pauseMenuOpen = true;
     await vm.pause();
     if (!mounted) {
+      _pauseMenuOpen = false;
       return;
     }
     await showHowToPlay(context, howTo);
+    _pauseMenuOpen = false;
     widget.onHowToShown?.call();
     if (!mounted) {
       return;
@@ -225,7 +249,7 @@ class _GameScreenState extends State<GameScreen>
     }
     final seconds = math.max(
       view.elapsedSeconds,
-      _displayClock.elapsed.inSeconds,
+      _baseSeconds + _displayClock.elapsed.inSeconds,
     );
     if (seconds != _shownSeconds) {
       setState(() => _shownSeconds = seconds);
@@ -234,6 +258,7 @@ class _GameScreenState extends State<GameScreen>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _ticker?.cancel();
     _displayClock.stop();
     _returnController.dispose();
@@ -253,9 +278,16 @@ class _GameScreenState extends State<GameScreen>
           _displayClock.start();
         }
       } else {
-        _displayClock.stop();
+        _baseSeconds = math.max(
+          view.elapsedSeconds,
+          _baseSeconds + _displayClock.elapsed.inSeconds,
+        );
+        _displayClock
+          ..stop()
+          ..reset();
       }
       if (view.elapsedSeconds > _shownSeconds) {
+        _baseSeconds = math.max(_baseSeconds, view.elapsedSeconds);
         _shownSeconds = view.elapsedSeconds;
       }
     }
@@ -265,13 +297,17 @@ class _GameScreenState extends State<GameScreen>
   Future<void> _pause() async {
     _cancelDrag();
     final vm = widget.viewModel;
+    _pauseMenuOpen = true;
+    _backgroundPaused = false;
     await vm.pause();
     if (!mounted) {
+      _pauseMenuOpen = false;
       return;
     }
     var choice = await showPauseMenu(context);
     while (choice == PauseChoice.howToPlay || choice == PauseChoice.settings) {
       if (!mounted) {
+        _pauseMenuOpen = false;
         return;
       }
       if (choice == PauseChoice.howToPlay) {
@@ -283,10 +319,12 @@ class _GameScreenState extends State<GameScreen>
         widget.onOpenSettings?.call();
       }
       if (!mounted) {
+        _pauseMenuOpen = false;
         return;
       }
       choice = await showPauseMenu(context);
     }
+    _pauseMenuOpen = false;
     if (!mounted) {
       return;
     }
@@ -306,6 +344,7 @@ class _GameScreenState extends State<GameScreen>
     if (!mounted) {
       return;
     }
+    _baseSeconds = 0;
     _displayClock
       ..reset()
       ..start();
@@ -322,6 +361,7 @@ class _GameScreenState extends State<GameScreen>
       return;
     }
     _syncLevelNumber();
+    _baseSeconds = 0;
     _displayClock
       ..reset()
       ..start();

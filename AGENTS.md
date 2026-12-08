@@ -104,7 +104,7 @@ Why these rules and no others: the scope has no invariant that spans several obj
 | `FitLevel`, `SortLevel`, `FitPiece` | Entity with identity: compares by its id |
 | Factory per variant (ADR-0006) | GoF Abstract Factory: builds one variant's family of objects |
 | Board and level builder (ADR-0006) | GoF Builder |
-| Rule per variant (`LineClearRule`) | GoF Strategy |
+| Rules per variant (`IGameRules`), topology, scoring, progress and piece recipe | GoF Strategy |
 | Game phases (`GamePhase`) | GoF State |
 | Game snapshot | GoF Memento |
 | Game event listeners | GoF Observer |

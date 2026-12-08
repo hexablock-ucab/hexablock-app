@@ -51,7 +51,12 @@ class ApplyMoveTestApi {
       savedGames: savedGames,
       player: player,
     );
-    listLevels = ListLevelsUseCase(levels, progress, player);
+    listLevels = ListLevelsUseCase(
+      levels,
+      progress,
+      player,
+      savedGames: savedGames,
+    );
     startGame = StartGameUseCase(
       registry,
       levels,
@@ -367,6 +372,10 @@ class ApplyMoveTestApi {
   IPlayableSession fitSession() =>
       registry.moduleFor('hexa-fit').startSession('fit-001', 1);
 
+  /// A Hexa Fit session whose module does not support saving.
+  IPlayableSession unsavedFitSession() =>
+      FitTestModule(clock, savesGames: false).startSession('fit-001', 1);
+
   /// A Hexa Merge session whose codec gives an empty payload.
   IPlayableSession mergeSessionWithAnEmptyCodec() {
     final assembled = const GameAssembler().newGame(
@@ -605,9 +614,10 @@ class _MergeTestPresenter implements IVariantPresenter<MergeMove, MergeState> {
 /// Real-engine Hexa Fit test module.
 class FitTestModule implements IVariantModule {
   /// Creates the module using [clock] for the stopwatch.
-  FitTestModule(this._clock);
+  FitTestModule(this._clock, {this.savesGames = true});
 
   final IClock _clock;
+  final InMemoryStateCodec<FitState> _codec = InMemoryStateCodec();
 
   @override
   String get gameId => 'hexa-fit';
@@ -622,14 +632,13 @@ class FitTestModule implements IVariantModule {
   bool get hasLevels => true;
 
   @override
-  bool get savesGames => false;
+  final bool savesGames;
 
-  @override
-  IPlayableSession startSession(String levelDocument, int seed) {
+  FitLevel _level(String levelDocument) {
     final number = levelDocument == 'fit-002' ? 2 : 1;
     final header = ProgressMother.levelHeader(gameId, number);
     final topologies = TopologyRegistry()..register(HexTopology());
-    final level = FitLevelBuilder(topologies)
+    return FitLevelBuilder(topologies)
         .withHeader(header)
         .withTopology('hex')
         .withFigure([
@@ -646,6 +655,13 @@ class FitTestModule implements IVariantModule {
         ])
         .withPar(2, 30)
         .build();
+  }
+
+  @override
+  IPlayableSession startSession(String levelDocument, int seed) {
+    final number = levelDocument == 'fit-002' ? 2 : 1;
+    final header = ProgressMother.levelHeader(gameId, number);
+    final level = _level(levelDocument);
     final assembled = const GameAssembler().newGame(
       HexaFitFactory(level, _clock),
     );
@@ -656,23 +672,44 @@ class FitTestModule implements IVariantModule {
       assembled.capabilities,
       assembled.progressModel,
       const _FitTestPresenter(),
+      savesGames ? _codec : null,
     );
   }
 
   @override
-  IPlayableSession resumeSession(SavedGame saved) =>
+  IPlayableSession resumeSession(SavedGame saved, [String levelDocument = '']) {
+    if (!savesGames) {
       throw StateError('Hexa Fit does not support saved games');
+    }
+    final level = _level(levelDocument);
+    final restored = _codec.decode(saved.payload);
+    final assembled = const GameAssembler().resumeGame(
+      HexaFitFactory(level, _clock),
+      restored,
+    );
+    return GameSession<int, FitMove, FitState>(
+      gameId,
+      saved.levelId,
+      assembled.engine,
+      assembled.capabilities,
+      assembled.progressModel,
+      const _FitTestPresenter(),
+      _codec,
+    );
+  }
 
   @override
   bool checkLevel(String document) => document.startsWith('fit-');
 
   @override
   bool isBetter(GameResult candidate, GameResult best) =>
-      (candidate.stats['stars'] ?? 0) > (best.stats['stars'] ?? 0);
+      FitLevelProgress.outranks(candidate, best);
 }
 
 /// Real-engine Hexa Sort test module.
 class SortTestModule implements IVariantModule {
+  final InMemoryStateCodec<SortState> _codec = InMemoryStateCodec();
+
   @override
   String get gameId => 'hexa-sort';
 
@@ -686,14 +723,13 @@ class SortTestModule implements IVariantModule {
   bool get hasLevels => true;
 
   @override
-  bool get savesGames => false;
+  bool get savesGames => true;
 
-  @override
-  IPlayableSession startSession(String levelDocument, int seed) {
+  SortLevel _level(String levelDocument, int seed) {
     final isLose = levelDocument == 'sort-lose';
     final header = ProgressMother.levelHeader(gameId, isLose ? 2 : 1);
     final topologies = TopologyRegistry()..register(HexTopology());
-    final level = SortLevelBuilder(topologies)
+    return SortLevelBuilder(topologies)
         .withHeader(header)
         .withTopology('hex')
         .withBoard(1)
@@ -701,6 +737,13 @@ class SortTestModule implements IVariantModule {
         .withTray(seed, [TileColor.values[0], TileColor.values[1]], 3, 5)
         .withThresholds(10, 5)
         .build();
+  }
+
+  @override
+  IPlayableSession startSession(String levelDocument, int seed) {
+    final isLose = levelDocument == 'sort-lose';
+    final header = ProgressMother.levelHeader(gameId, isLose ? 2 : 1);
+    final level = _level(levelDocument, seed);
     final factory = HexaSortFactory(level, TestRandomSource(seed));
     const c = TileColor.values;
     final source = isLose
@@ -728,19 +771,35 @@ class SortTestModule implements IVariantModule {
       assembled.capabilities,
       assembled.progressModel,
       const _SortTestPresenter(),
+      _codec,
     );
   }
 
   @override
-  IPlayableSession resumeSession(SavedGame saved) =>
-      throw StateError('Hexa Sort does not support saved games');
+  IPlayableSession resumeSession(SavedGame saved, [String levelDocument = '']) {
+    final restored = _codec.decode(saved.payload);
+    final level = _level(levelDocument, 0);
+    final assembled = const GameAssembler().resumeGame(
+      HexaSortFactory(level, TestRandomSource(0)),
+      restored,
+    );
+    return GameSession<ColorStack, SortMove, SortState>(
+      gameId,
+      saved.levelId,
+      assembled.engine,
+      assembled.capabilities,
+      assembled.progressModel,
+      const _SortTestPresenter(),
+      _codec,
+    );
+  }
 
   @override
   bool checkLevel(String document) => document.startsWith('sort-');
 
   @override
   bool isBetter(GameResult candidate, GameResult best) =>
-      (candidate.stats['stars'] ?? 0) > (best.stats['stars'] ?? 0);
+      SortLevelProgress.outranks(candidate, best);
 }
 
 /// Real-engine Hexa Lines test module with save/resume codec.
@@ -805,7 +864,7 @@ class LinesTestModule implements IVariantModule {
   }
 
   @override
-  IPlayableSession resumeSession(SavedGame saved) {
+  IPlayableSession resumeSession(SavedGame saved, [String levelDocument = '']) {
     final restored = _codec.decode(saved.payload);
     final assembled = const GameAssembler().resumeGame(_factory(0), restored);
     return GameSession<TileColor, LinesMove, LinesState>(
@@ -864,7 +923,7 @@ class MergeTestModule implements IVariantModule {
   }
 
   @override
-  IPlayableSession resumeSession(SavedGame saved) {
+  IPlayableSession resumeSession(SavedGame saved, [String levelDocument = '']) {
     final restored = _codec.decode(saved.payload);
     final assembled = const GameAssembler().resumeGame(_factory(0), restored);
     return GameSession<NumberTile, MergeMove, MergeState>(

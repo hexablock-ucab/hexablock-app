@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <!-- Replaced by the value of --base-href at build time. -->
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta name="description" content="Four puzzle games on one hexagonal board.">
+  <!-- No viewport tag: Flutter sets its own and warns about a second one. -->
+  <meta name="theme-color" content="#0B1026">
+
+  <!-- iOS "Add to Home Screen": name, icon and full screen. The status bar stays opaque
+       because Flutter web does not report the safe areas of the notch to the widgets. -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="HexaBlock">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="manifest" href="manifest.json">
+
+  <title>HexaBlock Suite</title>
+  <!-- The dark background of the design tokens, shown while the app loads. -->
+  <style>html, body { background-color: #0B1026; }</style>
+</head>
+<body>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

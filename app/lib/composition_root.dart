@@ -47,11 +47,12 @@ typedef ApplicationGraph = ({
 /// management library (ADR-0003, ADR-0007, ADR-0012). Tests pass in-memory
 /// ports.
 class CompositionRoot {
-  /// Creates the root; optional ports replace the device's defaults for tests.
+  /// Creates the root over [database], which each platform opens its own way;
+  /// optional ports replace the device's defaults for tests.
   CompositionRoot({
+    required this.database,
     this.store,
     this.secureStorage,
-    this.database,
     IAssetReader? assets,
     IAudioOutput? audio,
     IClock? clock,
@@ -68,8 +69,8 @@ class CompositionRoot {
   /// Where auth sessions are kept; null means `flutter_secure_storage`.
   final ISecureStorage? secureStorage;
 
-  /// Local SQLite database; null opens an in-memory database.
-  final AppDatabase? database;
+  /// Local SQLite database.
+  final AppDatabase database;
 
   /// The phone's language code; null means the device's.
   final String? deviceLanguage;
@@ -143,7 +144,6 @@ class CompositionRoot {
   /// gameplay use cases (ADR-0012); it reads the Lines catalog asset first
   /// (LINES-5).
   Future<ApplicationGraph> buildGraph() async {
-    final db = database ?? AppDatabase.inMemory();
     final hexTopology = HexTopology();
     final topologies = TopologyRegistry()..register(hexTopology);
     const levelMapper = LevelMapper();
@@ -184,10 +184,10 @@ class CompositionRoot {
         ),
       );
 
-    final levels = DriftLevelRepository(_assets, db, levelMapper);
-    final savedGames = DriftSavedGameRepository(db);
+    final levels = DriftLevelRepository(_assets, database, levelMapper);
+    final savedGames = DriftSavedGameRepository(database);
     final progress = DriftProgressRepository(
-      db,
+      database,
       const ProgressRowMapper(),
       variants: registry,
     );
@@ -208,7 +208,7 @@ class CompositionRoot {
     );
 
     return (
-      database: db,
+      database: database,
       variants: registry,
       progress: progress,
       savedGames: savedGames,
@@ -222,7 +222,12 @@ class CompositionRoot {
         savedGames: savedGames,
         player: player,
       ),
-      listLevels: ListLevelsUseCase(levels, progress, player),
+      listLevels: ListLevelsUseCase(
+        levels,
+        progress,
+        player,
+        savedGames: savedGames,
+      ),
       startGame: startGame,
       continueGame: ContinueGameUseCase(
         savedGames,

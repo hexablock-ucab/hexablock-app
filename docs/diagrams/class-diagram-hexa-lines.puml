@@ -121,7 +121,7 @@ package "hexablock_adapters / variants/hexa_lines" {
     +hasLevels() : bool
     +savesGames() : bool
     +startSession(levelDocument : String, seed : int) : IPlayableSession
-    +resumeSession(saved : SavedGame) : IPlayableSession
+    +resumeSession(saved : SavedGame, levelDocument : String) : IPlayableSession
     +checkLevel(document : String) : bool
     +isBetter(candidate : GameResult, best : GameResult) : bool
   }
@@ -193,6 +193,7 @@ package "hexablock_application / ports/output" {
 }
 package "hexablock_adapters / levels" {
   interface IAssetReader << (►,#2F6DB5) interface >> #DCEBFA
+  class JsonFields << (●,#2F6DB5) >> #DCEBFA
 }
 
 hide GameEngine members
@@ -217,6 +218,7 @@ hide IVariantPresenter members
 hide IStateCodec members
 hide SessionView members
 hide IAssetReader members
+hide JsonFields members
 HexaLinesEngine ..> GameEngine : <<bind>>\n<TCell -> TileColor, TMove -> LinesMove, TState -> LinesState>
 HexaLinesFactory ..|> IGameFactory : <TCell -> TileColor, TMove -> LinesMove, TState -> LinesState>
 HexaLinesFactory o--> "*" LinesPiece : catalog
@@ -254,6 +256,7 @@ LinesPresenter --> SessionView : creates >
 LinesPresenter --> "1" ITopology : topology
 AssetLinesCatalog --> "1" IAssetReader : assets
 AssetLinesCatalog --> LinesPiece : creates >
+AssetLinesCatalog --> "1" JsonFields : reads >
 LinesStateMapper ..|> IStateCodec : <TState -> LinesState>
 LinesStateMapper --> "1" ITopology : topology
 LinesStateMapper --> "1" IRandomSource : random

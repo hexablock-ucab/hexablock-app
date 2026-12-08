@@ -153,7 +153,7 @@ class GameSession<TCell, TMove, TState>
         'saved-game-payload',
       );
     }
-    return (gameId: _gameId, payload: payload);
+    return (gameId: _gameId, levelId: _levelId, payload: payload);
   }
 
   @override

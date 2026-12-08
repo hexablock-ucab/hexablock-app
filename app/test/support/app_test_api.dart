@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock_adapters/hexablock_adapters.dart';
@@ -31,6 +32,7 @@ class AppTestApi {
   Preferences? _saved;
   bool _newToTheGames = false;
   Map<String, String> _testLevels = const {};
+  AppDatabase? _database;
 
   /// A Hexa Sort level no player can win: seven cells, six colors and a goal
   /// of 99 removed blocks, so filling the board loses it.
@@ -184,7 +186,8 @@ class AppTestApi {
     if (saved != null) {
       await _preferences.save(saved);
     }
-    final db = AppDatabase.inMemory();
+    final db = AppDatabase(NativeDatabase.memory());
+    _database = db;
     addTearDown(db.close);
     final app = await _tester.runAsync(
       () => CompositionRoot(
@@ -509,6 +512,26 @@ class AppTestApi {
     }
   }
 
+  /// The player taps the Continue saved-level card on level select.
+  Future<void> whenThePlayerContinuesTheSavedLevel() =>
+      _tap(ScreenKeys.levelSelectContinueCard);
+
+  /// The player picks Continue in the resume-or-new-game dialog.
+  Future<void> whenThePlayerResumesTheSavedGame() =>
+      _tap(ScreenKeys.resumeContinue);
+
+  /// The player picks New game in the resume-or-new-game dialog.
+  Future<void> whenThePlayerStartsANewGame() => _tap(ScreenKeys.resumeNewGame);
+
+  /// The OS moves the app to [state] (e.g. background or foreground).
+  Future<void> whenTheAppLifecycleChangesTo(AppLifecycleState state) async {
+    _tester.binding.handleAppLifecycleStateChanged(state);
+    await _tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await _tester.pumpAndSettle();
+  }
+
   /// The player taps the next-level action of the result panel.
   Future<void> whenThePlayerPlaysTheNextLevel() => _tap(ScreenKeys.nextLevel);
 
@@ -659,6 +682,38 @@ class AppTestApi {
   /// The Continue card is shown on the home screen.
   void thenContinueCardIsShown() {
     expect(find.byKey(ScreenKeys.continueCard), findsOneWidget);
+  }
+
+  /// The home card of [gameId] shows a saved-game badge.
+  void thenTheSavedBadgeIsShownFor(String gameId) {
+    expect(find.byKey(ScreenKeys.savedGameBadge(gameId)), findsOneWidget);
+  }
+
+  /// The home card of [gameId] has no saved-game badge.
+  void thenTheSavedBadgeIsHiddenFor(String gameId) {
+    expect(find.byKey(ScreenKeys.savedGameBadge(gameId)), findsNothing);
+  }
+
+  /// The Continue saved-level card is shown on level select.
+  void thenLevelSelectContinueIsShown() {
+    expect(find.byKey(ScreenKeys.levelSelectContinueCard), findsOneWidget);
+  }
+
+  /// A saved game for [gameId] is persisted in the local SQLite database.
+  Future<void> thenASavedGameExistsFor(String gameId) async {
+    final db = _database!;
+    final repo = DriftSavedGameRepository(db);
+    expect(await repo.hasSaved(gameId), isTrue);
+  }
+
+  /// The resume-or-new-game dialog is shown.
+  void thenTheResumeDialogIsShown() {
+    expect(find.byKey(ScreenKeys.resumeDialog), findsOneWidget);
+  }
+
+  /// The resume-or-new-game dialog is not shown.
+  void thenTheResumeDialogIsHidden() {
+    expect(find.byKey(ScreenKeys.resumeDialog), findsNothing);
   }
 
   bool _isButtonEnabled(Key key) {

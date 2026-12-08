@@ -14,15 +14,17 @@ class GameSummary {
     bool hasBest,
     Map<String, int> best,
     bool hasSavedGame,
-    bool isLastPlayed,
-  ) : _gameId = gameId,
-      _nameKey = nameKey,
-      _rulesKey = rulesKey,
-      _hasLevels = hasLevels,
-      _hasBest = hasBest,
-      _best = best,
-      _hasSavedGame = hasSavedGame,
-      _isLastPlayed = isLastPlayed;
+    bool isLastPlayed, [
+    String savedLevelId = '',
+  ]) : _gameId = gameId,
+       _nameKey = nameKey,
+       _rulesKey = rulesKey,
+       _hasLevels = hasLevels,
+       _hasBest = hasBest,
+       _best = best,
+       _hasSavedGame = hasSavedGame,
+       _isLastPlayed = isLastPlayed,
+       _savedLevelId = savedLevelId;
 
   final String _gameId;
   final String _nameKey;
@@ -32,6 +34,7 @@ class GameSummary {
   final Map<String, int> _best;
   final bool _hasSavedGame;
   final bool _isLastPlayed;
+  final String _savedLevelId;
 
   /// The id of the game.
   String get gameId => _gameId;
@@ -56,4 +59,7 @@ class GameSummary {
 
   /// Whether it is the last game played (Continue, FR-19).
   bool get isLastPlayed => _isLastPlayed;
+
+  /// The id of the saved level for level-based games, or empty otherwise.
+  String get savedLevelId => _savedLevelId;
 }

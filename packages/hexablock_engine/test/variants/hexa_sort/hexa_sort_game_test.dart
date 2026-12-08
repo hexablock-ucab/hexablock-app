@@ -1,6 +1,7 @@
 import 'package:hexablock_engine/hexablock_engine.dart';
 import 'package:test/test.dart';
 
+import '../../support/fake_random_source.dart';
 import '../../support/sort_mother.dart';
 import '../../support/sort_test_api.dart';
 
@@ -184,6 +185,76 @@ void main() {
           game().whenBuildingTheResult(outcome, DateTime(2026, 12, 3));
 
       expect(attempt, throwsA(isA<InvalidValueError>()));
+    });
+  });
+
+  group('SortState.restore', () {
+    test(
+      'should_restore_counters_and_source_cursor_when_rebuilding_sort_state',
+      () {
+        final level = SortMother.level(seed: 42);
+        final source = level.trayFrom(FakeRandomSource(0));
+        final started = SortState.start(level.emptyBoard(), source);
+        final afterMove = started.withStackPlaced(SortMother.at(0, 0));
+
+        final restored = SortState.restore(
+          afterMove.board,
+          afterMove.offered,
+          source.restoredAt(afterMove.sourceCursor),
+          1,
+          afterMove.moves,
+          100,
+        );
+
+        expect(restored.sourceCursor, afterMove.sourceCursor);
+        expect(restored.goals, 1);
+        expect(restored.moves, 1);
+        expect(restored.score, 100);
+        expect(
+          restored.withStackPlaced(SortMother.at(1, 0)).offered.tiles,
+          afterMove.withStackPlaced(SortMother.at(1, 0)).offered.tiles,
+        );
+      },
+    );
+
+    test('should_refuse_negative_counters_when_restoring_sort_state', () {
+      final level = SortMother.level();
+      final source = level.trayFrom(FakeRandomSource(0));
+      final started = SortState.start(level.emptyBoard(), source);
+
+      expect(
+        () =>
+            SortState.restore(started.board, started.offered, source, -1, 0, 0),
+        throwsA(
+          isA<InvalidValueError>().having(
+            (e) => e.check,
+            'check',
+            'sort-goals',
+          ),
+        ),
+      );
+      expect(
+        () =>
+            SortState.restore(started.board, started.offered, source, 0, -1, 0),
+        throwsA(
+          isA<InvalidValueError>().having(
+            (e) => e.check,
+            'check',
+            'sort-moves',
+          ),
+        ),
+      );
+      expect(
+        () =>
+            SortState.restore(started.board, started.offered, source, 0, 0, -1),
+        throwsA(
+          isA<InvalidValueError>().having(
+            (e) => e.check,
+            'check',
+            'sort-score',
+          ),
+        ),
+      );
     });
   });
 }
