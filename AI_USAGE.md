@@ -79,6 +79,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-08 | [Web preview, LAN scripts and an unsigned IPA for iPhones without a Mac](#2026-12-08--web-preview-lan-scripts-and-an-unsigned-ipa-for-iphones-without-a-mac-oddtasks0022-web-and-iphone-previewmd) |
 | 2026-12-08 | [Credits and licenses screen (S20)](#2026-12-08--credits-and-licenses-screen-s20-oddtasks0026-creditsmd) |
 | 2026-12-08 | [One RANK-1 order per variant](#2026-12-08--one-rank-1-order-per-variant-oddtasks0027-one-rankingmd) |
+| 2026-12-08 | [README without TODOs and the classes missing from the class model](#2026-12-08--readme-without-todos-and-the-classes-missing-from-the-class-model-oddtasks0028-readme-and-class-modelmd) |
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
 
@@ -714,6 +715,19 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Errors and corrections:** The AI first considered removing the ranking from the repository, since the use case already compares through the session; it kept it after seeing that the sync of #46 compares local and remote results through `IVariantModule.isBetter`, without a session. The application's Fit and Sort test modules compared stars only; they now use the engine's order, and their tests still pass.
 - **Verification:** 26 engine and 8 application test files pass; architecture, test names, tool tests, class model, UI constants and `dart format` pass. The adapters tests run in CI.
 - **Lessons:** An order that needs no state can be a static function of the class that owns it, so callers without that state reuse it instead of copying it.
+
+### 2026-12-08 — README without TODOs and the classes missing from the class model ([odd/tasks/0028-readme-and-class-model.md](odd/tasks/0028-readme-and-class-model.md))
+
+- **Author:** Valentina Maza
+- **Tool / model:** Claude (claude.ai agent session, configured model Claude Opus 5.5); the class-model generator and its rules, the repository checks.
+- **Task:** Close the README, notices and class-model findings of the audit of #45.
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - Eduard's message forwarded: "the app README without TODOs, with the Singleton, Adapter and Facade excerpts" and "the classes missing from the class model and the diagrams".
+- **Result:** README with the mockups of the four games, a layers diagram, three new pattern excerpts, AOP and offline sections; notices and `AGENTS.md` corrected; nine classes and two records added to the class model.
+- **Team modifications:** Pending review.
+- **Errors and corrections:** The first model draft declared `FormatException` on `JsonFields` and added `AppStrings` and `PauseChoice` without relations; the generator refused all three (only «Error» classes may be raised, and every class needs a relation). The exceptions moved to the summary, `CreditsScreen` uses `AppStrings`, and `PauseChoice` stays out as an open question. The screenshots are the mockups, said so in the README, because the app cannot run in this session and its look is being redesigned.
+- **Verification:** `generate.mjs --check`, the tool tests, test names and architecture pass; each excerpt matches the lines it links.
+- **Lessons:** A class model with rules finds what a list of names misses: an enum no member uses cannot be drawn as a class.
 
 ## Critical evaluation
 

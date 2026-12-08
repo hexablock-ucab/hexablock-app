@@ -221,6 +221,7 @@ package "hexablock_application / ports/output" {
 }
 package "hexablock_adapters / levels" {
   class LevelMapper << (●,#2F6DB5) Mapper >> #DCEBFA
+  class JsonFields << (●,#2F6DB5) >> #DCEBFA
 }
 
 hide GameEngine members
@@ -244,6 +245,7 @@ hide GameAssembler members
 hide IVariantPresenter members
 hide SessionView members
 hide LevelMapper members
+hide JsonFields members
 HexaFitEngine ..> GameEngine : <<bind>>\n<TCell -> int, TMove -> FitMove, TState -> FitState>
 HexaFitFactory ..|> IGameFactory : <TCell -> int, TMove -> FitMove, TState -> FitState>
 HexaFitFactory --> "1" FitLevel : level
@@ -288,6 +290,7 @@ FitPresenter --> "1" ITopology : topology
 FitLevelMapper --> "1" TopologyRegistry : topologies
 FitLevelMapper --> "1" LevelMapper : levels
 FitLevelMapper --> FitLevelBuilder : creates >
+FitLevelMapper --> "1" JsonFields : reads >
 
 note right of HexaFitFactory : Abstract Factory: concrete factory
 note right of FitLevel : Builder: product\nBuilder: director
