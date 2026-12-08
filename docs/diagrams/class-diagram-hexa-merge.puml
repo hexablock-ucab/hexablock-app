@@ -49,38 +49,38 @@ package "hexablock_engine / variants/hexa_merge" {
   class MergeState << (▲,#D4A300) >> #FFF4C2 {
     -score : int
     -targetReached : bool
-    -lastDirection : int
     -mergedLastMove : Map<Coordinate, NumberTile>
     --
-    {static} +start(board : Board<NumberTile>, source : IPieceSource<TileSpawn>) : MergeState
-    +MergeState(board : Board<NumberTile>, score : int, source : IPieceSource<TileSpawn>, targetReached : bool) {exception InvalidValueError}
+    {static} +start(board : Board<NumberTile>, source : IPieceSource<TileSpawn>, target : NumberTile) : MergeState
+    +MergeState(board : Board<NumberTile>, score : int, source : IPieceSource<TileSpawn>, target : NumberTile, targetReached : bool, mergedLastMove : Map<Coordinate, NumberTile>) {exception InvalidValueError}
     +board() : Board<NumberTile>
     +score() : int
+    +target() : NumberTile
     +targetReached() : bool
-    +lastDirection() : int
     +mergedLastMove() : Map<Coordinate, NumberTile>
+    +targetReachedCellsLastMove() : List<Coordinate>
     +sourceCursor() : int
     +toSnapshot() : MergeSnapshot
     +restoredFrom(snapshot : MergeSnapshot) : MergeState
-    +withSlid(board : Board<NumberTile>, direction : int) : MergeState
-    +afterMerges(merged : MergedBoard<NumberTile>, target : NumberTile) : MergeState
+    +withSlideApplied(board : Board<NumberTile>, merged : Map<Coordinate, NumberTile>) : MergeState
     +withPointsAdded(points : int) : MergeState
-    +withSpawn() : MergeState
+    +withTargetReached() : MergeState
+    +withTileSpawned() : SpawnedState
   }
   class MergeSnapshot << (▲,#D4A300) Memento >> #FFF4C2 {
     -score : int
+    -sourceCursor : int
     -targetReached : bool
     --
-    +MergeSnapshot(board : Board<NumberTile>, score : int, source : IPieceSource<TileSpawn>, targetReached : bool)
+    ~MergeSnapshot(board : Board<NumberTile>, score : int, sourceCursor : int, targetReached : bool)
     ~board() : Board<NumberTile>
     ~score() : int
-    ~source() : IPieceSource<TileSpawn>
+    ~sourceCursor() : int
     ~targetReached() : bool
   }
   class HexaMergeRules << (▲,#D4A300) >> #FFF4C2 {
-    -target : NumberTile
     --
-    +HexaMergeRules(slide : SlideMergeRule<NumberTile>, scoring : IScoringPolicy<MergeState>, target : NumberTile)
+    +HexaMergeRules(scoring : IScoringPolicy<MergeState>, slideRule : SlideMergeRule<NumberTile>)
     +boardOf(state : MergeState) : Board<NumberTile>
     +validate(state : MergeState, move : MergeMove) : Validation
     +apply(state : MergeState, move : MergeMove) : MergeState
@@ -93,7 +93,7 @@ package "hexablock_engine / variants/hexa_merge" {
     --
     +TileSpawn(tile : NumberTile, slotDraw : int) {exception InvalidValueError}
     +tile() : NumberTile
-    +cellIn(empty : List<Coordinate>) : Coordinate
+    +selectCell(empty : List<Coordinate>) : Coordinate
   }
   class TileSpawnRecipe << (▲,#D4A300) >> #FFF4C2 {
     -fourPerHundred : int
@@ -108,7 +108,7 @@ package "hexablock_engine / variants/hexa_merge" {
   }
   class TilesMerged << (▲,#D4A300) Event >> #FFF4C2 {
     --
-    +TilesMerged(cells : List<Coordinate>)
+    +TilesMerged(cells : Iterable<Coordinate>)
     +kind() : String
   }
   class TileSpawned << (▲,#D4A300) Event >> #FFF4C2 {
@@ -118,7 +118,7 @@ package "hexablock_engine / variants/hexa_merge" {
   }
   class TargetReached << (▲,#D4A300) Event >> #FFF4C2 {
     --
-    +TargetReached(at : Coordinate)
+    +TargetReached(cells : Iterable<Coordinate>)
     +kind() : String
   }
 }
@@ -247,12 +247,12 @@ NumberTile ..|> IMergeable : <T -> NumberTile>
 MergeState ..|> ISnapshotable : <TSelf -> MergeState, TSnapshot -> MergeSnapshot>
 MergeState --> "1" Board : board
 MergeState --> "1" IPieceSource : source
+MergeState --> "1" NumberTile : target
 MergeState --> MergeSnapshot : creates >
 MergeSnapshot --> "1" Board : board
-MergeSnapshot --> "1" IPieceSource : source
 HexaMergeRules ..|> IGameRules : <TCell -> NumberTile, TMove -> MergeMove, TState -> MergeState>
-HexaMergeRules --> "1" SlideMergeRule : slide
 HexaMergeRules --> "1" IScoringPolicy : scoring
+HexaMergeRules --> "1" SlideMergeRule : slideRule
 HexaMergeRules --> TilesMerged : creates >
 HexaMergeRules --> TileSpawned : creates >
 HexaMergeRules --> TargetReached : creates >
