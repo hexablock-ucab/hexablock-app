@@ -103,15 +103,25 @@ class LinesState {
 
   /// Whether at least one offered piece fits somewhere on the board (FR-35).
   bool get anyPieceFits {
-    for (final slot in _tray.offered.keys) {
-      for (final at in _board.coordinates) {
-        if (canPlace(slot, at)) {
-          return true;
+    for (final entry in _tray.offered.entries) {
+      for (final target in _board.coordinates) {
+        // Any cell of the piece may land on the target: its origin need not
+        // be one of its cells, so it may fall outside the board.
+        for (final offset in entry.value.cells) {
+          if (canPlace(entry.key, _originPutting(offset, target))) {
+            return true;
+          }
         }
       }
     }
     return false;
   }
+
+  static Coordinate _originPutting(Coordinate offset, Coordinate target) =>
+      Coordinate([
+        for (var i = 0; i < target.dimension; i++)
+          target.component(i) - offset.component(i),
+      ]);
 
   /// The state with the piece at [slot] placed at [at] (FR-32, LINES-7).
   LinesState withPiecePlaced(int slot, Coordinate at) {

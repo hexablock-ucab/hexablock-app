@@ -298,5 +298,31 @@ void main() {
       expect(game.thenColorAt(-4, 0), TileColor.green);
       expect(game.thenColorAt(-3, 0), TileColor.green);
     });
+
+    test('should_report_room_left_when_a_piece_fits_only_with_its_origin_off_board', () {
+      const free = {(-4, 0), (-3, 0)};
+      final shiftedDomino = LinesMother.piece(const [
+        [1, 0],
+        [2, 0],
+      ]);
+      final state = LinesMother.rawState(
+        onBoard: LinesMother.board(
+          occupied: {
+            for (final at in LinesMother.board().coordinates)
+              if (!free.contains((at.component(0), at.component(1))))
+                (at.component(0), at.component(1)): TileColor.red,
+          },
+        ),
+        withTray: LinesMother.tray([
+          shiftedDomino,
+          shiftedDomino,
+          shiftedDomino,
+        ]),
+      );
+
+      final fits = state.anyPieceFits;
+
+      expect(fits, isTrue);
+    });
   });
 }
