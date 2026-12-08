@@ -500,10 +500,12 @@ class AppTestApi {
     expect(find.byKey(ScreenKeys.settings), findsOneWidget);
   }
 
-  /// The credits show the team and the version of the app in [language].
-  void thenTheCreditsShowTheTeamAndTheVersion(Language language) {
+  /// The credits show the team and, at their foot, the version of the app
+  /// in [language].
+  Future<void> thenTheCreditsShowTheTeamAndTheVersion(Language language) async {
     expect(find.byKey(ScreenKeys.credits), findsOneWidget);
     expect(find.text('Valentina Maza'), findsOneWidget);
+    await _scrollTo(ScreenKeys.credits, ScreenKeys.appVersion);
     final version = _tester.widget<Text>(find.byKey(ScreenKeys.appVersion));
     expect(
       version.data,

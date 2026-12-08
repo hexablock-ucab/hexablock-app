@@ -15,7 +15,7 @@ void main() {
 
       await app.whenThePlayerOpensTheCredits();
 
-      app.thenTheCreditsShowTheTeamAndTheVersion(Language.es);
+      await app.thenTheCreditsShowTheTeamAndTheVersion(Language.es);
     },
   );
 
