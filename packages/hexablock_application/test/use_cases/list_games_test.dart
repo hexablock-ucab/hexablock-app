@@ -132,6 +132,13 @@ void main() {
     final module = registry.moduleFor('game-a');
 
     expect(module.rulesKey, 'rules.game-a');
-    expect(() => registry.moduleFor('game-z'), throwsStateError);
+  });
+
+  test('should_refuse_to_find_a_module_when_the_game_is_not_registered', () {
+    final registry = VariantRegistry()..register(_TestGame('game-a'));
+
+    void attempt() => registry.moduleFor('game-z');
+
+    expect(attempt, throwsStateError);
   });
 }

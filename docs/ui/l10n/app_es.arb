@@ -680,7 +680,7 @@
   "@creditsTeam": {
     "description": "Section."
   },
-  "creditsAssets": "Fuentes, sonidos y música",
+  "creditsAssets": "Sonidos y música",
   "@creditsAssets": {
     "description": "Section."
   },
@@ -691,6 +691,38 @@
   "creditsOpenSource": "Licencias de código abierto",
   "@creditsOpenSource": {
     "description": "Row that opens Flutter's license page."
+  },
+  "creditsSoundsBody": "Efectos de sonido · Kenney",
+  "@creditsSoundsBody": {
+    "description": "Row under Interface Sounds."
+  },
+  "creditsMusic": "Música y jingles",
+  "@creditsMusic": {
+    "description": "Row title of the team's own music."
+  },
+  "creditsMusicBody": "Originales del equipo · hechos con código",
+  "@creditsMusicBody": {
+    "description": "Row under the music."
+  },
+  "creditsOwn": "Propia",
+  "@creditsOwn": {
+    "description": "Badge of the team's own music."
+  },
+  "creditsHexGridsBody": "Coordenadas axiales · Red Blob Games",
+  "@creditsHexGridsBody": {
+    "description": "Row under Hexagonal Grids."
+  },
+  "creditsMulberryBody": "Generador aleatorio con semilla · Tommy Ettinger",
+  "@creditsMulberryBody": {
+    "description": "Row under Mulberry32."
+  },
+  "creditsOpenSourceBody": "Flutter y sus paquetes",
+  "@creditsOpenSourceBody": {
+    "description": "Row under the open-source licenses."
+  },
+  "creditsCourse": "Desarrollo de Software · UCAB 2026-2",
+  "@creditsCourse": {
+    "description": "Footer of the credits."
   },
   "leaveTitle": "¿Salir del nivel?",
   "@leaveTitle": {
@@ -788,7 +820,7 @@
   "@settingsCredits": {
     "description": "Row."
   },
-  "settingsCreditsBody": "Fuentes, sonidos y referencias",
+  "settingsCreditsBody": "Sonidos, música y referencias",
   "@settingsCreditsBody": {
     "description": "Row subtitle."
   },

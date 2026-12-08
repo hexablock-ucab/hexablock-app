@@ -50,27 +50,36 @@ void main() {
     app.thenTheMusicIs(on: false);
   });
 
-  test(
-    'should_store_the_language_and_the_theme_when_the_player_picks_them',
-    () async {
-      final app = PreferencesTestApi().givenStoredPreferences();
+  test('should_store_the_language_when_the_player_picks_it', () async {
+    final app = PreferencesTestApi().givenStoredPreferences();
 
-      await app.whenThePlayerPicksTheLanguage(Language.en);
-      await app.whenThePlayerPicksTheTheme(ThemeChoice.light);
+    await app.whenThePlayerPicksTheLanguage(Language.en);
 
-      app
-        ..thenTheStoredLanguageIs(Language.en)
-        ..thenTheStoredThemeIs(ThemeChoice.light);
-    },
-  );
+    app.thenTheStoredLanguageIs(Language.en);
+  });
 
-  test('should_change_one_value_only_when_a_copy_is_asked_for', () {
+  test('should_store_the_theme_when_the_player_picks_it', () async {
+    final app = PreferencesTestApi().givenStoredPreferences();
+
+    await app.whenThePlayerPicksTheTheme(ThemeChoice.light);
+
+    app.thenTheStoredThemeIs(ThemeChoice.light);
+  });
+
+  test('should_equal_the_original_when_a_copy_sets_the_same_values', () {
     final first = Preferences.firstLaunch('es');
 
     final copy = first.withEffects(true).withTileSymbols(false);
 
     expect(copy, first);
     expect(copy.hashCode, first.hashCode);
-    expect(first.withTheme(ThemeChoice.dark), isNot(first));
+  });
+
+  test('should_differ_from_the_original_when_a_copy_sets_another_theme', () {
+    final first = Preferences.firstLaunch('es');
+
+    final copy = first.withTheme(ThemeChoice.dark);
+
+    expect(copy, isNot(first));
   });
 }

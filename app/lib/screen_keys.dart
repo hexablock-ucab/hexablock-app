@@ -96,6 +96,18 @@ abstract final class ScreenKeys {
   static ValueKey<String> theme(String choice) =>
       ValueKey<String>('settings.theme.$choice');
 
+  /// The credits screen.
+  static const credits = ValueKey<String>('screen.credits');
+
+  /// The row of the settings that opens the credits.
+  static const creditsRow = ValueKey<String>('settings.credits');
+
+  /// The row of the credits that opens the open-source licenses.
+  static const openSourceLicenses = ValueKey<String>('credits.licenses');
+
+  /// The version shown at the foot of the credits.
+  static const appVersion = ValueKey<String>('credits.version');
+
   /// The title of the settings screen.
   static const settingsTitle = ValueKey<String>('settings.title');
 

@@ -39,34 +39,66 @@ void main() {
     },
   );
 
-  testWidgets('should_fit_360_by_780_when_the_screens_are_in_spanish', (
+  testWidgets('should_fit_360_by_780_when_the_home_screen_is_in_spanish', (
     tester,
   ) async {
     final app = AppTestApi(tester)
         .givenASmallPhone()
         .givenSavedPreferences(language: Language.es);
 
-    await _openHomeAndSettings(app);
+    await app.whenThePlayerStartsTheApp();
 
     app.thenNothingOverflows();
   });
 
-  testWidgets('should_fit_360_by_780_when_the_screens_are_in_english', (
+  testWidgets('should_fit_360_by_780_when_the_home_screen_is_in_english', (
     tester,
   ) async {
     final app = AppTestApi(tester)
         .givenASmallPhone()
         .givenSavedPreferences(language: Language.en);
 
-    await _openHomeAndSettings(app);
+    await app.whenThePlayerStartsTheApp();
 
     app.thenNothingOverflows();
   });
-}
 
-Future<void> _openHomeAndSettings(AppTestApi app) async {
-  await app.whenThePlayerStartsTheApp();
-  app.thenNothingOverflows();
-  app.thenTheSettingsButtonIsLargeEnough();
-  await app.whenThePlayerOpensTheSettings();
+  testWidgets(
+    'should_offer_a_large_enough_settings_button_when_the_phone_is_small',
+    (tester) async {
+      final app = AppTestApi(tester)
+          .givenASmallPhone()
+          .givenSavedPreferences(language: Language.es);
+
+      await app.whenThePlayerStartsTheApp();
+
+      app.thenTheSettingsButtonIsLargeEnough();
+    },
+  );
+
+  testWidgets('should_fit_360_by_780_when_the_settings_are_in_spanish', (
+    tester,
+  ) async {
+    final app = await AppTestApi(tester)
+        .givenASmallPhone()
+        .givenSavedPreferences(language: Language.es)
+        .givenTheAppIsOpen();
+
+    await app.whenThePlayerOpensTheSettings();
+
+    app.thenNothingOverflows();
+  });
+
+  testWidgets('should_fit_360_by_780_when_the_settings_are_in_english', (
+    tester,
+  ) async {
+    final app = await AppTestApi(tester)
+        .givenASmallPhone()
+        .givenSavedPreferences(language: Language.en)
+        .givenTheAppIsOpen();
+
+    await app.whenThePlayerOpensTheSettings();
+
+    app.thenNothingOverflows();
+  });
 }

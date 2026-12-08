@@ -155,7 +155,7 @@ class CompositionRoot {
           _random,
           hexTopology,
           _linesBoardRadius,
-          const LinesPresenter(),
+          LinesPresenter(hexTopology),
           LinesStateMapper(hexTopology, _random, linesCatalog),
         ),
       )
@@ -163,7 +163,7 @@ class CompositionRoot {
         HexaFitModule(
           FitLevelMapper(topologies, levelMapper),
           _clock,
-          const FitPresenter(),
+          FitPresenter(hexTopology),
         ),
       )
       ..register(
