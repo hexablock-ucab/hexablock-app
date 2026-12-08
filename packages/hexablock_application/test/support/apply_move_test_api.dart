@@ -158,6 +158,233 @@ class ApplyMoveTestApi {
   Future<MoveResult> whenPlayerActs(PlayerIntent intent) =>
       applyMove.execute(intent);
 
+  // Hexa Fit: level 1 is a three-cell figure, piece 0 covers two cells and
+  // piece 1 one; dropping 0 at [0, 0] and 1 at [0, 1] covers it.
+
+  /// The first Hexa Fit level is open.
+  Future<void> givenAFitLevelStarted() async {
+    await whenPlayerStarts('hexa-fit', levelId: 'hexa-fit-001');
+  }
+
+  /// The first Hexa Fit level is open and piece 0 was turned once.
+  Future<void> givenAFitPieceRotated() async {
+    await givenAFitLevelStarted();
+    await whenPlayerActs(PlayerIntent.rotate(0));
+  }
+
+  /// The turn of piece 0 was undone.
+  Future<void> givenAFitRotationUndone() async {
+    await givenAFitPieceRotated();
+    undoMove.execute();
+  }
+
+  /// The turn of piece 0 was undone and redone.
+  Future<void> givenAFitRotationRedone() async {
+    await givenAFitRotationUndone();
+    redoMove.execute();
+  }
+
+  /// Piece 0 lies on [0, 0] after five seconds of play.
+  Future<void> givenAFitPiecePlaced() async {
+    await givenAFitLevelStarted();
+    await whenPlayerActs(PlayerIntent.drop(0, [0, 0]));
+    clock.advance(const Duration(seconds: 5));
+  }
+
+  /// The level was paused after five seconds of play, and ten seconds went
+  /// by in the pause.
+  Future<void> givenAFitGamePaused() async {
+    await givenAFitPiecePlaced();
+    await pauseGame.execute();
+    clock.advance(const Duration(seconds: 10));
+  }
+
+  /// The paused level was resumed.
+  Future<void> givenAFitGameResumed() async {
+    await givenAFitGamePaused();
+    resumeGame.execute();
+  }
+
+  /// After the pause, piece 0 was lifted, dropped back on [0, 0], and three
+  /// more seconds went by: piece 1 alone is left.
+  Future<void> givenAFitLevelOnePieceFromWinning() async {
+    await givenAFitGameResumed();
+    await whenPlayerActs(PlayerIntent.lift([0, 0]));
+    await whenPlayerActs(PlayerIntent.drop(0, [0, 0]));
+    clock.advance(const Duration(seconds: 3));
+  }
+
+  /// The first Hexa Fit level was won after eight seconds of play.
+  Future<MoveResult> givenAFitLevelWon() async {
+    await givenAFitLevelOnePieceFromWinning();
+    return whenPlayerWinsTheFitLevel();
+  }
+
+  /// The player drops the last piece, 1, on [0, 1].
+  Future<MoveResult> whenPlayerWinsTheFitLevel() =>
+      whenPlayerActs(PlayerIntent.drop(1, [0, 1]));
+
+  // Hexa Sort: level 1 offers two stacks of five reds, so two taps side by
+  // side remove a block and win; level 2 offers single tiles of six colors.
+
+  /// The first Hexa Sort level is open and one stack lies on [0, 0].
+  Future<void> givenASortStackPlaced() async {
+    await whenPlayerStarts('hexa-sort', levelId: 'hexa-sort-001');
+    await whenPlayerActs(PlayerIntent.tap([0, 0]));
+  }
+
+  /// The first Hexa Sort level was won.
+  Future<MoveResult> givenASortLevelWon() async {
+    await givenASortStackPlaced();
+    return whenPlayerCompletesTheSortGoal();
+  }
+
+  /// The player places the second stack next to the first.
+  Future<MoveResult> whenPlayerCompletesTheSortGoal() =>
+      whenPlayerActs(PlayerIntent.tap([1, 0]));
+
+  /// The player taps every cell of the board, in order, until the game ends,
+  /// and gets the result of the last tap.
+  Future<MoveResult> whenPlayerFillsTheBoard() async {
+    var last = MoveResult.ongoing();
+    for (final cell in sessions.active.view.board.cells) {
+      last = await whenPlayerActs(PlayerIntent.tap(cell.position));
+      if (last.isOver) {
+        break;
+      }
+    }
+    return last;
+  }
+
+  // Hexa Lines: every offered piece is one red cell on a seven-cell board,
+  // so [-1, 0], [0, 0] and [1, 0] make a line.
+
+  /// A Hexa Lines game is open with a piece on [-1, 0].
+  Future<void> givenALinesPiecePlaced() async {
+    await whenPlayerStarts('hexa-lines');
+    await whenPlayerActs(PlayerIntent.drop(0, [-1, 0]));
+  }
+
+  /// One cell, [1, 0], is missing from the line.
+  Future<void> givenALinesLineOneCellShort() async {
+    await givenALinesPiecePlaced();
+    await whenPlayerActs(PlayerIntent.drop(1, [0, 0]));
+  }
+
+  /// A line was cleared.
+  Future<void> givenALinesLineCleared() async {
+    await givenALinesLineOneCellShort();
+    await whenPlayerCompletesTheLine();
+  }
+
+  /// The player cleared a line and left the game.
+  Future<void> givenALinesGameLeft() async {
+    await givenALinesLineCleared();
+    await leaveGame.execute();
+  }
+
+  /// The player drops piece 2 on [1, 0], the last cell of the line.
+  Future<MoveResult> whenPlayerCompletesTheLine() =>
+      whenPlayerActs(PlayerIntent.drop(2, [1, 0]));
+
+  /// A Hexa Lines game that one piece ends is open.
+  Future<void> givenALinesGameOnePieceFromTheEnd() async {
+    (registry.moduleFor('hexa-lines') as LinesTestModule).forceQuickLoss = true;
+    await whenPlayerStarts('hexa-lines');
+  }
+
+  /// The game one piece from the end was paused, so saved, and resumed.
+  Future<void> givenALinesGameOnePieceFromTheEndSaved() async {
+    await givenALinesGameOnePieceFromTheEnd();
+    await pauseGame.execute();
+    resumeGame.execute();
+  }
+
+  /// The saved Hexa Lines game ended.
+  Future<void> givenALinesGameOver() async {
+    await givenALinesGameOnePieceFromTheEndSaved();
+    await whenPlayerEndsTheLinesGame();
+  }
+
+  /// The player drops the piece that ends the game.
+  Future<MoveResult> whenPlayerEndsTheLinesGame() =>
+      whenPlayerActs(PlayerIntent.drop(0, [0, 0]));
+
+  // Hexa Merge: a seven-cell board.
+
+  /// A Hexa Merge game is open and one swipe moved its tiles.
+  Future<void> givenAMergeSwipeMade() async {
+    await whenPlayerStarts('hexa-merge');
+    await whenPlayerSwipesUntilTilesMove();
+  }
+
+  /// The swipe was undone.
+  Future<void> givenAMergeSwipeUndone() async {
+    await givenAMergeSwipeMade();
+    undoMove.execute();
+  }
+
+  /// The game with its swipe undone was paused, so saved, and closed.
+  Future<void> givenAMergeGameSavedAndClosed() async {
+    await givenAMergeSwipeUndone();
+    await pauseGame.execute();
+    sessions.close();
+  }
+
+  /// The saved Hexa Merge game was continued.
+  Future<void> givenAMergeGameResumed() async {
+    await givenAMergeGameSavedAndClosed();
+    await whenPlayerContinues('hexa-merge');
+  }
+
+  /// The player swipes each direction in turn until the tiles move; true
+  /// when they did.
+  Future<bool> whenPlayerSwipesUntilTilesMove() async {
+    for (var direction = 0; direction < 6; direction++) {
+      await whenPlayerActs(PlayerIntent.swipe(direction));
+      if (sessions.active.view.canUndo) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// The player swipes each direction in turn until the game ends, and gets
+  /// the result of the last swipe.
+  Future<MoveResult> whenPlayerSwipesUntilTheGameEnds() async {
+    var last = MoveResult.ongoing();
+    for (var step = 0; step < 80 && !last.isOver; step++) {
+      last = await whenPlayerActs(PlayerIntent.swipe(step % 6));
+    }
+    return last;
+  }
+
+  // Sessions outside the manager.
+
+  /// A Hexa Fit session started straight from its module.
+  IPlayableSession fitSession() =>
+      registry.moduleFor('hexa-fit').startSession('fit-001', 1);
+
+  /// A Hexa Merge session whose codec gives an empty payload.
+  IPlayableSession mergeSessionWithAnEmptyCodec() {
+    final assembled = const GameAssembler().newGame(
+      HexaMergeFactory(1, TestRandomSource(1), HexTopology(), 1),
+    );
+    return GameSession<NumberTile, MergeMove, MergeState>(
+      'hexa-merge',
+      '',
+      assembled.engine,
+      assembled.capabilities,
+      assembled.progressModel,
+      const _MergeTestPresenter(),
+      EmptyPayloadCodec(),
+    );
+  }
+
+  /// The kinds of the effects of the last update the screen received.
+  Iterable<String> get lastEffectKinds =>
+      screenListener.updates.last.effects.map((e) => e.kind);
+
   /// Asserts that both the screen and app-wide listener received updates.
   void thenBothListenersReceivedUpdates() {
     expect(screenListener.updates, isNotEmpty);

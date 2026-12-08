@@ -69,21 +69,40 @@ void main() {
     expect(await player.isSignedIn(), isFalse);
   });
 
-  test('should_refuse_invalid_owner_and_auth_session_values_when_created', () {
+  test('should_refuse_the_owner_when_its_account_id_is_empty', () {
+    const emptyId = '';
+
+    void attempt() => ProgressOwner.account(emptyId);
+
     expect(
-      () => ProgressOwner.account(''),
+      attempt,
       throwsA(
         isA<InvalidValueError>().having((e) => e.check, 'check', 'owner-id'),
       ),
     );
+  });
+
+  test('should_refuse_the_auth_session_when_a_field_is_empty', () {
+    const emptyUserId = '';
+
+    void attempt() =>
+        AuthSession(emptyUserId, 'user', 'tok', ProgressMother.baseTime);
+
     expect(
-      () => AuthSession('', 'user', 'tok', ProgressMother.baseTime),
+      attempt,
       throwsA(
         isA<InvalidValueError>().having((e) => e.check, 'check', 'auth-field'),
       ),
     );
+  });
+
+  test('should_refuse_the_auth_session_when_its_expiry_is_not_utc', () {
+    final localTime = DateTime(2026, 12, 4);
+
+    void attempt() => AuthSession('u', 'user', 'tok', localTime);
+
     expect(
-      () => AuthSession('u', 'user', 'tok', DateTime(2026, 12, 4)),
+      attempt,
       throwsA(
         isA<InvalidValueError>().having((e) => e.check, 'check', 'auth-utc'),
       ),
