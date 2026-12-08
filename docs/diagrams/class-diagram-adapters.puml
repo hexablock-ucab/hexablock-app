@@ -61,11 +61,25 @@ package "hexablock_adapters / levels" {
     +syncCursor() : Future<DateTime>
     +keepSyncCursor(at : DateTime) : Future<void>
   }
+  class JsonFields << (●,#2F6DB5) >> #DCEBFA {
+    -json : Map<String, Object>
+    -path : String
+    --
+    +JsonFields(json : Map<String, Object>, path : String)
+    +string(key : String) : String
+    +integer(key : String) : int
+    +object(key : String) : JsonFields
+    +list(key : String) : List<Object>
+    +objects(key : String) : List<JsonFields>
+    +strings(key : String) : List<String>
+    +integers(key : String) : List<int>
+    +integerLists(key : String) : List<List<int>>
+  }
 }
 package "hexablock_adapters / persistence" {
   class DriftProgressRepository << (●,#2F6DB5) >> #DCEBFA {
     --
-    +DriftProgressRepository(database : AppDatabase, mapper : ProgressRowMapper)
+    +DriftProgressRepository(database : AppDatabase, mapper : ProgressRowMapper, variants : VariantRegistry)
     +hasBest(owner : ProgressOwner, gameId : String, levelId : String) : Future<bool>
     +bestOf(owner : ProgressOwner, gameId : String, levelId : String) : Future<ProgressRecord>
     +allOf(owner : ProgressOwner, gameId : String) : Future<List<ProgressRecord>>
@@ -295,6 +309,9 @@ package "hexablock_application / ports/output" {
   interface ISessionListener << (►,#7E57C2) interface >> #ECE2F7
   interface IConnectivity << (►,#7E57C2) interface >> #ECE2F7
 }
+package "hexablock_application / variants" {
+  class VariantRegistry << (■,#7E57C2) >> #ECE2F7
+}
 package "hexablock_engine / core/time" {
   interface IClock << (►,#D4A300) interface >> #FFF4C2
 }
@@ -330,6 +347,7 @@ package "hexablock_application / session" {
 hide LevelHeader members
 hide ILevelRepository members
 hide IProgressRepository members
+hide VariantRegistry members
 hide ISavedGameRepository members
 hide IPreferencesRepository members
 hide ISessionStore members
@@ -364,6 +382,7 @@ hide Credentials members
 hide IConnectivity members
 LevelMapper --> LevelDto : creates >
 LevelMapper --> LevelHeader : creates >
+LevelMapper --> "1" JsonFields : reads >
 DriftLevelRepository ..|> ILevelRepository
 DriftLevelRepository --> "1" IAssetReader : assets
 DriftLevelRepository --> "1" LevelMapper : mapper
@@ -371,6 +390,7 @@ DriftLevelRepository --> "1" AppDatabase : database
 DriftProgressRepository ..|> IProgressRepository
 DriftProgressRepository --> "1" ProgressRowMapper : mapper
 DriftProgressRepository --> "1" AppDatabase : database
+DriftProgressRepository --> "1" VariantRegistry : variants
 DriftSavedGameRepository ..|> ISavedGameRepository
 DriftSavedGameRepository --> "1" AppDatabase : database
 ProgressRowMapper --> ProgressDto : creates >

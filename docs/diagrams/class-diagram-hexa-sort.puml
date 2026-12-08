@@ -147,6 +147,7 @@ package "hexablock_engine / variants/hexa_sort" {
     +earnsResult(outcome : GameOutcome) : bool
     +resultOf(outcome : GameOutcome, at : DateTime) : GameResult {exception InvalidValueError}
     +isBetter(candidate : GameResult, best : GameResult) : bool
+    {static} +outranks(candidate : GameResult, best : GameResult) : bool
   }
   class StackTransferred << (▲,#D4A300) Event >> #FFF4C2 {
     --
@@ -244,6 +245,7 @@ package "hexablock_application / ports/output" {
 }
 package "hexablock_adapters / levels" {
   class LevelMapper << (●,#2F6DB5) Mapper >> #DCEBFA
+  class JsonFields << (●,#2F6DB5) >> #DCEBFA
 }
 
 hide GameEngine members
@@ -268,6 +270,7 @@ hide IVariantPresenter members
 hide IStateCodec members
 hide SessionView members
 hide LevelMapper members
+hide JsonFields members
 HexaSortEngine ..> GameEngine : <<bind>>\n<TCell -> ColorStack, TMove -> SortMove, TState -> SortState>
 HexaSortFactory ..|> IGameFactory : <TCell -> ColorStack, TMove -> SortMove, TState -> SortState>
 HexaSortFactory --> "1" SortLevel : level
@@ -317,6 +320,7 @@ SortPresenter --> SessionView : creates >
 SortLevelMapper --> "1" TopologyRegistry : topologies
 SortLevelMapper --> "1" LevelMapper : levels
 SortLevelMapper --> SortLevelBuilder : creates >
+SortLevelMapper --> "1" JsonFields : reads >
 
 note right of HexaSortFactory : Abstract Factory: concrete factory
 note right of SortLevel : Builder: product\nBuilder: director

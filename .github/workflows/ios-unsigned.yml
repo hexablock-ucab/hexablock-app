@@ -1,0 +1,47 @@
+# Builds the iOS app without signing it and packs it as an .ipa, so it can be signed and installed
+# from Windows (docs/ios-sideload.md). It is a convenience for development and does not replace the
+# checks of ci.yml. The installation from a Mac of ADR-0008 stays as it is.
+name: iOS unsigned IPA
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  ipa:
+    name: ipa
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          # Same version as ci.yml.
+          flutter-version: 3.47.8
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build without code signing
+        working-directory: app
+        run: flutter build ios --release --no-codesign
+
+      - name: Pack the IPA
+        run: |
+          mkdir Payload
+          cp -R app/build/ios/iphoneos/Runner.app Payload/
+          zip -qry HexaBlock-unsigned.ipa Payload
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: HexaBlock-unsigned-ipa
+          path: HexaBlock-unsigned.ipa
+          if-no-files-found: error

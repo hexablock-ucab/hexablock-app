@@ -76,8 +76,12 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-02 to 2026-12-04 | [Core of the generic engine and Mulberry32 adapter](#2026-12-02-to-2026-12-04--core-of-the-generic-engine-and-mulberry32-adapter-oddtasks0010-engine-coremd-pr-34) |
 | 2026-12-04 | [Hexa Lines and Hexa Merge variants and presenters (E3 and E6, part 1)](#2026-12-04--hexa-lines-and-hexa-merge-variants-and-presenters-e3-and-e6-part-1-oddtasks0014-hexa-lines-and-merge-variantsmd) |
 | 2026-12-04 | [Playable four variants: Layer 2 sessions/use cases, Layer 3 Drift persistence, and 4-variant Flutter UI (B2)](#2026-12-04--playable-four-variants-layer-2-sessionsuse-cases-layer-3-drift-persistence-and-4-variant-flutter-ui-b2-oddtasks0015-playable-four-variantsmd) |
+| 2026-12-08 | [Web preview, LAN scripts and an unsigned IPA for iPhones without a Mac](#2026-12-08--web-preview-lan-scripts-and-an-unsigned-ipa-for-iphones-without-a-mac-oddtasks0022-web-and-iphone-previewmd) |
 | 2026-12-08 | [Credits and licenses screen (S20)](#2026-12-08--credits-and-licenses-screen-s20-oddtasks0026-creditsmd) |
+| 2026-12-08 | [One RANK-1 order per variant](#2026-12-08--one-rank-1-order-per-variant-oddtasks0027-one-rankingmd) |
+| 2026-12-08 | [README without TODOs and the classes missing from the class model](#2026-12-08--readme-without-todos-and-the-classes-missing-from-the-class-model-oddtasks0028-readme-and-class-modelmd) |
 | 2026-12-08 | [Save and resume games in progress for all four variants](#2026-12-08--save-and-resume-games-in-progress-for-all-four-variants-oddtasks0025-save-all-variantsmd) |
+
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
 
@@ -675,6 +679,19 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** before every push, `flutter analyze --fatal-infos --fatal-warnings`, `node tool/run-tests.mjs`, `check-coverage`, `check-architecture`, `check-test-names`, `generate-ui --check` and `class-model/generate.mjs --check`; CI green on every pull request before its merge.
 - **Lessons:** A stack merged by squash needs each branch to contain the one below; checking that the merge of `main` changes no file turns every conflict into a mechanical choice. Never filter a test run down to its summary line before reading whether it failed.
 
+### 2026-12-08 — Web preview, LAN scripts and an unsigned IPA for iPhones without a Mac ([odd/tasks/0022-web-and-iphone-preview.md](odd/tasks/0022-web-and-iphone-preview.md))
+
+- **Author:** Eduard Velasco
+- **Tool / model:** Claude Code, Claude Sonnet 5.5 (main session; `architecture-reviewer` for the layer change); Context7 for the drift web setup; Playwright with Brave and WebKit to play the web build.
+- **Task:** Let a developer with Windows and an iPhone see UI changes in minutes, and install the app on the iPhone without a Mac.
+- **Prompts (verbatim, from the task file Eduard asked the session to run):**
+  - "que Eduard, que tiene PC con Windows y un iPhone pero no Mac, pueda iterar la parte visual en minutos: ver la app a la vez en el navegador del PC y en el Safari del iPhone por la misma Wi-Fi, con hot reload. Además, poder instalar la app de verdad en el iPhone sin Mac."
+- **Result:** the web platform with HexaBlock name and icons; the database opened per platform in `app/`; `tool/serve-lan.ps1` and `tool/serve-lan-release.ps1`; `ios-unsigned.yml`; `docs/ios-sideload.md`.
+- **Team modifications:** None; approved in review in pull request #47. Before the merge, a second Claude Code session (Claude Sonnet 5.5) reviewed the diff, merged `main` and resolved the two conflicts.
+- **Errors and corrections:** The prompt expected one Flutter web server to hot reload several browsers; observed on Flutter 3.47.8, the second browser stayed blank or broke the reload for both, and `--no-dds` did not help, so the AI runs one server per browser. A first edit that should have removed `--no-dds` did not apply and one test ran with the wrong flag; the AI noticed and repeated it. Its first shutdown of the two servers would have left Flutter running; fixed with a process-tree kill. The independent architecture review found that ADR-0007 names `drift_flutter` as the opener while the code (before this task and in its first version) opened the database by hand; the AI adopted `drift_flutter`.
+- **Verification:** `flutter analyze`, 371 tests, coverage gate, architecture, test names, UI and class-model checks pass; engine (246) and use case (33) tests also pass compiled to JavaScript. The release build was played in headless Brave (four variants, progress kept after a reload) and in WebKit at iPhone size over the local network address (Hexa Fit, progress kept). One `r` reloaded two browsers and kept the open screen. Not verified: a physical iPhone, Safari itself, the Windows Firewall rule (it needs an administrator) and the sideload with Sideloadly.
+- **Lessons:** "Works with several browsers" had to be observed, not assumed. Playing the real build in the engine of the target browser checks what compiling does not.
+
 ### 2026-12-08 — Credits and licenses screen (S20) ([odd/tasks/0026-credits.md](odd/tasks/0026-credits.md))
 
 - **Author:** Valentina Maza
@@ -687,6 +704,32 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Errors and corrections:** The AI noticed that mockup 23 credited fonts the app does not ship and the music replaced in task 0019, and corrected the mockup instead of copying it. Two widget tests failed in CI: the Settings and Credits lists are lazy, so their last rows were not built in the test screen; the test API now scrolls to them first, and to the version at the foot of the credits before reading it.
 - **Verification:** `generate-ui --check`, `check-test-names`, `check-architecture` and `dart format` pass; the rendered mockup 11 differs from the old PNG only in the changed hint. The widget tests run in CI.
 - **Lessons:** A credits screen must list what the build ships, not what the mockups used.
+
+### 2026-12-08 — One RANK-1 order per variant ([odd/tasks/0027-one-ranking.md](odd/tasks/0027-one-ranking.md))
+
+- **Author:** Valentina Maza
+- **Tool / model:** Claude (claude.ai agent session, configured model Claude Opus 5.5); engine and application tests, `dart analyze`, `dart format`, the class-model generator and the repository checks in the workspace; the adapters tests in CI.
+- **Task:** Remove the copies of the ranking that the audit of #45 listed.
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - Eduard's message forwarded: "unify the ranking of results, which today is implemented in three places".
+- **Result:** `FitLevelProgress.outranks` and `SortLevelProgress.outranks`; the Fit and Sort modules call them; `DriftProgressRepository` requires the registry and asks the game's module, without `ProgressComparator` or a fallback order; test modules and class model updated.
+- **Team modifications:** Pending review.
+- **Errors and corrections:** The AI first considered removing the ranking from the repository, since the use case already compares through the session; it kept it after seeing that the sync of #46 compares local and remote results through `IVariantModule.isBetter`, without a session. The application's Fit and Sort test modules compared stars only; they now use the engine's order, and their tests still pass.
+- **Verification:** 26 engine and 8 application test files pass; architecture, test names, tool tests, class model, UI constants and `dart format` pass. The adapters tests run in CI.
+- **Lessons:** An order that needs no state can be a static function of the class that owns it, so callers without that state reuse it instead of copying it.
+
+### 2026-12-08 — README without TODOs and the classes missing from the class model ([odd/tasks/0028-readme-and-class-model.md](odd/tasks/0028-readme-and-class-model.md))
+
+- **Author:** Valentina Maza
+- **Tool / model:** Claude (claude.ai agent session, configured model Claude Opus 5.5); the class-model generator and its rules, the repository checks.
+- **Task:** Close the README, notices and class-model findings of the audit of #45.
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - Eduard's message forwarded: "the app README without TODOs, with the Singleton, Adapter and Facade excerpts" and "the classes missing from the class model and the diagrams".
+- **Result:** README with the mockups of the four games, a layers diagram, three new pattern excerpts, AOP and offline sections; notices and `AGENTS.md` corrected; nine classes and two records added to the class model.
+- **Team modifications:** Pending review.
+- **Errors and corrections:** The first model draft declared `FormatException` on `JsonFields` and added `AppStrings` and `PauseChoice` without relations; the generator refused all three (only «Error» classes may be raised, and every class needs a relation). The exceptions moved to the summary, `CreditsScreen` uses `AppStrings`, and `PauseChoice` stays out as an open question. The screenshots are the mockups, said so in the README, because the app cannot run in this session and its look is being redesigned.
+- **Verification:** `generate.mjs --check`, the tool tests, test names and architecture pass; each excerpt matches the lines it links.
+- **Lessons:** A class model with rules finds what a list of names misses: an enum no member uses cannot be drawn as a class.
 
 ### 2026-12-08 — Save and resume games in progress for all four variants ([odd/tasks/0025-save-all-variants.md](odd/tasks/0025-save-all-variants.md))
 
@@ -705,6 +748,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
   - After merging `origin/main`, two `FitLevel`/`SortLevel` test helpers referenced non-existent `.header.id` / `.levelId` getters (levels encapsulate their header) — caught by `flutter analyze`; corrected to pass `header.id` from the test builder.
 - **Verification:** `dart format --output=none --set-exit-if-changed .`, `flutter analyze --fatal-infos --fatal-warnings`, `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, `node tool/generate-ui.mjs --check`, `node tool/class-model/generate.mjs --check`, `node tool/run-tests.mjs` across all 4 packages, `node tool/check-coverage.mjs`, and SHA-256 comparison confirming `docs/requirements.md` is byte-for-byte identical in both repositories.
 - **Lessons:** Checking canonical class names in `class-model.json` before coding prevented creating duplicate `*StateCodec` adapters next to `LinesStateMapper` and `MergeStateMapper`. Merging a squash-merged `main` by classifying files against the previously merged branch commit turns dozens of `add/add` conflicts into a clean 3-way merge.
+
 
 ## Critical evaluation
 

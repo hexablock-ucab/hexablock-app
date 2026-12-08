@@ -1,25 +1,15 @@
-import 'dart:io';
-
 import 'package:drift/drift.dart';
-import 'package:drift/native.dart';
 
 /// Local SQLite database for progress, pending sync marks, saved games,
 /// last-played state, downloaded levels and the level sync cursor
 /// (ADR-0007, ADR-0009, ADR-0012).
 ///
-/// Plain Dart: accepts any [QueryExecutor] so integration tests pass
-/// `NativeDatabase.memory()` (C-24a) and the app passes the platform executor.
+/// Plain Dart that runs on every platform: it receives its [QueryExecutor], so
+/// integration tests pass `NativeDatabase.memory()` (C-24a) and the app passes
+/// the executor its platform opens (ADR-0007).
 class AppDatabase extends GeneratedDatabase {
   /// Opens the database over [executor].
   AppDatabase(super.executor);
-
-  /// Opens an in-memory SQLite database (for tests and local composition).
-  factory AppDatabase.inMemory() => AppDatabase(NativeDatabase.memory());
-
-  /// Opens the SQLite file at [path], creating it on first use, so the
-  /// progress and the saved games outlive the app (ADR-0007).
-  factory AppDatabase.file(String path) =>
-      AppDatabase(NativeDatabase.createInBackground(File(path)));
 
   @override
   int get schemaVersion => 2;

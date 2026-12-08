@@ -8435,6 +8435,24 @@
           "static": false,
           "abstract": false,
           "kind": "query"
+        },
+        {
+          "name": "outranks",
+          "parameters": [
+            {
+              "name": "candidate",
+              "type": "GameResult"
+            },
+            {
+              "name": "best",
+              "type": "GameResult"
+            }
+          ],
+          "returns": "bool",
+          "visibility": "public",
+          "static": true,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -8471,7 +8489,7 @@
         "C-19e"
       ],
       "invariant": null,
-      "summary": "Hexa Fit progress for one level: a covered figure earns a result (a Fit level is never lost, FR-43) with \"stars\" from the level (level.starsFor(moves, seconds), FIT-3), \"moves\" and \"seconds\", so the par is not copied here; better by stars, then fewer moves, then fewer seconds (RANK-1)."
+      "summary": "Hexa Fit progress for one level: a covered figure earns a result (a Fit level is never lost, FR-43) with \"stars\" from the level (level.starsFor(moves, seconds), FIT-3), \"moves\" and \"seconds\", so the par is not copied here; better by stars, then fewer moves, then fewer seconds (RANK-1). outranks is the RANK-1 order of the variant (more stars, then fewer moves, then fewer seconds, then the earlier date); it is static because it needs no level, so isBetter, the variant module and the sync all use this one order."
     },
     {
       "name": "HexaSortEngine",
@@ -10306,6 +10324,24 @@
           "static": false,
           "abstract": false,
           "kind": "query"
+        },
+        {
+          "name": "outranks",
+          "parameters": [
+            {
+              "name": "candidate",
+              "type": "GameResult"
+            },
+            {
+              "name": "best",
+              "type": "GameResult"
+            }
+          ],
+          "returns": "bool",
+          "visibility": "public",
+          "static": true,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -10341,7 +10377,7 @@
         "C-19e"
       ],
       "invariant": null,
-      "summary": "Hexa Sort progress for one level: only a won level earns a result (SORT-7), with \"stars\" from the level (level.starsFor(moves)), \"moves\" and the informative \"score\"; the thresholds are not copied here; better by stars, then fewer moves (RANK-1)."
+      "summary": "Hexa Sort progress for one level: only a won level earns a result (SORT-7), with \"stars\" from the level (level.starsFor(moves)), \"moves\" and the informative \"score\"; the thresholds are not copied here; better by stars, then fewer moves (RANK-1). outranks is the RANK-1 order of the variant (more stars, then fewer moves, then the earlier date); it is static because it needs no level, so isBetter, the variant module and the sync all use this one order."
     },
     {
       "name": "StackTransferred",
@@ -20150,6 +20186,15 @@
           "target": "LevelHeader",
           "targetType": "LevelHeader",
           "label": "creates"
+        },
+        {
+          "type": "association",
+          "target": "JsonFields",
+          "targetType": "JsonFields",
+          "label": "reads",
+          "multiplicity": "1",
+          "role": null,
+          "bindings": null
         }
       ],
       "patterns": [],
@@ -20435,6 +20480,12 @@
           "type": "ProgressRowMapper",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "variants",
+          "type": "VariantRegistry",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -20448,6 +20499,10 @@
             {
               "name": "mapper",
               "type": "ProgressRowMapper"
+            },
+            {
+              "name": "variants",
+              "type": "VariantRegistry"
             }
           ],
           "returns": null,
@@ -20637,6 +20692,15 @@
           "multiplicity": "1",
           "role": "database",
           "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "VariantRegistry",
+          "targetType": "VariantRegistry",
+          "label": null,
+          "multiplicity": "1",
+          "role": "variants",
+          "bindings": null
         }
       ],
       "patterns": [
@@ -20651,7 +20715,7 @@
         "ADR-0007"
       ],
       "invariant": null,
-      "summary": "Progress per owner, game and level, and the pending-sync marks, in the drift database (SQLite, ADR-0007, ADR-0009 §1). Adapter of AppDatabase to IProgressRepository."
+      "summary": "Progress per owner, game and level, and the pending-sync marks, in the drift database (SQLite, ADR-0007, ADR-0009 §1). Adapter of AppDatabase to IProgressRepository. save never worsens a stored best: it asks the variant's module in the registry, whose order is the engine's progress model (RANK-1)."
     },
     {
       "name": "DriftSavedGameRepository",
@@ -23896,6 +23960,15 @@
           "target": "LinesPiece",
           "targetType": "LinesPiece",
           "label": "creates"
+        },
+        {
+          "type": "association",
+          "target": "JsonFields",
+          "targetType": "JsonFields",
+          "label": "reads",
+          "multiplicity": "1",
+          "role": null,
+          "bindings": null
         }
       ],
       "patterns": [],
@@ -24695,6 +24768,15 @@
           "target": "FitLevelBuilder",
           "targetType": "FitLevelBuilder",
           "label": "creates"
+        },
+        {
+          "type": "association",
+          "target": "JsonFields",
+          "targetType": "JsonFields",
+          "label": "reads",
+          "multiplicity": "1",
+          "role": null,
+          "bindings": null
         }
       ],
       "patterns": [
@@ -25321,6 +25403,15 @@
           "target": "SortLevelBuilder",
           "targetType": "SortLevelBuilder",
           "label": "creates"
+        },
+        {
+          "type": "association",
+          "target": "JsonFields",
+          "targetType": "JsonFields",
+          "label": "reads",
+          "multiplicity": "1",
+          "role": null,
+          "bindings": null
         }
       ],
       "patterns": [
@@ -26034,6 +26125,15 @@
           "multiplicity": "1",
           "role": "viewModel",
           "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "GameEntryScreen",
+          "targetType": "GameEntryScreen",
+          "label": "opens",
+          "multiplicity": "1",
+          "role": null,
+          "bindings": null
         }
       ],
       "patterns": [
@@ -26108,6 +26208,15 @@
           "multiplicity": "1",
           "role": "viewModel",
           "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "HowToPlayButton",
+          "targetType": "HowToPlayButton",
+          "label": "creates",
+          "multiplicity": "1",
+          "role": null,
+          "bindings": null
         }
       ],
       "patterns": [
@@ -26180,6 +26289,15 @@
           "label": null,
           "multiplicity": "1",
           "role": "viewModel",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "CreditsScreen",
+          "targetType": "CreditsScreen",
+          "label": "opens",
+          "multiplicity": "1",
+          "role": null,
           "bindings": null
         }
       ],
@@ -27420,6 +27538,12 @@
       "typeParameters": [],
       "attributes": [
         {
+          "name": "database",
+          "type": "AppDatabase",
+          "visibility": "private",
+          "static": false
+        },
+        {
           "name": "registry",
           "type": "VariantRegistry",
           "visibility": "private",
@@ -27429,7 +27553,40 @@
       "operations": [
         {
           "name": "CompositionRoot",
-          "parameters": [],
+          "parameters": [
+            {
+              "name": "database",
+              "type": "AppDatabase"
+            },
+            {
+              "name": "store",
+              "type": "IKeyValueStore"
+            },
+            {
+              "name": "secureStorage",
+              "type": "ISecureStorage"
+            },
+            {
+              "name": "assets",
+              "type": "IAssetReader"
+            },
+            {
+              "name": "audio",
+              "type": "IAudioOutput"
+            },
+            {
+              "name": "clock",
+              "type": "IClock"
+            },
+            {
+              "name": "random",
+              "type": "IRandomSource"
+            },
+            {
+              "name": "deviceLanguage",
+              "type": "String"
+            }
+          ],
           "returns": null,
           "visibility": "public",
           "static": false,
@@ -27437,17 +27594,26 @@
           "kind": "constructor"
         },
         {
-          "name": "build",
+          "name": "buildGraph",
           "parameters": [],
-          "returns": "Future<void>",
+          "returns": "Future<ApplicationGraph>",
           "visibility": "public",
           "static": false,
           "abstract": false,
-          "kind": "command"
+          "kind": "query"
         }
       ],
       "literals": [],
       "relations": [
+        {
+          "type": "association",
+          "target": "AppDatabase",
+          "targetType": "AppDatabase",
+          "label": null,
+          "multiplicity": "1",
+          "role": "database",
+          "bindings": null
+        },
         {
           "type": "association",
           "target": "VariantRegistry",
@@ -27543,6 +27709,15 @@
           "multiplicity": null,
           "role": null,
           "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "SilentAudioOutput",
+          "targetType": "SilentAudioOutput",
+          "label": "creates",
+          "multiplicity": "1",
+          "role": null,
+          "bindings": null
         }
       ],
       "patterns": [],
@@ -27586,6 +27761,645 @@
       ],
       "invariant": null,
       "summary": "How the player uses the tray of a variant, which the game screen obeys without naming the variant: none (no tray, Merge), pick (pick a piece, then a cell; Lines), pickAndRotate (pick, and a picked piece turns; Fit) and given (the piece is given and a tap on a cell plays it; Sort)."
+    },
+    {
+      "name": "JsonFields",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "adapters",
+      "port": null,
+      "package": "hexablock_adapters",
+      "folder": "levels",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "json",
+          "type": "Map<String, Object>",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "path",
+          "type": "String",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "JsonFields",
+          "parameters": [
+            {
+              "name": "json",
+              "type": "Map<String, Object>"
+            },
+            {
+              "name": "path",
+              "type": "String"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "string",
+          "parameters": [
+            {
+              "name": "key",
+              "type": "String"
+            }
+          ],
+          "returns": "String",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "integer",
+          "parameters": [
+            {
+              "name": "key",
+              "type": "String"
+            }
+          ],
+          "returns": "int",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "object",
+          "parameters": [
+            {
+              "name": "key",
+              "type": "String"
+            }
+          ],
+          "returns": "JsonFields",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "list",
+          "parameters": [
+            {
+              "name": "key",
+              "type": "String"
+            }
+          ],
+          "returns": "List<Object>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "objects",
+          "parameters": [
+            {
+              "name": "key",
+              "type": "String"
+            }
+          ],
+          "returns": "List<JsonFields>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "strings",
+          "parameters": [
+            {
+              "name": "key",
+              "type": "String"
+            }
+          ],
+          "returns": "List<String>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "integers",
+          "parameters": [
+            {
+              "name": "key",
+              "type": "String"
+            }
+          ],
+          "returns": "List<int>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "integerLists",
+          "parameters": [
+            {
+              "name": "key",
+              "type": "String"
+            }
+          ],
+          "returns": "List<List<int>>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [],
+      "patterns": [],
+      "traces": [
+        "FR-35",
+        "ADR-0012"
+      ],
+      "invariant": null,
+      "summary": "Typed reading of one decoded JSON object of a level or catalog file. Each query returns the field of its type or throws Dart's FormatException naming the field by its path (board.cells[3]), so the mappers report where a file is wrong; object and objects return the nested objects with their path. It knows no game: LevelMapper, FitLevelMapper, SortLevelMapper and AssetLinesCatalog read their fields through it."
+    },
+    {
+      "name": "SilentAudioOutput",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "platform",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "SilentAudioOutput",
+          "parameters": [],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "applyPreferences",
+          "parameters": [
+            {
+              "name": "preferences",
+              "type": "Preferences"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "realization",
+          "target": "IAudioOutput",
+          "targetType": "IAudioOutput",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        }
+      ],
+      "patterns": [
+        {
+          "pattern": "Null Object",
+          "role": "NullObject"
+        }
+      ],
+      "traces": [
+        "FR-09",
+        "C-24"
+      ],
+      "invariant": null,
+      "summary": "The IAudioOutput of the widget tests and of the root when no audio is passed: it receives the switches and plays nothing, so no test needs the audio plugin. The app passes AudioManager."
+    },
+    {
+      "name": "BoardPalette",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "rendering",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "of",
+          "parameters": [
+            {
+              "name": "context",
+              "type": "BuildContext"
+            },
+            {
+              "name": "pieces",
+              "type": "int"
+            }
+          ],
+          "returns": "Map<String, Color>",
+          "visibility": "public",
+          "static": true,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "association",
+          "target": "DesignColors",
+          "targetType": "DesignColors",
+          "label": "uses",
+          "multiplicity": "1",
+          "role": null,
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "FR-31",
+        "FR-50",
+        "NFR-03"
+      ],
+      "invariant": null,
+      "summary": "Maps the palette keys of the board views (the six tile colors by name, piece-<id> for Hexa Fit pieces, the Merge values, the empty cell, the outline and the ink) to the colors of the current theme, so the presenters name colors and never pick them. Only static: it keeps no state."
+    },
+    {
+      "name": "DesignColors",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "theme",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "name",
+          "type": "String",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "colors",
+          "type": "Map<String, int>",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "DesignColors",
+          "parameters": [
+            {
+              "name": "name",
+              "type": "String"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "color",
+          "parameters": [
+            {
+              "name": "token",
+              "type": "String"
+            }
+          ],
+          "returns": "Color",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "variantColor",
+          "parameters": [
+            {
+              "name": "gameId",
+              "type": "String"
+            }
+          ],
+          "returns": "Color",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "of",
+          "parameters": [
+            {
+              "name": "context",
+              "type": "BuildContext"
+            }
+          ],
+          "returns": "DesignColors",
+          "visibility": "public",
+          "static": true,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [],
+      "patterns": [],
+      "traces": [
+        "FR-10",
+        "NFR-03"
+      ],
+      "invariant": null,
+      "summary": "The colors of one theme by token name, read from the constants that tool/generate-ui.mjs writes from docs/ui/tokens.json (design_tokens.g.dart, designColorsByTheme); a theme extension, so every widget asks of(context). The generated file is data, not a class, and is checked by generate-ui --check in CI."
+    },
+    {
+      "name": "AppStrings",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "l10n",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "language",
+          "type": "Language",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "AppStrings",
+          "parameters": [
+            {
+              "name": "language",
+              "type": "Language"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "text",
+          "parameters": [
+            {
+              "name": "key",
+              "type": "String"
+            },
+            {
+              "name": "args",
+              "type": "Map<String, Object>"
+            }
+          ],
+          "returns": "String",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "of",
+          "parameters": [
+            {
+              "name": "context",
+              "type": "BuildContext"
+            }
+          ],
+          "returns": "AppStrings",
+          "visibility": "public",
+          "static": true,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [],
+      "patterns": [],
+      "traces": [
+        "FR-10",
+        "NFR-06"
+      ],
+      "invariant": null,
+      "summary": "The texts of the app in one language, read from the constants that tool/generate-ui.mjs writes from docs/ui/l10n/ (app_strings.g.dart, appStringsByLanguage); text replaces each {name} with its argument. Every screen asks of(context), which a StringsScope above the screens answers. The generated file is data, not a class, and is checked by generate-ui --check in CI."
+    },
+    {
+      "name": "HowToPlayButton",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "common",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "howTo",
+          "type": "HowToPlay",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "HowToPlayButton",
+          "parameters": [
+            {
+              "name": "howTo",
+              "type": "HowToPlay"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "build",
+          "parameters": [
+            {
+              "name": "context",
+              "type": "BuildContext"
+            }
+          ],
+          "returns": "Widget",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [],
+      "patterns": [],
+      "traces": [
+        "FR-17"
+      ],
+      "invariant": null,
+      "summary": "The ? button of the app bars that opens how to play for one game (showHowToPlay). It knows no game: the screen passes the HowToPlay of the module it shows."
+    },
+    {
+      "name": "GameEntryScreen",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "home",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "nameKey",
+          "type": "String",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "howTo",
+          "type": "HowToPlay",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "GameEntryScreen",
+          "parameters": [
+            {
+              "name": "nameKey",
+              "type": "String"
+            },
+            {
+              "name": "howTo",
+              "type": "HowToPlay"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "build",
+          "parameters": [
+            {
+              "name": "context",
+              "type": "BuildContext"
+            }
+          ],
+          "returns": "Widget",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "association",
+          "target": "HowToPlayButton",
+          "targetType": "HowToPlayButton",
+          "label": "creates",
+          "multiplicity": "1",
+          "role": null,
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "FR-17",
+        "FR-19"
+      ],
+      "invariant": null,
+      "summary": "The screen of an endless game before it starts, with its name and the how-to-play button; howTo may be absent."
+    },
+    {
+      "name": "CreditsScreen",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "settings",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "CreditsScreen",
+          "parameters": [],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "build",
+          "parameters": [
+            {
+              "name": "context",
+              "type": "BuildContext"
+            }
+          ],
+          "returns": "Widget",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "association",
+          "target": "AppStrings",
+          "targetType": "AppStrings",
+          "label": "uses",
+          "multiplicity": "1",
+          "role": null,
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "S20",
+        "FR-09",
+        "FR-10"
+      ],
+      "invariant": null,
+      "summary": "Credits and licenses (S20, mockup 23), in the language of AppStrings like every screen: the team, the sounds and music the app ships, the references its algorithms follow, Flutter's page of open-source licenses, the course and the version of app/pubspec.yaml."
     }
   ],
   "records": [
@@ -27922,6 +28736,33 @@
         "FR-16",
         "FR-45",
         "FIT-5"
+      ]
+    },
+    {
+      "name": "HowToPlay",
+      "fields": "({String gameId, String nameKey, List<String> stepKeys, String starsKey, bool stopsClock})",
+      "layer": "frameworks",
+      "package": "app",
+      "folder": "common",
+      "scope": "generic",
+      "checkedBy": "`showHowToPlay`, which shows it as given",
+      "summary": "How to play one game: its name, its steps, the stars rule when the game shows one (an empty starsKey means none) and whether the modal stops a clock. The screens build it from the module they show.",
+      "traces": [
+        "FR-17"
+      ]
+    },
+    {
+      "name": "ApplicationGraph",
+      "fields": "({AppDatabase database, VariantRegistry variants, IProgressRepository progress, ISavedGameRepository savedGames, ILevelRepository levels, ISessionStore sessions, CurrentPlayer player, SessionManager sessionManager, IListGamesUseCase listGames, IListLevelsUseCase listLevels, IStartGameUseCase startGame, IContinueGameUseCase continueGame, IRetryGameUseCase retryGame, IPlayNextLevelUseCase playNextLevel, ILeaveGameUseCase leaveGame, IApplyMoveUseCase applyMove, IUndoMoveUseCase undoMove, IRedoMoveUseCase redoMove, IPauseGameUseCase pauseGame, IResumeGameUseCase resumeGame})",
+      "layer": "frameworks",
+      "package": "app",
+      "folder": "composition",
+      "scope": "generic",
+      "checkedBy": "`CompositionRoot.buildGraph`, which creates every member",
+      "summary": "Everything CompositionRoot.buildGraph wires, handed to HexaBlockApp and to the tests in one value: the database, the registry, the repositories, the player, the session manager and the use cases.",
+      "traces": [
+        "ADR-0003",
+        "ADR-0012"
       ]
     }
   ],

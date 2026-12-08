@@ -1,10 +1,12 @@
 import 'dart:io';
 
+import 'package:drift/native.dart';
 import 'package:hexablock_adapters/hexablock_adapters.dart';
 import 'package:hexablock_application/hexablock_application.dart';
 import 'package:test/test.dart';
 
 import '../support/persistence_test_api.dart';
+import '../support/ranked_variants.dart';
 
 typedef _Api = PersistenceTestApi;
 
@@ -340,25 +342,27 @@ void main() {
         addTearDown(() => folder.delete(recursive: true));
         final path = '${folder.path}/hexablock.sqlite';
         final owner = ProgressOwner.guest();
-        final first = AppDatabase.file(path);
-        await DriftProgressRepository(first, const ProgressRowMapper()).save(
-          owner,
-          (
-            gameId: 'hexa-fit',
-            levelId: 'hexa-fit-001',
-            best: (
-              stats: const {'stars': 2, 'moves': 7, 'seconds': 30},
-              achievedAt: DateTime.utc(2026, 12, 4, 10),
-            ),
+        final first = AppDatabase(NativeDatabase(File(path)));
+        await DriftProgressRepository(
+          first,
+          const ProgressRowMapper(),
+          variants: rankedVariants(),
+        ).save(owner, (
+          gameId: 'hexa-fit',
+          levelId: 'hexa-fit-001',
+          best: (
+            stats: const {'stars': 2, 'moves': 7, 'seconds': 30},
+            achievedAt: DateTime.utc(2026, 12, 4, 10),
           ),
-        );
+        ));
         await first.close();
-        final again = AppDatabase.file(path);
+        final again = AppDatabase(NativeDatabase(File(path)));
         addTearDown(again.close);
 
         final stored = await DriftProgressRepository(
           again,
           const ProgressRowMapper(),
+          variants: rankedVariants(),
         ).bestOf(owner, 'hexa-fit', 'hexa-fit-001');
 
         expect(stored.best.stats['stars'], 2);

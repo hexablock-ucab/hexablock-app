@@ -91,7 +91,7 @@ Hexa Fill (assignment §3.1): paint cells under constraints. Say its cell holds 
 | Detail | Create | Configure | Do not change |
 |---|---|---|---|
 | Square cells instead of hexagons | `SquareTopology implements ITopology` (id `"square"`), `SquareBoardRenderer implements IBoardRenderer` | register the topology in `TopologyRegistry` and pick the renderer in `CompositionRoot`; the value `"square"` in the API level schema | rules, states, use cases, `GameScreen`, `Board` |
-| Another database | a new adapter for each repository port (`IProgressRepository`, `ISavedGameRepository`, `ILevelRepository`), or another `AppDatabase` opener | `CompositionRoot` | the use cases and the domain |
+| Another database | a new adapter for each repository port (`IProgressRepository`, `ISavedGameRepository`, `ILevelRepository`), or another `AppDatabase` opener | `CompositionRoot` (a new opener: `app/lib/platform/database_opener.dart`) | the use cases and the domain |
 | Another key-value or secure store | a new driver for `IKeyValueStore` or `ISecureStorage` (layer 4) | `CompositionRoot` | the repositories (layer 3), the use cases and the domain |
 | Another backend | new gateways for `IProgressGateway`, `ILeaderboardGateway`, `IAccountGateway`, `ILevelGateway` | `CompositionRoot` | the use cases and the domain |
 | Another random algorithm | a class `implements IRandomSource` in `hexablock_adapters` | `CompositionRoot` | factories, recipes, states; but the levels of Sort were tuned on Mulberry32, so their thresholds must be checked again (`docs/domain-model.md` §9) |

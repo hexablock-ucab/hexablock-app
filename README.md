@@ -7,7 +7,7 @@
 > Semester project — *Desarrollo de Software*, Universidad Católica Andrés Bello (UCAB), 2026-2.
 > Team: Valentina Maza · Ali Dahouk · Eduard Velasco — see [Team](#team).
 
-> **Project status:** all four variants (Hexa Lines, Hexa Fit, Hexa Sort, Hexa Merge) are playable end-to-end across all four Clean Architecture layers with local SQLite persistence (drift), session management, and unit, integration, and widget test suites. Backend sync and leaderboards follow next; sections marked *TODO* are filled as that work lands.
+> **Project status:** all four variants (Hexa Lines, Hexa Fit, Hexa Sort, Hexa Merge) are playable end-to-end across all four Clean Architecture layers with local SQLite persistence (drift), session management, and unit, integration, and widget test suites. Account, sync and leaderboards are on their way: the sync client in app #46 and the leaderboards module of the API.
 
 ## Description
 
@@ -29,15 +29,31 @@ Stack: Flutter and Dart ([ADR-0002](docs/adr/0002-flutter-and-dart.md)). Progres
 
 ## Demo / Screenshots
 
-> TODO: screenshots or GIF of the four variants.
+The four games as designed in the UI mockups ([docs/ui/](docs/ui/)), which the screens of the app follow.
 
 | Hexa Lines | Hexa Fit | Hexa Sort | Hexa Merge |
 |---|---|---|---|
-| _TODO_ | _TODO_ | _TODO_ | _TODO_ |
+| <img src="docs/ui/png/05-hexa-lines.png" width="190" alt="Hexa Lines"> | <img src="docs/ui/png/06-hexa-fit.png" width="190" alt="Hexa Fit"> | <img src="docs/ui/png/07-hexa-sort.png" width="190" alt="Hexa Sort"> | <img src="docs/ui/png/08-hexa-merge.png" width="190" alt="Hexa Merge"> |
 
 ## Architecture
 
-> TODO: embed `docs/diagrams/clean-architecture.png` and explain each layer.
+```mermaid
+flowchart LR
+  subgraph L4["4 · Frameworks & drivers — app"]
+    subgraph L3["3 · Interface adapters — hexablock_adapters"]
+      subgraph L2["2 · Use cases — hexablock_application"]
+        L1["1 · Entities — hexablock_engine"]
+      end
+    end
+  end
+```
+
+Each ring depends only on the rings inside it:
+
+1. **Entities** are the generic engine and the four variants: board, topology, rules, phases, undo history, progress models. Pure Dart, with no I/O.
+2. **Use cases** run a game for the player: start, move, undo, pause, save, rank and keep the best result. They talk to the outside only through ports.
+3. **Interface adapters** implement those ports: drift repositories, level mappers, the presenters of each variant and the view models of the screens.
+4. **Frameworks & drivers** are Flutter: the screens, the board renderer, the platform drivers (assets, preferences, secure storage, audio) and `CompositionRoot`, which wires everything.
 
 The project follows Clean Architecture (Martin, 2017): four concentric layers whose dependencies point inward only. Each layer is a separate Dart package, so the compiler enforces the rule ([ADR-0003](docs/adr/0003-clean-architecture-as-dart-packages.md)); `tool/check-architecture.mjs` checks the rest in CI.
 
@@ -46,7 +62,7 @@ The project follows Clean Architecture (Martin, 2017): four concentric layers wh
 | Entities | `hexablock_engine` | Generic `Board<TCell>`, `ITopology` / `HexTopology`, `GameEngine`, `GameAssembler`, `GamePhase`, `SnapshotHistory`, `GameStopwatch`, reusable rules (`LineClearRule`, `SlideMergeRule`), and the four variant domains (`hexa_lines`, `hexa_fit`, `hexa_sort`, `hexa_merge`). | Any other package; Flutter, `dart:io`, storage or network libraries. The random generator and the clock come in through ports (`IRandomSource`, `IClock`); the algorithm is an adapter ([ADR-0011](docs/adr/0011-seeded-generator-as-an-adapter.md)). |
 | Use cases | `hexablock_application` | `GameSession`, `SessionManager`, `CurrentPlayer`, `IPlayableSession`, `IVariantModule`, output ports (`IProgressRepository`, `ILevelRepository`, `ISavedGameRepository`, `ISessionStore`, `IPreferencesRepository`, `ISessionListener`, `IStateCodec`), and one-class-per-use-case operations (`StartGameUseCase`, `ContinueGameUseCase`, `RetryGameUseCase`, `PlayNextLevelUseCase`, `LeaveGameUseCase`, `ApplyMoveUseCase`, `UndoMoveUseCase`, `RedoMoveUseCase`, `PauseGameUseCase`, `ResumeGameUseCase`, `ListLevelsUseCase`, `ListGamesUseCase`, preferences). | `hexablock_adapters`, `app`; Flutter, `dart:io`, storage or network libraries |
 | Interface adapters | `hexablock_adapters` | Drift local database (`AppDatabase`, `DriftProgressRepository`, `DriftSavedGameRepository`, `DriftLevelRepository`), `KeyValuePreferencesRepository`, `SecureSessionStore`, `Mulberry32`, saved-state codecs (`LinesStateMapper`, `FitStateMapper`, `SortStateMapper`, `MergeStateMapper`), presenters and `IVariantModule` implementations for all 4 variants, level mappers, and plain-Dart view models (`HomeViewModel`, `LevelSelectViewModel`, `GameViewModel`, `SettingsViewModel`). | `app` |
-| Frameworks & drivers | `app` | `CompositionRoot`, unified 4-variant `GameScreen`, `HomeScreen` (with Continue card), `LevelSelectScreen`, `SettingsScreen`, `HowToPlay`, `HexBoardRenderer`, and Flutter platform drivers (`FlutterAssetReader`, `SharedPreferencesStore`, `FlutterSecureStore`, `SystemClock`). | — (outermost layer) |
+| Frameworks & drivers | `app` | `CompositionRoot`, unified 4-variant `GameScreen`, `HomeScreen` (with Continue card), `LevelSelectScreen`, `SettingsScreen`, `CreditsScreen`, how to play, `HexBoardRenderer`, `AudioManager`, and Flutter platform drivers (the `drift_flutter` database opener, `FlutterAssetReader`, `SharedPreferencesStore`, `FlutterSecureStore`, `SystemClock`, `AudioplayersSoundPlayer`). | — (outermost layer) |
 
 Placements that are not obvious:
 
@@ -65,7 +81,7 @@ Placements that are not obvious:
 
 `packages/hexablock_adapters` implements local persistence in plain Dart over SQLite (`drift`, [ADR-0007](docs/adr/0007-local-data-and-view-models.md), [ADR-0012](docs/adr/0012-repositories-in-the-adapters-layer.md)):
 
-- **`AppDatabase`** defines tables for progress, saved games, and downloaded/cached levels, and supports `AppDatabase.inMemory()` (`NativeDatabase.memory()`) for integration and widget tests (C-24a, C-24c).
+- **`AppDatabase`** defines tables for progress, saved games, and downloaded/cached levels, and receives its executor: integration and widget tests pass `NativeDatabase.memory()` (C-24a, C-24c), and `app/lib/platform/database_opener.dart` opens, with `drift_flutter`, a SQLite file on a phone or SQLite on WebAssembly in a browser.
 - **`DriftProgressRepository`** persists level completions, stars, best moves/time, and endless high scores with never-worsen merge semantics and pending-sync tracking.
 - **`DriftSavedGameRepository`** stores and restores encoded snapshots produced by `LinesStateMapper`, `FitStateMapper`, `SortStateMapper`, and `MergeStateMapper` — one row per `gameId` with its `levelId` (`AppDatabase` schema v2) so variants never overwrite each other (`FR-16`).
 - **`DriftLevelRepository`** merges bundled levels (read through `IAssetReader`) with locally stored levels and builds domain level objects through `FitLevelMapper` and `SortLevelMapper`.
@@ -113,16 +129,16 @@ Both endless high-score variants instantiate the generic engine without modifyin
 
 ## Design Patterns
 
-The participants of every pattern across all four layers are generated in [docs/domain-model.md §13](docs/domain-model.md#13-patterns). Patterns already implemented in the engine core have code excerpts below; patterns in layers 2–4 will gain excerpts as those packages land.
+The participants of every pattern across all four layers are generated in [docs/domain-model.md §13](docs/domain-model.md#13-patterns). Each pattern has a code excerpt below. `LineClearRule` and `SlideMergeRule` are reusable rules with a single implementation, so they are not Strategies; the variants' `IGameRules` use them.
 
 | Pattern | Category | Where | Why here |
 |---|---|---|---|
-| Strategy | Behavioral | [`IGameRules`](packages/hexablock_engine/lib/src/core/engine/game_rules.dart) ([`HexaLinesRules`](packages/hexablock_engine/lib/src/variants/hexa_lines/hexa_lines_rules.dart), [`HexaMergeRules`](packages/hexablock_engine/lib/src/variants/hexa_merge/hexa_merge_rules.dart)), [`IScoringPolicy`](packages/hexablock_engine/lib/src/core/progress/scoring_policy.dart) ([`LinesScoringPolicy`](packages/hexablock_engine/lib/src/variants/hexa_lines/lines_scoring_policy.dart), [`MergeScoringPolicy`](packages/hexablock_engine/lib/src/variants/hexa_merge/merge_scoring_policy.dart)), [`IProgressModel`](packages/hexablock_engine/lib/src/core/progress/progress_model.dart), [`IPieceRecipe`](packages/hexablock_engine/lib/src/core/pieces/piece_recipe.dart) ([`CatalogRecipe`](packages/hexablock_engine/lib/src/variants/hexa_lines/catalog_recipe.dart), [`TileSpawnRecipe`](packages/hexablock_engine/lib/src/variants/hexa_merge/tile_spawn_recipe.dart)), [`ITopology`](packages/hexablock_engine/lib/src/core/geometry/topology.dart), [`LineClearRule`](packages/hexablock_engine/lib/src/core/rules/line_clear_rule.dart), [`SlideMergeRule`](packages/hexablock_engine/lib/src/core/rules/slide_merge_rule.dart), `IVariantPresenter` ([`LinesPresenter`](packages/hexablock_adapters/lib/src/variants/hexa_lines/lines_presenter.dart), [`MergePresenter`](packages/hexablock_adapters/lib/src/variants/hexa_merge/merge_presenter.dart)), `IBoardRenderer` | Everything that varies per variant or grid geometry sits behind an interface, so the engine never asks which variant it runs (C-20). Required by §3.3. |
+| Strategy | Behavioral | [`IGameRules`](packages/hexablock_engine/lib/src/core/engine/game_rules.dart) ([`HexaLinesRules`](packages/hexablock_engine/lib/src/variants/hexa_lines/hexa_lines_rules.dart), [`HexaMergeRules`](packages/hexablock_engine/lib/src/variants/hexa_merge/hexa_merge_rules.dart)), [`IScoringPolicy`](packages/hexablock_engine/lib/src/core/progress/scoring_policy.dart) ([`LinesScoringPolicy`](packages/hexablock_engine/lib/src/variants/hexa_lines/lines_scoring_policy.dart), [`MergeScoringPolicy`](packages/hexablock_engine/lib/src/variants/hexa_merge/merge_scoring_policy.dart)), [`IProgressModel`](packages/hexablock_engine/lib/src/core/progress/progress_model.dart), [`IPieceRecipe`](packages/hexablock_engine/lib/src/core/pieces/piece_recipe.dart) ([`CatalogRecipe`](packages/hexablock_engine/lib/src/variants/hexa_lines/catalog_recipe.dart), [`TileSpawnRecipe`](packages/hexablock_engine/lib/src/variants/hexa_merge/tile_spawn_recipe.dart)), [`ITopology`](packages/hexablock_engine/lib/src/core/geometry/topology.dart), `IVariantPresenter` ([`LinesPresenter`](packages/hexablock_adapters/lib/src/variants/hexa_lines/lines_presenter.dart), [`MergePresenter`](packages/hexablock_adapters/lib/src/variants/hexa_merge/merge_presenter.dart)), `IBoardRenderer` | Everything that varies per variant or grid geometry sits behind an interface, so the engine never asks which variant it runs (C-20). Required by §3.3. |
 | Abstract Factory | Creational | [`IGameFactory`](packages/hexablock_engine/lib/src/core/engine/game_factory.dart) & [`GameAssembler`](packages/hexablock_engine/lib/src/core/engine/game_assembler.dart); [`HexaLinesFactory`](packages/hexablock_engine/lib/src/variants/hexa_lines/hexa_lines_factory.dart), `HexaFitFactory`, `HexaSortFactory`, [`HexaMergeFactory`](packages/hexablock_engine/lib/src/variants/hexa_merge/hexa_merge_factory.dart) | Each variant creates a coherent family of objects: board, rules with their scoring policy, initial state with its piece source, capabilities, and progress model. Required by §3.3. |
 | Builder | Creational | [`BoardBuilder`](packages/hexablock_engine/lib/src/core/board/board_builder.dart), `FitLevelBuilder`, `SortLevelBuilder` | Boards and levels are assembled step by step from configuration or a level file and validated once at `build()` ([ADR-0006](docs/adr/0006-board-and-level-builder-in-the-domain.md)). |
-| Singleton (or dependency injection with a single scope) | Creational | `AudioManager`, `SessionManager` | Single-lifecycle managers such as `AudioManager` or `SessionManager`, created once by the composition root with no static accessor (assignment §3.3). |
-| Adapter | Structural | `GameSession`; the repositories, gateways and plugin drivers | `GameSession` adapts each typed engine to the untyped `IPlayableSession` the use cases call; the adapters wrap the database, HTTP and the Flutter plugins behind ports. |
-| Facade | Structural | `AudioManager` behind `IAudioOutput` | The use cases trigger sound through one small interface and never see the audio players. |
+| Singleton (or dependency injection with a single scope) | Creational | [`AudioManager`](app/lib/platform/audio_manager.dart), [`SessionManager`](packages/hexablock_application/lib/src/services/session_manager.dart) | Single-lifecycle managers such as `AudioManager` or `SessionManager`, created once by the composition root with no static accessor (assignment §3.3). |
+| Adapter | Structural | [`GameSession`](packages/hexablock_application/lib/src/session/game_session.dart); the repositories, gateways and plugin drivers | `GameSession` adapts each typed engine to the untyped `IPlayableSession` the use cases call; the adapters wrap the database, HTTP and the Flutter plugins behind ports. |
+| Facade | Structural | [`AudioManager`](app/lib/platform/audio_manager.dart) behind [`IAudioOutput`](packages/hexablock_application/lib/src/ports/output/audio_output.dart) | The use cases trigger sound through one small interface and never see the audio players. |
 | State | Behavioral | [`GamePhase`](packages/hexablock_engine/lib/src/core/phases/game_phase.dart) and [`PlayingPhase`](packages/hexablock_engine/lib/src/core/phases/playing_phase.dart), [`PausedPhase`](packages/hexablock_engine/lib/src/core/phases/paused_phase.dart), [`WonPhase`](packages/hexablock_engine/lib/src/core/phases/won_phase.dart), [`LostPhase`](packages/hexablock_engine/lib/src/core/phases/lost_phase.dart) | Encodes whether moves are accepted and which phase follows a pause, resume, or end without conditionals in [`GameEngine`](packages/hexablock_engine/lib/src/core/engine/game_engine.dart). |
 | Observer | Behavioral | [`GameEngine`](packages/hexablock_engine/lib/src/core/engine/game_engine.dart) → [`IStateListener`](packages/hexablock_engine/lib/src/core/events/state_listener.dart) ([`SnapshotHistory`](packages/hexablock_engine/lib/src/core/memento/snapshot_history.dart), [`GameStopwatch`](packages/hexablock_engine/lib/src/core/time/game_stopwatch.dart)); `GameSession` → `ISessionListener`; `ViewModel` → screens | The engine, session and view models broadcast changes to their listeners without knowing who listens. |
 | Memento | Behavioral | [`ISnapshotable`](packages/hexablock_engine/lib/src/core/memento/snapshotable.dart), [`SnapshotHistory`](packages/hexablock_engine/lib/src/core/memento/snapshot_history.dart), [`RedoableSnapshotHistory`](packages/hexablock_engine/lib/src/core/memento/redoable_snapshot_history.dart), [`IRestorable`](packages/hexablock_engine/lib/src/core/engine/restorable.dart); [`MergeState`](packages/hexablock_engine/lib/src/variants/hexa_merge/merge_state.dart) & [`MergeSnapshot`](packages/hexablock_engine/lib/src/variants/hexa_merge/merge_snapshot.dart) | Undo and redo capture and restore only what each variant specifies (FR-45, FR-66), keeping the snapshot opaque to the caretaker. |
@@ -248,6 +264,64 @@ Excerpt from [`snapshot_history.dart#L63-L74`](packages/hexablock_engine/lib/src
   }
 ```
 
+### Singleton by injection — `AudioManager` and `SessionManager`
+
+The app needs exactly one audio manager (one music player, one effects player) and one session manager, but a static `instance` would hide the dependency and make tests share state. So `CompositionRoot` creates each once and passes the same object to everyone who needs it; tests pass their own (assignment §3.3 accepts dependency injection with a single scope).
+
+Excerpt from [`composition_root.dart#L98-L103`](app/lib/composition_root.dart#L98-L103) and [`#L195-L197`](app/lib/composition_root.dart#L195-L197):
+
+```dart
+  static AudioManager deviceAudio() => AudioManager(
+    cues,
+    AudioplayersSoundPlayer(AudioPlayer()),
+    AudioplayersSoundPlayer(AudioPlayer()),
+    'audio/music_loop.wav',
+  );
+  // ...
+    final sessionManager = SessionManager([
+      if (_audio case final ISessionListener listener) listener,
+    ]);
+```
+
+### Adapter — `GameSession`
+
+Each engine is typed by its variant (`GameEngine<NumberTile, MergeMove, MergeState>`), but the use cases must run any game without naming it. `GameSession<TCell, TMove, TState>` adapts a typed engine to the untyped `IPlayableSession`: the presenter turns the player's gesture into the variant's move, and the engine plays it.
+
+Excerpt from [`game_session.dart#L120-L127`](packages/hexablock_application/lib/src/session/game_session.dart#L120-L127):
+
+```dart
+  @override
+  bool submit(PlayerIntent intent) {
+    if (!_presenter.understands(intent)) {
+      return false;
+    }
+    final move = _presenter.toMove(intent, _engine.state);
+    return _engine.submit(move);
+  }
+```
+
+### Facade — `AudioManager`
+
+Sound involves a map of cues, two players, the effects and music switches and whether the app is in the foreground. The use cases see none of it: they call one operation of `IAudioOutput`, and the session updates reach the manager as an `ISessionListener`, which picks the strongest cue of the update.
+
+Excerpt from [`audio_manager.dart#L62-L74`](app/lib/platform/audio_manager.dart#L62-L74):
+
+```dart
+  @override
+  void onSessionUpdated(SessionUpdate update) {
+    if (!_effectsOn) {
+      return;
+    }
+    final kinds = {for (final effect in update.effects) effect.kind};
+    for (final cue in _cues.entries) {
+      if (kinds.contains(cue.key)) {
+        _effects.play(cue.value);
+        return;
+      }
+    }
+  }
+```
+
 ## SOLID Principles
 
 Every principle is applied in the engine core and its adapter boundary; each example below links directly to the implementation.
@@ -353,21 +427,21 @@ Excerpt from [`seeded_piece_source.dart#L24-L32`](packages/hexablock_engine/lib/
 
 ## AOP
 
-> TODO: the aspects implemented, the use cases they wrap and the SOLID-based strategy (decorators or proxies around the generic use cases).
+The app implements no aspect: C-08 requires one only in the backend. The API wraps its generic use cases with decorators for authorization, logging and resilience; its README explains the strategy in [AOP](https://github.com/hexablock-ucab/hexablock-api#aop).
 
 ## Offline play and sync
 
 The game is fully playable without a network connection. Levels ship inside the app, progress is saved on the device, and both sync with the [HexaBlock API](https://github.com/hexablock-ucab/hexablock-api) when the player is signed in and the connection returns; new or changed levels are downloaded on sync.
 
-> TODO (offline and sync ADR): what is stored on the device, when sync runs and how changes from two devices are reconciled.
+[ADR-0009](docs/adr/0009-offline-sync.md) decides the policy. The device keeps, in the drift database, the best result per player, game and level with a pending-sync mark, the downloaded levels and the level cursor, and the saved game; the session token goes to secure storage and the preferences to `shared_preferences`, which never sync. Sync runs after sign-in, when the connection returns with something pending, after each finished game and on demand, always in the background. The sync client lands with app #46.
 
 | Situation | What the app does |
 |---|---|
-| No connection | TODO |
-| The API is unreachable or returns an error | TODO |
-| The player is not signed in | TODO |
-| A level is new or changed on the server | TODO |
-| The same progress changed on two devices | TODO |
+| No connection | Plays every game; results are saved on the device and marked pending. |
+| The API is unreachable or returns an error | Keeps the local records and the pending mark and retries on the next trigger; play is never interrupted. A rejected entry is left out so it does not block the rest. |
+| The player is not signed in | Plays as a guest; the progress is kept apart from any account and merges with the account on sign-in. An expired token (`401`) drops back to guest without deleting anything. |
+| A level is new or changed on the server | Downloads it with the server's cursor, checks it with the variant's builder and keeps the highest version; a bad level is skipped without stopping the others. |
+| The same progress changed on two devices | The API merges both, keeping the better result per level under RANK-1; the app stores what the API returns and keeps a local result that improved while the request was in flight. |
 
 ## Levels
 
@@ -427,6 +501,26 @@ flutter run          # on a connected device or emulator
   - A bundle identifier can be registered by one Apple ID only. If `ve.edu.ucab.hexablock.hexablockApp` is taken by a teammate's account, change it locally to a unique one and do not commit that change.
   - Never commit `DEVELOPMENT_TEAM`: the signing team is personal, so `project.pbxproj` keeps none.
   - The installation expires after a few days; repeat it just before the professor tests the app.
+
+### Preview on your phone (Windows, no Mac)
+
+Two ways, both from a Windows PC and an iPhone. Run the commands at the repository root, after `flutter pub get`.
+
+**1. In the browser, in seconds** (to work on the look). The PC and the iPhone are on the same Wi-Fi.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tool/serve-lan.ps1          # development, with hot reload
+powershell -ExecutionPolicy Bypass -File tool/serve-lan-release.ps1  # optimized build, to judge speed and animations
+```
+
+- The script prints the address for the iPhone. The first time it asks for administrator rights to open that port in Windows Firewall, for private networks only.
+- In development, open `http://localhost:8081` on the PC and the printed address on the iPhone, **one tab each**. Save a file, then press `r` in the terminal: both reload and keep their state (`R` restarts the app, `q` quits). Each browser has its own Flutter server, because Flutter 3.47.8 loses hot reload when two browsers share one.
+- In Safari, *Share > Add to Home Screen* opens it full screen with the HexaBlock icon.
+- The web version is a preview, not a delivery. Each address keeps its own progress in the browser, apart from the phone app. Browsers hold the music back until you interact (switch it off and on in Settings), and signing in will not work over the plain HTTP of the local network, because the secure storage needs HTTPS.
+
+**2. As an installed app** (to check the real thing): GitHub builds an unsigned IPA and Sideloadly installs it with a free Apple ID. See [docs/ios-sideload.md](docs/ios-sideload.md).
+
+The web build runs SQLite as WebAssembly: `app/web/sqlite3.wasm` and `app/web/drift_worker.js` are the released files of [sqlite3.dart](https://github.com/simolus3/sqlite3.dart/releases) and [drift](https://github.com/simolus3/drift/releases) for the versions of `pubspec.lock`. After upgrading either package, run `node tool/fetch-web-sqlite.mjs`; a test of the tools fails in CI until you do. `node tool/generate-app-icons.mjs` redraws the web and iOS icons.
 
 ## Running Tests
 

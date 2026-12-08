@@ -101,15 +101,6 @@ class HexaSortModule implements IVariantModule {
   }
 
   @override
-  bool isBetter(GameResult candidate, GameResult best) {
-    final stars = (candidate.stats['stars'] ?? 0) - (best.stats['stars'] ?? 0);
-    if (stars != 0) {
-      return stars > 0;
-    }
-    final moves = (candidate.stats['moves'] ?? 0) - (best.stats['moves'] ?? 0);
-    if (moves != 0) {
-      return moves < 0;
-    }
-    return candidate.achievedAt.isBefore(best.achievedAt);
-  }
+  bool isBetter(GameResult candidate, GameResult best) =>
+      SortLevelProgress.outranks(candidate, best);
 }

@@ -41,7 +41,13 @@ class SortLevelProgress implements IProgressModel {
   }
 
   @override
-  bool isBetter(GameResult candidate, GameResult best) {
+  bool isBetter(GameResult candidate, GameResult best) =>
+      outranks(candidate, best);
+
+  /// Whether [candidate] is better than [best] in the Hexa Sort order
+  /// (RANK-1); it needs no level, so the variant module and the sync use it
+  /// too.
+  static bool outranks(GameResult candidate, GameResult best) {
     final stars = (candidate.stats[_stars] ?? 0) - (best.stats[_stars] ?? 0);
     if (stars != 0) {
       return stars > 0;

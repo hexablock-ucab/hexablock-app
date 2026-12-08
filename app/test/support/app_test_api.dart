@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock_adapters/hexablock_adapters.dart';
@@ -184,7 +185,7 @@ class AppTestApi {
     if (saved != null) {
       await _preferences.save(saved);
     }
-    final db = AppDatabase.inMemory();
+    final db = AppDatabase(NativeDatabase.memory());
     _database = db;
     addTearDown(db.close);
     final app = await _tester.runAsync(
