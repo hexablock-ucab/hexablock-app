@@ -1,0 +1,38 @@
+import 'package:hexablock_adapters/hexablock_adapters.dart';
+import 'package:hexablock_application/hexablock_application.dart';
+import 'package:test/test.dart';
+
+void main() {
+  test('should_show_one_card_per_game_when_the_home_screen_loads', () async {
+    final registry = VariantRegistry()
+      ..register(_TestGame('game-a'))
+      ..register(_TestGame('game-b'));
+    final home = HomeViewModel(ListGamesUseCase(registry));
+    var redraws = 0;
+    home.addListener(() => redraws++);
+
+    await home.load();
+
+    expect(home.games.map((g) => g.gameId), ['game-a', 'game-b']);
+    expect(home.canContinue, isFalse);
+    expect(redraws, 1);
+  });
+}
+
+class _TestGame implements IVariantModule {
+  _TestGame(this._gameId);
+
+  final String _gameId;
+
+  @override
+  String get gameId => _gameId;
+
+  @override
+  bool get hasLevels => false;
+
+  @override
+  String get nameKey => 'name.$_gameId';
+
+  @override
+  String get rulesKey => 'rules.$_gameId';
+}

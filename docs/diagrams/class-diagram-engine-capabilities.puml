@@ -22,12 +22,12 @@ package "hexablock_engine / core/capabilities" {
   interface IUndoable << (▲,#D4A300) interface >> #FFF4C2 {
     --
     +canUndo() : bool
-    +undo() : void
+    +undo() : bool
   }
   interface IRedoable << (▲,#D4A300) interface >> #FFF4C2 {
     --
     +canRedo() : bool
-    +redo() : void
+    +redo() : bool
   }
   interface ITimed << (▲,#D4A300) interface >> #FFF4C2 {
     --
@@ -61,15 +61,15 @@ package "hexablock_engine / core/memento" {
     +SnapshotHistory(target : IRestorable<TState>, initial : TState, limit : int) {exception InvalidValueError}
     +canUndo() : bool
     +onStateChanged(change : StateChange<TState>) : void
-    +undo() : void
+    +undo() : bool
   }
   class RedoableSnapshotHistory<TState extends ISnapshotable<TState, TSnapshot>, TSnapshot> << (▲,#D4A300) >> #FFF4C2 {
     -future : List<TSnapshot>
     --
     +RedoableSnapshotHistory(target : IRestorable<TState>, initial : TState)
     +canRedo() : bool
-    +undo() : void
-    +redo() : void
+    +undo() : bool
+    +redo() : bool
   }
 }
 package "hexablock_engine / core/random" {
