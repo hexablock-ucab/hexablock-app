@@ -221,7 +221,12 @@ class CompositionRoot {
         savedGames: savedGames,
         player: player,
       ),
-      listLevels: ListLevelsUseCase(levels, progress, player),
+      listLevels: ListLevelsUseCase(
+        levels,
+        progress,
+        player,
+        savedGames: savedGames,
+      ),
       startGame: startGame,
       continueGame: ContinueGameUseCase(
         savedGames,

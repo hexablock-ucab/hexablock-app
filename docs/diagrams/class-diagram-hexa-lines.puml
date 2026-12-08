@@ -121,7 +121,7 @@ package "hexablock_adapters / variants/hexa_lines" {
     +hasLevels() : bool
     +savesGames() : bool
     +startSession(levelDocument : String, seed : int) : IPlayableSession
-    +resumeSession(saved : SavedGame) : IPlayableSession
+    +resumeSession(saved : SavedGame, levelDocument : String) : IPlayableSession
     +checkLevel(document : String) : bool
     +isBetter(candidate : GameResult, best : GameResult) : bool
   }

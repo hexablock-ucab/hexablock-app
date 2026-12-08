@@ -7,13 +7,15 @@ class LevelSummary {
     int difficulty,
     bool unlocked,
     bool hasBest,
-    Map<String, int> best,
-  ) : _levelId = levelId,
-      _number = number,
-      _difficulty = difficulty,
-      _unlocked = unlocked,
-      _hasBest = hasBest,
-      _best = Map.unmodifiable(best);
+    Map<String, int> best, [
+    bool hasSavedGame = false,
+  ]) : _levelId = levelId,
+       _number = number,
+       _difficulty = difficulty,
+       _unlocked = unlocked,
+       _hasBest = hasBest,
+       _best = Map.unmodifiable(best),
+       _hasSavedGame = hasSavedGame;
 
   final String _levelId;
   final int _number;
@@ -21,6 +23,7 @@ class LevelSummary {
   final bool _unlocked;
   final bool _hasBest;
   final Map<String, int> _best;
+  final bool _hasSavedGame;
 
   /// The stable id of the level.
   String get levelId => _levelId;
@@ -39,4 +42,7 @@ class LevelSummary {
 
   /// The best result statistics; read only where [hasBest].
   Map<String, int> get best => _best;
+
+  /// Whether this level currently has a saved game in progress (FR-16).
+  bool get hasSavedGame => _hasSavedGame;
 }

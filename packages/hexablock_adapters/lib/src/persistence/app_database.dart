@@ -12,7 +12,7 @@ class AppDatabase extends GeneratedDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   Iterable<TableInfo<Table, dynamic>> get allTables => const [];
@@ -40,6 +40,7 @@ class AppDatabase extends GeneratedDatabase {
       await customStatement('''
         CREATE TABLE IF NOT EXISTS saved_games (
           game_id TEXT NOT NULL PRIMARY KEY,
+          level_id TEXT NOT NULL DEFAULT '',
           payload TEXT NOT NULL
         )
       ''');
@@ -67,6 +68,13 @@ class AppDatabase extends GeneratedDatabase {
           value TEXT NOT NULL
         )
       ''');
+    },
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await customStatement(
+          "ALTER TABLE saved_games ADD COLUMN level_id TEXT NOT NULL DEFAULT ''",
+        );
+      }
     },
   );
 }

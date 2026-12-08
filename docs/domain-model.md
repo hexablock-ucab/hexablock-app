@@ -267,7 +267,7 @@ The originator is the state: it creates the snapshot (`toSnapshot`) and is the o
 
 - **Pieces.** `SeededPieceSource` turns draws into pieces with a recipe (`IPieceRecipe`: `CatalogRecipe`, `StackRecipe`, `TileSpawnRecipe`). Its `cursor()` is the generator state; `restoredAt(cursor)` rebuilds it. States hold `IPieceSource<TPiece>`, the abstraction, so the codecs save and restore it, and the Merge snapshot keeps its cursor, without a cast (MD-07).
 - **Seeds.** Sort takes the seed of its level (`SortLevel.trayFrom`, SORT-6). Lines and Merge take the seed `StartGameUseCase` gives every new session: the clock's microseconds masked to 32 bits; the clock is injected, so a test fixes it (NFR-05, MD-15). Fit draws nothing.
-- **Saving a game in progress (FR-16).** `GameSession.save()` asks the variant's `IStateCodec` (`LinesStateMapper`, `MergeStateMapper`, layer 3) to encode the whole state, source cursor included; `IVariantModule.resumeSession` decodes it (only for a variant that `savesGames()`) and calls `GameAssembler.resumeGame`. The resumed game draws exactly the pieces it would have drawn.
+- **Saving a game in progress (FR-16).** `GameSession.save()` asks the variant's `IStateCodec` (`LinesStateMapper`, `FitSessionCodec` over `FitStateMapper`, `SortStateMapper`, `MergeStateMapper`, layer 3) to encode the whole state, source cursor included (Fit adds the time played and the undo and redo stacks, FIT-5, FR-45); `IVariantModule.resumeSession` decodes it (only for a variant that `savesGames()`) and calls `GameAssembler.resumeGame`. The resumed game draws exactly the pieces it would have drawn.
 
 ## 10. The boundary between the engine and a variant
 
@@ -422,7 +422,7 @@ Every group of values without behavior is a named record (a Dart `typedef` with 
 | `Cascade` | `({Board<ColorStack> board, List<TopBlock> removed, List<GameEvent> events})` | domain · `variants/hexa_sort` | `CascadeTransferRule.resolveFrom` | The board after a cascade, the blocks it removed and its events in order. | FR-52, FR-53, SORT-1, SORT-4 |
 | `MergeMove` | `({int direction})` | domain · `variants/hexa_merge` | `HexaMergeRules.validate`: the direction is below `Board.directionCount()` and the swipe changes the board (`SlideMergeRule.changes`) | Swipe in one of the topology's directions. | FR-61 |
 | `SpawnedState` | `({MergeState state, Coordinate at})` | domain · `variants/hexa_merge` | `MergeState.withTileSpawned`: `at` was an empty cell before the spawn and holds the new tile in `state` | The state after one tile spawned and the cell where it appeared. The Dart code writes this record inline as the return type of withTileSpawned. | FR-63 |
-| `SavedGame` | `({String gameId, String payload})` | application · `session` | `GameSession.save` (a non-empty payload from the codec) | A game in progress exported by its variant: the game id and an opaque payload only that variant's codec reads. | FR-16 |
+| `SavedGame` | `({String gameId, String levelId, String payload})` | application · `session` | `GameSession.save` (a non-empty payload from the codec) | A game in progress exported by its variant: the game id, the level id (empty for endless variants) and an opaque payload only that variant's codec reads. | FR-16 |
 | `ProgressRecord` | `({String gameId, String levelId, GameResult best})` | application · `session` | `ApplyMoveUseCase` when it records a result, `SyncWithServerUseCase` when it stores the server's, and `ProgressRowMapper` when it reads a row: `levelId` is empty (an endless game) or starts with `gameId` | The best result of a game (empty `levelId`) or of one of its levels, for one owner (the repository keys it by `ProgressOwner`, ADR-0009). | FR-08, FR-12, FR-21 |
 | `LastPlayed` | `({String gameId, String levelId})` | application · `session` | `StartGameUseCase` when it remembers the game | The last game played and its level (empty for an endless game), for Continue. | FR-19 |
 | `LevelDocument` | `({LevelHeader header, String document})` | application · `session` | the level mapper that reads the header from the document (`LevelMapper.toHeader`) | A level definition in the API level format, with its header read. | FR-04, FR-14 |
@@ -431,6 +431,7 @@ Every group of values without behavior is a named record (a Dart `typedef` with 
 | `StatLine` | `({String labelKey, String value})` | application · `session` | the presenter that builds the view | One statistic of the game screen: the translation key of its label and its value as text. | C-20 |
 | `Effect` | `({String kind, List<List<int>> cells})` | application · `session` | `GameSession`, from the kind and the cells of each event | One effect to animate and to sound: the event kind and the positions of its cells (the numbers of each `Coordinate`). | FR-09, C-20 |
 | `Notice` | `({String key, Map<String, Object> args})` | application · `session` | the presenter of the variant that builds it (`IVariantPresenter.noticeOf`) | A message the variant tells the player once, after a move: the translation key and the values of its placeholders; an empty key means none (Hexa Merge: `mergeReachedTitle` with its configured target). | FR-64, MERGE-1, C-20 |
+| `DecodedFitSession` | `({FitState state, Duration elapsed, List<FitSnapshot> past, List<FitSnapshot> future})` | adapters · `variants/hexa_fit` | `FitStateMapper.decodeSession` and `FitState.restore` | A decoded Hexa Fit saved session: board state, elapsed time and undo/redo stacks (FR-16, FR-45, FIT-5). | FR-16, FR-45, FIT-5 |
 | `HowToPlay` | `({String gameId, String nameKey, List<String> stepKeys, String starsKey, bool stopsClock})` | frameworks · `common` | `showHowToPlay`, which shows it as given | How to play one game: its name, its steps, the stars rule when the game shows one (an empty starsKey means none) and whether the modal stops a clock. The screens build it from the module they show. | FR-17 |
 | `ApplicationGraph` | `({AppDatabase database, VariantRegistry variants, IProgressRepository progress, ISavedGameRepository savedGames, ILevelRepository levels, ISessionStore sessions, CurrentPlayer player, SessionManager sessionManager, IListGamesUseCase listGames, IListLevelsUseCase listLevels, IStartGameUseCase startGame, IContinueGameUseCase continueGame, IRetryGameUseCase retryGame, IPlayNextLevelUseCase playNextLevel, ILeaveGameUseCase leaveGame, IApplyMoveUseCase applyMove, IUndoMoveUseCase undoMove, IRedoMoveUseCase redoMove, IPauseGameUseCase pauseGame, IResumeGameUseCase resumeGame})` | frameworks · `composition` | `CompositionRoot.buildGraph`, which creates every member | Everything CompositionRoot.buildGraph wires, handed to HexaBlockApp and to the tests in one value: the database, the registry, the repositories, the player, the session manager and the use cases. | ADR-0003, ADR-0012 |
 
@@ -796,23 +797,23 @@ A state that exports what undo must bring back and rebuilds itself from it. TSel
 
 #### `SnapshotHistory<TState extends ISnapshotable<TState, TSnapshot>, TSnapshot>` — class
 
-domain · `hexablock_engine` · `core/memento` · Memento (caretaker), Observer (concrete observer) · Traces: FR-45, FR-66, FIT-4, SCORE-2, MERGE-4, C-21
+domain · `hexablock_engine` · `core/memento` · Memento (caretaker), Observer (concrete observer) · Traces: FR-45, FR-66, FIT-4, SCORE-2, MERGE-4, C-21, FR-16
 
 Caretaker. Listens to the engine and refreshes latest on every change, restores included. When the cause is moveApplied it also keeps before.toSnapshot(), dropping the oldest beyond limit (Fit: unlimited; Merge: 1). undo restores latest.restoredFrom(the last snapshot) into the engine and answers whether the engine took it. Never reads a snapshot. The engine takes a restore only while the game accepts moves; when it does not (a paused or finished game), undo keeps the snapshot and answers false.
 
 - **Invariant:** limit >= 1 when given (without it the history is unlimited).
 - **Attributes:** `-target: IRestorable<TState>`, `-limit: int`, `-past: List<TSnapshot>`, `-latest: TState`
-- **Operations:** `+SnapshotHistory(target : IRestorable<TState>, initial : TState, limit : int) {exception InvalidValueError}`, `+canUndo() : bool`, `+onStateChanged(change : StateChange<TState>) : void`, `+undo() : bool`
+- **Operations:** `+SnapshotHistory(target : IRestorable<TState>, initial : TState, limit : int) {exception InvalidValueError}`, `+canUndo() : bool`, `+onStateChanged(change : StateChange<TState>) : void`, `+undo() : bool`, `static +restored(target : IRestorable<TState>, initial : TState, past : List<TSnapshot>, limit : int) : SnapshotHistory<TState, TSnapshot> {exception InvalidValueError}`, `+past() : List<TSnapshot>`
 - **Relations:** realization `IUndoable`; realization `IStateListener`; association `IRestorable` [1] target
 
 #### `RedoableSnapshotHistory<TState extends ISnapshotable<TState, TSnapshot>, TSnapshot>` — class
 
-domain · `hexablock_engine` · `core/memento` · Memento (caretaker) · Traces: FR-45, FIT-4
+domain · `hexablock_engine` · `core/memento` · Memento (caretaker) · Traces: FR-45, FIT-4, FR-16
 
 A history that also redoes: undo pushes the snapshot of the state before the undo onto the future stack; redo restores it and answers whether the engine took it (false when nothing can be redone or the phase refuses restores, and then both stacks stay as they were); a change with cause moveApplied clears the future.
 
 - **Attributes:** `-future: List<TSnapshot>`
-- **Operations:** `+RedoableSnapshotHistory(target : IRestorable<TState>, initial : TState)`, `+canRedo() : bool`, `+undo() : bool`, `+redo() : bool`
+- **Operations:** `+RedoableSnapshotHistory(target : IRestorable<TState>, initial : TState)`, `+canRedo() : bool`, `+undo() : bool`, `+redo() : bool`, `static +restored(target : IRestorable<TState>, initial : TState, past : List<TSnapshot>, future : List<TSnapshot>) : RedoableSnapshotHistory<TState, TSnapshot>`, `+future() : List<TSnapshot>`
 - **Relations:** generalization `SnapshotHistory`; realization `IRedoable`
 
 **Folder `core/random`**
@@ -876,12 +877,12 @@ Output port declared in the domain: the current time in UTC. SystemClock impleme
 
 #### `GameStopwatch<TState>` — class
 
-domain · `hexablock_engine` · `core/time` · Observer (concrete observer) · Traces: FR-44, FIT-5, FIT-6, NFR-05
+domain · `hexablock_engine` · `core/time` · Observer (concrete observer) · Traces: FR-44, FIT-5, FIT-6, NFR-05, FR-16
 
-Fit's timer. Reads only the cause and the phase of each change: starts on the first moveApplied, pauses on paused, resumes on resumed, stops when the phase is over; reports whole seconds, truncated. Generic only because IStateListener is; it never reads the state.
+Fit's timer. Reads only the cause and the phase of each change: starts on the first moveApplied, pauses on paused, resumes on resumed, stops when the phase is over; reports whole seconds, truncated. Generic only because IStateListener is; it never reads the state. elapsed keeps the whole time, which a saved game stores, so only the final total is truncated (FIT-5, FR-16).
 
 - **Attributes:** `-clock: IClock`, `-startedAt: DateTime`, `-accumulated: Duration`, `-stopped: bool`
-- **Operations:** `+GameStopwatch(clock : IClock)`, `+elapsedSeconds() : int`, `+onStateChanged(change : StateChange<TState>) : void`
+- **Operations:** `+GameStopwatch(clock : IClock)`, `+elapsed() : Duration`, `+elapsedSeconds() : int`, `+onStateChanged(change : StateChange<TState>) : void`, `static +resumed(clock : IClock, elapsed : Duration, started : bool) : GameStopwatch<TState> {exception InvalidValueError}`
 - **Relations:** realization `ITimed`; realization `IStateListener`; association `IClock` [1] clock
 
 **Folder `core/progress`**
@@ -1044,12 +1045,12 @@ Dart typedef: the generic engine bound to this variant (UML «bind» with TCell 
 
 #### `HexaFitFactory` — class
 
-domain · `hexablock_engine` · `variants/hexa_fit` · Abstract Factory (concrete factory) · Traces: FR-40, FR-44, FR-45, FIT-5, C-21
+domain · `hexablock_engine` · `variants/hexa_fit` · Abstract Factory (concrete factory) · Traces: FR-40, FR-44, FR-45, FIT-5, C-21, FR-16
 
 Creates the Hexa Fit family from one level: the level's empty figure as the board (level.emptyBoard(), in the topology the level declares); the rules; the state with every piece free, taken from the level's piece source (createPieceSource: level.pieceSource(), a fixed list); the capabilities undo and redo (unlimited history), timer (stopwatch on the IClock port) and hidesBoardWhilePaused (FIT-6); and the progress model of the level (FitLevelProgress). TCell is int: the id of the piece that covers a cell (§1.5 "piece id"). Fit has no scoring policy (no points), so the family has none (ISP).
 
-- **Attributes:** `-level: FitLevel`, `-clock: IClock`
-- **Operations:** `+HexaFitFactory(level : FitLevel, clock : IClock)`, `+createBoard() : Board<int>`, `+createRules() : IGameRules<int, FitMove, FitState>`, `+createInitialState(board : Board<int>) : FitState`, `+createCapabilities(engine : GameEngine<int, FitMove, FitState>) : CapabilitySet`, `+createProgressModel() : IProgressModel`, `-createPieceSource() : IPieceSource<FitPiece>`
+- **Attributes:** `-level: FitLevel`, `-clock: IClock`, `-resumed: bool`, `-initialElapsed: Duration`, `-initialPast: List<FitSnapshot>`, `-initialFuture: List<FitSnapshot>`, `-history: RedoableSnapshotHistory<FitState, FitSnapshot>`, `-stopwatch: GameStopwatch<FitState>`
+- **Operations:** `+HexaFitFactory(level : FitLevel, clock : IClock)`, `+createBoard() : Board<int>`, `+createRules() : IGameRules<int, FitMove, FitState>`, `+createInitialState(board : Board<int>) : FitState`, `+createCapabilities(engine : GameEngine<int, FitMove, FitState>) : CapabilitySet`, `+createProgressModel() : IProgressModel`, `-createPieceSource() : IPieceSource<FitPiece>`, `static +resumed(level : FitLevel, clock : IClock, elapsed : Duration, past : List<FitSnapshot>, future : List<FitSnapshot>) : HexaFitFactory {exception InvalidValueError}`, `+elapsed() : Duration`, `+pastSnapshots() : List<FitSnapshot>`, `+futureSnapshots() : List<FitSnapshot>`
 - **Relations:** realization `IGameFactory<int, FitMove, FitState>`; association `FitLevel` [1] level; association `IClock` [1] clock; association `HexaFitRules` (creates); association `FitState` (creates); association `RedoableSnapshotHistory` (creates); association `GameStopwatch` (creates); association `FitLevelProgress` (creates)
 
 #### `FitLevel` — class
@@ -1076,12 +1077,12 @@ A piece of a level, an entity: it compares by its id, so two equal shapes are tw
 
 #### `FitState` — class
 
-domain · `hexablock_engine` · `variants/hexa_fit` · Memento (originator) · Traces: FR-41, FR-42, FR-43, FIT-4, FR-45
+domain · `hexablock_engine` · `variants/hexa_fit` · Memento (originator) · Traces: FR-41, FR-42, FR-43, FIT-4, FR-45, FR-16
 
 The state of a Hexa Fit game: the board covered by piece ids, every piece in its current orientation (a FitPiece turns itself), the placements (piece id → origin cell) and the move count. start takes every piece from the source until it is exhausted (FR-40). Each transition returns a new state and adds its moves (1, or the rotation steps; FIT-4). It keeps its consistency through its transitions: a piece is either placed or free, the board holds exactly the cells of the placed pieces, and the moves only grow.
 
 - **Attributes:** `-board: Board<int>`, `-pieces: List<FitPiece>`, `-placements: Map<int, Coordinate>`, `-moves: int`
-- **Operations:** `static +start(board : Board<int>, source : IPieceSource<FitPiece>) : FitState`, `+board() : Board<int>`, `+moves() : int`, `+toSnapshot() : FitSnapshot`, `+restoredFrom(snapshot : FitSnapshot) : FitState`, `+isPlaced(piece : int) : bool`, `+freePieces() : List<FitPiece>`, `+isCovered() : bool`, `+canPlace(piece : int, at : Coordinate) : bool`, `+withPlaced(piece : int, at : Coordinate) : FitState {exception InvalidValueError}`, `+withLifted(piece : int) : FitState {exception InvalidValueError}`, `+withRotated(piece : int, steps : int) : FitState {exception InvalidValueError}`
+- **Operations:** `static +start(board : Board<int>, source : IPieceSource<FitPiece>) : FitState`, `+board() : Board<int>`, `+moves() : int`, `+toSnapshot() : FitSnapshot`, `+restoredFrom(snapshot : FitSnapshot) : FitState`, `+isPlaced(piece : int) : bool`, `+freePieces() : List<FitPiece>`, `+isCovered() : bool`, `+canPlace(piece : int, at : Coordinate) : bool`, `+withPlaced(piece : int, at : Coordinate) : FitState {exception InvalidValueError}`, `+withLifted(piece : int) : FitState {exception InvalidValueError}`, `+withRotated(piece : int, steps : int) : FitState {exception InvalidValueError}`, `static +restore(board : Board<int>, pieces : List<FitPiece>, placements : Map<int, Coordinate>, moves : int) : FitState {exception InvalidValueError}`, `+pieces() : List<FitPiece>`, `+placements() : Map<int, Coordinate>`
 - **Relations:** realization `ISnapshotable<FitState, FitSnapshot>`; association `Board` [1] board; aggregation `FitPiece` [*] pieces; association `FitSnapshot` (creates)
 
 #### `FitSnapshot` — memento
@@ -1229,12 +1230,12 @@ The contiguous run of same-color tiles at the top of a stack: the unit of transf
 
 #### `SortState` — class
 
-domain · `hexablock_engine` · `variants/hexa_sort` · Traces: FR-51, FR-53, FR-54, SORT-5, SORT-6, SORT-7, SCORE-1
+domain · `hexablock_engine` · `variants/hexa_sort` · Traces: FR-51, FR-53, FR-54, SORT-5, SORT-6, SORT-7, SCORE-1, FR-16
 
 The state of a Hexa Sort game: the board of stacks, the offered stack, the tray source, goals, moves, score, and the blocks the last cascade removed (tilesRemovedLastMove, for the scoring policy). start draws the first offered stack. canPlaceAt answers whether a cell is on the board and empty, so the rules ask instead of reading the board (tell, don't ask). Each transition returns a new state; goals, moves and score only grow.
 
 - **Attributes:** `-board: Board<ColorStack>`, `-offered: ColorStack`, `-source: IPieceSource<ColorStack>`, `-goals: int`, `-moves: int`, `-score: int`, `-lastRemoved: List<TopBlock>`
-- **Operations:** `static +start(board : Board<ColorStack>, source : IPieceSource<ColorStack>) : SortState`, `+board() : Board<ColorStack>`, `+offered() : ColorStack`, `+goals() : int`, `+moves() : int`, `+score() : int`, `+tilesRemovedLastMove() : int`, `+canPlaceAt(at : Coordinate) : bool`, `+hasEmptyCell() : bool`, `+withStackPlaced(at : Coordinate) : SortState {exception InvalidValueError}`, `+withCascade(board : Board<ColorStack>, removed : List<TopBlock>) : SortState`, `+withPointsAdded(points : int) : SortState {exception InvalidValueError}`
+- **Operations:** `static +start(board : Board<ColorStack>, source : IPieceSource<ColorStack>) : SortState`, `+board() : Board<ColorStack>`, `+offered() : ColorStack`, `+goals() : int`, `+moves() : int`, `+score() : int`, `+tilesRemovedLastMove() : int`, `+canPlaceAt(at : Coordinate) : bool`, `+hasEmptyCell() : bool`, `+withStackPlaced(at : Coordinate) : SortState {exception InvalidValueError}`, `+withCascade(board : Board<ColorStack>, removed : List<TopBlock>) : SortState`, `+withPointsAdded(points : int) : SortState {exception InvalidValueError}`, `static +restore(board : Board<ColorStack>, offered : ColorStack, source : IPieceSource<ColorStack>, goals : int, moves : int, score : int) : SortState {exception InvalidValueError}`, `+sourceCursor() : int`
 - **Relations:** association `Board` [1] board; association `ColorStack` [1] offered; association `IPieceSource` [1] source; aggregation `TopBlock` [*] lastRemoved
 
 #### `HexaSortRules` — class
@@ -1458,7 +1459,7 @@ Start a game of any variant, by game id and, for level games, level; the caller 
 
 application · `hexablock_application` · `ports/input` · Traces: FR-16, FR-19
 
-Continue one game from the home screen (FR-16, FR-19): the Continue card passes the last game played, and the card of an endless game passes its own id.
+Continues the last game played (when gameId is empty) or resumes a specific variant's saved game (FR-16, FR-19).
 
 - **Operations:** `+execute(gameId : String, output : ISessionListener) : Future<StartResult>`
 
@@ -1608,9 +1609,9 @@ application · `hexablock_application` · `use_cases` · Traces: FR-02, FR-14, L
 
 The bundled catalog merged with the downloaded one (LevelCatalog.mergedWith: the higher version wins, MD-12), each level with its lock computed from the levels the current player completed (LEVEL-1) and its best result, as LevelSummary response models: no domain object leaves the use case (Martin, ch. 22).
 
-- **Attributes:** `-levels: ILevelRepository`, `-progress: IProgressRepository`, `-player: CurrentPlayer`
-- **Operations:** `+ListLevelsUseCase(levels : ILevelRepository, progress : IProgressRepository, player : CurrentPlayer)`, `+execute(gameId : String) : Future<List<LevelSummary>>`
-- **Relations:** realization `IListLevelsUseCase`; association `ILevelRepository` [1] levels; association `IProgressRepository` [1] progress; association `CurrentPlayer` [1] player; association `LevelCatalog` (uses); association `LevelSummary` (creates)
+- **Attributes:** `-levels: ILevelRepository`, `-progress: IProgressRepository`, `-player: CurrentPlayer`, `-savedGames: ISavedGameRepository`
+- **Operations:** `+ListLevelsUseCase(levels : ILevelRepository, progress : IProgressRepository, player : CurrentPlayer, savedGames : ISavedGameRepository)`, `+execute(gameId : String) : Future<List<LevelSummary>>`
+- **Relations:** realization `IListLevelsUseCase`; association `ILevelRepository` [1] levels; association `IProgressRepository` [1] progress; association `CurrentPlayer` [1] player; association `LevelCatalog` (uses); association `LevelSummary` (creates); association `ISavedGameRepository` [1] savedGames
 
 #### `StartGameUseCase` — use case
 
@@ -1925,7 +1926,7 @@ Output port that one variant implements in layer 3, with two roles of Martin's c
 
 application · `hexablock_application` · `ports/output` · Traces: FR-16, NFR-05, MD-02
 
-Output port: encodes a whole state, its piece source cursor included, as a saved-game payload and back. Lines and Merge implement it in layer 3.
+Output port: encodes a whole state, its piece source cursor included, as a saved-game payload and back. Every variant implements it in layer 3 (FR-16).
 
 - **Operations:** `+encode(state : TState) : String`, `+decode(payload : String) : TState`
 
@@ -1937,7 +1938,7 @@ application · `hexablock_application` · `variants` · Traces: C-20, C-22, NFR-
 
 The extension contract of a variant, without type parameters (C-20); an output port, because the modules of layer 3 implement it. Each variant registers one. rulesKey is the text of How to play (FR-17). savesGames says whether resumeSession can be called (Lines and Merge). startSession receives a seed every variant may ignore (Fit has no randomness; Sort uses its level's, SORT-6). checkLevel runs the variant's level builder on a downloaded document (ADR-0009 §4); a variant without levels accepts none. isBetter is the variant's RANK-1 order, the same as its progress model's, for the sync to reconcile results without knowing the variant. Inside, a module builds its factory, assembles its typed engine and wraps it in a GameSession. A fifth variant adds a module; no use case and no screen changes.
 
-- **Operations:** `+gameId() : String`, `+nameKey() : String`, `+rulesKey() : String`, `+hasLevels() : bool`, `+savesGames() : bool`, `+startSession(levelDocument : String, seed : int) : IPlayableSession`, `+resumeSession(saved : SavedGame) : IPlayableSession`, `+checkLevel(document : String) : bool`, `+isBetter(candidate : GameResult, best : GameResult) : bool`
+- **Operations:** `+gameId() : String`, `+nameKey() : String`, `+rulesKey() : String`, `+hasLevels() : bool`, `+savesGames() : bool`, `+startSession(levelDocument : String, seed : int) : IPlayableSession`, `+resumeSession(saved : SavedGame, levelDocument : String) : IPlayableSession`, `+checkLevel(document : String) : bool`, `+isBetter(candidate : GameResult, best : GameResult) : bool`
 
 #### `VariantRegistry` — class
 
@@ -2042,8 +2043,8 @@ application · `hexablock_application` · `session` · Traces: FR-01, FR-08, FR-
 
 One card of the game selector: the game, its name and the key of its rules (How to play, FR-17), whether it has levels, its best as statistics (key → value, P-1: the high score of an endless game, the stars earned across a level game; read only where hasBest), whether a saved game exists and whether it is the last one played (Continue, FR-19). Primitives only: no domain object leaves the use cases (Martin, ch. 22).
 
-- **Attributes:** `-gameId: String`, `-nameKey: String`, `-rulesKey: String`, `-hasLevels: bool`, `-hasBest: bool`, `-best: Map<String, int>`, `-hasSavedGame: bool`, `-isLastPlayed: bool`
-- **Operations:** `+GameSummary(gameId : String, nameKey : String, rulesKey : String, hasLevels : bool, hasBest : bool, best : Map<String, int>, hasSavedGame : bool, isLastPlayed : bool)`, `+gameId() : String`, `+nameKey() : String`, `+rulesKey() : String`, `+hasLevels() : bool`, `+hasBest() : bool`, `+best() : Map<String, int>`, `+hasSavedGame() : bool`, `+isLastPlayed() : bool`
+- **Attributes:** `-gameId: String`, `-nameKey: String`, `-rulesKey: String`, `-hasLevels: bool`, `-hasBest: bool`, `-best: Map<String, int>`, `-hasSavedGame: bool`, `-isLastPlayed: bool`, `-savedLevelId: String`
+- **Operations:** `+GameSummary(gameId : String, nameKey : String, rulesKey : String, hasLevels : bool, hasBest : bool, best : Map<String, int>, hasSavedGame : bool, isLastPlayed : bool, savedLevelId : String)`, `+gameId() : String`, `+nameKey() : String`, `+rulesKey() : String`, `+hasLevels() : bool`, `+hasBest() : bool`, `+best() : Map<String, int>`, `+hasSavedGame() : bool`, `+isLastPlayed() : bool`, `+savedLevelId() : String`
 
 #### `MoveResult` — response model
 
@@ -2070,8 +2071,8 @@ application · `hexablock_application` · `session` · Traces: FR-02, LEVEL-1, C
 
 One level of the level selector: its id, number and difficulty, whether it is unlocked (LEVEL-1) and the statistics of its best result (key → value, P-1; read only where hasBest). Primitives only (Martin, ch. 22).
 
-- **Attributes:** `-levelId: String`, `-number: int`, `-difficulty: int`, `-unlocked: bool`, `-hasBest: bool`, `-best: Map<String, int>`
-- **Operations:** `+LevelSummary(levelId : String, number : int, difficulty : int, unlocked : bool, hasBest : bool, best : Map<String, int>)`, `+levelId() : String`, `+number() : int`, `+difficulty() : int`, `+unlocked() : bool`, `+hasBest() : bool`, `+best() : Map<String, int>`
+- **Attributes:** `-levelId: String`, `-number: int`, `-difficulty: int`, `-unlocked: bool`, `-hasBest: bool`, `-best: Map<String, int>`, `-hasSavedGame: bool`
+- **Operations:** `+LevelSummary(levelId : String, number : int, difficulty : int, unlocked : bool, hasBest : bool, best : Map<String, int>, hasSavedGame : bool)`, `+levelId() : String`, `+number() : int`, `+difficulty() : int`, `+unlocked() : bool`, `+hasBest() : bool`, `+best() : Map<String, int>`, `+hasSavedGame() : bool`
 
 #### `LeaderboardEntry` — response model
 
@@ -2390,7 +2391,7 @@ adapters · `hexablock_adapters` · `presentation` · Observer (concrete subject
 Levels of a level-based game with progress and locks.
 
 - **Attributes:** `-listLevels: IListLevelsUseCase`, `-levels: List<LevelSummary>`
-- **Operations:** `+LevelSelectViewModel(listLevels : IListLevelsUseCase)`, `+levels() : List<LevelSummary>`, `+load(gameId : String) : Future<void>`
+- **Operations:** `+LevelSelectViewModel(listLevels : IListLevelsUseCase)`, `+levels() : List<LevelSummary>`, `+load(gameId : String) : Future<void>`, `+savedLevel() : LevelSummary`
 - **Relations:** generalization `ViewModel`; association `IListLevelsUseCase` [1] listLevels
 
 #### `GameViewModel` — viewmodel
@@ -2456,7 +2457,7 @@ adapters · `hexablock_adapters` · `variants/hexa_lines` · Traces: C-20, C-22,
 The Hexa Lines module: builds HexaLinesFactory with the seed, the catalog and the configured radius, assembles the engine and wraps it in a GameSession with its presenter and codec. It saves games (FR-16) and has no levels, so checkLevel accepts none; isBetter is the high-score order (RANK-1).
 
 - **Attributes:** `-gameId: String`, `-nameKey: String`, `-rulesKey: String`, `-hasLevels: bool`, `-catalog: List<LinesPiece>`, `-random: IRandomSource`, `-topology: ITopology`, `-radius: int`, `-presenter: IVariantPresenter<LinesMove, LinesState>`, `-codec: IStateCodec<LinesState>`
-- **Operations:** `+HexaLinesModule(catalog : List<LinesPiece>, random : IRandomSource, topology : ITopology, radius : int, presenter : IVariantPresenter<LinesMove, LinesState>, codec : IStateCodec<LinesState>)`, `+gameId() : String`, `+nameKey() : String`, `+rulesKey() : String`, `+hasLevels() : bool`, `+savesGames() : bool`, `+startSession(levelDocument : String, seed : int) : IPlayableSession`, `+resumeSession(saved : SavedGame) : IPlayableSession`, `+checkLevel(document : String) : bool`, `+isBetter(candidate : GameResult, best : GameResult) : bool`
+- **Operations:** `+HexaLinesModule(catalog : List<LinesPiece>, random : IRandomSource, topology : ITopology, radius : int, presenter : IVariantPresenter<LinesMove, LinesState>, codec : IStateCodec<LinesState>)`, `+gameId() : String`, `+nameKey() : String`, `+rulesKey() : String`, `+hasLevels() : bool`, `+savesGames() : bool`, `+startSession(levelDocument : String, seed : int) : IPlayableSession`, `+resumeSession(saved : SavedGame, levelDocument : String) : IPlayableSession`, `+checkLevel(document : String) : bool`, `+isBetter(candidate : GameResult, best : GameResult) : bool`
 - **Relations:** realization `IVariantModule`; association `GameSession` (creates); association `GameAssembler` (uses); association `HexaLinesFactory` (creates); association `IVariantPresenter` [1] presenter; association `IStateCodec` [1] codec
 
 #### `LinesPresenter` — class
@@ -2498,11 +2499,31 @@ LinesState ⇄ saved-game payload (JSON with primitives, source cursor included)
 
 adapters · `hexablock_adapters` · `variants/hexa_fit` · Traces: C-20, C-22, NFR-01
 
-The Hexa Fit module: maps the level document to a FitLevel, builds HexaFitFactory, assembles the engine and wraps it in a GameSession. It ignores the seed (Fit has no randomness) and saves no games. checkLevel runs FitLevelMapper (and so FitLevelBuilder) on a downloaded document (ADR-0009 §4); isBetter is FitLevelProgress's order (stars, moves, seconds; RANK-1).
+Hexa Fit variant module in layer 3: parses levels through FitLevelMapper, assembles HexaFitFactory on the clock port, saves and resumes games with FitStateMapper behind a FitSessionCodec per session (pieces, rotations, moves, elapsed time and undo/redo history; FR-16), and compares results under RANK-1.
 
 - **Attributes:** `-gameId: String`, `-nameKey: String`, `-rulesKey: String`, `-hasLevels: bool`, `-levelMapper: FitLevelMapper`, `-clock: IClock`, `-presenter: IVariantPresenter<FitMove, FitState>`
-- **Operations:** `+HexaFitModule(levelMapper : FitLevelMapper, clock : IClock, presenter : IVariantPresenter<FitMove, FitState>)`, `+gameId() : String`, `+nameKey() : String`, `+rulesKey() : String`, `+hasLevels() : bool`, `+savesGames() : bool`, `+startSession(levelDocument : String, seed : int) : IPlayableSession`, `+resumeSession(saved : SavedGame) : IPlayableSession`, `+checkLevel(document : String) : bool`, `+isBetter(candidate : GameResult, best : GameResult) : bool`
-- **Relations:** realization `IVariantModule`; association `GameSession` (creates); association `GameAssembler` (uses); association `HexaFitFactory` (creates); association `FitLevelMapper` [1] levelMapper; association `IVariantPresenter` [1] presenter
+- **Operations:** `+HexaFitModule(levelMapper : FitLevelMapper, clock : IClock, presenter : IVariantPresenter<FitMove, FitState>)`, `+gameId() : String`, `+nameKey() : String`, `+rulesKey() : String`, `+hasLevels() : bool`, `+savesGames() : bool`, `+startSession(levelDocument : String, seed : int) : IPlayableSession`, `+resumeSession(saved : SavedGame, levelDocument : String) : IPlayableSession`, `+checkLevel(document : String) : bool`, `+isBetter(candidate : GameResult, best : GameResult) : bool`
+- **Relations:** realization `IVariantModule`; association `GameSession` (creates); association `GameAssembler` (uses); association `HexaFitFactory` (creates); association `FitLevelMapper` [1] levelMapper; association `IVariantPresenter` [1] presenter; association `FitStateMapper` (creates); association `FitSessionCodec` (creates)
+
+#### `FitStateMapper` — mapper
+
+adapters · `hexablock_adapters` · `variants/hexa_fit` · Traces: FR-16, FR-45, FIT-5, NFR-05
+
+FitState ⇄ saved-game payload (JSON with placed and free pieces in their current rotation, move count, elapsed time and undo/redo snapshot stacks).
+
+- **Attributes:** `-topology: ITopology`
+- **Operations:** `+FitStateMapper(topology : ITopology)`, `+encode(state : FitState) : String`, `+encodeSession(state : FitState, elapsed : Duration, past : List<FitSnapshot>, future : List<FitSnapshot>) : String`, `+decode(payload : String) : FitState {exception InvalidValueError}`, `+decodeSession(payload : String) : DecodedFitSession {exception InvalidValueError}`
+- **Relations:** realization `IStateCodec<FitState>`; association `ITopology` [1] topology
+
+#### `FitSessionCodec` — class
+
+adapters · `hexablock_adapters` · `variants/hexa_fit` · Traces: FR-16, FR-45, FIT-5
+
+The codec of one Fit session: encode saves, with the state, the time and the undo and redo stacks its factory tracks; decode reads the state back. One per session.
+
+- **Attributes:** `-mapper: FitStateMapper`, `-factory: HexaFitFactory`
+- **Operations:** `+FitSessionCodec(mapper : FitStateMapper, factory : HexaFitFactory)`, `+encode(state : FitState) : String`, `+decode(payload : String) : FitState {exception InvalidValueError}`
+- **Relations:** realization `IStateCodec<FitState>`; association `FitStateMapper` [1] mapper; association `HexaFitFactory` [1] factory
 
 #### `FitPresenter` — class
 
@@ -2521,7 +2542,7 @@ adapters · `hexablock_adapters` · `variants/hexa_fit` · Builder (director) ·
 Level document → FitLevel through a new FitLevelBuilder per level, so every check of the format runs, the registered-topology check included.
 
 - **Attributes:** `-topologies: TopologyRegistry`, `-levels: LevelMapper`
-- **Operations:** `+FitLevelMapper(topologies : TopologyRegistry, levels : LevelMapper)`, `+toLevel(document : String) : FitLevel {exception InvalidValueError}`
+- **Operations:** `+FitLevelMapper(topologies : TopologyRegistry, levels : LevelMapper)`, `+toLevel(document : String) : FitLevel {exception InvalidValueError}`, `+topologyOf(document : String) : ITopology`
 - **Relations:** association `TopologyRegistry` [1] topologies; association `LevelMapper` [1] levels; association `FitLevelBuilder` (creates); association `JsonFields` [1] (reads)
 
 ### Hexa Sort (adapters)
@@ -2532,11 +2553,21 @@ Level document → FitLevel through a new FitLevelBuilder per level, so every ch
 
 adapters · `hexablock_adapters` · `variants/hexa_sort` · Traces: C-20, C-22, NFR-01
 
-The Hexa Sort module: maps the level document to a SortLevel, builds HexaSortFactory (which takes the level's seed, SORT-6, not the session's), assembles the engine and wraps it in a GameSession. It saves no games. checkLevel runs SortLevelMapper (and so SortLevelBuilder) on a downloaded document; isBetter is SortLevelProgress's order (stars, moves; RANK-1).
+Hexa Sort variant module in layer 3: parses levels through SortLevelMapper, assembles HexaSortFactory on the random port, saves and resumes games with SortStateMapper (stacks, goals, moves, score and seeded generator cursor; FR-16), and compares results under RANK-1.
 
 - **Attributes:** `-gameId: String`, `-nameKey: String`, `-rulesKey: String`, `-hasLevels: bool`, `-levelMapper: SortLevelMapper`, `-random: IRandomSource`, `-presenter: IVariantPresenter<SortMove, SortState>`
-- **Operations:** `+HexaSortModule(levelMapper : SortLevelMapper, random : IRandomSource, presenter : IVariantPresenter<SortMove, SortState>)`, `+gameId() : String`, `+nameKey() : String`, `+rulesKey() : String`, `+hasLevels() : bool`, `+savesGames() : bool`, `+startSession(levelDocument : String, seed : int) : IPlayableSession`, `+resumeSession(saved : SavedGame) : IPlayableSession`, `+checkLevel(document : String) : bool`, `+isBetter(candidate : GameResult, best : GameResult) : bool`
-- **Relations:** realization `IVariantModule`; association `GameSession` (creates); association `GameAssembler` (uses); association `HexaSortFactory` (creates); association `SortLevelMapper` [1] levelMapper; association `IVariantPresenter` [1] presenter
+- **Operations:** `+HexaSortModule(levelMapper : SortLevelMapper, random : IRandomSource, presenter : IVariantPresenter<SortMove, SortState>)`, `+gameId() : String`, `+nameKey() : String`, `+rulesKey() : String`, `+hasLevels() : bool`, `+savesGames() : bool`, `+startSession(levelDocument : String, seed : int) : IPlayableSession`, `+resumeSession(saved : SavedGame, levelDocument : String) : IPlayableSession`, `+checkLevel(document : String) : bool`, `+isBetter(candidate : GameResult, best : GameResult) : bool`
+- **Relations:** realization `IVariantModule`; association `GameSession` (creates); association `GameAssembler` (uses); association `HexaSortFactory` (creates); association `SortLevelMapper` [1] levelMapper; association `IVariantPresenter` [1] presenter; association `SortStateMapper` (creates)
+
+#### `SortStateMapper` — mapper
+
+adapters · `hexablock_adapters` · `variants/hexa_sort` · Traces: FR-16, NFR-05
+
+SortState ⇄ saved-game payload (JSON with board stacks, offered stack, goals, moves, score and seeded generator cursor). decode restores the seeded source via source.restoredAt(cursor).
+
+- **Attributes:** `-topology: ITopology`, `-source: IPieceSource<ColorStack>`
+- **Operations:** `+SortStateMapper(topology : ITopology, source : IPieceSource<ColorStack>)`, `+encode(state : SortState) : String`, `+decode(payload : String) : SortState {exception InvalidValueError}`
+- **Relations:** realization `IStateCodec<SortState>`; association `ITopology` [1] topology; association `IPieceSource` [1] source
 
 #### `SortPresenter` — class
 
@@ -2554,7 +2585,7 @@ adapters · `hexablock_adapters` · `variants/hexa_sort` · Builder (director) �
 Level document → SortLevel through a new SortLevelBuilder per level, so every check of the format runs, the registered-topology check included.
 
 - **Attributes:** `-topologies: TopologyRegistry`, `-levels: LevelMapper`
-- **Operations:** `+SortLevelMapper(topologies : TopologyRegistry, levels : LevelMapper)`, `+toLevel(document : String) : SortLevel {exception InvalidValueError}`
+- **Operations:** `+SortLevelMapper(topologies : TopologyRegistry, levels : LevelMapper)`, `+toLevel(document : String) : SortLevel {exception InvalidValueError}`, `+topologyOf(document : String) : ITopology`
 - **Relations:** association `TopologyRegistry` [1] topologies; association `LevelMapper` [1] levels; association `SortLevelBuilder` (creates); association `JsonFields` [1] (reads)
 
 ### Hexa Merge (adapters)
@@ -2568,7 +2599,7 @@ adapters · `hexablock_adapters` · `variants/hexa_merge` · Traces: C-20, C-22,
 The Hexa Merge module: builds HexaMergeFactory with the seed, the configured radius, target 2048 and the spawn odds it receives (fourPerHundred, 10 by default), assembles the engine and wraps it in a GameSession with its presenter and codec. It saves games (FR-16) and has no levels; isBetter is the high-score order.
 
 - **Attributes:** `-gameId: String`, `-nameKey: String`, `-rulesKey: String`, `-hasLevels: bool`, `-random: IRandomSource`, `-topology: ITopology`, `-radius: int`, `-presenter: IVariantPresenter<MergeMove, MergeState>`, `-codec: IStateCodec<MergeState>`, `-fourPerHundred: int`
-- **Operations:** `+HexaMergeModule(random : IRandomSource, topology : ITopology, radius : int, presenter : IVariantPresenter<MergeMove, MergeState>, codec : IStateCodec<MergeState>, fourPerHundred : int)`, `+gameId() : String`, `+nameKey() : String`, `+rulesKey() : String`, `+hasLevels() : bool`, `+savesGames() : bool`, `+startSession(levelDocument : String, seed : int) : IPlayableSession`, `+resumeSession(saved : SavedGame) : IPlayableSession`, `+checkLevel(document : String) : bool`, `+isBetter(candidate : GameResult, best : GameResult) : bool`
+- **Operations:** `+HexaMergeModule(random : IRandomSource, topology : ITopology, radius : int, presenter : IVariantPresenter<MergeMove, MergeState>, codec : IStateCodec<MergeState>, fourPerHundred : int)`, `+gameId() : String`, `+nameKey() : String`, `+rulesKey() : String`, `+hasLevels() : bool`, `+savesGames() : bool`, `+startSession(levelDocument : String, seed : int) : IPlayableSession`, `+resumeSession(saved : SavedGame, levelDocument : String) : IPlayableSession`, `+checkLevel(document : String) : bool`, `+isBetter(candidate : GameResult, best : GameResult) : bool`
 - **Relations:** realization `IVariantModule`; association `GameSession` (creates); association `GameAssembler` (uses); association `HexaMergeFactory` (creates); association `IVariantPresenter` [1] presenter; association `IStateCodec` [1] codec
 
 #### `MergePresenter` — class

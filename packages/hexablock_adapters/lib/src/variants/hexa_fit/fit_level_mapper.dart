@@ -12,6 +12,10 @@ class FitLevelMapper {
   final TopologyRegistry _topologies;
   final LevelMapper _levels;
 
+  /// The topology resolved for [document].
+  ITopology topologyOf(String document) =>
+      _topologies.resolve(_levels.parse(document).topology);
+
   /// The checked level of [document].
   FitLevel toLevel(String document) {
     final dto = _levels.parse(document);

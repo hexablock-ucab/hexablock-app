@@ -30,7 +30,10 @@ class _TestGame implements IVariantModule {
       throw UnimplementedError();
 
   @override
-  IPlayableSession resumeSession(SavedGame saved) => throw UnimplementedError();
+  IPlayableSession resumeSession(
+    SavedGame saved, [
+    String levelDocument = '',
+  ]) => throw UnimplementedError();
 
   @override
   bool checkLevel(String document) => false;
@@ -60,7 +63,7 @@ void main() {
 
   test('should_include_best_progress_saved_state_and_last_played_when_repositories_are_wired', () async {
     final registry = VariantRegistry()
-      ..register(_TestGame('hexa-fit', hasLevels: true))
+      ..register(_TestGame('hexa-fit', hasLevels: true, savesGames: true))
       ..register(_TestGame('hexa-lines', savesGames: true));
     final progress = InMemoryProgressRepository();
     final savedGames = InMemorySavedGameRepository();
@@ -75,7 +78,16 @@ void main() {
       ProgressMother.levelStars('hexa-fit', 'hexa-fit-002', 2),
     );
     await progress.save(guest, ProgressMother.endlessScore('hexa-lines', 420));
-    await savedGames.save((gameId: 'hexa-lines', payload: 'state-1'));
+    await savedGames.save((
+      gameId: 'hexa-fit',
+      levelId: 'hexa-fit-002',
+      payload: 'fit-state',
+    ));
+    await savedGames.save((
+      gameId: 'hexa-lines',
+      levelId: '',
+      payload: 'state-1',
+    ));
     await savedGames.rememberLastPlayed((gameId: 'hexa-lines', levelId: ''));
 
     final games = await ListGamesUseCase(
@@ -87,11 +99,13 @@ void main() {
 
     expect(games[0].hasBest, isTrue);
     expect(games[0].best, {'stars': 5});
-    expect(games[0].hasSavedGame, isFalse);
+    expect(games[0].hasSavedGame, isTrue);
+    expect(games[0].savedLevelId, 'hexa-fit-002');
     expect(games[0].isLastPlayed, isFalse);
     expect(games[1].hasBest, isTrue);
     expect(games[1].best, {'score': 420});
     expect(games[1].hasSavedGame, isTrue);
+    expect(games[1].savedLevelId, '');
     expect(games[1].isLastPlayed, isTrue);
   });
 

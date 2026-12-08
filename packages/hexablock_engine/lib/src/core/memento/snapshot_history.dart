@@ -36,10 +36,33 @@ class SnapshotHistory<
     }
   }
 
+  /// A history restored from a saved game with [past] snapshots already
+  /// recorded (FR-16, FR-45); refuses a [limit] below 1 or smaller than
+  /// `past.length` (check `history-limit`).
+  SnapshotHistory.restored(
+    IRestorable<TState> target,
+    TState initial,
+    List<TSnapshot> past, [
+    int? limit,
+  ]) : _target = target,
+       _latest = initial,
+       _limit = limit {
+    if (limit != null && (limit < 1 || past.length > limit)) {
+      throw InvalidValueError(
+        'history limit $limit cannot hold ${past.length} snapshots',
+        'history-limit',
+      );
+    }
+    _past.addAll(past);
+  }
+
   final IRestorable<TState> _target;
   final int? _limit;
   final List<TSnapshot> _past = [];
   TState _latest;
+
+  /// The recorded undo snapshots, oldest first, for saving a game (FR-16).
+  List<TSnapshot> get past => List.unmodifiable(_past);
 
   @override
   bool get canUndo => _past.isNotEmpty;

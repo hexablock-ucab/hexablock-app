@@ -27,7 +27,7 @@ package "hexablock_application / variants" {
     +hasLevels() : bool
     +savesGames() : bool
     +startSession(levelDocument : String, seed : int) : IPlayableSession
-    +resumeSession(saved : SavedGame) : IPlayableSession
+    +resumeSession(saved : SavedGame, levelDocument : String) : IPlayableSession
     +checkLevel(document : String) : bool
     +isBetter(candidate : GameResult, best : GameResult) : bool
   }
@@ -173,8 +173,9 @@ package "hexablock_application / session" {
     -best : Map<String, int>
     -hasSavedGame : bool
     -isLastPlayed : bool
+    -savedLevelId : String
     --
-    +GameSummary(gameId : String, nameKey : String, rulesKey : String, hasLevels : bool, hasBest : bool, best : Map<String, int>, hasSavedGame : bool, isLastPlayed : bool)
+    +GameSummary(gameId : String, nameKey : String, rulesKey : String, hasLevels : bool, hasBest : bool, best : Map<String, int>, hasSavedGame : bool, isLastPlayed : bool, savedLevelId : String)
     +gameId() : String
     +nameKey() : String
     +rulesKey() : String
@@ -183,6 +184,7 @@ package "hexablock_application / session" {
     +best() : Map<String, int>
     +hasSavedGame() : bool
     +isLastPlayed() : bool
+    +savedLevelId() : String
   }
   class MoveResult << (■,#7E57C2) Response Model >> #ECE2F7 {
     -end : GameEnd
@@ -216,14 +218,16 @@ package "hexablock_application / session" {
     -unlocked : bool
     -hasBest : bool
     -best : Map<String, int>
+    -hasSavedGame : bool
     --
-    +LevelSummary(levelId : String, number : int, difficulty : int, unlocked : bool, hasBest : bool, best : Map<String, int>)
+    +LevelSummary(levelId : String, number : int, difficulty : int, unlocked : bool, hasBest : bool, best : Map<String, int>, hasSavedGame : bool)
     +levelId() : String
     +number() : int
     +difficulty() : int
     +unlocked() : bool
     +hasBest() : bool
     +best() : Map<String, int>
+    +hasSavedGame() : bool
   }
   class LeaderboardEntry << (■,#7E57C2) Response Model >> #ECE2F7 {
     -rank : int

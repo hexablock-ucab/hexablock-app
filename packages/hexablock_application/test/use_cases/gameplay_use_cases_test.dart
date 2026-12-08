@@ -519,97 +519,167 @@ void main() {
     );
   });
 
-  group(
-    'ListLevels, Continue fallback, SessionManager and GameSession guards',
-    () {
-      test(
-        'should_merge_bundled_and_downloaded_levels_when_listing_levels',
-        () async {
-          final api = ApplyMoveTestApi();
-          api.levels.seedDownloaded('hexa-fit', [
-            (
-              header: ProgressMother.levelHeader(
-                'hexa-fit',
-                1,
-                version: 2,
-                difficulty: 4,
-              ),
-              document: 'fit-001',
-            ),
-          ]);
-
-          final summaries = await api.listLevels.execute('hexa-fit');
-
-          expect(summaries.length, 2);
-          expect(summaries[0].levelId, 'hexa-fit-001');
-          expect(summaries[0].number, 1);
-          expect(summaries[0].difficulty, 4);
-          expect(summaries[0].unlocked, isTrue);
-          expect(summaries[0].hasBest, isFalse);
-          expect(summaries[0].best, isEmpty);
-          expect(summaries[1].unlocked, isFalse);
-        },
-      );
-
-      test(
-        'should_close_the_session_when_the_player_leaves_a_fit_level',
-        () async {
-          final api = ApplyMoveTestApi();
-          await api.givenAFitLevelStarted();
-
-          await api.leaveGame.execute();
-
-          expect(api.sessions.hasActive, isFalse);
-        },
-      );
-
-      test(
-        'should_restart_last_level_when_continuing_non_saveable_variant',
-        () async {
-          final api = ApplyMoveTestApi();
-          await api.givenPlayedAndLeft('hexa-fit', levelId: 'hexa-fit-001');
-
-          final continued = await api.whenPlayerContinues('hexa-fit');
-
-          expect(continued.isLocked, isFalse);
-          expect(api.sessions.active.gameId, 'hexa-fit');
-          expect(api.sessions.active.levelId, 'hexa-fit-001');
-        },
-      );
-
-      test('should_refuse_to_give_the_active_session_when_no_game_is_open', () {
+  group('ListLevels, Continue fallback, SessionManager and GameSession guards', () {
+    test(
+      'should_merge_bundled_and_downloaded_levels_when_listing_levels',
+      () async {
         final api = ApplyMoveTestApi();
-
-        void act() => api.sessions.active;
-
-        expect(act, throwsStateError);
-      });
-
-      test('should_refuse_to_save_when_the_game_does_not_keep_saves', () {
-        final fitSession = ApplyMoveTestApi().fitSession();
-
-        void act() => fitSession.save();
-
-        expect(fitSession.canBeSaved, isFalse);
-        expect(act, throwsStateError);
-      });
-
-      test('should_refuse_to_save_when_the_codec_gives_an_empty_payload', () {
-        final brokenSession = ApplyMoveTestApi().mergeSessionWithAnEmptyCodec();
-
-        void act() => brokenSession.save();
-
-        expect(
-          act,
-          throwsA(
-            isA<InvalidValueError>().having(
-              (e) => e.check,
-              'check',
-              'saved-game-payload',
+        api.levels.seedDownloaded('hexa-fit', [
+          (
+            header: ProgressMother.levelHeader(
+              'hexa-fit',
+              1,
+              version: 2,
+              difficulty: 4,
             ),
+            document: 'fit-001',
           ),
-        );
-      });
-    },
-  );
+        ]);
+
+        final summaries = await api.listLevels.execute('hexa-fit');
+
+        expect(summaries.length, 2);
+        expect(summaries[0].levelId, 'hexa-fit-001');
+        expect(summaries[0].number, 1);
+        expect(summaries[0].difficulty, 4);
+        expect(summaries[0].unlocked, isTrue);
+        expect(summaries[0].hasBest, isFalse);
+        expect(summaries[0].best, isEmpty);
+        expect(summaries[1].unlocked, isFalse);
+      },
+    );
+
+    test(
+      'should_close_the_session_when_the_player_leaves_a_fit_level',
+      () async {
+        final api = ApplyMoveTestApi();
+        await api.givenAFitLevelStarted();
+
+        await api.leaveGame.execute();
+
+        expect(api.sessions.hasActive, isFalse);
+      },
+    );
+
+    test(
+      'should_restart_last_level_when_continuing_non_saveable_variant',
+      () async {
+        final api = ApplyMoveTestApi();
+        await api.givenPlayedAndLeft('hexa-fit', levelId: 'hexa-fit-001');
+
+        final continued = await api.whenPlayerContinues('hexa-fit');
+
+        expect(continued.isLocked, isFalse);
+        expect(api.sessions.active.gameId, 'hexa-fit');
+        expect(api.sessions.active.levelId, 'hexa-fit-001');
+      },
+    );
+
+    test('should_refuse_to_give_the_active_session_when_no_game_is_open', () {
+      final api = ApplyMoveTestApi();
+
+      void act() => api.sessions.active;
+
+      expect(act, throwsStateError);
+    });
+
+    test('should_resume_saved_sort_game_without_losing_saved_fit_game_when_switching_variants', () async {
+      final api = ApplyMoveTestApi();
+      await api.givenASortStackPlaced();
+      await api.leaveGame.execute();
+      await api.givenAFitLevelStarted();
+      await api.whenPlayerActs(PlayerIntent.drop(0, [0, 0]));
+      await api.leaveGame.execute();
+
+      final resumedSort = await api.whenPlayerContinues('hexa-sort');
+
+      expect(resumedSort.isLocked, isFalse);
+      expect(resumedSort.gameId, 'hexa-sort');
+      expect(resumedSort.levelId, 'hexa-sort-001');
+      expect(await api.savedGames.hasSaved('hexa-fit'), isTrue);
+    });
+
+    test(
+      'should_mark_only_the_saved_level_when_listing_levels_with_a_save',
+      () async {
+        final api = ApplyMoveTestApi();
+        await api.givenASortStackPlaced();
+        await api.leaveGame.execute();
+
+        final sortLevels = await api.listLevels.execute('hexa-sort');
+
+        expect(sortLevels[0].hasSavedGame, isTrue);
+        expect(sortLevels[1].hasSavedGame, isFalse);
+      },
+    );
+
+    test(
+      'should_discard_stale_save_and_start_level_when_saved_level_is_missing',
+      () async {
+        final api = ApplyMoveTestApi();
+        await api.savedGames.save((
+          gameId: 'hexa-fit',
+          levelId: 'hexa-fit-999',
+          payload: 'stale',
+        ));
+        await api.savedGames.rememberLastPlayed((
+          gameId: 'hexa-fit',
+          levelId: 'hexa-fit-001',
+        ));
+
+        final fallback = await api.whenPlayerContinues('hexa-fit');
+
+        expect(fallback.isLocked, isFalse);
+        expect(fallback.levelId, 'hexa-fit-001');
+        expect(await api.savedGames.hasSaved('hexa-fit'), isFalse);
+      },
+    );
+
+    test(
+      'should_open_the_first_level_when_the_saved_last_level_left_the_catalog',
+      () async {
+        final api = ApplyMoveTestApi();
+        await api.savedGames.save((
+          gameId: 'hexa-fit',
+          levelId: 'hexa-fit-999',
+          payload: 'stale',
+        ));
+        await api.savedGames.rememberLastPlayed((
+          gameId: 'hexa-fit',
+          levelId: 'hexa-fit-999',
+        ));
+
+        final fallback = await api.whenPlayerContinues('hexa-fit');
+
+        expect(fallback.isLocked, isFalse);
+        expect(fallback.levelId, 'hexa-fit-001');
+      },
+    );
+
+    test('should_refuse_to_save_when_the_game_does_not_keep_saves', () {
+      final fitSession = ApplyMoveTestApi().unsavedFitSession();
+
+      void act() => fitSession.save();
+
+      expect(fitSession.canBeSaved, isFalse);
+      expect(act, throwsStateError);
+    });
+
+    test('should_refuse_to_save_when_the_codec_gives_an_empty_payload', () {
+      final brokenSession = ApplyMoveTestApi().mergeSessionWithAnEmptyCodec();
+
+      void act() => brokenSession.save();
+
+      expect(
+        act,
+        throwsA(
+          isA<InvalidValueError>().having(
+            (e) => e.check,
+            'check',
+            'saved-game-payload',
+          ),
+        ),
+      );
+    });
+  });
 }

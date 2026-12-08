@@ -98,8 +98,11 @@ class PersistenceTestApi {
       (await progress.bestOf(owner, 'hexa-merge', '')).best.stats['score'];
 
   /// A Hexa Lines game is saved.
-  Future<void> givenASavedLinesGame() =>
-      savedGames.save((gameId: 'hexa-lines', payload: '{"score":42}'));
+  Future<void> givenASavedLinesGame() => savedGames.save((
+    gameId: 'hexa-lines',
+    levelId: '',
+    payload: '{"score":42}',
+  ));
 
   /// The bundled header of the first Hexa Fit level.
   Future<LevelHeader> firstFitHeader() async =>

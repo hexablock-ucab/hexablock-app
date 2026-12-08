@@ -228,6 +228,7 @@ package "hexablock_adapters / presentation" {
     +LevelSelectViewModel(listLevels : IListLevelsUseCase)
     +levels() : List<LevelSummary>
     +load(gameId : String) : Future<void>
+    +savedLevel() : LevelSummary
   }
   class GameViewModel << (●,#2F6DB5) ViewModel >> #DCEBFA {
     -view : SessionView

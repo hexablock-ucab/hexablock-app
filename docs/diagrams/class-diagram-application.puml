@@ -108,7 +108,7 @@ package "hexablock_application / use_cases" {
   }
   class ListLevelsUseCase << (■,#7E57C2) Use Case >> #ECE2F7 {
     --
-    +ListLevelsUseCase(levels : ILevelRepository, progress : IProgressRepository, player : CurrentPlayer)
+    +ListLevelsUseCase(levels : ILevelRepository, progress : IProgressRepository, player : CurrentPlayer, savedGames : ISavedGameRepository)
     +execute(gameId : String) : Future<List<LevelSummary>>
   }
   class StartGameUseCase << (■,#7E57C2) Use Case >> #ECE2F7 {
@@ -290,6 +290,7 @@ ListLevelsUseCase --> "1" IProgressRepository : progress
 ListLevelsUseCase --> "1" CurrentPlayer : player
 ListLevelsUseCase --> LevelCatalog : uses >
 ListLevelsUseCase --> LevelSummary : creates >
+ListLevelsUseCase --> "1" ISavedGameRepository : savedGames
 StartGameUseCase ..|> IStartGameUseCase
 StartGameUseCase --> "1" VariantRegistry : registry
 StartGameUseCase --> "1" ILevelRepository : levels

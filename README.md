@@ -61,7 +61,7 @@ The project follows Clean Architecture (Martin, 2017): four concentric layers wh
 |---|---|---|---|
 | Entities | `hexablock_engine` | Generic `Board<TCell>`, `ITopology` / `HexTopology`, `GameEngine`, `GameAssembler`, `GamePhase`, `SnapshotHistory`, `GameStopwatch`, reusable rules (`LineClearRule`, `SlideMergeRule`), and the four variant domains (`hexa_lines`, `hexa_fit`, `hexa_sort`, `hexa_merge`). | Any other package; Flutter, `dart:io`, storage or network libraries. The random generator and the clock come in through ports (`IRandomSource`, `IClock`); the algorithm is an adapter ([ADR-0011](docs/adr/0011-seeded-generator-as-an-adapter.md)). |
 | Use cases | `hexablock_application` | `GameSession`, `SessionManager`, `CurrentPlayer`, `IPlayableSession`, `IVariantModule`, output ports (`IProgressRepository`, `ILevelRepository`, `ISavedGameRepository`, `ISessionStore`, `IPreferencesRepository`, `ISessionListener`, `IStateCodec`), and one-class-per-use-case operations (`StartGameUseCase`, `ContinueGameUseCase`, `RetryGameUseCase`, `PlayNextLevelUseCase`, `LeaveGameUseCase`, `ApplyMoveUseCase`, `UndoMoveUseCase`, `RedoMoveUseCase`, `PauseGameUseCase`, `ResumeGameUseCase`, `ListLevelsUseCase`, `ListGamesUseCase`, preferences). | `hexablock_adapters`, `app`; Flutter, `dart:io`, storage or network libraries |
-| Interface adapters | `hexablock_adapters` | Drift local database (`AppDatabase`, `DriftProgressRepository`, `DriftSavedGameRepository`, `DriftLevelRepository`), `KeyValuePreferencesRepository`, `SecureSessionStore`, `Mulberry32`, saved-state codecs (`LinesStateCodec`, `MergeStateCodec`), presenters and `IVariantModule` implementations for all 4 variants, level mappers, and plain-Dart view models (`HomeViewModel`, `LevelSelectViewModel`, `GameViewModel`, `SettingsViewModel`). | `app` |
+| Interface adapters | `hexablock_adapters` | Drift local database (`AppDatabase`, `DriftProgressRepository`, `DriftSavedGameRepository`, `DriftLevelRepository`), `KeyValuePreferencesRepository`, `SecureSessionStore`, `Mulberry32`, saved-state codecs (`LinesStateMapper`, `FitStateMapper`, `SortStateMapper`, `MergeStateMapper`), presenters and `IVariantModule` implementations for all 4 variants, level mappers, and plain-Dart view models (`HomeViewModel`, `LevelSelectViewModel`, `GameViewModel`, `SettingsViewModel`). | `app` |
 | Frameworks & drivers | `app` | `CompositionRoot`, unified 4-variant `GameScreen`, `HomeScreen` (with Continue card), `LevelSelectScreen`, `SettingsScreen`, `CreditsScreen`, how to play, `HexBoardRenderer`, `AudioManager`, and Flutter platform drivers (the `drift_flutter` database opener, `FlutterAssetReader`, `SharedPreferencesStore`, `FlutterSecureStore`, `SystemClock`, `AudioplayersSoundPlayer`). | — (outermost layer) |
 
 Placements that are not obvious:
@@ -75,7 +75,7 @@ Placements that are not obvious:
 
 - **`GameSession<TCell, TMove, TState>`** adapts a typed `AssembledGame` + `IVariantPresenter` + optional `IStateCodec` into the untyped `IPlayableSession` interface, translating `PlayerIntent` gestures into domain moves, projecting immutable `SessionView` snapshots, and publishing `SessionUpdate` notifications to `ISessionListener`.
 - **`SessionManager`** (single-scoped service) holds the active `IPlayableSession`, tracks the current game/level identity, and bridges `StartGameUseCase`, `ContinueGameUseCase`, `RetryGameUseCase`, `PlayNextLevelUseCase`, `LeaveGameUseCase`, `ApplyMoveUseCase`, `UndoMoveUseCase`, `RedoMoveUseCase`, `PauseGameUseCase`, and `ResumeGameUseCase`.
-- **Progress and Continue:** `ApplyMoveUseCase` evaluates end-of-game results, persists new personal bests via `IProgressRepository` (never worsening stored progress), unlocks subsequent levels in `ListLevelsUseCase`, and clears finished saved games. `LeaveGameUseCase` saves serializable endless games (Hexa Lines, Hexa Merge) via `ISavedGameRepository` so `ContinueGameUseCase` restores them on demand.
+- **Progress and Continue:** `ApplyMoveUseCase` evaluates end-of-game results, persists new personal bests via `IProgressRepository` (never worsening stored progress), unlocks subsequent levels in `ListLevelsUseCase`, and clears finished saved games. `LeaveGameUseCase` and `PauseGameUseCase` save in-progress games for all four variants (Hexa Lines, Hexa Fit, Hexa Sort, Hexa Merge) via `ISavedGameRepository` — one saved game per variant, keeping the last level left for level-based variants — so `ContinueGameUseCase` restores any variant independently on demand (`FR-16`).
 
 ### Local Persistence (Layer 3) — Drift Repositories
 
@@ -83,16 +83,16 @@ Placements that are not obvious:
 
 - **`AppDatabase`** defines tables for progress, saved games, and downloaded/cached levels, and receives its executor: integration and widget tests pass `NativeDatabase.memory()` (C-24a, C-24c), and `app/lib/platform/database_opener.dart` opens, with `drift_flutter`, a SQLite file on a phone or SQLite on WebAssembly in a browser.
 - **`DriftProgressRepository`** persists level completions, stars, best moves/time, and endless high scores with never-worsen merge semantics and pending-sync tracking.
-- **`DriftSavedGameRepository`** stores and restores encoded snapshots produced by `LinesStateCodec` and `MergeStateCodec`.
+- **`DriftSavedGameRepository`** stores and restores encoded snapshots produced by `LinesStateMapper`, `FitStateMapper`, `SortStateMapper`, and `MergeStateMapper` — one row per `gameId` with its `levelId` (`AppDatabase` schema v2) so variants never overwrite each other (`FR-16`).
 - **`DriftLevelRepository`** merges bundled levels (read through `IAssetReader`) with locally stored levels and builds domain level objects through `FitLevelMapper` and `SortLevelMapper`.
 
 ### Playable 4-Variant UI (Layer 4)
 
 `app/` renders all four variants through one generic `GameScreen` backed by `GameViewModel` (C-20, C-22):
 
-- **Home & Continue:** `HomeScreen` lists all registered games from `HomeViewModel` and displays a Continue card (`FR-19`) when a previous session or saved game exists.
-- **Level Select:** `LevelSelectScreen` displays real unlock progression and earned stars from `ListLevelsUseCase` for level-based variants (Hexa Fit, Hexa Sort).
-- **Unified `GameScreen`:** handles cell taps (Sort), tray pick/rotate/drop/lift (Fit, Lines), and 6-direction swipes (Merge) via `HexBoardRenderer`; displays variant stats, undo/redo/rotate controls, timed pause with hidden board (`FIT-6`), how-to-play modals (`FR-17`), and victory/defeat result panels (`FR-06` to `FR-08`).
+- **Home & Continue:** `HomeScreen` lists all registered games from `HomeViewModel`, shows a saved-game indicator on every variant card that has a saved game in progress, displays a Continue card for the last played game (`FR-19`), and prompts "Continue" or "New game" when entering a saved variant (`FR-16`).
+- **Level Select:** `LevelSelectScreen` displays real unlock progression, earned stars, and a "Continue · Level N" card (plus a saved-level marker) from `ListLevelsUseCase` for level-based variants (Hexa Fit, Hexa Sort).
+- **Unified `GameScreen`:** handles cell taps (Sort), tray pick/rotate/drop/lift (Fit, Lines), and 6-direction swipes (Merge) via `HexBoardRenderer`; displays variant stats, undo/redo/rotate controls, timed pause with hidden board (`FIT-6`), automatic pause-and-save on background (`AppLifecycleState.paused`, `FR-16`), how-to-play modals (`FR-17`), and victory/defeat result panels (`FR-06` to `FR-08`).
 
 ## Generic Engine
 

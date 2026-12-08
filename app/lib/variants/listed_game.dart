@@ -34,8 +34,10 @@ class ListedGame implements IVariantModule {
       throw UnimplementedError('module for "$gameId" is not wired yet');
 
   @override
-  IPlayableSession resumeSession(SavedGame saved) =>
-      throw UnimplementedError('module for "$gameId" is not wired yet');
+  IPlayableSession resumeSession(
+    SavedGame saved, [
+    String levelDocument = '',
+  ]) => throw UnimplementedError('module for "$gameId" is not wired yet');
 
   @override
   bool checkLevel(String document) => false;

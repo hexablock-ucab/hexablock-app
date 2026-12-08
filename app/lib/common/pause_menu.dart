@@ -6,6 +6,47 @@ import '../screen_keys.dart';
 /// What the player picks in the pause menu (CU-03, mockup 16).
 enum PauseChoice { resume, restart, howToPlay, settings, quit }
 
+/// What the player picks when opening a variant that has a saved game (FR-16).
+enum ResumeChoice { continueSaved, newGame }
+
+/// Offers "Continue" or "New game" when entering a variant with a saved game
+/// (FR-16). Answers null when dismissed without picking.
+Future<ResumeChoice?> showResumeOrNewDialog(
+  BuildContext context, {
+  required String gameName,
+  int? levelNumber,
+}) {
+  final strings = AppStrings.of(context);
+  return showDialog<ResumeChoice>(
+    context: context,
+    builder: (context) => AlertDialog(
+      key: ScreenKeys.resumeDialog,
+      title: Text(strings.text('resumeTitle')),
+      content: Text(
+        levelNumber == null
+            ? strings.text('resumeBody', {'game': gameName})
+            : strings.text('resumeLevelBody', {
+                'game': gameName,
+                'level': levelNumber,
+              }),
+      ),
+      actions: [
+        OutlinedButton(
+          key: ScreenKeys.resumeNewGame,
+          onPressed: () => Navigator.of(context).pop(ResumeChoice.newGame),
+          child: Text(strings.text('resumeNewGame')),
+        ),
+        FilledButton(
+          key: ScreenKeys.resumeContinue,
+          onPressed: () =>
+              Navigator.of(context).pop(ResumeChoice.continueSaved),
+          child: Text(strings.text('resumeContinue')),
+        ),
+      ],
+    ),
+  );
+}
+
 /// Shows the pause menu; it knows no game, so every game screen uses it.
 Future<PauseChoice> showPauseMenu(BuildContext context) async {
   final strings = AppStrings.of(context);

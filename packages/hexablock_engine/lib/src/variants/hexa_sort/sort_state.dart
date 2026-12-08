@@ -8,8 +8,8 @@ import 'top_block.dart';
 /// One Hexa Sort move: place the offered stack on an empty cell (FR-51).
 typedef SortMove = ({Coordinate at});
 
-/// The state of a Hexa Sort game (FR-51, FR-53, FR-54, SORT-5 to SORT-7,
-/// SCORE-1).
+/// The state of a Hexa Sort game (FR-51, FR-53, FR-54, FR-16, SORT-5 to
+/// SORT-7, SCORE-1).
 ///
 /// The board of stacks, the offered stack, the tray, the goals, the moves,
 /// the score, the cell of the last placed stack and the blocks the last
@@ -34,6 +34,38 @@ class SortState {
       _lastPlaced = lastPlaced,
       _lastRemoved = List.unmodifiable(lastRemoved);
 
+  /// Restores a saved state (FR-16, NFR-05); refuses negative [goals]
+  /// (`sort-goals`), negative [moves] (`sort-moves`), or negative [score]
+  /// (`sort-score`).
+  factory SortState.restore(
+    Board<ColorStack> board,
+    ColorStack offered,
+    IPieceSource<ColorStack> source,
+    int goals,
+    int moves,
+    int score,
+  ) {
+    if (goals < 0) {
+      throw InvalidValueError('goals $goals is below 0', 'sort-goals');
+    }
+    if (moves < 0) {
+      throw InvalidValueError('moves $moves is below 0', 'sort-moves');
+    }
+    if (score < 0) {
+      throw InvalidValueError('score $score is below 0', 'sort-score');
+    }
+    return SortState._(
+      board,
+      offered,
+      source,
+      goals,
+      moves,
+      score,
+      null,
+      const [],
+    );
+  }
+
   /// A new game on [board]: the first stack of [source] is offered.
   static SortState start(
     Board<ColorStack> board,
@@ -57,6 +89,9 @@ class SortState {
 
   /// The stack the tray offers.
   ColorStack get offered => _offered;
+
+  /// The generator cursor of the tray source, for saving the game (FR-16).
+  int get sourceCursor => _source.cursor;
 
   /// The blocks of 10 or more removed so far (FR-53).
   int get goals => _goals;

@@ -34,7 +34,10 @@ class _RankedGame implements IVariantModule {
       throw UnimplementedError();
 
   @override
-  IPlayableSession resumeSession(SavedGame saved) => throw UnimplementedError();
+  IPlayableSession resumeSession(
+    SavedGame saved, [
+    String levelDocument = '',
+  ]) => throw UnimplementedError();
 
   @override
   bool checkLevel(String document) => false;

@@ -110,6 +110,8 @@ package "hexablock_engine / variants/hexa_sort" {
     +withStackPlaced(at : Coordinate) : SortState {exception InvalidValueError}
     +withCascade(board : Board<ColorStack>, removed : List<TopBlock>) : SortState
     +withPointsAdded(points : int) : SortState {exception InvalidValueError}
+    {static} +restore(board : Board<ColorStack>, offered : ColorStack, source : IPieceSource<ColorStack>, goals : int, moves : int, score : int) : SortState {exception InvalidValueError}
+    +sourceCursor() : int
   }
   class HexaSortRules << (▲,#D4A300) >> #FFF4C2 {
     --
@@ -173,9 +175,15 @@ package "hexablock_adapters / variants/hexa_sort" {
     +hasLevels() : bool
     +savesGames() : bool
     +startSession(levelDocument : String, seed : int) : IPlayableSession
-    +resumeSession(saved : SavedGame) : IPlayableSession
+    +resumeSession(saved : SavedGame, levelDocument : String) : IPlayableSession
     +checkLevel(document : String) : bool
     +isBetter(candidate : GameResult, best : GameResult) : bool
+  }
+  class SortStateMapper << (●,#2F6DB5) Mapper >> #DCEBFA {
+    --
+    +SortStateMapper(topology : ITopology, source : IPieceSource<ColorStack>)
+    +encode(state : SortState) : String
+    +decode(payload : String) : SortState {exception InvalidValueError}
   }
   class SortPresenter << (●,#2F6DB5) >> #DCEBFA {
     --
@@ -189,6 +197,7 @@ package "hexablock_adapters / variants/hexa_sort" {
     --
     +SortLevelMapper(topologies : TopologyRegistry, levels : LevelMapper)
     +toLevel(document : String) : SortLevel {exception InvalidValueError}
+    +topologyOf(document : String) : ITopology
   }
 }
 package "hexablock_engine / core/engine" {
@@ -232,6 +241,7 @@ package "hexablock_application / session" {
 }
 package "hexablock_application / ports/output" {
   interface IVariantPresenter<TMove, TState> << (►,#7E57C2) interface >> #ECE2F7
+  interface IStateCodec<TState> << (►,#7E57C2) interface >> #ECE2F7
 }
 package "hexablock_adapters / levels" {
   class LevelMapper << (●,#2F6DB5) Mapper >> #DCEBFA
@@ -257,6 +267,7 @@ hide IVariantModule members
 hide GameSession members
 hide GameAssembler members
 hide IVariantPresenter members
+hide IStateCodec members
 hide SessionView members
 hide LevelMapper members
 hide JsonFields members
@@ -300,6 +311,10 @@ HexaSortModule --> GameAssembler : uses >
 HexaSortModule --> HexaSortFactory : creates >
 HexaSortModule --> "1" SortLevelMapper : levelMapper
 HexaSortModule --> "1" IVariantPresenter : presenter
+HexaSortModule --> SortStateMapper : creates >
+SortStateMapper ..|> IStateCodec : <TState -> SortState>
+SortStateMapper --> "1" ITopology : topology
+SortStateMapper --> "1" IPieceSource : source
 SortPresenter ..|> IVariantPresenter : <TMove -> SortMove, TState -> SortState>
 SortPresenter --> SessionView : creates >
 SortLevelMapper --> "1" TopologyRegistry : topologies

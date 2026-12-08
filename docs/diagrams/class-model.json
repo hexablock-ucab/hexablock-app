@@ -3745,6 +3745,44 @@
           "static": false,
           "abstract": false,
           "kind": "command"
+        },
+        {
+          "name": "restored",
+          "parameters": [
+            {
+              "name": "target",
+              "type": "IRestorable<TState>"
+            },
+            {
+              "name": "initial",
+              "type": "TState"
+            },
+            {
+              "name": "past",
+              "type": "List<TSnapshot>"
+            },
+            {
+              "name": "limit",
+              "type": "int"
+            }
+          ],
+          "returns": "SnapshotHistory<TState, TSnapshot>",
+          "visibility": "public",
+          "static": true,
+          "abstract": false,
+          "kind": "factory",
+          "exceptions": [
+            "InvalidValueError"
+          ]
+        },
+        {
+          "name": "past",
+          "parameters": [],
+          "returns": "List<TSnapshot>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -3798,7 +3836,8 @@
         "FIT-4",
         "SCORE-2",
         "MERGE-4",
-        "C-21"
+        "C-21",
+        "FR-16"
       ],
       "invariant": "limit >= 1 when given (without it the history is unlimited).",
       "summary": "Caretaker. Listens to the engine and refreshes latest on every change, restores included. When the cause is moveApplied it also keeps before.toSnapshot(), dropping the oldest beyond limit (Fit: unlimited; Merge: 1). undo restores latest.restoredFrom(the last snapshot) into the engine and answers whether the engine took it. Never reads a snapshot. The engine takes a restore only while the game accepts moves; when it does not (a paused or finished game), undo keeps the snapshot and answers false."
@@ -3877,6 +3916,41 @@
           "static": false,
           "abstract": false,
           "kind": "command"
+        },
+        {
+          "name": "restored",
+          "parameters": [
+            {
+              "name": "target",
+              "type": "IRestorable<TState>"
+            },
+            {
+              "name": "initial",
+              "type": "TState"
+            },
+            {
+              "name": "past",
+              "type": "List<TSnapshot>"
+            },
+            {
+              "name": "future",
+              "type": "List<TSnapshot>"
+            }
+          ],
+          "returns": "RedoableSnapshotHistory<TState, TSnapshot>",
+          "visibility": "public",
+          "static": true,
+          "abstract": false,
+          "kind": "factory"
+        },
+        {
+          "name": "future",
+          "parameters": [],
+          "returns": "List<TSnapshot>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -3917,7 +3991,8 @@
       ],
       "traces": [
         "FR-45",
-        "FIT-4"
+        "FIT-4",
+        "FR-16"
       ],
       "invariant": null,
       "summary": "A history that also redoes: undo pushes the snapshot of the state before the undo onto the future stack; redo restores it and answers whether the engine took it (false when nothing can be redone or the phase refuses restores, and then both stacks stay as they were); a change with cause moveApplied clears the future."
@@ -4493,6 +4568,15 @@
           "kind": "constructor"
         },
         {
+          "name": "elapsed",
+          "parameters": [],
+          "returns": "Duration",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
           "name": "elapsedSeconds",
           "parameters": [],
           "returns": "int",
@@ -4514,6 +4598,31 @@
           "static": false,
           "abstract": false,
           "kind": "command"
+        },
+        {
+          "name": "resumed",
+          "parameters": [
+            {
+              "name": "clock",
+              "type": "IClock"
+            },
+            {
+              "name": "elapsed",
+              "type": "Duration"
+            },
+            {
+              "name": "started",
+              "type": "bool"
+            }
+          ],
+          "returns": "GameStopwatch<TState>",
+          "visibility": "public",
+          "static": true,
+          "abstract": false,
+          "kind": "factory",
+          "exceptions": [
+            "InvalidValueError"
+          ]
         }
       ],
       "literals": [],
@@ -4561,10 +4670,11 @@
         "FR-44",
         "FIT-5",
         "FIT-6",
-        "NFR-05"
+        "NFR-05",
+        "FR-16"
       ],
       "invariant": null,
-      "summary": "Fit's timer. Reads only the cause and the phase of each change: starts on the first moveApplied, pauses on paused, resumes on resumed, stops when the phase is over; reports whole seconds, truncated. Generic only because IStateListener is; it never reads the state."
+      "summary": "Fit's timer. Reads only the cause and the phase of each change: starts on the first moveApplied, pauses on paused, resumes on resumed, stops when the phase is over; reports whole seconds, truncated. Generic only because IStateListener is; it never reads the state. elapsed keeps the whole time, which a saved game stores, so only the final total is truncated (FIT-5, FR-16)."
     },
     {
       "name": "IScoringPolicy",
@@ -6521,6 +6631,42 @@
           "type": "IClock",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "resumed",
+          "type": "bool",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "initialElapsed",
+          "type": "Duration",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "initialPast",
+          "type": "List<FitSnapshot>",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "initialFuture",
+          "type": "List<FitSnapshot>",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "history",
+          "type": "RedoableSnapshotHistory<FitState, FitSnapshot>",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "stopwatch",
+          "type": "GameStopwatch<FitState>",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -6602,6 +6748,66 @@
           "parameters": [],
           "returns": "IPieceSource<FitPiece>",
           "visibility": "private",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "resumed",
+          "parameters": [
+            {
+              "name": "level",
+              "type": "FitLevel"
+            },
+            {
+              "name": "clock",
+              "type": "IClock"
+            },
+            {
+              "name": "elapsed",
+              "type": "Duration"
+            },
+            {
+              "name": "past",
+              "type": "List<FitSnapshot>"
+            },
+            {
+              "name": "future",
+              "type": "List<FitSnapshot>"
+            }
+          ],
+          "returns": "HexaFitFactory",
+          "visibility": "public",
+          "static": true,
+          "abstract": false,
+          "kind": "factory",
+          "exceptions": [
+            "InvalidValueError"
+          ]
+        },
+        {
+          "name": "elapsed",
+          "parameters": [],
+          "returns": "Duration",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "pastSnapshots",
+          "parameters": [],
+          "returns": "List<FitSnapshot>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "futureSnapshots",
+          "parameters": [],
+          "returns": "List<FitSnapshot>",
+          "visibility": "public",
           "static": false,
           "abstract": false,
           "kind": "query"
@@ -6691,7 +6897,8 @@
         "FR-44",
         "FR-45",
         "FIT-5",
-        "C-21"
+        "C-21",
+        "FR-16"
       ],
       "invariant": null,
       "summary": "Creates the Hexa Fit family from one level: the level's empty figure as the board (level.emptyBoard(), in the topology the level declares); the rules; the state with every piece free, taken from the level's piece source (createPieceSource: level.pieceSource(), a fixed list); the capabilities undo and redo (unlimited history), timer (stopwatch on the IClock port) and hidesBoardWhilePaused (FIT-6); and the progress model of the level (FitLevelProgress). TCell is int: the id of the piece that covers a cell (§1.5 \"piece id\"). Fit has no scoring policy (no points), so the family has none (ISP)."
@@ -7269,6 +7476,53 @@
           "exceptions": [
             "InvalidValueError"
           ]
+        },
+        {
+          "name": "restore",
+          "parameters": [
+            {
+              "name": "board",
+              "type": "Board<int>"
+            },
+            {
+              "name": "pieces",
+              "type": "List<FitPiece>"
+            },
+            {
+              "name": "placements",
+              "type": "Map<int, Coordinate>"
+            },
+            {
+              "name": "moves",
+              "type": "int"
+            }
+          ],
+          "returns": "FitState",
+          "visibility": "public",
+          "static": true,
+          "abstract": false,
+          "kind": "factory",
+          "exceptions": [
+            "InvalidValueError"
+          ]
+        },
+        {
+          "name": "pieces",
+          "parameters": [],
+          "returns": "List<FitPiece>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "placements",
+          "parameters": [],
+          "returns": "Map<int, Coordinate>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -7327,7 +7581,8 @@
         "FR-42",
         "FR-43",
         "FIT-4",
-        "FR-45"
+        "FR-45",
+        "FR-16"
       ],
       "invariant": null,
       "summary": "The state of a Hexa Fit game: the board covered by piece ids, every piece in its current orientation (a FitPiece turns itself), the placements (piece id → origin cell) and the move count. start takes every piece from the source until it is exhausted (FR-40). Each transition returns a new state and adds its moves (1, or the rotation steps; FIT-4). It keeps its consistency through its transitions: a piece is either placed or free, the board holds exactly the cells of the placed pieces, and the moves only grow."
@@ -9471,6 +9726,52 @@
           "exceptions": [
             "InvalidValueError"
           ]
+        },
+        {
+          "name": "restore",
+          "parameters": [
+            {
+              "name": "board",
+              "type": "Board<ColorStack>"
+            },
+            {
+              "name": "offered",
+              "type": "ColorStack"
+            },
+            {
+              "name": "source",
+              "type": "IPieceSource<ColorStack>"
+            },
+            {
+              "name": "goals",
+              "type": "int"
+            },
+            {
+              "name": "moves",
+              "type": "int"
+            },
+            {
+              "name": "score",
+              "type": "int"
+            }
+          ],
+          "returns": "SortState",
+          "visibility": "public",
+          "static": true,
+          "abstract": false,
+          "kind": "factory",
+          "exceptions": [
+            "InvalidValueError"
+          ]
+        },
+        {
+          "name": "sourceCursor",
+          "parameters": [],
+          "returns": "int",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -9520,7 +9821,8 @@
         "SORT-5",
         "SORT-6",
         "SORT-7",
-        "SCORE-1"
+        "SCORE-1",
+        "FR-16"
       ],
       "invariant": null,
       "summary": "The state of a Hexa Sort game: the board of stacks, the offered stack, the tray source, goals, moves, score, and the blocks the last cascade removed (tilesRemovedLastMove, for the scoring policy). start draws the first offered stack. canPlaceAt answers whether a cell is on the board and empty, so the rules ask instead of reading the board (tell, don't ask). Each transition returns a new state; goals, moves and score only grow."
@@ -12047,6 +12349,12 @@
           "type": "CurrentPlayer",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "savedGames",
+          "type": "ISavedGameRepository",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -12064,6 +12372,10 @@
             {
               "name": "player",
               "type": "CurrentPlayer"
+            },
+            {
+              "name": "savedGames",
+              "type": "ISavedGameRepository"
             }
           ],
           "returns": null,
@@ -12141,6 +12453,15 @@
           "label": "creates",
           "multiplicity": null,
           "role": null,
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ISavedGameRepository",
+          "targetType": "ISavedGameRepository",
+          "label": null,
+          "multiplicity": "1",
+          "role": "savedGames",
           "bindings": null
         }
       ],
@@ -12469,7 +12790,7 @@
         "FR-19"
       ],
       "invariant": null,
-      "summary": "Continue one game from the home screen (FR-16, FR-19): the Continue card passes the last game played, and the card of an endless game passes its own id."
+      "summary": "Continues the last game played (when gameId is empty) or resumes a specific variant's saved game (FR-16, FR-19)."
     },
     {
       "name": "ContinueGameUseCase",
@@ -16338,7 +16659,7 @@
         "MD-02"
       ],
       "invariant": null,
-      "summary": "Output port: encodes a whole state, its piece source cursor included, as a saved-game payload and back. Lines and Merge implement it in layer 3."
+      "summary": "Output port: encodes a whole state, its piece source cursor included, as a saved-game payload and back. Every variant implements it in layer 3 (FR-16)."
     },
     {
       "name": "IVariantModule",
@@ -16423,6 +16744,10 @@
             {
               "name": "saved",
               "type": "SavedGame"
+            },
+            {
+              "name": "levelDocument",
+              "type": "String"
             }
           ],
           "returns": "IPlayableSession",
@@ -18082,6 +18407,12 @@
           "type": "bool",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "savedLevelId",
+          "type": "String",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -18119,6 +18450,10 @@
             {
               "name": "isLastPlayed",
               "type": "bool"
+            },
+            {
+              "name": "savedLevelId",
+              "type": "String"
             }
           ],
           "returns": null,
@@ -18194,6 +18529,15 @@
           "name": "isLastPlayed",
           "parameters": [],
           "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "savedLevelId",
+          "parameters": [],
+          "returns": "String",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -18517,6 +18861,12 @@
           "type": "Map<String, int>",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "hasSavedGame",
+          "type": "bool",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -18546,6 +18896,10 @@
             {
               "name": "best",
               "type": "Map<String, int>"
+            },
+            {
+              "name": "hasSavedGame",
+              "type": "bool"
             }
           ],
           "returns": null,
@@ -18603,6 +18957,15 @@
           "name": "best",
           "parameters": [],
           "returns": "Map<String, int>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "hasSavedGame",
+          "parameters": [],
+          "returns": "bool",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -22033,6 +22396,15 @@
           "static": false,
           "abstract": false,
           "kind": "command"
+        },
+        {
+          "name": "savedLevel",
+          "parameters": [],
+          "returns": "LevelSummary",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -23297,6 +23669,10 @@
             {
               "name": "saved",
               "type": "SavedGame"
+            },
+            {
+              "name": "levelDocument",
+              "type": "String"
             }
           ],
           "returns": "IPlayableSession",
@@ -23925,6 +24301,10 @@
             {
               "name": "saved",
               "type": "SavedGame"
+            },
+            {
+              "name": "levelDocument",
+              "type": "String"
             }
           ],
           "returns": "IPlayableSession",
@@ -24012,6 +24392,24 @@
           "multiplicity": "1",
           "role": "presenter",
           "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "FitStateMapper",
+          "targetType": "FitStateMapper",
+          "label": "creates",
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "FitSessionCodec",
+          "targetType": "FitSessionCodec",
+          "label": "creates",
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
         }
       ],
       "patterns": [],
@@ -24021,7 +24419,272 @@
         "NFR-01"
       ],
       "invariant": null,
-      "summary": "The Hexa Fit module: maps the level document to a FitLevel, builds HexaFitFactory, assembles the engine and wraps it in a GameSession. It ignores the seed (Fit has no randomness) and saves no games. checkLevel runs FitLevelMapper (and so FitLevelBuilder) on a downloaded document (ADR-0009 §4); isBetter is FitLevelProgress's order (stars, moves, seconds; RANK-1)."
+      "summary": "Hexa Fit variant module in layer 3: parses levels through FitLevelMapper, assembles HexaFitFactory on the clock port, saves and resumes games with FitStateMapper behind a FitSessionCodec per session (pieces, rotations, moves, elapsed time and undo/redo history; FR-16), and compares results under RANK-1."
+    },
+    {
+      "name": "FitStateMapper",
+      "kind": "class",
+      "stereotypes": [
+        "Mapper"
+      ],
+      "layer": "adapters",
+      "port": null,
+      "package": "hexablock_adapters",
+      "folder": "variants/hexa_fit",
+      "scope": "hexa-fit",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "topology",
+          "type": "ITopology",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "FitStateMapper",
+          "parameters": [
+            {
+              "name": "topology",
+              "type": "ITopology"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "encode",
+          "parameters": [
+            {
+              "name": "state",
+              "type": "FitState"
+            }
+          ],
+          "returns": "String",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "encodeSession",
+          "parameters": [
+            {
+              "name": "state",
+              "type": "FitState"
+            },
+            {
+              "name": "elapsed",
+              "type": "Duration"
+            },
+            {
+              "name": "past",
+              "type": "List<FitSnapshot>"
+            },
+            {
+              "name": "future",
+              "type": "List<FitSnapshot>"
+            }
+          ],
+          "returns": "String",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "decode",
+          "parameters": [
+            {
+              "name": "payload",
+              "type": "String"
+            }
+          ],
+          "returns": "FitState",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query",
+          "exceptions": [
+            "InvalidValueError"
+          ]
+        },
+        {
+          "name": "decodeSession",
+          "parameters": [
+            {
+              "name": "payload",
+              "type": "String"
+            }
+          ],
+          "returns": "DecodedFitSession",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query",
+          "exceptions": [
+            "InvalidValueError"
+          ]
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "realization",
+          "target": "IStateCodec",
+          "targetType": "IStateCodec<FitState>",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": [
+            {
+              "parameter": "TState",
+              "argument": "FitState"
+            }
+          ]
+        },
+        {
+          "type": "association",
+          "target": "ITopology",
+          "targetType": "ITopology",
+          "label": null,
+          "multiplicity": "1",
+          "role": "topology",
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "FR-16",
+        "FR-45",
+        "FIT-5",
+        "NFR-05"
+      ],
+      "invariant": null,
+      "summary": "FitState ⇄ saved-game payload (JSON with placed and free pieces in their current rotation, move count, elapsed time and undo/redo snapshot stacks)."
+    },
+    {
+      "name": "FitSessionCodec",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "adapters",
+      "port": null,
+      "package": "hexablock_adapters",
+      "folder": "variants/hexa_fit",
+      "scope": "hexa-fit",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "mapper",
+          "type": "FitStateMapper",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "factory",
+          "type": "HexaFitFactory",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "FitSessionCodec",
+          "parameters": [
+            {
+              "name": "mapper",
+              "type": "FitStateMapper"
+            },
+            {
+              "name": "factory",
+              "type": "HexaFitFactory"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "encode",
+          "parameters": [
+            {
+              "name": "state",
+              "type": "FitState"
+            }
+          ],
+          "returns": "String",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "decode",
+          "parameters": [
+            {
+              "name": "payload",
+              "type": "String"
+            }
+          ],
+          "returns": "FitState",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query",
+          "exceptions": [
+            "InvalidValueError"
+          ]
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "realization",
+          "target": "IStateCodec",
+          "targetType": "IStateCodec<FitState>",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": [
+            {
+              "parameter": "TState",
+              "argument": "FitState"
+            }
+          ]
+        },
+        {
+          "type": "association",
+          "target": "FitStateMapper",
+          "targetType": "FitStateMapper",
+          "label": null,
+          "multiplicity": "1",
+          "role": "mapper",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "HexaFitFactory",
+          "targetType": "HexaFitFactory",
+          "label": null,
+          "multiplicity": "1",
+          "role": "factory",
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "FR-16",
+        "FR-45",
+        "FIT-5"
+      ],
+      "invariant": null,
+      "summary": "The codec of one Fit session: encode saves, with the state, the time and the undo and redo stacks its factory tracks; decode reads the state back. One per session."
     },
     {
       "name": "FitPresenter",
@@ -24237,6 +24900,20 @@
           "exceptions": [
             "InvalidValueError"
           ]
+        },
+        {
+          "name": "topologyOf",
+          "parameters": [
+            {
+              "name": "document",
+              "type": "String"
+            }
+          ],
+          "returns": "ITopology",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -24435,6 +25112,10 @@
             {
               "name": "saved",
               "type": "SavedGame"
+            },
+            {
+              "name": "levelDocument",
+              "type": "String"
             }
           ],
           "returns": "IPlayableSession",
@@ -24522,6 +25203,15 @@
           "multiplicity": "1",
           "role": "presenter",
           "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "SortStateMapper",
+          "targetType": "SortStateMapper",
+          "label": "creates",
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
         }
       ],
       "patterns": [],
@@ -24531,7 +25221,127 @@
         "NFR-01"
       ],
       "invariant": null,
-      "summary": "The Hexa Sort module: maps the level document to a SortLevel, builds HexaSortFactory (which takes the level's seed, SORT-6, not the session's), assembles the engine and wraps it in a GameSession. It saves no games. checkLevel runs SortLevelMapper (and so SortLevelBuilder) on a downloaded document; isBetter is SortLevelProgress's order (stars, moves; RANK-1)."
+      "summary": "Hexa Sort variant module in layer 3: parses levels through SortLevelMapper, assembles HexaSortFactory on the random port, saves and resumes games with SortStateMapper (stacks, goals, moves, score and seeded generator cursor; FR-16), and compares results under RANK-1."
+    },
+    {
+      "name": "SortStateMapper",
+      "kind": "class",
+      "stereotypes": [
+        "Mapper"
+      ],
+      "layer": "adapters",
+      "port": null,
+      "package": "hexablock_adapters",
+      "folder": "variants/hexa_sort",
+      "scope": "hexa-sort",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "topology",
+          "type": "ITopology",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "source",
+          "type": "IPieceSource<ColorStack>",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "SortStateMapper",
+          "parameters": [
+            {
+              "name": "topology",
+              "type": "ITopology"
+            },
+            {
+              "name": "source",
+              "type": "IPieceSource<ColorStack>"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "encode",
+          "parameters": [
+            {
+              "name": "state",
+              "type": "SortState"
+            }
+          ],
+          "returns": "String",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "decode",
+          "parameters": [
+            {
+              "name": "payload",
+              "type": "String"
+            }
+          ],
+          "returns": "SortState",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query",
+          "exceptions": [
+            "InvalidValueError"
+          ]
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "realization",
+          "target": "IStateCodec",
+          "targetType": "IStateCodec<SortState>",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": [
+            {
+              "parameter": "TState",
+              "argument": "SortState"
+            }
+          ]
+        },
+        {
+          "type": "association",
+          "target": "ITopology",
+          "targetType": "ITopology",
+          "label": null,
+          "multiplicity": "1",
+          "role": "topology",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "IPieceSource",
+          "targetType": "IPieceSource<ColorStack>",
+          "label": null,
+          "multiplicity": "1",
+          "role": "source",
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "FR-16",
+        "NFR-05"
+      ],
+      "invariant": null,
+      "summary": "SortState ⇄ saved-game payload (JSON with board stacks, offered stack, goals, moves, score and seeded generator cursor). decode restores the seeded source via source.restoredAt(cursor)."
     },
     {
       "name": "SortPresenter",
@@ -24725,6 +25535,20 @@
           "exceptions": [
             "InvalidValueError"
           ]
+        },
+        {
+          "name": "topologyOf",
+          "parameters": [
+            {
+              "name": "document",
+              "type": "String"
+            }
+          ],
+          "returns": "ITopology",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -24953,6 +25777,10 @@
             {
               "name": "saved",
               "type": "SavedGame"
+            },
+            {
+              "name": "levelDocument",
+              "type": "String"
             }
           ],
           "returns": "IPlayableSession",
@@ -27945,13 +28773,13 @@
     },
     {
       "name": "SavedGame",
-      "fields": "({String gameId, String payload})",
+      "fields": "({String gameId, String levelId, String payload})",
       "layer": "application",
       "package": "hexablock_application",
       "folder": "session",
       "scope": "generic",
       "checkedBy": "`GameSession.save` (a non-empty payload from the codec)",
-      "summary": "A game in progress exported by its variant: the game id and an opaque payload only that variant's codec reads.",
+      "summary": "A game in progress exported by its variant: the game id, the level id (empty for endless variants) and an opaque payload only that variant's codec reads.",
       "traces": [
         "FR-16"
       ]
@@ -28066,6 +28894,21 @@
         "FR-64",
         "MERGE-1",
         "C-20"
+      ]
+    },
+    {
+      "name": "DecodedFitSession",
+      "fields": "({FitState state, Duration elapsed, List<FitSnapshot> past, List<FitSnapshot> future})",
+      "layer": "adapters",
+      "package": "hexablock_adapters",
+      "folder": "variants/hexa_fit",
+      "scope": "hexa-fit",
+      "checkedBy": "`FitStateMapper.decodeSession` and `FitState.restore`",
+      "summary": "A decoded Hexa Fit saved session: board state, elapsed time and undo/redo stacks (FR-16, FR-45, FIT-5).",
+      "traces": [
+        "FR-16",
+        "FR-45",
+        "FIT-5"
       ]
     },
     {

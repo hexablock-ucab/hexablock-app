@@ -24,6 +24,12 @@ package "hexablock_engine / variants/hexa_fit" {
     +HexaFitEngine(rules : IGameRules<int, FitMove, FitState>, initial : FitState)
   }
   class HexaFitFactory << (▲,#D4A300) >> #FFF4C2 {
+    -resumed : bool
+    -initialElapsed : Duration
+    -initialPast : List<FitSnapshot>
+    -initialFuture : List<FitSnapshot>
+    -history : RedoableSnapshotHistory<FitState, FitSnapshot>
+    -stopwatch : GameStopwatch<FitState>
     --
     +HexaFitFactory(level : FitLevel, clock : IClock)
     +createBoard() : Board<int>
@@ -32,6 +38,10 @@ package "hexablock_engine / variants/hexa_fit" {
     +createCapabilities(engine : GameEngine<int, FitMove, FitState>) : CapabilitySet
     +createProgressModel() : IProgressModel
     -createPieceSource() : IPieceSource<FitPiece>
+    {static} +resumed(level : FitLevel, clock : IClock, elapsed : Duration, past : List<FitSnapshot>, future : List<FitSnapshot>) : HexaFitFactory {exception InvalidValueError}
+    +elapsed() : Duration
+    +pastSnapshots() : List<FitSnapshot>
+    +futureSnapshots() : List<FitSnapshot>
   }
   class FitLevel << (▲,#D4A300) >> #FFF4C2 {
     -parMoves : int
@@ -72,6 +82,9 @@ package "hexablock_engine / variants/hexa_fit" {
     +withPlaced(piece : int, at : Coordinate) : FitState {exception InvalidValueError}
     +withLifted(piece : int) : FitState {exception InvalidValueError}
     +withRotated(piece : int, steps : int) : FitState {exception InvalidValueError}
+    {static} +restore(board : Board<int>, pieces : List<FitPiece>, placements : Map<int, Coordinate>, moves : int) : FitState {exception InvalidValueError}
+    +pieces() : List<FitPiece>
+    +placements() : Map<int, Coordinate>
   }
   class FitSnapshot << (▲,#D4A300) Memento >> #FFF4C2 {
     -placements : Map<int, Coordinate>
@@ -159,9 +172,23 @@ package "hexablock_adapters / variants/hexa_fit" {
     +hasLevels() : bool
     +savesGames() : bool
     +startSession(levelDocument : String, seed : int) : IPlayableSession
-    +resumeSession(saved : SavedGame) : IPlayableSession
+    +resumeSession(saved : SavedGame, levelDocument : String) : IPlayableSession
     +checkLevel(document : String) : bool
     +isBetter(candidate : GameResult, best : GameResult) : bool
+  }
+  class FitStateMapper << (●,#2F6DB5) Mapper >> #DCEBFA {
+    --
+    +FitStateMapper(topology : ITopology)
+    +encode(state : FitState) : String
+    +encodeSession(state : FitState, elapsed : Duration, past : List<FitSnapshot>, future : List<FitSnapshot>) : String
+    +decode(payload : String) : FitState {exception InvalidValueError}
+    +decodeSession(payload : String) : DecodedFitSession {exception InvalidValueError}
+  }
+  class FitSessionCodec << (●,#2F6DB5) >> #DCEBFA {
+    --
+    +FitSessionCodec(mapper : FitStateMapper, factory : HexaFitFactory)
+    +encode(state : FitState) : String
+    +decode(payload : String) : FitState {exception InvalidValueError}
   }
   class FitPresenter << (●,#2F6DB5) >> #DCEBFA {
     --
@@ -175,6 +202,7 @@ package "hexablock_adapters / variants/hexa_fit" {
     --
     +FitLevelMapper(topologies : TopologyRegistry, levels : LevelMapper)
     +toLevel(document : String) : FitLevel {exception InvalidValueError}
+    +topologyOf(document : String) : ITopology
   }
 }
 package "hexablock_engine / core/engine" {
@@ -218,6 +246,7 @@ package "hexablock_application / session" {
 }
 package "hexablock_application / ports/output" {
   interface IVariantPresenter<TMove, TState> << (►,#7E57C2) interface >> #ECE2F7
+  interface IStateCodec<TState> << (►,#7E57C2) interface >> #ECE2F7
 }
 package "hexablock_adapters / levels" {
   class LevelMapper << (●,#2F6DB5) Mapper >> #DCEBFA
@@ -243,6 +272,7 @@ hide IVariantModule members
 hide GameSession members
 hide GameAssembler members
 hide IVariantPresenter members
+hide IStateCodec members
 hide SessionView members
 hide LevelMapper members
 hide JsonFields members
@@ -284,6 +314,13 @@ HexaFitModule --> GameAssembler : uses >
 HexaFitModule --> HexaFitFactory : creates >
 HexaFitModule --> "1" FitLevelMapper : levelMapper
 HexaFitModule --> "1" IVariantPresenter : presenter
+HexaFitModule --> FitStateMapper : creates >
+HexaFitModule --> FitSessionCodec : creates >
+FitStateMapper ..|> IStateCodec : <TState -> FitState>
+FitStateMapper --> "1" ITopology : topology
+FitSessionCodec ..|> IStateCodec : <TState -> FitState>
+FitSessionCodec --> "1" FitStateMapper : mapper
+FitSessionCodec --> "1" HexaFitFactory : factory
 FitPresenter ..|> IVariantPresenter : <TMove -> FitMove, TState -> FitState>
 FitPresenter --> SessionView : creates >
 FitPresenter --> "1" ITopology : topology

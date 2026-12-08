@@ -19,9 +19,9 @@ package "hexablock_adapters (adapters)" as hexablock_adapters #E3EEFB {
   }
   package "hexa-lines\n4 classes" as hexablock_adapters_hexa_lines #E3EEFB {
   }
-  package "hexa-fit\n3 classes" as hexablock_adapters_hexa_fit #E3EEFB {
+  package "hexa-fit\n5 classes" as hexablock_adapters_hexa_fit #E3EEFB {
   }
-  package "hexa-sort\n3 classes" as hexablock_adapters_hexa_sort #E3EEFB {
+  package "hexa-sort\n4 classes" as hexablock_adapters_hexa_sort #E3EEFB {
   }
   package "hexa-merge\n3 classes" as hexablock_adapters_hexa_merge #E3EEFB {
   }
