@@ -2,7 +2,7 @@
 
 - **Status:** Verifying
 - **Owner:** Eduard Velasco
-- **Branch / PR:** `chore/web-ios-preview` · base `fix/place-pieces`
+- **Branch / PR:** `chore/web-ios-preview` · #47 (draft), base `fix/place-pieces`
 - **Requirements:** C-30, FR-08, FR-09, FR-16, NFR-02, NFR-07
 - **ADRs:** 0002, 0003, 0007, 0008, 0012
 
@@ -88,3 +88,4 @@ On the iPhone: run `tool/serve-lan.ps1`, accept the firewall prompt, open the pr
 - 2026-12-08 — Verification after that change: analyze, 371 tests, architecture, class model and web build pass; persistence replayed in Brave and WebKit.
 - 2026-12-08 — The base `fix/place-pieces` advanced during the night; merged it (up to `cee3eb8`), keeping its asynchronous `buildGraph` with the required database. After the last merge: analyze, 541 tests, coverage (98.2 % and 99.1 %), architecture, test names, UI and class-model checks and the web build pass; the release build was replayed in Brave (four variants, progress kept).
 - 2026-12-08 — Observed, not part of this task: Hexa Lines shows the raw key `hexa-lines-does-not-fit` as its notice.
+- 2026-12-08 — Draft pull request #47 opened; CI green (`quality`, `commits`, `pr-title`). `flutter build apk --debug` also passes on Windows with `drift_flutter`.
