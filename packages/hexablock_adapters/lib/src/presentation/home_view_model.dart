@@ -9,13 +9,8 @@ import 'view_model.dart';
 class HomeViewModel extends ViewModel {
   /// A view model over [listGames], with optional background [sync] and
   /// [getAccount] use cases.
-  HomeViewModel(
-    IListGamesUseCase listGames, {
-    ISyncWithServerUseCase? sync,
-    IGetAccountUseCase? getAccount,
-  }) : _listGames = listGames,
-       _sync = sync,
-       _getAccount = getAccount;
+  HomeViewModel(IListGamesUseCase listGames, {this._sync, this._getAccount})
+    : _listGames = listGames;
 
   final IListGamesUseCase _listGames;
   final ISyncWithServerUseCase? _sync;

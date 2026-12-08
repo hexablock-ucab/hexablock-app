@@ -20,7 +20,7 @@ class GameViewModel extends ViewModel implements ISessionListener {
     IRedoMoveUseCase redoMove,
     IPauseGameUseCase pauseGame,
     IResumeGameUseCase resumeGame, {
-    ISyncWithServerUseCase? sync,
+    this._sync,
   }) : _startGame = startGame,
        _continueGame = continueGame,
        _retryGame = retryGame,
@@ -30,8 +30,7 @@ class GameViewModel extends ViewModel implements ISessionListener {
        _undoMove = undoMove,
        _redoMove = redoMove,
        _pauseGame = pauseGame,
-       _resumeGame = resumeGame,
-       _sync = sync;
+       _resumeGame = resumeGame;
 
   final IStartGameUseCase _startGame;
   final IContinueGameUseCase _continueGame;

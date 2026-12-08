@@ -12,12 +12,11 @@ class AccountViewModel extends ViewModel {
     ISignInUseCase signIn,
     ISignOutUseCase signOut,
     IGetAccountUseCase getAccount, {
-    ISyncWithServerUseCase? sync,
+    this._sync,
   }) : _register = register,
        _signIn = signIn,
        _signOut = signOut,
-       _getAccount = getAccount,
-       _sync = sync;
+       _getAccount = getAccount;
 
   final IRegisterUseCase _register;
   final ISignInUseCase _signIn;

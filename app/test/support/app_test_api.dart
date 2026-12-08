@@ -412,7 +412,7 @@ class _ScriptedHttpClient implements IHttpClient {
 }
 
 class _StaticConnectivity implements IConnectivity {
-  _StaticConnectivity({required bool online}) : _online = online;
+  _StaticConnectivity({required this._online});
   final bool _online;
   @override
   Future<bool> isOnline() async => _online;

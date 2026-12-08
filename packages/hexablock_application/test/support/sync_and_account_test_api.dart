@@ -6,7 +6,7 @@ import 'in_memory_ports.dart';
 /// Controllable in-memory stub for [IConnectivity].
 class FakeConnectivity implements IConnectivity {
   /// Creates a connectivity double, online by default.
-  FakeConnectivity({bool online = true}) : _online = online;
+  FakeConnectivity({this._online = true});
 
   bool _online;
   final List<void Function()> _listeners = [];
@@ -170,10 +170,9 @@ class StubVariantModule implements IVariantModule {
   /// Creates a stub variant module.
   StubVariantModule(
     this._gameId, {
-    required bool hasLevels,
-    Set<String>? validDocuments,
-  }) : _hasLevels = hasLevels,
-       _validDocuments = validDocuments;
+    required this._hasLevels,
+    this._validDocuments,
+  });
 
   final String _gameId;
   final bool _hasLevels;

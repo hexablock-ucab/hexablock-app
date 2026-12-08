@@ -436,7 +436,7 @@ class _InMemorySecureStorage implements ISecureStorage {
 }
 
 class _FakeConnectivity implements IConnectivity {
-  _FakeConnectivity({required bool online}) : _online = online;
+  _FakeConnectivity({required this._online});
   bool _online;
   final List<void Function()> _listeners = [];
   void setOnline(bool online) {

@@ -18,11 +18,10 @@ class HttpLevelGateway implements ILevelGateway {
     IHttpClient client,
     Uri baseUrl,
     LevelMapper mapper, {
-    Duration timeout = apiRequestTimeout,
+    this._timeout = apiRequestTimeout,
   }) : _client = client,
        _baseUrl = baseUrl,
-       _mapper = mapper,
-       _timeout = timeout;
+       _mapper = mapper;
 
   final IHttpClient _client;
   final Uri _baseUrl;

@@ -10,10 +10,9 @@ class SyncController {
   SyncController(
     IConnectivity connectivity,
     ISyncWithServerUseCase sync, {
-    void Function(SyncStatus status)? onStatusChanged,
+    this._onStatusChanged,
   }) : _connectivity = connectivity,
-       _sync = sync,
-       _onStatusChanged = onStatusChanged;
+       _sync = sync;
 
   final IConnectivity _connectivity;
   final ISyncWithServerUseCase _sync;

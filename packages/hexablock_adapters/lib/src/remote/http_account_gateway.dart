@@ -14,11 +14,10 @@ class HttpAccountGateway implements IAccountGateway {
     IHttpClient client,
     Uri baseUrl,
     IClock clock, {
-    Duration timeout = apiRequestTimeout,
+    this._timeout = apiRequestTimeout,
   }) : _client = client,
        _baseUrl = baseUrl,
-       _clock = clock,
-       _timeout = timeout;
+       _clock = clock;
 
   final IHttpClient _client;
   final Uri _baseUrl;

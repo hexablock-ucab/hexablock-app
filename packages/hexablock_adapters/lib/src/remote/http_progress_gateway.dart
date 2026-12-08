@@ -12,10 +12,9 @@ class HttpProgressGateway implements IProgressGateway {
   HttpProgressGateway(
     IHttpClient client,
     Uri baseUrl, {
-    Duration timeout = apiRequestTimeout,
+    this._timeout = apiRequestTimeout,
   }) : _client = client,
-       _baseUrl = baseUrl,
-       _timeout = timeout;
+       _baseUrl = baseUrl;
 
   final IHttpClient _client;
   final Uri _baseUrl;
