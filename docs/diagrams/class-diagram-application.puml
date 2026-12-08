@@ -33,7 +33,7 @@ package "hexablock_application / ports/input" {
   }
   interface IContinueGameUseCase << (◄,#7E57C2) interface >> #ECE2F7 {
     --
-    +execute(output : ISessionListener) : Future<StartResult>
+    +execute(output : ISessionListener, gameId : String) : Future<StartResult>
   }
   interface IRetryGameUseCase << (◄,#7E57C2) interface >> #ECE2F7 {
     --
@@ -108,7 +108,7 @@ package "hexablock_application / use_cases" {
   }
   class ListLevelsUseCase << (■,#7E57C2) Use Case >> #ECE2F7 {
     --
-    +ListLevelsUseCase(levels : ILevelRepository, progress : IProgressRepository, player : CurrentPlayer)
+    +ListLevelsUseCase(levels : ILevelRepository, progress : IProgressRepository, player : CurrentPlayer, savedGames : ISavedGameRepository)
     +execute(gameId : String) : Future<List<LevelSummary>>
   }
   class StartGameUseCase << (■,#7E57C2) Use Case >> #ECE2F7 {
@@ -118,8 +118,8 @@ package "hexablock_application / use_cases" {
   }
   class ContinueGameUseCase << (■,#7E57C2) Use Case >> #ECE2F7 {
     --
-    +ContinueGameUseCase(savedGames : ISavedGameRepository, registry : VariantRegistry, sessions : SessionManager, startGame : IStartGameUseCase)
-    +execute(output : ISessionListener) : Future<StartResult>
+    +ContinueGameUseCase(savedGames : ISavedGameRepository, registry : VariantRegistry, sessions : SessionManager, startGame : IStartGameUseCase, levels : ILevelRepository)
+    +execute(output : ISessionListener, gameId : String) : Future<StartResult>
   }
   class RetryGameUseCase << (■,#7E57C2) Use Case >> #ECE2F7 {
     --
@@ -290,6 +290,7 @@ ListLevelsUseCase --> "1" IProgressRepository : progress
 ListLevelsUseCase --> "1" CurrentPlayer : player
 ListLevelsUseCase --> LevelCatalog : uses >
 ListLevelsUseCase --> LevelSummary : creates >
+ListLevelsUseCase --> "1" ISavedGameRepository : savedGames
 StartGameUseCase ..|> IStartGameUseCase
 StartGameUseCase --> "1" VariantRegistry : registry
 StartGameUseCase --> "1" ILevelRepository : levels
@@ -306,6 +307,7 @@ ContinueGameUseCase --> "1" VariantRegistry : registry
 ContinueGameUseCase --> "1" SessionManager : sessions
 ContinueGameUseCase --> "1" IStartGameUseCase : startGame
 ContinueGameUseCase --> StartResult : creates >
+ContinueGameUseCase --> "1" ILevelRepository : levels
 RetryGameUseCase ..|> IRetryGameUseCase
 RetryGameUseCase --> "1" SessionManager : sessions
 RetryGameUseCase --> "1" IStartGameUseCase : startGame

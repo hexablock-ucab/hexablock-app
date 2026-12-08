@@ -1,0 +1,74 @@
+# 0021 — Save and resume games in progress for all four variants
+
+- **Status:** In progress
+- **Owner:** Eduard Velasco
+- **Branch / PR:** `feat/save-all-variants` (base `fix/place-pieces`) · linked API PR `feat/save-all-variants`
+- **Requirements:** FR-16, FR-19, FR-45, FIT-5, NFR-04, NFR-05, C-20, C-22, C-24c, C-25
+- **ADRs:** 0003, 0007, 0010, 0011, 0012
+
+## Objective
+
+Every variant (Hexa Lines, Hexa Fit, Hexa Sort, Hexa Merge) saves its own game in progress on the device — one saved game per variant, keeping the last level left for level-based variants — so the player can leave one variant mid-game, play another, and return to find the first game exactly as left (including its random sequence, timer, and undo/redo history where applicable).
+
+## Problem
+
+1. FR-16 previously applied only to Hexa Lines and Hexa Merge; `HexaFitModule` and `HexaSortModule` had `savesGames => false` and threw `UnsupportedError` on `resumeSession`.
+2. `FitStateMapper` did not persist elapsed time or undo/redo history and guessed placed piece origins from occupied board cells; `SortStateMapper` did not persist the seeded random generator cursor (replaying a single repeating stack instead).
+3. `ContinueGameUseCase` always resumed `lastPlayed` even when opening a different variant from the home screen, and `SavedGame` did not carry `levelId`.
+4. `GameScreen` did not save when the app moved to the background (`AppLifecycleState.paused`).
+5. Opening a variant with a saved game did not offer "Continue" vs "New game", and the home cards did not indicate when a variant had a saved game in progress.
+
+## Scope
+
+- **In scope:**
+  - Update FR-16 and FR-19 identically in `docs/requirements.md` in both `hexablock-app` and `hexablock-api`.
+  - Add domain restore support in `FitState`, `FitSnapshot`, `SortState`, `GameStopwatch`, `SnapshotHistory`, `RedoableSnapshotHistory`, and `HexaFitFactory` without introducing any variant conditional into the engine core.
+  - Add `levelId` to `SavedGame` (and `saved_games` SQLite table with schema migration v1 -> v2), `gameId`/`levelId` to `StartResult`, `savedLevelId` to `GameSummary`, `hasSavedGame` to `LevelSummary`, `levelDocument` to `IVariantModule.resumeSession`, and per-variant `gameId` support to `IContinueGameUseCase` / `ContinueGameUseCase`.
+  - Complete `FitStateMapper` (pieces with rotation, placements, moves, elapsed seconds, undo/redo history) and `SortStateMapper` (board, stacks, offered stack, goals, moves, score, seeded RNG cursor), wire `HexaFitModule` and `HexaSortModule` with `savesGames => true`, and update `CompositionRoot`.
+  - Save on leave, on pause, and on `AppLifecycleState.paused` across all four variants; discard the saved game on victory, defeat, or starting a new game of that variant.
+  - Show a saved-game badge on every home card that has a saved game; offer "Continue" or "New game" when entering a variant with a saved game (and a "Continue · Level N" card on level select for level-based variants).
+  - Unit tests (codec round-trip including random sequence, stopwatch and history restore, use cases), SQLite integration tests (independent per-variant saves without overwriting each other), and widget tests (leaving one variant, playing another, returning to resume, lifecycle pause).
+  - Update `docs/diagrams/class-model.json` and regenerate diagrams/D1 tables, `README.md`, and `AI_USAGE.md`.
+- **Out of scope:** syncing in-progress saved games to the backend API (saved games remain local to the device, FR-16).
+
+## Specs
+
+- **S1** (FR-16, NFR-05): `FitStateMapper` round-trips a Hexa Fit state with placed and rotated pieces, move count, elapsed seconds, and undo/redo history.
+- **S2** (FR-16, NFR-05): `SortStateMapper` round-trips a Hexa Sort state with board stacks, offered stack, goals, moves, score, and seeded generator cursor so subsequent tray draws match an uninterrupted game.
+- **S3** (FR-16, C-22, C-24c): Saving one variant in SQLite does not overwrite another variant's saved game; for level-based variants, saving a new level replaces only that variant's previous saved level; winning or losing discards that variant's saved game.
+- **S4** (FR-16, FIT-5): Leaving, pausing, or backgrounding (`AppLifecycleState.paused`) an ongoing game of any variant saves it; resuming a paused Hexa Fit game restores its elapsed time without counting background time.
+- **S5** (FR-16, FR-19, C-25): Home cards indicate when a variant has a saved game; entering a variant with a saved game offers "Continue" or "New game" (and level select offers continuing the saved level), letting the player switch variants and resume each independently.
+- **S6** (FR-16, FR-19): `docs/requirements.md` is updated identically in `hexablock-app` and `hexablock-api`.
+
+## Allowed edit surfaces
+
+- `docs/requirements.md` (and `../hexablock-api` branch `feat/save-all-variants`)
+- `packages/hexablock_engine/**`
+- `packages/hexablock_application/**`
+- `packages/hexablock_adapters/**`
+- `app/**`
+- `docs/ui/l10n/**`, `docs/diagrams/class-model.json` (and generated outputs), `docs/domain-model.md`, `README.md`, `AI_USAGE.md`, `odd/tasks/0021-save-all-variants.md`
+
+## Tasks
+
+- [x] **T1** (S6) Update `docs/requirements.md` identically in app and API.
+- [ ] **T2** (S1, S2, S4) Add restore constructors/queries in Layer 1 (`FitState`, `FitSnapshot`, `SortState`, `GameStopwatch`, `SnapshotHistory`, `RedoableSnapshotHistory`, `HexaFitFactory`) with unit tests.
+- [ ] **T3** (S3, S5) Extend Layer 2 (`SavedGame`, `StartResult`, `GameSummary`, `LevelSummary`, `IVariantModule`, `ContinueGameUseCase`, `StartGameUseCase`, `ListGamesUseCase`, `ListLevelsUseCase`) with unit tests.
+- [ ] **T4** (S1, S2, S3) Upgrade `FitStateMapper`, `SortStateMapper`, `HexaFitModule`, `HexaSortModule`, `AppDatabase`, `DriftSavedGameRepository`, `GameViewModel`, and `LevelSelectViewModel` with codec round-trip and SQLite integration tests.
+- [ ] **T5** (S4, S5) Add `AppLifecycleState.paused` handling, Resume/New game dialog, Home card saved badges, Level Select continue card, bilingual ARB strings, and widget tests.
+- [ ] **T6** Update `docs/diagrams/class-model.json`, regenerate diagrams/D1, update `README.md` and `AI_USAGE.md`, verify all CI checks, and open linked draft PRs.
+
+## Verification
+
+| Spec | Evidence | Verdict |
+|---|---|---|
+| S1 | Pending | Pending |
+| S2 | Pending | Pending |
+| S3 | Pending | Pending |
+| S4 | Pending | Pending |
+| S5 | Pending | Pending |
+| S6 | Pending | Pending |
+
+## Log
+
+- 2026-12-08 — Eduard Velasco (session prompt N4): decided all four variants save their own in-progress game independently, with `FitStateMapper` and `SortStateMapper` persisting full state (including Fit time and undo/redo history, and Sort seeded RNG state), saving on leave/pause/background, and offering Continue/New game and Home card indicators.

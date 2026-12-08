@@ -51,6 +51,9 @@ class ListGamesUseCase implements IListGamesUseCase {
           _savedGames != null &&
           module.savesGames &&
           await _savedGames.hasSaved(module.gameId);
+      final savedLevelId = hasSaved
+          ? (await _savedGames.load(module.gameId)).levelId
+          : '';
       final isLastPlayed = last != null && last.gameId == module.gameId;
 
       summaries.add(
@@ -63,6 +66,7 @@ class ListGamesUseCase implements IListGamesUseCase {
           best,
           hasSaved,
           isLastPlayed,
+          savedLevelId,
         ),
       );
     }

@@ -14,7 +14,21 @@ class RedoableSnapshotHistory<
   /// A history of [target] that starts at [initial].
   RedoableSnapshotHistory(super.target, super.initial);
 
+  /// A history restored from a saved game with [past] and [future] stacks
+  /// (FR-16, FR-45).
+  RedoableSnapshotHistory.restored(
+    IRestorable<TState> target,
+    TState initial,
+    List<TSnapshot> past,
+    List<TSnapshot> future,
+  ) : super.restored(target, initial, past) {
+    _future.addAll(future);
+  }
+
   final List<TSnapshot> _future = [];
+
+  /// The recorded redo snapshots, oldest first, for saving a game (FR-16).
+  List<TSnapshot> get future => List.unmodifiable(_future);
 
   @override
   bool get canRedo => _future.isNotEmpty;

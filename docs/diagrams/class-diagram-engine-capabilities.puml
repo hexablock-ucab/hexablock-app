@@ -62,6 +62,8 @@ package "hexablock_engine / core/memento" {
     +canUndo() : bool
     +onStateChanged(change : StateChange<TState>) : void
     +undo() : bool
+    {static} +restored(target : IRestorable<TState>, initial : TState, past : List<TSnapshot>, limit : int) : SnapshotHistory<TState, TSnapshot> {exception InvalidValueError}
+    +past() : List<TSnapshot>
   }
   class RedoableSnapshotHistory<TState extends ISnapshotable<TState, TSnapshot>, TSnapshot> << (▲,#D4A300) >> #FFF4C2 {
     -future : List<TSnapshot>
@@ -70,6 +72,8 @@ package "hexablock_engine / core/memento" {
     +canRedo() : bool
     +undo() : bool
     +redo() : void
+    {static} +restored(target : IRestorable<TState>, initial : TState, past : List<TSnapshot>, future : List<TSnapshot>) : RedoableSnapshotHistory<TState, TSnapshot>
+    +future() : List<TSnapshot>
   }
 }
 package "hexablock_engine / core/random" {
@@ -126,6 +130,7 @@ package "hexablock_engine / core/time" {
     +GameStopwatch(clock : IClock)
     +elapsedSeconds() : int
     +onStateChanged(change : StateChange<TState>) : void
+    {static} +resumed(clock : IClock, elapsed : Duration, started : bool) : GameStopwatch<TState> {exception InvalidValueError}
   }
 }
 package "hexablock_engine / core/events" {

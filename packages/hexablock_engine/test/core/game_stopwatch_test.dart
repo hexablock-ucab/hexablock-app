@@ -1,6 +1,7 @@
 import 'package:hexablock_engine/hexablock_engine.dart';
 import 'package:test/test.dart';
 
+import '../support/fake_clock.dart';
 import '../support/game_engine_test_api.dart';
 
 Duration _seconds(double s) => Duration(microseconds: (s * 1000000).round());
@@ -101,6 +102,55 @@ void main() {
 
       expect(game.thenPhase, PhaseKind.paused);
       expect(game.thenCapabilities.hidesBoardWhilePaused, isTrue);
+    });
+
+    test(
+      'should_continue_counting_from_saved_elapsed_seconds_when_resumed',
+      () {
+        final clock = FakeClock();
+        final stopwatch = GameStopwatch<int>.resumed(
+          clock,
+          const Duration(seconds: 25),
+        );
+
+        clock.advance(_seconds(7.4));
+
+        expect(stopwatch.elapsedSeconds, 32);
+      },
+    );
+
+    test(
+      'should_wait_for_first_move_when_resumed_unstarted_at_zero_seconds',
+      () {
+        final clock = FakeClock();
+        final stopwatch = GameStopwatch<int>.resumed(
+          clock,
+          Duration.zero,
+          started: false,
+        );
+
+        clock.advance(_seconds(15));
+
+        expect(stopwatch.elapsedSeconds, 0);
+      },
+    );
+
+    test('should_refuse_negative_elapsed_time_when_resuming_a_stopwatch', () {
+      final clock = FakeClock();
+
+      void attempt() =>
+          GameStopwatch<int>.resumed(clock, const Duration(seconds: -1));
+
+      expect(
+        attempt,
+        throwsA(
+          isA<InvalidValueError>().having(
+            (e) => e.check,
+            'check',
+            'stopwatch-elapsed',
+          ),
+        ),
+      );
     });
   });
 }

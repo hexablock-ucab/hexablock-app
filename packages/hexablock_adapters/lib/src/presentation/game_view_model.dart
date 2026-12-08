@@ -82,16 +82,17 @@ class GameViewModel extends ViewModel implements ISessionListener {
     return true;
   }
 
-  /// Continues the last played game (or resumes its saved state).
-  Future<bool> continueGame(String gameId, String levelId) async {
-    final result = await _continueGame.execute(this);
+  /// Continues the last played game (when [gameId] is empty) or resumes the
+  /// saved game of [gameId].
+  Future<bool> continueGame([String gameId = '']) async {
+    final result = await _continueGame.execute(this, gameId);
     if (result.isLocked) {
       _locked = true;
       notifyListeners();
       return false;
     }
-    _gameId = gameId;
-    _levelId = levelId;
+    _gameId = result.gameId.isNotEmpty ? result.gameId : gameId;
+    _levelId = result.levelId;
     _resetWith(result.view);
     return true;
   }

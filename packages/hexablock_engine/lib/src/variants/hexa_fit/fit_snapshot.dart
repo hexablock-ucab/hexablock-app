@@ -19,4 +19,13 @@ class FitSnapshot {
   final Board<int> _board;
   final Map<int, Coordinate> _placements;
   final List<FitPiece> _pieces;
+
+  /// The board captured in this snapshot, for saving undo/redo history (FR-16).
+  Board<int> get board => _board;
+
+  /// The placed piece origins captured in this snapshot (FR-16).
+  Map<int, Coordinate> get placements => _placements;
+
+  /// Every piece in its orientation at the moment of capture (FR-16).
+  List<FitPiece> get pieces => _pieces;
 }

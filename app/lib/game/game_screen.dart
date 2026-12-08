@@ -29,6 +29,7 @@ class GameScreen extends StatefulWidget {
     this.levelId = '',
     this.levelNumber,
     this.continueSaved = false,
+    this.continueGameId = '',
     this.howTo,
     this.showHowToFirst = false,
     this.onHowToShown,
@@ -54,6 +55,10 @@ class GameScreen extends StatefulWidget {
   /// Whether to continue the last played/saved game instead of starting fresh.
   final bool continueSaved;
 
+  /// The specific variant to resume when [continueSaved] is true, or empty to
+  /// continue the last played game.
+  final String continueGameId;
+
   /// Whether tiles show a symbol besides their color (FR-18).
   final bool symbols;
 
@@ -74,24 +79,44 @@ class GameScreen extends StatefulWidget {
   State<GameScreen> createState() => _GameScreenState();
 }
 
-class _GameScreenState extends State<GameScreen> {
+class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   Timer? _ticker;
   final Stopwatch _displayClock = Stopwatch();
   int? _selectedSlot;
   int? _levelNumber;
+  int _baseSeconds = 0;
   int _shownSeconds = 0;
+  bool _pauseMenuOpen = false;
+  bool _backgroundPaused = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _levelNumber = widget.levelNumber;
     widget.viewModel.addListener(_redraw);
     unawaited(_open());
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final view = widget.viewModel.view;
+    if (state == AppLifecycleState.paused) {
+      if (view != null && view.phase == PhaseKind.playing) {
+        _backgroundPaused = true;
+        unawaited(widget.viewModel.pause());
+      }
+    } else if (state == AppLifecycleState.resumed) {
+      if (_backgroundPaused && !_pauseMenuOpen) {
+        _backgroundPaused = false;
+        widget.viewModel.resume();
+      }
+    }
+  }
+
   Future<void> _open() async {
     final started = widget.continueSaved
-        ? await widget.viewModel.continueGame(widget.gameId, widget.levelId)
+        ? await widget.viewModel.continueGame(widget.continueGameId)
         : await widget.viewModel.start(widget.gameId, widget.levelId);
     if (!mounted) {
       return;
@@ -101,7 +126,8 @@ class _GameScreenState extends State<GameScreen> {
       return;
     }
     _syncLevelNumber();
-    _shownSeconds = widget.viewModel.view?.elapsedSeconds ?? 0;
+    _baseSeconds = widget.viewModel.view?.elapsedSeconds ?? 0;
+    _shownSeconds = _baseSeconds;
     _displayClock
       ..reset()
       ..start();
@@ -115,11 +141,14 @@ class _GameScreenState extends State<GameScreen> {
 
   Future<void> _showHowToFirst(HowToPlay howTo) async {
     final vm = widget.viewModel;
+    _pauseMenuOpen = true;
     await vm.pause();
     if (!mounted) {
+      _pauseMenuOpen = false;
       return;
     }
     await showHowToPlay(context, howTo);
+    _pauseMenuOpen = false;
     widget.onHowToShown?.call();
     if (!mounted) {
       return;
@@ -146,7 +175,7 @@ class _GameScreenState extends State<GameScreen> {
     }
     final seconds = math.max(
       view.elapsedSeconds,
-      _displayClock.elapsed.inSeconds,
+      _baseSeconds + _displayClock.elapsed.inSeconds,
     );
     if (seconds != _shownSeconds) {
       setState(() => _shownSeconds = seconds);
@@ -155,6 +184,7 @@ class _GameScreenState extends State<GameScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _ticker?.cancel();
     _displayClock.stop();
     widget.viewModel.removeListener(_redraw);
@@ -172,9 +202,16 @@ class _GameScreenState extends State<GameScreen> {
           _displayClock.start();
         }
       } else {
-        _displayClock.stop();
+        _baseSeconds = math.max(
+          view.elapsedSeconds,
+          _baseSeconds + _displayClock.elapsed.inSeconds,
+        );
+        _displayClock
+          ..stop()
+          ..reset();
       }
       if (view.elapsedSeconds > _shownSeconds) {
+        _baseSeconds = math.max(_baseSeconds, view.elapsedSeconds);
         _shownSeconds = view.elapsedSeconds;
       }
     }
@@ -183,13 +220,17 @@ class _GameScreenState extends State<GameScreen> {
 
   Future<void> _pause() async {
     final vm = widget.viewModel;
+    _pauseMenuOpen = true;
+    _backgroundPaused = false;
     await vm.pause();
     if (!mounted) {
+      _pauseMenuOpen = false;
       return;
     }
     var choice = await showPauseMenu(context);
     while (choice == PauseChoice.howToPlay || choice == PauseChoice.settings) {
       if (!mounted) {
+        _pauseMenuOpen = false;
         return;
       }
       if (choice == PauseChoice.howToPlay) {
@@ -201,10 +242,12 @@ class _GameScreenState extends State<GameScreen> {
         widget.onOpenSettings?.call();
       }
       if (!mounted) {
+        _pauseMenuOpen = false;
         return;
       }
       choice = await showPauseMenu(context);
     }
+    _pauseMenuOpen = false;
     if (!mounted) {
       return;
     }
@@ -223,6 +266,7 @@ class _GameScreenState extends State<GameScreen> {
     if (!mounted) {
       return;
     }
+    _baseSeconds = 0;
     _displayClock
       ..reset()
       ..start();
@@ -238,6 +282,7 @@ class _GameScreenState extends State<GameScreen> {
       return;
     }
     _syncLevelNumber();
+    _baseSeconds = 0;
     _displayClock
       ..reset()
       ..start();

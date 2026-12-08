@@ -21,6 +21,7 @@ class AppTestApi {
   final InMemorySecureStorage _secureStorage = InMemorySecureStorage();
   Preferences? _saved;
   bool _newToTheGames = false;
+  AppDatabase? _database;
 
   KeyValuePreferencesRepository get _preferences =>
       KeyValuePreferencesRepository(_store);
@@ -78,6 +79,7 @@ class AppTestApi {
       await _preferences.save(saved);
     }
     final db = AppDatabase.inMemory();
+    _database = db;
     addTearDown(db.close);
     await _tester.pumpWidget(
       CompositionRoot(
@@ -113,6 +115,26 @@ class AppTestApi {
   /// The player taps the Continue card on the home screen.
   Future<void> whenThePlayerContinuesTheLastGame() =>
       _tap(ScreenKeys.continueCard);
+
+  /// The player taps the Continue saved-level card on level select.
+  Future<void> whenThePlayerContinuesTheSavedLevel() =>
+      _tap(ScreenKeys.levelSelectContinueCard);
+
+  /// The player picks Continue in the resume-or-new-game dialog.
+  Future<void> whenThePlayerResumesTheSavedGame() =>
+      _tap(ScreenKeys.resumeContinue);
+
+  /// The player picks New game in the resume-or-new-game dialog.
+  Future<void> whenThePlayerStartsANewGame() => _tap(ScreenKeys.resumeNewGame);
+
+  /// The OS moves the app to [state] (e.g. background or foreground).
+  Future<void> whenTheAppLifecycleChangesTo(AppLifecycleState state) async {
+    _tester.binding.handleAppLifecycleStateChanged(state);
+    await _tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await _tester.pumpAndSettle();
+  }
 
   /// The player pauses the game.
   Future<void> whenThePlayerPauses() => _tap(ScreenKeys.pauseButton);
@@ -255,6 +277,33 @@ class AppTestApi {
   /// The Continue card is shown on the home screen.
   void thenContinueCardIsShown() {
     expect(find.byKey(ScreenKeys.continueCard), findsOneWidget);
+  }
+
+  /// The home card of [gameId] shows a saved-game badge.
+  void thenTheSavedBadgeIsShownFor(String gameId) {
+    expect(find.byKey(ScreenKeys.savedGameBadge(gameId)), findsOneWidget);
+  }
+
+  /// The home card of [gameId] has no saved-game badge.
+  void thenTheSavedBadgeIsHiddenFor(String gameId) {
+    expect(find.byKey(ScreenKeys.savedGameBadge(gameId)), findsNothing);
+  }
+
+  /// The Continue saved-level card is shown on level select.
+  void thenLevelSelectContinueIsShown() {
+    expect(find.byKey(ScreenKeys.levelSelectContinueCard), findsOneWidget);
+  }
+
+  /// A saved game for [gameId] is persisted in the local SQLite database.
+  Future<void> thenASavedGameExistsFor(String gameId) async {
+    final db = _database!;
+    final repo = DriftSavedGameRepository(db);
+    expect(await repo.hasSaved(gameId), isTrue);
+  }
+
+  /// The resume-or-new-game dialog is shown.
+  void thenTheResumeDialogIsShown() {
+    expect(find.byKey(ScreenKeys.resumeDialog), findsOneWidget);
   }
 
   bool _isButtonEnabled(Key key) {

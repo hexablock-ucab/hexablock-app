@@ -236,4 +236,119 @@ void main() {
       );
     });
   });
+
+  group('FitState.restore and HexaFitFactory.resumed', () {
+    test(
+      'should_resume_with_elapsed_time_and_undo_redo_history_when_restored',
+      () {
+        final level = LevelMother.fitLevel(parMoves: 5, parSeconds: 60);
+        final clock = FakeClock();
+        final originalFactory = HexaFitFactory(level, clock);
+        final original = const GameAssembler().newGame(originalFactory);
+        original.engine.submit(PlaceFitPiece(0, LevelMother.at(1, 0)));
+        clock.advance(const Duration(seconds: 12));
+        original.engine.submit(RotateFitPiece(1, 1));
+        original.capabilities.undo();
+        final savedState = original.engine.state;
+        final savedSeconds = originalFactory.elapsedSeconds;
+        final savedPast = originalFactory.pastSnapshots;
+        final savedFuture = originalFactory.futureSnapshots;
+
+        final resumedClock = FakeClock();
+        final resumedFactory = HexaFitFactory.resumed(
+          level,
+          resumedClock,
+          elapsedSeconds: savedSeconds,
+          past: savedPast,
+          future: savedFuture,
+        );
+        final resumed = const GameAssembler().resumeGame(
+          resumedFactory,
+          FitState.restore(
+            savedState.board,
+            savedState.pieces,
+            savedState.placements,
+            savedState.moves,
+          ),
+        );
+        resumedClock.advance(const Duration(seconds: 8));
+
+        expect(resumed.capabilities.elapsedSeconds, 20);
+        expect(resumed.capabilities.canUndo, isTrue);
+        expect(resumed.capabilities.canRedo, isTrue);
+        expect(resumed.capabilities.redo(), isTrue);
+        expect(resumed.engine.state.freePieces.last.cells, {
+          LevelMother.at(0, 0),
+          LevelMother.at(0, 1),
+        });
+        expect(resumed.capabilities.undo(), isTrue);
+        expect(resumed.capabilities.undo(), isTrue);
+        expect(resumed.engine.state.placements, isEmpty);
+      },
+    );
+
+    test(
+      'should_refuse_invalid_fit_restore_arguments_when_invariants_fail',
+      () {
+        final level = LevelMother.fitLevel();
+        final board = level.emptyBoard();
+        final state = FitState.start(board, level.pieceSource());
+
+        expect(
+          () => FitState.restore(board, state.pieces, const {}, -1),
+          throwsA(
+            isA<InvalidValueError>().having(
+              (e) => e.check,
+              'check',
+              'fit-moves',
+            ),
+          ),
+        );
+        expect(
+          () => FitState.restore(board, const [], const {}, 0),
+          throwsA(
+            isA<InvalidValueError>().having(
+              (e) => e.check,
+              'check',
+              'fit-pieces',
+            ),
+          ),
+        );
+        expect(
+          () => FitState.restore(board, state.pieces, {
+            99: LevelMother.at(0, 0),
+          }, 0),
+          throwsA(
+            isA<InvalidValueError>().having(
+              (e) => e.check,
+              'check',
+              'fit-placements',
+            ),
+          ),
+        );
+        expect(
+          () => FitState.restore(board, state.pieces, {
+            0: LevelMother.at(1, 0),
+          }, 1),
+          throwsA(
+            isA<InvalidValueError>().having(
+              (e) => e.check,
+              'check',
+              'fit-board',
+            ),
+          ),
+        );
+        expect(
+          () => HexaFitFactory.resumed(level, FakeClock(), elapsedSeconds: -1),
+          throwsA(
+            isA<InvalidValueError>().having(
+              (e) => e.check,
+              'check',
+              'stopwatch-elapsed',
+            ),
+          ),
+        );
+      },
+    );
+  });
 }

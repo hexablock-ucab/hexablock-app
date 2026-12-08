@@ -17,247 +17,426 @@ void main() {
   ).readAsStringSync();
 
   group('IStateCodec round-trip for all 4 variants', () {
-    test(
-      'should_round_trip_lines_state_including_cursor_when_encoded_and_decoded',
-      () {
-        final random = Mulberry32(77);
-        final factory = HexaLinesFactory(
-          linesCatalog,
-          77,
-          random,
-          hexTopology,
-          4,
+    test('should_round_trip_lines_state_and_random_sequence_when_encoded_and_decoded', () {
+      final random = Mulberry32(77);
+      final factory = HexaLinesFactory(
+        linesCatalog,
+        77,
+        random,
+        hexTopology,
+        4,
+      );
+      final original = const GameAssembler().newGame(factory);
+      final initial = original.engine.state;
+      final slot = initial.offered.keys.first;
+      final anchor = initial.board.coordinates.firstWhere(
+        (at) => initial.canPlace(slot, at),
+      );
+      original.engine.submit((slot: slot, at: anchor));
+      final before = original.engine.state;
+
+      final codec = LinesStateMapper(hexTopology, random, linesCatalog);
+      final restored = codec.decode(codec.encode(before));
+      final resumed = const GameAssembler().resumeGame(factory, restored);
+
+      expect(restored.score, before.score);
+      expect(restored.streak, before.streak);
+      expect(restored.sourceCursor, before.sourceCursor);
+      expect(restored.board.occupied, before.board.occupied);
+      expect(restored.offered.keys, before.offered.keys);
+      expect(restored.cellsPlacedLastMove, before.cellsPlacedLastMove);
+      expect(restored.linesClearedLastMove, before.linesClearedLastMove);
+
+      // Clearing the remaining tray pieces triggers a refill with the exact
+      // same random sequence on both engines.
+      for (final remainingSlot in List.of(before.offered.keys)) {
+        final target = original.engine.state.board.coordinates.firstWhere(
+          (at) => original.engine.state.canPlace(remainingSlot, at),
         );
-        final assembled = const GameAssembler().newGame(factory);
-        final initial = assembled.engine.state;
-        final slot = initial.offered.keys.first;
-        final anchor = initial.board.coordinates.firstWhere(
-          (at) => initial.canPlace(slot, at),
-        );
-        assembled.engine.submit((slot: slot, at: anchor));
-        final before = assembled.engine.state;
-
-        final codec = LinesStateMapper(hexTopology, random, linesCatalog);
-        final restored = codec.decode(codec.encode(before));
-
-        expect(restored.score, before.score);
-        expect(restored.streak, before.streak);
-        expect(restored.sourceCursor, before.sourceCursor);
-        expect(restored.board.occupied, before.board.occupied);
-        expect(restored.offered.keys, before.offered.keys);
-        expect(restored.cellsPlacedLastMove, before.cellsPlacedLastMove);
-        expect(restored.linesClearedLastMove, before.linesClearedLastMove);
-      },
-    );
-
-    test(
-      'should_round_trip_merge_state_including_cursor_when_encoded_and_decoded',
-      () {
-        final random = Mulberry32(42);
-        final factory = HexaMergeFactory(42, random, hexTopology, 2);
-        final assembled = const GameAssembler().newGame(factory);
-        for (var dir = 0; dir < hexTopology.directionCount; dir++) {
-          assembled.engine.submit((direction: dir));
-        }
-        final before = assembled.engine.state;
-
-        final codec = MergeStateMapper(hexTopology, random);
-        final restored = codec.decode(codec.encode(before));
-
-        expect(restored.score, before.score);
-        expect(restored.target.value, before.target.value);
-        expect(restored.targetReached, before.targetReached);
-        expect(restored.sourceCursor, before.sourceCursor);
+        original.engine.submit((slot: remainingSlot, at: target));
+        resumed.engine.submit((slot: remainingSlot, at: target));
+      }
+      expect(
+        resumed.engine.state.sourceCursor,
+        original.engine.state.sourceCursor,
+      );
+      for (var i = 0; i < 3; i++) {
         expect(
-          restored.board.occupied.map((k, v) => MapEntry(k, v.value)),
-          before.board.occupied.map((k, v) => MapEntry(k, v.value)),
+          resumed.engine.state.offered[i]?.cells,
+          original.engine.state.offered[i]?.cells,
         );
-      },
-    );
+        expect(
+          resumed.engine.state.offered[i]?.color,
+          original.engine.state.offered[i]?.color,
+        );
+      }
+    });
+
+    test('should_round_trip_merge_state_and_random_sequence_when_encoded_and_decoded', () {
+      final random = Mulberry32(42);
+      final factory = HexaMergeFactory(42, random, hexTopology, 2);
+      final original = const GameAssembler().newGame(factory);
+      for (var dir = 0; dir < hexTopology.directionCount; dir++) {
+        original.engine.submit((direction: dir));
+      }
+      final before = original.engine.state;
+
+      final codec = MergeStateMapper(hexTopology, random);
+      final restored = codec.decode(codec.encode(before));
+      final resumed = const GameAssembler().resumeGame(factory, restored);
+
+      expect(restored.score, before.score);
+      expect(restored.target.value, before.target.value);
+      expect(restored.targetReached, before.targetReached);
+      expect(restored.sourceCursor, before.sourceCursor);
+      expect(
+        restored.board.occupied.map((k, v) => MapEntry(k, v.value)),
+        before.board.occupied.map((k, v) => MapEntry(k, v.value)),
+      );
+
+      // Subsequent swipes spawn the exact same tiles at the exact same cells.
+      for (var dir = 0; dir < hexTopology.directionCount; dir++) {
+        original.engine.submit((direction: dir));
+        resumed.engine.submit((direction: dir));
+      }
+      expect(resumed.engine.state.score, original.engine.state.score);
+      expect(
+        resumed.engine.state.sourceCursor,
+        original.engine.state.sourceCursor,
+      );
+      expect(
+        resumed.engine.state.board.occupied.map((k, v) => MapEntry(k, v.value)),
+        original.engine.state.board.occupied.map(
+          (k, v) => MapEntry(k, v.value),
+        ),
+      );
+    });
 
     test(
-      'should_round_trip_fit_state_with_placed_and_rotated_pieces_when_decoded',
+      'should_round_trip_fit_state_time_and_undo_redo_history_when_decoded',
       () {
         final level = FitLevelMapper(
           topologies,
           levelMapper,
         ).toLevel(readBundledLevel('hexa-fit', 1));
         final clock = _FakeClock(DateTime.utc(2026, 12, 4, 10, 0));
-        final assembled = const GameAssembler().newGame(
-          HexaFitFactory(level, clock),
-        );
-        final free = assembled.engine.state.freePieces;
-        final piece = free.first;
+        final factory = HexaFitFactory(level, clock);
+        final assembled = const GameAssembler().newGame(factory);
+        final piece = assembled.engine.state.freePieces.first;
         final anchor = assembled.engine.state.board.coordinates.firstWhere(
           (at) => assembled.engine.state.canPlace(piece.id, at),
         );
         assembled.engine.submit(PlaceFitPiece(piece.id, anchor));
-        if (assembled.engine.state.freePieces.isNotEmpty) {
-          assembled.engine.submit(
-            RotateFitPiece(assembled.engine.state.freePieces.first.id, 1),
-          );
-        }
+        clock.advance(const Duration(seconds: 17));
+        final nextFree = assembled.engine.state.freePieces.first;
+        assembled.engine.submit(RotateFitPiece(nextFree.id, 2));
+        assembled.capabilities.undo();
         final before = assembled.engine.state;
 
         final codec = FitStateMapper(hexTopology);
-        final restored = codec.decode(codec.encode(before));
+        final payload = codec.encodeSession(
+          before,
+          elapsedSeconds: factory.elapsedSeconds,
+          past: factory.pastSnapshots,
+          future: factory.futureSnapshots,
+        );
+        final decoded = codec.decodeSession(payload);
+        final restored = decoded.state;
 
         expect(restored.moves, before.moves);
+        expect(decoded.elapsedSeconds, 17);
+        expect(decoded.past, hasLength(1));
+        expect(decoded.future, hasLength(1));
+        expect(restored.placements, before.placements);
         expect(restored.board.occupied, before.board.occupied);
         expect(
           restored.freePieces.map((p) => p.id).toList(),
           before.freePieces.map((p) => p.id).toList(),
         );
-        for (var i = 0; i < before.freePieces.length; i++) {
-          expect(restored.freePieces[i].cells, before.freePieces[i].cells);
+        for (var i = 0; i < before.pieces.length; i++) {
+          expect(restored.pieces[i].cells, before.pieces[i].cells);
         }
+
+        // Resuming the decoded session restores both undo and redo behavior.
+        final resumedClock = _FakeClock(DateTime.utc(2026, 12, 4, 11, 0));
+        final resumed = const GameAssembler().resumeGame(
+          HexaFitFactory.resumed(
+            level,
+            resumedClock,
+            elapsedSeconds: decoded.elapsedSeconds,
+            past: decoded.past,
+            future: decoded.future,
+          ),
+          restored,
+        );
+        resumedClock.advance(const Duration(seconds: 5));
+        expect(resumed.capabilities.elapsedSeconds, 22);
+        expect(resumed.capabilities.canUndo, isTrue);
+        expect(resumed.capabilities.canRedo, isTrue);
+        expect(resumed.capabilities.redo(), isTrue);
+        expect(
+          resumed.engine.state.freePieces.first.cells,
+          nextFree.rotated(2).cells,
+        );
       },
     );
 
     test(
-      'should_round_trip_sort_state_with_stacks_and_counters_when_decoded',
+      'should_round_trip_sort_state_and_seeded_tray_sequence_when_decoded',
       () {
         final level = SortLevelMapper(
           topologies,
           levelMapper,
         ).toLevel(readBundledLevel('hexa-sort', 1));
-        final assembled = const GameAssembler().newGame(
-          HexaSortFactory(level, Mulberry32(0)),
-        );
-        assembled.engine.submit((
-          at: assembled.engine.state.board.coordinates[0],
+        final random = Mulberry32(0);
+        final factory = HexaSortFactory(level, random);
+        final original = const GameAssembler().newGame(factory);
+        original.engine.submit((
+          at: original.engine.state.board.coordinates[0],
         ));
-        assembled.engine.submit((
-          at: assembled.engine.state.board.coordinates[1],
+        original.engine.submit((
+          at: original.engine.state.board.coordinates[1],
         ));
-        final before = assembled.engine.state;
+        final before = original.engine.state;
 
-        final codec = SortStateMapper(hexTopology);
+        final codec = SortStateMapper(hexTopology, level.trayFrom(random));
         final restored = codec.decode(codec.encode(before));
+        final resumed = const GameAssembler().resumeGame(factory, restored);
 
         expect(restored.moves, before.moves);
         expect(restored.goals, before.goals);
         expect(restored.score, before.score);
+        expect(restored.sourceCursor, before.sourceCursor);
         expect(restored.offered.tiles, before.offered.tiles);
         expect(
           restored.board.occupied.map((k, v) => MapEntry(k, v.tiles)),
           before.board.occupied.map((k, v) => MapEntry(k, v.tiles)),
         );
+
+        // Next 4 moves produce the exact same tray sequence and board state.
+        for (var i = 2; i < 6; i++) {
+          final target = original.engine.state.board.coordinates[i];
+          original.engine.submit((at: target));
+          resumed.engine.submit((at: target));
+          expect(
+            resumed.engine.state.offered.tiles,
+            original.engine.state.offered.tiles,
+          );
+          expect(
+            resumed.engine.state.sourceCursor,
+            original.engine.state.sourceCursor,
+          );
+        }
       },
     );
   });
 
-  group('IVariantModule implementations', () {
-    test(
-      'should_start_and_resume_endless_modules_when_saved_via_sqlite',
-      () async {
+  group(
+    'IVariantModule implementations and multi-variant SQLite integration',
+    () {
+      test('should_save_and_resume_all_four_variants_without_overwriting_each_other_when_stored_in_sqlite', () async {
         final db = AppDatabase(NativeDatabase.memory());
         addTearDown(db.close);
-        final savedRepo = DriftSavedGameRepository(db);
+        final clock = _FakeClock(DateTime.utc(2026, 12, 8, 10, 0));
         final random = Mulberry32(0);
+        final registry = VariantRegistry()
+          ..register(
+            HexaLinesModule(
+              linesCatalog,
+              random,
+              hexTopology,
+              4,
+              const LinesPresenter(),
+              LinesStateMapper(hexTopology, random, linesCatalog),
+            ),
+          )
+          ..register(
+            HexaFitModule(
+              FitLevelMapper(topologies, levelMapper),
+              clock,
+              const FitPresenter(),
+            ),
+          )
+          ..register(
+            HexaSortModule(
+              SortLevelMapper(topologies, levelMapper),
+              random,
+              const SortPresenter(),
+            ),
+          )
+          ..register(
+            HexaMergeModule(
+              random,
+              hexTopology,
+              2,
+              const MergePresenter(),
+              MergeStateMapper(hexTopology, random),
+            ),
+          );
 
-        final linesModule = HexaLinesModule(
-          linesCatalog,
-          random,
-          hexTopology,
-          4,
-          const LinesPresenter(),
-          LinesStateMapper(hexTopology, random, linesCatalog),
+        final levels = DriftLevelRepository(
+          const _DiskAssetReader('../../app'),
+          db,
+          levelMapper,
         );
-        final mergeModule = HexaMergeModule(
-          random,
-          hexTopology,
-          2,
-          const MergePresenter(),
-          MergeStateMapper(hexTopology, random),
+        final savedGames = DriftSavedGameRepository(db);
+        final progress = DriftProgressRepository(
+          db,
+          const ProgressRowMapper(),
+          variants: registry,
         );
+        final player = CurrentPlayer(
+          SecureSessionStore(_InMemorySecureStorage()),
+          clock,
+        );
+        final sessions = SessionManager();
+        final startGame = StartGameUseCase(
+          registry,
+          levels,
+          progress,
+          savedGames,
+          clock,
+          player,
+          sessions,
+        );
+        final continueGame = ContinueGameUseCase(
+          savedGames,
+          registry,
+          levels,
+          sessions,
+          startGame,
+        );
+        final leaveGame = LeaveGameUseCase(sessions, savedGames);
+        final pauseGame = PauseGameUseCase(sessions, savedGames);
+        final applyMove = ApplyMoveUseCase(
+          sessions,
+          progress,
+          savedGames,
+          levels,
+          player,
+          clock,
+        );
+        final listGames = ListGamesUseCase(
+          registry,
+          progress: progress,
+          savedGames: savedGames,
+          player: player,
+        );
+        final listLevels = ListLevelsUseCase(
+          levels,
+          progress,
+          player,
+          savedGames: savedGames,
+        );
+        final listener = _NoopListener();
 
-        expect(linesModule.savesGames, isTrue);
-        expect(mergeModule.savesGames, isTrue);
-        expect(linesModule.checkLevel('{}'), isFalse);
-        expect(mergeModule.checkLevel('{}'), isFalse);
+        // 1. Play Sort level 1, make 2 moves, and leave.
+        await startGame.execute('hexa-sort', 'hexa-sort-001', listener);
+        final sortCells = sessions.active.view.board.cells;
+        await applyMove.execute(PlayerIntent.tap(sortCells[0].position));
+        await applyMove.execute(PlayerIntent.tap(sortCells[1].position));
+        final sortMovesBeforeLeave = sessions.active.view.stats;
+        final sortTrayBeforeLeave = sessions.active.view.tray.single.cells;
+        await leaveGame.execute();
 
-        final linesSession = linesModule.startSession('', 123);
-        final savedLines = linesSession.save();
-        await savedRepo.save(savedLines);
-        final resumedLines = linesModule.resumeSession(
-          await savedRepo.load('hexa-lines'),
+        // 2. Play Fit level 1, place a piece, advance clock, pause, and leave.
+        await startGame.execute('hexa-fit', 'hexa-fit-001', listener);
+        final fitPiece = sessions.active.view.tray.first;
+        for (final cell in sessions.active.view.board.cells) {
+          await applyMove.execute(
+            PlayerIntent.drop(fitPiece.slot, cell.position),
+          );
+          if (sessions.active.view.canUndo) {
+            break;
+          }
+        }
+        clock.advance(const Duration(seconds: 11));
+        await pauseGame.execute();
+        await leaveGame.execute();
+
+        // 3. Play Lines, leave; play Merge, swipe, leave.
+        await startGame.execute('hexa-lines', '', listener);
+        await leaveGame.execute();
+        await startGame.execute('hexa-merge', '', listener);
+        await applyMove.execute(PlayerIntent.swipe(0));
+        await leaveGame.execute();
+
+        // All four variants report a saved game independently.
+        final summaries = await listGames.execute();
+        expect(summaries.every((g) => g.hasSavedGame), isTrue);
+        expect(
+          summaries.firstWhere((g) => g.gameId == 'hexa-fit').savedLevelId,
+          'hexa-fit-001',
         );
         expect(
-          resumedLines.view.board.cells.length,
-          linesSession.view.board.cells.length,
+          summaries.firstWhere((g) => g.gameId == 'hexa-sort').savedLevelId,
+          'hexa-sort-001',
+        );
+        final sortLevels = await listLevels.execute('hexa-sort');
+        expect(sortLevels.first.hasSavedGame, isTrue);
+
+        // Resume Sort directly even though Merge was played last.
+        final resumedSort = await continueGame.execute(listener, 'hexa-sort');
+        expect(resumedSort.gameId, 'hexa-sort');
+        expect(resumedSort.levelId, 'hexa-sort-001');
+        expect(resumedSort.view.stats, sortMovesBeforeLeave);
+        expect(resumedSort.view.tray.single.cells, sortTrayBeforeLeave);
+        await leaveGame.execute();
+
+        // Resume Fit directly and verify elapsed time & undo history survived.
+        final resumedFit = await continueGame.execute(listener, 'hexa-fit');
+        expect(resumedFit.gameId, 'hexa-fit');
+        expect(resumedFit.levelId, 'hexa-fit-001');
+        expect(resumedFit.view.elapsedSeconds, 11);
+        expect(resumedFit.view.canUndo, isTrue);
+        await leaveGame.execute();
+      });
+
+      test('should_validate_levels_and_support_saving_when_using_fit_and_sort_modules', () {
+        final clock = _FakeClock(DateTime.utc(2026, 12, 4, 10, 0));
+        final fitModule = HexaFitModule(
+          FitLevelMapper(topologies, levelMapper),
+          clock,
+          const FitPresenter(),
+        );
+        final sortModule = HexaSortModule(
+          SortLevelMapper(topologies, levelMapper),
+          Mulberry32(0),
+          const SortPresenter(),
         );
 
-        final mergeSession = mergeModule.startSession('', 456);
-        mergeSession.submit(PlayerIntent.swipe(0));
-        final savedMerge = mergeSession.save();
-        await savedRepo.save(savedMerge);
-        final resumedMerge = mergeModule.resumeSession(
-          await savedRepo.load('hexa-merge'),
-        );
-        expect(resumedMerge.view.stats, mergeSession.view.stats);
-      },
-    );
+        final fitDoc = readBundledLevel('hexa-fit', 1);
+        final sortDoc = readBundledLevel('hexa-sort', 1);
 
-    test('should_validate_levels_and_start_sessions_when_using_fit_and_sort_modules', () {
-      final clock = _FakeClock(DateTime.utc(2026, 12, 4, 10, 0));
-      final fitModule = HexaFitModule(
-        FitLevelMapper(topologies, levelMapper),
-        clock,
-        const FitPresenter(),
-      );
-      final sortModule = HexaSortModule(
-        SortLevelMapper(topologies, levelMapper),
-        Mulberry32(0),
-        const SortPresenter(),
-      );
+        expect(fitModule.hasLevels, isTrue);
+        expect(fitModule.savesGames, isTrue);
+        expect(fitModule.checkLevel(fitDoc), isTrue);
+        expect(fitModule.checkLevel(sortDoc), isFalse);
+        expect(fitModule.checkLevel('not-json'), isFalse);
 
-      final fitDoc = readBundledLevel('hexa-fit', 1);
-      final sortDoc = readBundledLevel('hexa-sort', 1);
+        expect(sortModule.hasLevels, isTrue);
+        expect(sortModule.savesGames, isTrue);
+        expect(sortModule.checkLevel(sortDoc), isTrue);
+        expect(sortModule.checkLevel(fitDoc), isFalse);
 
-      expect(fitModule.hasLevels, isTrue);
-      expect(fitModule.savesGames, isFalse);
-      expect(fitModule.checkLevel(fitDoc), isTrue);
-      expect(fitModule.checkLevel(sortDoc), isFalse);
-      expect(fitModule.checkLevel('not-json'), isFalse);
+        final fitSession = fitModule.startSession(fitDoc, 0);
+        expect(fitSession.levelId, 'hexa-fit-001');
+        expect(fitSession.canBeSaved, isTrue);
+        final fitSaved = fitSession.save();
+        expect(fitSaved.levelId, 'hexa-fit-001');
+        final fitResumed = fitModule.resumeSession(fitSaved, fitDoc);
+        expect(fitResumed.levelId, 'hexa-fit-001');
 
-      expect(sortModule.hasLevels, isTrue);
-      expect(sortModule.savesGames, isFalse);
-      expect(sortModule.checkLevel(sortDoc), isTrue);
-      expect(sortModule.checkLevel(fitDoc), isFalse);
-
-      final fitSession = fitModule.startSession(fitDoc, 0);
-      expect(fitSession.levelId, 'hexa-fit-001');
-      expect(fitSession.canBeSaved, isFalse);
-
-      final sortSession = sortModule.startSession(sortDoc, 0);
-      expect(sortSession.levelId, 'hexa-sort-001');
-      expect(sortSession.canBeSaved, isFalse);
-
-      final earlier = DateTime.utc(2026, 12, 4, 10, 0);
-      final later = DateTime.utc(2026, 12, 4, 11, 0);
-      expect(
-        fitModule.isBetter(
-          (
-            stats: const {'stars': 3, 'moves': 6, 'seconds': 20},
-            achievedAt: later,
-          ),
-          (
-            stats: const {'stars': 3, 'moves': 6, 'seconds': 30},
-            achievedAt: earlier,
-          ),
-        ),
-        isTrue,
-      );
-      expect(
-        sortModule.isBetter(
-          (stats: const {'stars': 3, 'moves': 12}, achievedAt: later),
-          (stats: const {'stars': 3, 'moves': 15}, achievedAt: earlier),
-        ),
-        isTrue,
-      );
-    });
-  });
+        final sortSession = sortModule.startSession(sortDoc, 0);
+        expect(sortSession.levelId, 'hexa-sort-001');
+        expect(sortSession.canBeSaved, isTrue);
+        final sortSaved = sortSession.save();
+        expect(sortSaved.levelId, 'hexa-sort-001');
+        final sortResumed = sortModule.resumeSession(sortSaved, sortDoc);
+        expect(sortResumed.levelId, 'hexa-sort-001');
+      });
+    },
+  );
 
   group('IVariantModule.isBetter', () {
     final earlier = DateTime.utc(2026, 12, 4, 10, 0);
@@ -331,8 +510,47 @@ void main() {
 class _FakeClock implements IClock {
   _FakeClock(this._now);
 
-  final DateTime _now;
+  DateTime _now;
 
   @override
   DateTime get now => _now;
+
+  void advance(Duration delta) {
+    _now = _now.add(delta);
+  }
+}
+
+class _DiskAssetReader implements IAssetReader {
+  const _DiskAssetReader(this._root);
+
+  final String _root;
+
+  @override
+  Future<String> readText(String path) => File('$_root/$path').readAsString();
+}
+
+class _InMemorySecureStorage implements ISecureStorage {
+  final Map<String, String> _values = {};
+
+  @override
+  Future<bool> contains(String key) async => _values.containsKey(key);
+
+  @override
+  Future<String> read(String key) async =>
+      _values[key] ?? (throw StateError('missing key $key'));
+
+  @override
+  Future<void> write(String key, String value) async {
+    _values[key] = value;
+  }
+
+  @override
+  Future<void> delete(String key) async {
+    _values.remove(key);
+  }
+}
+
+class _NoopListener implements ISessionListener {
+  @override
+  void onSessionUpdated(SessionUpdate update) {}
 }

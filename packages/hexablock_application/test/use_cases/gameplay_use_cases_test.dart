@@ -295,94 +295,162 @@ void main() {
     );
   });
 
-  group(
-    'ListLevels, Continue fallback, SessionManager and GameSession guards',
-    () {
-      test(
-        'should_merge_bundled_and_downloaded_levels_when_listing_levels',
-        () async {
-          final api = ApplyMoveTestApi();
-          api.levels.seedDownloaded('hexa-fit', [
-            (
-              header: ProgressMother.levelHeader(
-                'hexa-fit',
-                1,
-                version: 2,
-                difficulty: 4,
-              ),
-              document: 'fit-001',
-            ),
-          ]);
-
-          final summaries = await api.listLevels.execute('hexa-fit');
-
-          expect(summaries.length, 2);
-          expect(summaries[0].levelId, 'hexa-fit-001');
-          expect(summaries[0].number, 1);
-          expect(summaries[0].difficulty, 4);
-          expect(summaries[0].unlocked, isTrue);
-          expect(summaries[0].hasBest, isFalse);
-          expect(summaries[0].best, isEmpty);
-          expect(summaries[1].unlocked, isFalse);
-        },
-      );
-
-      test(
-        'should_restart_last_level_when_continuing_non_saveable_variant',
-        () async {
-          final api = ApplyMoveTestApi();
-          await expectLater(
-            () => api.continueGame.execute(api.screenListener),
-            throwsStateError,
-          );
-
-          await api.whenPlayerStarts('hexa-fit', levelId: 'hexa-fit-001');
-          await api.leaveGame.execute();
-          expect(api.sessions.hasActive, isFalse);
-
-          final continued = await api.continueGame.execute(api.screenListener);
-          expect(continued.isLocked, isFalse);
-          expect(api.sessions.active.gameId, 'hexa-fit');
-          expect(api.sessions.active.levelId, 'hexa-fit-001');
-        },
-      );
-
-      test('should_throw_when_reading_inactive_session_or_saving_without_valid_codec', () {
-        final manager = SessionManager();
-        expect(() => manager.active, throwsStateError);
-
+  group('ListLevels, Continue fallback, SessionManager and GameSession guards', () {
+    test(
+      'should_merge_bundled_and_downloaded_levels_when_listing_levels',
+      () async {
         final api = ApplyMoveTestApi();
-        final fitSession = api.registry
-            .moduleFor('hexa-fit')
-            .startSession('fit-001', 1);
-        expect(fitSession.canBeSaved, isFalse);
-        expect(fitSession.save, throwsStateError);
-
-        final assembled = const GameAssembler().newGame(
-          HexaMergeFactory(1, TestRandomSource(1), HexTopology(), 1),
-        );
-        final brokenSession = GameSession<NumberTile, MergeMove, MergeState>(
-          'hexa-merge',
-          '',
-          assembled.engine,
-          assembled.capabilities,
-          assembled.progressModel,
-          _EmptyMergePresenter(),
-          EmptyPayloadCodec(),
-        );
-        expect(
-          brokenSession.save,
-          throwsA(
-            isA<InvalidValueError>().having(
-              (e) => e.check,
-              'check',
-              'saved-game-payload',
+        api.levels.seedDownloaded('hexa-fit', [
+          (
+            header: ProgressMother.levelHeader(
+              'hexa-fit',
+              1,
+              version: 2,
+              difficulty: 4,
             ),
+            document: 'fit-001',
           ),
+        ]);
+
+        final summaries = await api.listLevels.execute('hexa-fit');
+
+        expect(summaries.length, 2);
+        expect(summaries[0].levelId, 'hexa-fit-001');
+        expect(summaries[0].number, 1);
+        expect(summaries[0].difficulty, 4);
+        expect(summaries[0].unlocked, isTrue);
+        expect(summaries[0].hasBest, isFalse);
+        expect(summaries[0].best, isEmpty);
+        expect(summaries[1].unlocked, isFalse);
+      },
+    );
+
+    test(
+      'should_save_and_resume_each_variant_independently_when_switching_games',
+      () async {
+        final api = ApplyMoveTestApi();
+        await expectLater(
+          () => api.continueGame.execute(api.screenListener),
+          throwsStateError,
         );
-      });
-    },
-  );
+        await expectLater(
+          () => api.continueGame.execute(api.screenListener, 'hexa-sort'),
+          throwsStateError,
+        );
+
+        await api.whenPlayerStarts('hexa-sort', levelId: 'hexa-sort-001');
+        await api.whenPlayerActs(PlayerIntent.tap([0, 0]));
+        await api.leaveGame.execute();
+
+        await api.whenPlayerStarts('hexa-fit', levelId: 'hexa-fit-001');
+        await api.whenPlayerActs(PlayerIntent.drop(0, [0, 0]));
+        await api.leaveGame.execute();
+
+        final sortLevels = await api.listLevels.execute('hexa-sort');
+        expect(sortLevels[0].hasSavedGame, isTrue);
+        expect(sortLevels[1].hasSavedGame, isFalse);
+
+        final resumedSort = await api.continueGame.execute(
+          api.screenListener,
+          'hexa-sort',
+        );
+        expect(resumedSort.isLocked, isFalse);
+        expect(resumedSort.gameId, 'hexa-sort');
+        expect(resumedSort.levelId, 'hexa-sort-001');
+        expect(api.sessions.active.gameId, 'hexa-sort');
+        expect(api.sessions.active.levelId, 'hexa-sort-001');
+        await api.leaveGame.execute();
+
+        final resumedFit = await api.continueGame.execute(
+          api.screenListener,
+          'hexa-fit',
+        );
+        expect(resumedFit.gameId, 'hexa-fit');
+        expect(resumedFit.levelId, 'hexa-fit-001');
+        expect(api.sessions.active.view.tray.length, 1);
+      },
+    );
+
+    test('should_fallback_or_throw_when_saved_level_is_missing_or_variant_not_saveable', () async {
+      final api = ApplyMoveTestApi();
+      await api.savedGames.save((
+        gameId: 'hexa-fit',
+        levelId: 'hexa-fit-999',
+        payload: 'stale',
+      ));
+      await api.savedGames.rememberLastPlayed((
+        gameId: 'hexa-fit',
+        levelId: 'hexa-fit-001',
+      ));
+
+      final fallback = await api.continueGame.execute(api.screenListener);
+      expect(fallback.isLocked, isFalse);
+      expect(fallback.levelId, 'hexa-fit-001');
+      expect(await api.savedGames.hasSaved('hexa-fit'), isFalse);
+
+      await api.savedGames.save((
+        gameId: 'hexa-fit',
+        levelId: 'hexa-fit-999',
+        payload: 'stale',
+      ));
+      await expectLater(
+        () => api.continueGame.execute(api.screenListener, 'hexa-fit'),
+        throwsStateError,
+      );
+      expect(await api.savedGames.hasSaved('hexa-fit'), isFalse);
+    });
+
+    test(
+      'should_restart_last_level_when_continuing_without_a_saved_game',
+      () async {
+        final api = ApplyMoveTestApi();
+        await api.savedGames.rememberLastPlayed((
+          gameId: 'hexa-fit',
+          levelId: 'hexa-fit-001',
+        ));
+
+        final continued = await api.continueGame.execute(api.screenListener);
+        expect(continued.isLocked, isFalse);
+        expect(continued.gameId, 'hexa-fit');
+        expect(continued.levelId, 'hexa-fit-001');
+      },
+    );
+
+    test('should_throw_when_reading_inactive_session_or_saving_without_valid_codec', () {
+      final manager = SessionManager();
+      expect(() => manager.active, throwsStateError);
+
+      final unsavedFit = FitTestModule(
+        FakeClock(),
+        savesGames: false,
+      ).startSession('fit-001', 1);
+      expect(unsavedFit.canBeSaved, isFalse);
+      expect(unsavedFit.save, throwsStateError);
+
+      final assembled = const GameAssembler().newGame(
+        HexaMergeFactory(1, TestRandomSource(1), HexTopology(), 1),
+      );
+      final brokenSession = GameSession<NumberTile, MergeMove, MergeState>(
+        'hexa-merge',
+        '',
+        assembled.engine,
+        assembled.capabilities,
+        assembled.progressModel,
+        _EmptyMergePresenter(),
+        EmptyPayloadCodec(),
+      );
+      expect(
+        brokenSession.save,
+        throwsA(
+          isA<InvalidValueError>().having(
+            (e) => e.check,
+            'check',
+            'saved-game-payload',
+          ),
+        ),
+      );
+    });
+  });
 }
 
 class _EmptyMergePresenter implements IVariantPresenter<MergeMove, MergeState> {

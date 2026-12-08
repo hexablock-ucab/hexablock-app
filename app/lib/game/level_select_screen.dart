@@ -20,6 +20,7 @@ class LevelSelectScreen extends StatefulWidget {
     required this.viewModel,
     required this.howTo,
     required this.onPlay,
+    this.onContinueSaved,
     super.key,
   });
 
@@ -40,6 +41,9 @@ class LevelSelectScreen extends StatefulWidget {
 
   /// Opens [level] when unlocked.
   final void Function(LevelSummary level) onPlay;
+
+  /// Resumes the saved level in progress (FR-16).
+  final VoidCallback? onContinueSaved;
 
   @override
   State<LevelSelectScreen> createState() => _LevelSelectScreenState();
@@ -71,6 +75,7 @@ class _LevelSelectScreenState extends State<LevelSelectScreen> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final levels = widget.viewModel.levels;
+    final savedLevel = widget.viewModel.savedLevel;
     return Scaffold(
       key: ScreenKeys.levelSelect,
       appBar: AppBar(
@@ -80,6 +85,45 @@ class _LevelSelectScreenState extends State<LevelSelectScreen> {
       body: SafeArea(
         child: Column(
           children: [
+            if (savedLevel != null && widget.onContinueSaved != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: Card(
+                  key: ScreenKeys.levelSelectContinueCard,
+                  color: colors.primaryContainer,
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: widget.onContinueSaved,
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Row(
+                        children: [
+                          Icon(Icons.play_arrow, color: colors.primary),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  strings.text('homeContinue'),
+                                  style: theme.textTheme.labelLarge,
+                                ),
+                                Text(
+                                  strings.text('levelNumber', {
+                                    'level': savedLevel.number,
+                                  }),
+                                  style: theme.textTheme.titleMedium,
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(Icons.chevron_right),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             Expanded(
               child: widget.viewModel.isLoading && levels.isEmpty
                   ? const SizedBox.shrink()
@@ -202,6 +246,8 @@ class _LevelHex extends StatelessWidget {
                             fontWeight: FontWeight.w800,
                           ),
                         ),
+                        if (summary.hasSavedGame)
+                          Icon(Icons.bookmark, size: 14, color: colors.primary),
                         if (summary.hasBest && stars > 0)
                           Row(
                             mainAxisSize: MainAxisSize.min,

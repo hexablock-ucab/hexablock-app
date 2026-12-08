@@ -231,7 +231,11 @@ void main() {
         expect(await repository.hasSaved('hexa-lines'), isFalse);
         expect(await repository.hasLastPlayed(), isFalse);
 
-        await repository.save((gameId: 'hexa-lines', payload: '{"score":42}'));
+        await repository.save((
+          gameId: 'hexa-lines',
+          levelId: '',
+          payload: '{"score":42}',
+        ));
         await repository.rememberLastPlayed((
           gameId: 'hexa-fit',
           levelId: 'hexa-fit-003',
@@ -240,6 +244,7 @@ void main() {
         expect(await repository.hasSaved('hexa-lines'), isTrue);
         expect(await repository.load('hexa-lines'), (
           gameId: 'hexa-lines',
+          levelId: '',
           payload: '{"score":42}',
         ));
         expect(await repository.hasLastPlayed(), isTrue);
@@ -252,6 +257,61 @@ void main() {
         expect(await repository.hasSaved('hexa-lines'), isFalse);
       },
     );
+
+    test('should_keep_saved_games_isolated_per_variant_and_keep_last_level_when_stored_in_sqlite', () async {
+      await repository.save((
+        gameId: 'hexa-lines',
+        levelId: '',
+        payload: 'lines-payload',
+      ));
+      await repository.save((
+        gameId: 'hexa-fit',
+        levelId: 'hexa-fit-001',
+        payload: 'fit-level-1',
+      ));
+      await repository.save((
+        gameId: 'hexa-sort',
+        levelId: 'hexa-sort-002',
+        payload: 'sort-level-2',
+      ));
+      await repository.save((
+        gameId: 'hexa-merge',
+        levelId: '',
+        payload: 'merge-payload',
+      ));
+      await repository.save((
+        gameId: 'hexa-fit',
+        levelId: 'hexa-fit-003',
+        payload: 'fit-level-3',
+      ));
+
+      expect(await repository.load('hexa-lines'), (
+        gameId: 'hexa-lines',
+        levelId: '',
+        payload: 'lines-payload',
+      ));
+      expect(await repository.load('hexa-fit'), (
+        gameId: 'hexa-fit',
+        levelId: 'hexa-fit-003',
+        payload: 'fit-level-3',
+      ));
+      expect(await repository.load('hexa-sort'), (
+        gameId: 'hexa-sort',
+        levelId: 'hexa-sort-002',
+        payload: 'sort-level-2',
+      ));
+      expect(await repository.load('hexa-merge'), (
+        gameId: 'hexa-merge',
+        levelId: '',
+        payload: 'merge-payload',
+      ));
+
+      await repository.discard('hexa-sort');
+      expect(await repository.hasSaved('hexa-sort'), isFalse);
+      expect(await repository.hasSaved('hexa-fit'), isTrue);
+      expect(await repository.hasSaved('hexa-lines'), isTrue);
+      expect(await repository.hasSaved('hexa-merge'), isTrue);
+    });
   });
 
   group('DriftLevelRepository', () {

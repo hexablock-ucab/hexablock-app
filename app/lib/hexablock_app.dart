@@ -5,6 +5,7 @@ import 'package:hexablock_application/hexablock_application.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'common/how_to_play.dart';
+import 'common/pause_menu.dart';
 import 'game/game_screen.dart';
 import 'game/level_select_screen.dart';
 import 'home/home_screen.dart';
@@ -82,6 +83,7 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
     String levelId = '',
     int? levelNumber,
     bool continueSaved = false,
+    String continueGameId = '',
   }) async {
     await _push(
       GameScreen(
@@ -91,6 +93,7 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
         levelId: levelId,
         levelNumber: levelNumber,
         continueSaved: continueSaved,
+        continueGameId: continueGameId,
         symbols: widget.settings.current.tileSymbols,
         howTo: widget.howTo[gameId],
         showHowToFirst: !widget.settings.current.hasSeenHowTo(gameId),
@@ -103,10 +106,28 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
 
   Future<void> _openGame(GameSummary game) async {
     if (!game.hasLevels) {
+      var resume = false;
+      if (game.hasSavedGame) {
+        final navContext = _navigator.currentContext;
+        if (navContext == null) {
+          return;
+        }
+        final gameName = AppStrings(widget.settings.current.language)
+            .text(game.nameKey);
+        final choice = await showResumeOrNewDialog(
+          navContext,
+          gameName: gameName,
+        );
+        if (choice == null) {
+          return;
+        }
+        resume = choice == ResumeChoice.continueSaved;
+      }
       await _openGameSession(
         gameId: game.gameId,
         nameKey: game.nameKey,
-        continueSaved: game.hasSavedGame,
+        continueSaved: resume,
+        continueGameId: resume ? game.gameId : '',
       );
       return;
     }
@@ -117,12 +138,41 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
         hintKey: widget.levelSelectHints[game.gameId] ?? '',
         viewModel: widget.levelSelect,
         howTo: widget.howTo[game.gameId],
+        onContinueSaved: () async {
+          await _openGameSession(
+            gameId: game.gameId,
+            nameKey: game.nameKey,
+            continueSaved: true,
+            continueGameId: game.gameId,
+          );
+          await widget.levelSelect.load(game.gameId);
+        },
         onPlay: (level) async {
+          var resume = false;
+          if (level.hasSavedGame) {
+            final navContext = _navigator.currentContext;
+            if (navContext == null) {
+              return;
+            }
+            final gameName = AppStrings(widget.settings.current.language)
+                .text(game.nameKey);
+            final choice = await showResumeOrNewDialog(
+              navContext,
+              gameName: gameName,
+              levelNumber: level.number,
+            );
+            if (choice == null) {
+              return;
+            }
+            resume = choice == ResumeChoice.continueSaved;
+          }
           await _openGameSession(
             gameId: game.gameId,
             nameKey: game.nameKey,
             levelId: level.levelId,
             levelNumber: level.number,
+            continueSaved: resume,
+            continueGameId: resume ? game.gameId : '',
           );
           await widget.levelSelect.load(game.gameId);
         },

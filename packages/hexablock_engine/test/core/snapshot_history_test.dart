@@ -221,5 +221,46 @@ void main() {
       expect(game.thenCapabilities.canRedo, isFalse);
       expect(game.thenBoard, isEmpty);
     });
+
+    test('should_restore_past_and_future_snapshots_when_rebuilding_redoable_history', () {
+      final original = GameMother.redoableHistory();
+      final engine = GameMother.newGame().engine;
+      final initial = engine.state;
+      final s1 = initial.toSnapshot();
+      final s2 = initial.toSnapshot();
+
+      final restored = RedoableSnapshotHistory.restored(
+        engine,
+        initial,
+        [s1],
+        [s2],
+      );
+
+      expect(original.past, isEmpty);
+      expect(restored.past, hasLength(1));
+      expect(restored.future, hasLength(1));
+      expect(restored.canUndo, isTrue);
+      expect(restored.canRedo, isTrue);
+    });
+
+    test('should_refuse_restored_history_when_past_exceeds_limit', () {
+      final engine = GameMother.newGame().engine;
+      final initial = engine.state;
+      final snap = initial.toSnapshot();
+
+      void attempt() =>
+          SnapshotHistory.restored(engine, initial, [snap, snap], 1);
+
+      expect(
+        attempt,
+        throwsA(
+          isA<InvalidValueError>().having(
+            (e) => e.check,
+            'check',
+            'history-limit',
+          ),
+        ),
+      );
+    });
   });
 }
