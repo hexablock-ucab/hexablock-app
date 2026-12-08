@@ -9,13 +9,13 @@ top to bottom direction
 title HexaBlock Suite — packages and their dependencies
 
 package "app (frameworks)" as app #E6E9ED {
-  package "generic\n15 classes" as app_generic #E6E9ED {
+  package "generic\n22 classes" as app_generic #E6E9ED {
   }
   package "composition root\n1 class" as app_composition #E6E9ED {
   }
 }
 package "hexablock_adapters (adapters)" as hexablock_adapters #E3EEFB {
-  package "generic\n27 classes" as hexablock_adapters_generic #E3EEFB {
+  package "generic\n28 classes" as hexablock_adapters_generic #E3EEFB {
   }
   package "hexa-lines\n4 classes" as hexablock_adapters_hexa_lines #E3EEFB {
   }
