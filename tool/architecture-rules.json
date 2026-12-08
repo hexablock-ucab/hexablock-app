@@ -29,7 +29,7 @@
       "id": "adapters-do-not-import-the-app",
       "paths": ["packages/hexablock_adapters/lib"],
       "forbidden": [
-        { "pattern": "import\\s+['\"]package:hexablock_app", "reason": "Dependency Rule: adapters must not import the framework layer." }
+        { "pattern": "import\\s+['\"]package:hexablock_app/", "reason": "Dependency Rule: adapters must not import the framework layer." }
       ]
     },
     {
