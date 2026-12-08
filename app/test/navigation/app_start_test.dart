@@ -17,14 +17,25 @@ void main() {
     },
   );
 
-  testWidgets(
-    'should_open_the_settings_and_come_back_when_the_player_taps_settings_and_back',
-    (tester) async {
-      final app = AppTestApi(tester).givenAFreshInstallation();
-      await app.whenThePlayerStartsTheApp();
+  testWidgets('should_open_the_settings_when_the_player_taps_settings', (
+    tester,
+  ) async {
+    final app = await AppTestApi(tester)
+        .givenAFreshInstallation()
+        .givenTheAppIsOpen();
 
-      await app.whenThePlayerOpensTheSettings();
-      app.thenTheSettingsScreenIsShown();
+    await app.whenThePlayerOpensTheSettings();
+
+    app.thenTheSettingsScreenIsShown();
+  });
+
+  testWidgets(
+    'should_come_back_home_when_the_player_goes_back_from_the_settings',
+    (tester) async {
+      final app = await AppTestApi(tester)
+          .givenAFreshInstallation()
+          .givenTheSettingsAreOpen();
+
       await app.whenThePlayerGoesBack();
 
       app.thenTheHomeScreenIsShown();

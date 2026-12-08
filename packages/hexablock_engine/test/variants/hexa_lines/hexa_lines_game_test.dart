@@ -8,11 +8,10 @@ import '../../support/lines_test_api.dart';
 void main() {
   group('Hexa Lines game rules, scoring and factory (S2–S5)', () {
     test('should_create_a_sixty_one_cell_board_three_pieces_and_no_undo_when_a_new_game_starts', () {
-      final game = LinesTestApi.newGame();
+      const radius = 4;
 
-      final undone = game.whenUndoing();
+      final game = LinesTestApi.newGame(radius: radius);
 
-      expect(undone, isFalse);
       expect(game.thenBoardSize, 61);
       expect(game.thenOffered, hasLength(3));
       expect(game.thenCapabilities.canUndo, isFalse);
@@ -20,6 +19,25 @@ void main() {
       expect(game.thenCapabilities.isTimed, isFalse);
       expect(game.thenProgressModel, isA<HighScoreProgress>());
     });
+
+    test(
+      'should_refuse_undo_and_keep_the_placed_piece_when_undoing_a_lines_move',
+      () {
+        final game = LinesTestApi.onBoard(
+          pieces: [
+            LinesMother.monomino(color: TileColor.red),
+            LinesMother.domino(),
+            LinesMother.bar3(),
+          ],
+        ).givenMovesPlayed([(0, 0, 0)]);
+
+        final undone = game.whenUndoing();
+
+        expect(undone, isFalse);
+        expect(game.thenOccupied, {BoardMother.at(0, 0): TileColor.red});
+        expect(game.thenScore, 1);
+      },
+    );
 
     test(
       'should_fill_the_piece_cells_with_its_color_and_no_gravity_when_it_fits',

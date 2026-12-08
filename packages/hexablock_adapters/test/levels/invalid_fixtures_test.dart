@@ -29,12 +29,22 @@ void main() {
     }
   });
 
-  test('should_build_the_level_when_only_the_json_schema_refuses_it', () {
+  test('should_build_the_level_when_only_the_json_schema_refuses_a_field', () {
     final unknownField = LevelFileMother.fixture('fit-unknown-field.json');
-    final badSolution = LevelFileMother.fixture('fit-bad-solution.json');
 
-    final levels = [fit.toLevel(unknownField), fit.toLevel(badSolution)];
+    final level = fit.toLevel(unknownField);
 
-    expect(levels, hasLength(2));
+    expect(level, isNotNull);
   });
+
+  test(
+    'should_build_the_level_when_only_the_json_schema_refuses_its_solution',
+    () {
+      final badSolution = LevelFileMother.fixture('fit-bad-solution.json');
+
+      final level = fit.toLevel(badSolution);
+
+      expect(level, isNotNull);
+    },
+  );
 }

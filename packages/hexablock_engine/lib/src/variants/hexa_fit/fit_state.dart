@@ -1,4 +1,5 @@
 import '../../core/board/board.dart';
+import '../../core/errors/invalid_value_error.dart';
 import '../../core/geometry/coordinate.dart';
 import '../../core/memento/snapshotable.dart';
 import '../../core/pieces/piece_source.dart';
@@ -6,13 +7,15 @@ import 'fit_piece.dart';
 
 part 'fit_snapshot.dart';
 
-/// The state of a Hexa Fit game (FR-41 to FR-43, FR-45, FIT-4).
+/// The state of a Hexa Fit game (FR-41 to FR-43, FR-45, FIT-4, FIT-8).
 ///
 /// The board covered by piece ids, every piece in its current orientation,
 /// the placements (piece id → origin cell) and the move count. Each
 /// transition returns a new state and adds its moves: 1, or the rotation
 /// steps. A piece is either placed or free, the board holds exactly the
-/// cells of the placed pieces, and the moves only grow.
+/// cells of the placed pieces, and the moves only grow: a transition that
+/// would break this raises an [InvalidValueError] with the check of the
+/// move's own rejection, so the moves validate first and never reach it.
 class FitState implements ISnapshotable<FitState, FitSnapshot> {
   FitState._(
     Board<int> board,
@@ -80,18 +83,35 @@ class FitState implements ISnapshotable<FitState, FitSnapshot> {
         _board.withoutCells(found.cellsAt(current)).canPlace(found.cellsAt(at));
   }
 
-  /// [piece] placed with its origin at [at]; one move.
-  FitState withPlaced(int piece, Coordinate at) => FitState._(
-    _board.withCells({
-      for (final cell in _piece(piece).cellsAt(at)) cell: piece,
-    }),
-    _pieces,
-    {..._placements, piece: at},
-    _moves + 1,
-  );
+  /// [piece] placed with its origin at [at]; one move. Refuses a piece
+  /// that [canPlace] rejects (check `hexa-fit-cannot-place`).
+  FitState withPlaced(int piece, Coordinate at) {
+    if (!canPlace(piece, at)) {
+      throw InvalidValueError(
+        'piece $piece cannot be placed at $at',
+        'hexa-fit-cannot-place',
+      );
+    }
+    return FitState._(
+      _board.withCells({
+        for (final cell in _piece(piece).cellsAt(at)) cell: piece,
+      }),
+      _pieces,
+      {..._placements, piece: at},
+      _moves + 1,
+    );
+  }
 
   /// [piece] moved from its current placement to [at]; one move (FIT-8).
+  /// Refuses a relocation that [canRelocate] rejects (check
+  /// `hexa-fit-cannot-place`).
   FitState withRelocated(int piece, Coordinate at) {
+    if (!canRelocate(piece, at)) {
+      throw InvalidValueError(
+        'piece $piece cannot be relocated to $at',
+        'hexa-fit-cannot-place',
+      );
+    }
     final current = _placements[piece]!;
     final p = _piece(piece);
     final vacated = _board.withoutCells(p.cellsAt(current));
@@ -103,9 +123,16 @@ class FitState implements ISnapshotable<FitState, FitSnapshot> {
     );
   }
 
-  /// [piece] taken off the board; one move.
+  /// [piece] taken off the board; one move. Refuses a piece that is not
+  /// placed (check `hexa-fit-not-placed`).
   FitState withLifted(int piece) {
-    final at = _placements[piece]!;
+    final at = _placements[piece];
+    if (at == null) {
+      throw InvalidValueError(
+        'piece $piece is not on the board',
+        'hexa-fit-not-placed',
+      );
+    }
     return FitState._(
       _board.withoutCells(_piece(piece).cellsAt(at)),
       _pieces,
@@ -114,13 +141,30 @@ class FitState implements ISnapshotable<FitState, FitSnapshot> {
     );
   }
 
-  /// [piece] turned by [steps]; one move per step in either direction (FIT-4).
-  FitState withRotated(int piece, int steps) => FitState._(
-    _board,
-    [for (final p in _pieces) p.id == piece ? p.rotated(steps) : p],
-    _placements,
-    _moves + steps.abs(),
-  );
+  /// [piece] turned by [steps] in either direction; one move per 60° step
+  /// (FIT-2, FIT-4). Refuses a piece that is not free (check
+  /// `hexa-fit-rotate-off-board`, FIT-7) and zero steps (check
+  /// `rotation-steps`), so the moves only grow.
+  FitState withRotated(int piece, int steps) {
+    if (_find(piece) == null || isPlaced(piece)) {
+      throw InvalidValueError(
+        'piece $piece is not off the board',
+        'hexa-fit-rotate-off-board',
+      );
+    }
+    if (steps == 0) {
+      throw InvalidValueError(
+        'a rotation needs at least one step, not $steps',
+        'rotation-steps',
+      );
+    }
+    return FitState._(
+      _board,
+      [for (final p in _pieces) p.id == piece ? p.rotated(steps) : p],
+      _placements,
+      _moves + steps.abs(),
+    );
+  }
 
   @override
   FitSnapshot toSnapshot() => FitSnapshot(_board, _placements, _pieces);
@@ -144,6 +188,5 @@ class FitState implements ISnapshotable<FitState, FitSnapshot> {
     return null;
   }
 
-  FitPiece _piece(int id) =>
-      _find(id) ?? (throw StateError('piece $id is not in this level'));
+  FitPiece _piece(int id) => _find(id)!;
 }

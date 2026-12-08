@@ -71,10 +71,10 @@ package "hexablock_engine / variants/hexa_fit" {
     +isCovered() : bool
     +canPlace(piece : int, at : Coordinate) : bool
     +canRelocate(piece : int, at : Coordinate) : bool
-    +withPlaced(piece : int, at : Coordinate) : FitState
+    +withPlaced(piece : int, at : Coordinate) : FitState {exception InvalidValueError}
     +withRelocated(piece : int, at : Coordinate) : FitState
-    +withLifted(piece : int) : FitState
-    +withRotated(piece : int, steps : int) : FitState
+    +withLifted(piece : int) : FitState {exception InvalidValueError}
+    +withRotated(piece : int, steps : int) : FitState {exception InvalidValueError}
   }
   class FitSnapshot << (▲,#D4A300) Memento >> #FFF4C2 {
     -placements : Map<int, Coordinate>
@@ -174,10 +174,11 @@ package "hexablock_adapters / variants/hexa_fit" {
   }
   class FitPresenter << (●,#2F6DB5) >> #DCEBFA {
     --
-    +FitPresenter()
+    +FitPresenter(topology : ITopology)
     +understands(intent : PlayerIntent) : bool
     +toMove(intent : PlayerIntent, state : FitState) : FitMove
     +present(state : FitState, phase : PhaseKind) : SessionView
+    +noticeOf(events : List<GameEvent>, state : FitState) : Notice
   }
   class FitLevelMapper << (●,#2F6DB5) Mapper >> #DCEBFA {
     --
@@ -293,6 +294,7 @@ HexaFitModule --> "1" FitLevelMapper : levelMapper
 HexaFitModule --> "1" IVariantPresenter : presenter
 FitPresenter ..|> IVariantPresenter : <TMove -> FitMove, TState -> FitState>
 FitPresenter --> SessionView : creates >
+FitPresenter --> "1" ITopology : topology
 FitLevelMapper --> "1" TopologyRegistry : topologies
 FitLevelMapper --> "1" LevelMapper : levels
 FitLevelMapper --> FitLevelBuilder : creates >

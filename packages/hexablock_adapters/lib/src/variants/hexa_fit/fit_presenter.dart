@@ -3,17 +3,21 @@ import 'package:hexablock_engine/hexablock_engine.dart';
 
 import '../drop_anchor.dart';
 
-/// Hexa Fit for the game screen (C-20, FR-40, FR-41, FR-42, FR-44, FIT-8).
+/// Hexa Fit for the game screen (C-20, FR-40 to FR-42, FR-44, FIT-2, FIT-8).
 ///
-/// A drop places a free tray piece or relocates a placed piece with its middle
-/// on the chosen cell ([dropAnchor]), a lift removes the piece on that cell,
-/// and a rotate turns the piece of that slot by signed steps. Covered cells
-/// are presented by piece (`piece-<id>`), all level pieces appear in the tray
-/// in their current orientation (placed ones marked `isPlaced`), and the moves
-/// appear as a statistic. The slot of a piece is its id.
+/// A drop places a free piece or relocates a placed piece with its middle on
+/// the chosen cell ([dropAnchor]), a lift removes the piece on that cell and a
+/// rotate turns an off-board piece by the requested signed steps. Covered
+/// cells are presented by piece (`piece-<id>`), every piece of the level is
+/// shown in the tray in its current orientation (attenuated when placed,
+/// rotatable only while off the board), and the moves are shown as a
+/// statistic. The slot of a piece is its id. The middle of a piece is found on
+/// the [ITopology] it receives (C-31).
 class FitPresenter implements IVariantPresenter<FitMove, FitState> {
-  /// The presenter; it holds no state.
-  const FitPresenter();
+  /// The presenter on the board geometry [topology]; it holds no state.
+  const FitPresenter(ITopology topology) : _topology = topology;
+
+  final ITopology _topology;
 
   static const Set<Gesture> _gestures = {
     Gesture.drop,
@@ -44,6 +48,7 @@ class FitPresenter implements IVariantPresenter<FitMove, FitState> {
   @override
   SessionView present(FitState state, PhaseKind phase) {
     final board = state.board;
+    final playing = phase == PhaseKind.playing;
     return SessionView(
       BoardView([
         for (final at in board.coordinates)
@@ -61,7 +66,7 @@ class FitPresenter implements IVariantPresenter<FitMove, FitState> {
             [for (final cell in piece.cells) _numbers(cell)],
             _key(piece.id),
             state.isPlaced(piece.id),
-            !state.isPlaced(piece.id),
+            playing && !state.isPlaced(piece.id),
           ),
       ],
       [(labelKey: 'statMoves', value: '${state.moves}')],
@@ -70,6 +75,8 @@ class FitPresenter implements IVariantPresenter<FitMove, FitState> {
       false,
       false,
       0,
+      TrayUse.pickAndRotate,
+      const [],
     );
   }
 
@@ -81,16 +88,20 @@ class FitPresenter implements IVariantPresenter<FitMove, FitState> {
     return board.contains(at) && !board.isEmptyAt(at) ? board.cellAt(at) : -1;
   }
 
-  static Coordinate _anchor(FitState state, int slot, List<int> cell) {
+  Coordinate _anchor(FitState state, int slot, List<int> cell) {
     for (final piece in state.pieces) {
       if (piece.id == slot) {
-        return dropAnchor(piece.cells, cell);
+        return dropAnchor(_topology, piece.cells, cell);
       }
     }
     return Coordinate(cell);
   }
 
   static String _key(int piece) => 'piece-$piece';
+
+  @override
+  Notice noticeOf(List<GameEvent> events, FitState state) =>
+      (key: '', args: const {});
 
   static List<int> _numbers(Coordinate at) => [
     for (var i = 0; i < at.dimension; i++) at.component(i),

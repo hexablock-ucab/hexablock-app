@@ -127,6 +127,8 @@ class _GameScreenState extends State<GameScreen>
   /// neighboring cell when slightly off-center.
   static const double _magnetRadiusFactor = 1.45;
 
+  static final HexTopology _hexTopology = HexTopology();
+
   final GlobalKey _stackKey = GlobalKey();
   final GlobalKey _boardKey = GlobalKey();
   final GlobalKey _trayKey = GlobalKey();
@@ -168,7 +170,7 @@ class _GameScreenState extends State<GameScreen>
 
   Future<void> _open() async {
     final started = widget.continueSaved
-        ? await widget.viewModel.continueGame(widget.gameId, widget.levelId)
+        ? await widget.viewModel.continueGame(widget.gameId)
         : await widget.viewModel.start(widget.gameId, widget.levelId);
     if (!mounted) {
       return;
@@ -392,7 +394,9 @@ class _GameScreenState extends State<GameScreen>
   static String _cellKey(List<int> cell) => '${cell[0]},${cell[1]}';
 
   void _startTrayDrag(PieceView piece, Offset pointerGlobal, SessionView view) {
-    if (view.phase != PhaseKind.playing || piece.isPlaced) {
+    if (view.phase != PhaseKind.playing ||
+        !_picksPieces(view) ||
+        piece.isPlaced) {
       return;
     }
     _returnController.stop();
@@ -511,7 +515,7 @@ class _GameScreenState extends State<GameScreen>
 
     final renderer = HexBoardRenderer.fit(view.board, boardBox.size);
     final visualBoardLocal = boardBox.globalToLocal(visualGlobal);
-    final middleCell = dropMiddleCell(drag.piece.cells);
+    final middleCell = dropMiddleCell(_hexTopology, drag.piece.cells);
     final drawnMiddleLocal =
         visualBoardLocal + renderer.pieceCellOffset(drag.piece, middleCell);
     final rawTarget = renderer.cellAt(drawnMiddleLocal, view.board);
@@ -521,7 +525,7 @@ class _GameScreenState extends State<GameScreen>
     };
 
     List<List<int>> boardCellsFor(List<int> target) => [
-      for (final pos in dropFootprint(drag.piece.cells, target))
+      for (final pos in dropFootprint(_hexTopology, drag.piece.cells, target))
         if (boardLookup.containsKey(_cellKey(pos))) pos,
     ];
 
@@ -529,7 +533,7 @@ class _GameScreenState extends State<GameScreen>
       if (!drag.fromBoard || drag.ownBoardCells.isEmpty) {
         return false;
       }
-      final fp = dropFootprint(drag.piece.cells, target);
+      final fp = dropFootprint(_hexTopology, drag.piece.cells, target);
       return fp.length == drag.ownBoardCells.length &&
           fp.every((pos) => drag.ownBoardCells.contains(_cellKey(pos)));
     }
@@ -680,7 +684,11 @@ class _GameScreenState extends State<GameScreen>
     if (view.phase != PhaseKind.playing) {
       return;
     }
-    if (view.tray.isEmpty) {
+    if (view.trayUse == TrayUse.given) {
+      await widget.viewModel.apply(PlayerIntent.tap(cell));
+      return;
+    }
+    if (!_picksPieces(view) || view.tray.isEmpty) {
       return;
     }
     final covered = view.board.cells.any(
@@ -705,6 +713,21 @@ class _GameScreenState extends State<GameScreen>
           setState(() => _selectedSlot = null);
         }
       }
+    }
+  }
+
+  /// Whether the player picks or drags tray pieces onto the board.
+  static bool _picksPieces(SessionView view) =>
+      view.trayUse == TrayUse.pick || view.trayUse == TrayUse.pickAndRotate;
+
+  void _onTrayPiece(PieceView piece, SessionView view) {
+    if (piece.isPlaced) {
+      return;
+    }
+    if (_pickedSlot(view.tray) != piece.slot) {
+      setState(() => _selectedSlot = piece.slot);
+    } else if (view.trayUse == TrayUse.pickAndRotate) {
+      unawaited(widget.viewModel.apply(PlayerIntent.rotate(piece.slot)));
     }
   }
 
@@ -735,13 +758,6 @@ class _GameScreenState extends State<GameScreen>
       return name;
     }
     return '$name · ${strings.text('levelNumber', {'level': level})}';
-  }
-
-  String _noticeText(AppStrings strings, String key) {
-    if (key == 'mergeReachedTitle') {
-      return strings.text(key, {'target': 2048});
-    }
-    return strings.text(key);
   }
 
   BoardView _presentedBoard(BoardView board) {
@@ -798,10 +814,14 @@ class _GameScreenState extends State<GameScreen>
     final selected = _pickedSlot(tray);
     final showTimer =
         (widget.howTo?.stopsClock ?? false) || view.elapsedSeconds > 0;
-    final showUndoRedo =
-        view.phase == PhaseKind.playing && (view.canUndo || view.canRedo);
+    final showControls =
+        view.phase == PhaseKind.playing &&
+        (view.canUndo ||
+            view.canRedo ||
+            (_picksPieces(view) && tray.any((p) => !p.isPlaced)));
     final noticeKey = widget.viewModel.noticeKey;
-    final trayHasRotation = tray.any((p) => p.canRotate);
+    final showRotateButtons = view.trayUse == TrayUse.pickAndRotate;
+    final hint = view.hintKeys.map(strings.text).join(' · ');
 
     final activeDrag = _drag;
     final returning = _returning;
@@ -852,7 +872,7 @@ class _GameScreenState extends State<GameScreen>
                   ],
                 ),
               ),
-              if (showUndoRedo)
+              if (showControls)
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -868,6 +888,15 @@ class _GameScreenState extends State<GameScreen>
                       onPressed: view.canRedo ? widget.viewModel.redo : null,
                       icon: const Icon(Icons.redo),
                     ),
+                    if (selected != null && showRotateButtons)
+                      IconButton(
+                        key: ScreenKeys.rotateButton,
+                        tooltip: strings.text('actionRotate'),
+                        onPressed: () => unawaited(
+                          widget.viewModel.apply(PlayerIntent.rotate(selected)),
+                        ),
+                        icon: const Icon(Icons.rotate_right),
+                      ),
                   ],
                 ),
               if (noticeKey.isNotEmpty)
@@ -889,7 +918,7 @@ class _GameScreenState extends State<GameScreen>
                           vertical: 8,
                         ),
                         child: Text(
-                          _noticeText(strings, noticeKey),
+                          strings.text(noticeKey, widget.viewModel.noticeArgs),
                           style: theme.textTheme.bodyMedium,
                           textAlign: TextAlign.center,
                         ),
@@ -945,10 +974,42 @@ class _GameScreenState extends State<GameScreen>
                   onRetry: () => unawaited(_retry()),
                   onLeave: () => unawaited(_leaveAndPop()),
                 )
-              else if (tray.isNotEmpty)
+              else if (view.trayUse == TrayUse.given && tray.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    children: [
+                      for (final piece in tray)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 16),
+                          child: _PieceTile(
+                            slotKey: _keyForSlot(piece.slot),
+                            piece: piece,
+                            palette: palette,
+                            selected: true,
+                            liftedFromTray: false,
+                            showRotateButtons: false,
+                            rotateTooltip: '',
+                            scrollController: _trayScroll,
+                            onTap: null,
+                            onRotateLeft: null,
+                            onRotateRight: null,
+                            onDragStart: (_) {},
+                            onDragUpdate: (_) {},
+                            onDragEnd: () {},
+                            onDragCancel: () {},
+                          ),
+                        ),
+                      Expanded(
+                        child: Text(hint, style: theme.textTheme.titleMedium),
+                      ),
+                    ],
+                  ),
+                )
+              else if (_picksPieces(view) && tray.isNotEmpty)
                 Container(
                   key: _trayKey,
-                  height: trayHasRotation ? 142 : 108,
+                  height: showRotateButtons ? 142 : 108,
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   child: LayoutBuilder(
                     builder: (context, constraints) => SingleChildScrollView(
@@ -972,14 +1033,12 @@ class _GameScreenState extends State<GameScreen>
                                     !tray[i].isPlaced &&
                                     tray[i].slot == selected,
                                 liftedFromTray: tray[i].slot == liftedTraySlot,
-                                showRotateButtons: trayHasRotation,
+                                showRotateButtons: showRotateButtons,
                                 rotateTooltip: strings.text('actionRotate'),
                                 scrollController: _trayScroll,
                                 onTap: tray[i].isPlaced
                                     ? null
-                                    : () => setState(
-                                        () => _selectedSlot = tray[i].slot,
-                                      ),
+                                    : () => _onTrayPiece(tray[i], view),
                                 onRotateLeft: tray[i].canRotate
                                     ? () => unawaited(
                                         widget.viewModel.apply(
@@ -1008,11 +1067,11 @@ class _GameScreenState extends State<GameScreen>
                     ),
                   ),
                 )
-              else
+              else if (hint.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.all(16),
                   child: Text(
-                    '${strings.text('mergeSwipe')} · ${strings.text('mergeRule')}',
+                    hint,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: colors.onSurfaceVariant,
                     ),

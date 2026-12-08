@@ -33,7 +33,7 @@ package "hexablock_application / ports/input" {
   }
   interface IContinueGameUseCase << (◄,#7E57C2) interface >> #ECE2F7 {
     --
-    +execute(output : ISessionListener) : Future<StartResult>
+    +execute(gameId : String, output : ISessionListener) : Future<StartResult>
   }
   interface IRetryGameUseCase << (◄,#7E57C2) interface >> #ECE2F7 {
     --
@@ -122,8 +122,8 @@ package "hexablock_application / use_cases" {
   }
   class ContinueGameUseCase << (■,#7E57C2) Use Case >> #ECE2F7 {
     --
-    +ContinueGameUseCase(savedGames : ISavedGameRepository, registry : VariantRegistry, sessions : SessionManager, startGame : IStartGameUseCase)
-    +execute(output : ISessionListener) : Future<StartResult>
+    +ContinueGameUseCase(savedGames : ISavedGameRepository, levels : ILevelRepository, registry : VariantRegistry, sessions : SessionManager, startGame : IStartGameUseCase)
+    +execute(gameId : String, output : ISessionListener) : Future<StartResult>
   }
   class RetryGameUseCase << (■,#7E57C2) Use Case >> #ECE2F7 {
     --
@@ -311,6 +311,7 @@ StartGameUseCase --> LevelCatalog : uses >
 StartGameUseCase --> StartResult : creates >
 ContinueGameUseCase ..|> IContinueGameUseCase
 ContinueGameUseCase --> "1" ISavedGameRepository : savedGames
+ContinueGameUseCase --> "1" ILevelRepository : levels
 ContinueGameUseCase --> "1" VariantRegistry : registry
 ContinueGameUseCase --> "1" SessionManager : sessions
 ContinueGameUseCase --> "1" IStartGameUseCase : startGame

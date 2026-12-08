@@ -77,6 +77,8 @@ class GameSession<TCell, TMove, TState>
       playing && _capabilities.canUndo,
       playing && _capabilities.canRedo,
       _capabilities.elapsedSeconds,
+      raw.trayUse,
+      raw.hintKeys,
     );
   }
 
@@ -116,17 +118,20 @@ class GameSession<TCell, TMove, TState>
   }
 
   @override
-  bool accepts(PlayerIntent intent) =>
-      _presenter.understands(intent) &&
-      _engine.accepts(_presenter.toMove(intent, _engine.state));
-
-  @override
   bool submit(PlayerIntent intent) {
     if (!_presenter.understands(intent)) {
       return false;
     }
     final move = _presenter.toMove(intent, _engine.state);
     return _engine.submit(move);
+  }
+
+  @override
+  bool accepts(PlayerIntent intent) {
+    if (!_presenter.understands(intent)) {
+      return false;
+    }
+    return _engine.accepts(_presenter.toMove(intent, _engine.state));
   }
 
   @override
@@ -182,7 +187,12 @@ class GameSession<TCell, TMove, TState>
           change.phase == PhaseKind.lost)
         (kind: 'game-lost', cells: const <List<int>>[]),
     ];
-    final update = SessionUpdate(view, effects, change.rejection);
+    final update = SessionUpdate(
+      view,
+      effects,
+      change.rejection,
+      _presenter.noticeOf(change.events, change.after),
+    );
     for (final listener in List.of(_listeners)) {
       listener.onSessionUpdated(update);
     }

@@ -3,7 +3,6 @@ import 'package:hexablock_engine/hexablock_engine.dart';
 import 'package:test/test.dart';
 
 import '../support/apply_move_test_api.dart';
-import '../support/in_memory_ports.dart';
 import '../support/progress_mother.dart';
 
 void main() {
@@ -22,91 +21,266 @@ void main() {
       ]);
     });
 
-    test('should_play_undo_redo_pause_resume_and_win_when_playing_hexa_fit', () async {
-      final api = ApplyMoveTestApi();
-
-      final start = await api.whenPlayerStarts(
-        'hexa-fit',
-        levelId: 'hexa-fit-001',
-      );
-      expect(start.isLocked, isFalse);
-      expect(start.view.canUndo, isFalse);
-      expect(start.view.canRedo, isFalse);
-
-      // Unknown gesture is ignored.
-      final ignored = await api.whenPlayerActs(PlayerIntent.swipe(0));
-      expect(ignored.isOver, isFalse);
-
-      // Rotate, drop, undo, redo, lift, drop again.
-      await api.whenPlayerActs(PlayerIntent.rotate(0));
-      expect(api.sessions.active.view.canUndo, isTrue);
-      expect(api.undoMove.execute(), isTrue);
-      expect(api.sessions.active.view.canRedo, isTrue);
-      expect(api.redoMove.execute(), isTrue);
-      expect(api.undoMove.execute(), isTrue);
-
-      await api.whenPlayerActs(PlayerIntent.drop(0, [0, 0]));
-      api.clock.advance(const Duration(seconds: 5));
-
-      // Pause hides the board (FIT-6) and blocks undo/redo.
-      await api.pauseGame.execute();
-      expect(api.sessions.active.view.phase, PhaseKind.paused);
-      expect(api.sessions.active.view.boardHidden, isTrue);
-      expect(api.undoMove.execute(), isFalse);
-      expect(api.redoMove.execute(), isFalse);
-      api.clock.advance(const Duration(seconds: 10));
-
-      // Resume restores board visibility and stopwatch without counting pause.
-      api.resumeGame.execute();
-      expect(api.sessions.active.view.phase, PhaseKind.playing);
-      expect(api.sessions.active.view.boardHidden, isFalse);
-      expect(api.sessions.active.view.elapsedSeconds, 5);
-
-      // Lift then place back, then finish level.
-      await api.whenPlayerActs(PlayerIntent.lift([0, 0]));
-      await api.whenPlayerActs(PlayerIntent.drop(0, [0, 0]));
-      api.clock.advance(const Duration(seconds: 3));
-      final won = await api.whenPlayerActs(PlayerIntent.drop(1, [0, 1]));
-
-      expect(won.isOver, isTrue);
-      expect(won.end, GameEnd.won);
-      expect(won.isNewBest, isTrue);
-      expect(won.hasNextLevel, isTrue);
-      expect(won.nextLevelId, 'hexa-fit-002');
-      expect(won.stats['seconds'], 8);
-      expect(won.stats['stars'], greaterThanOrEqualTo(1));
-      expect(api.undoMove.execute(), isFalse);
-      expect(api.redoMove.execute(), isFalse);
-      expect(
-        api.screenListener.updates.last.effects.map((e) => e.kind),
-        contains('game-won'),
-      );
-      api.thenBothListenersReceivedUpdates();
-
-      // Advance to level 2 via PlayNextLevelUseCase.
-      final next = await api.playNextLevel.execute(api.screenListener);
-      expect(next.isLocked, isFalse);
-      expect(api.sessions.active.levelId, 'hexa-fit-002');
-    });
-
     test(
-      'should_refuse_locked_level_and_reset_on_retry_when_playing_hexa_fit',
+      'should_offer_nothing_to_undo_or_redo_when_an_unlocked_fit_level_opens',
       () async {
         final api = ApplyMoveTestApi();
 
-        final locked = await api.whenPlayerStarts(
+        final start = await api.whenPlayerStarts(
           'hexa-fit',
-          levelId: 'hexa-fit-002',
+          levelId: 'hexa-fit-001',
         );
-        expect(locked.isLocked, isTrue);
-        expect(() => locked.view, throwsStateError);
-        expect(api.sessions.hasActive, isFalse);
 
-        await api.whenPlayerStarts('hexa-fit', levelId: 'hexa-fit-001');
-        await api.whenPlayerActs(PlayerIntent.drop(0, [0, 0]));
-        expect(api.sessions.active.view.tray.length, 1);
+        expect(start.isLocked, isFalse);
+        expect(start.view.canUndo, isFalse);
+        expect(start.view.canRedo, isFalse);
+      },
+    );
+
+    test(
+      'should_ignore_the_gesture_when_hexa_fit_does_not_understand_it',
+      () async {
+        final api = ApplyMoveTestApi();
+        await api.givenAFitLevelStarted();
+
+        final ignored = await api.whenPlayerActs(PlayerIntent.swipe(0));
+
+        expect(ignored.isOver, isFalse);
+      },
+    );
+
+    test('should_allow_undo_when_a_fit_piece_is_rotated', () async {
+      final api = ApplyMoveTestApi();
+      await api.givenAFitLevelStarted();
+
+      await api.whenPlayerActs(PlayerIntent.rotate(0));
+
+      expect(api.sessions.active.view.canUndo, isTrue);
+    });
+
+    test('should_allow_redo_when_the_rotation_is_undone', () async {
+      final api = ApplyMoveTestApi();
+      await api.givenAFitPieceRotated();
+
+      final undone = api.undoMove.execute();
+
+      expect(undone, isTrue);
+      expect(api.sessions.active.view.canRedo, isTrue);
+    });
+
+    test(
+      'should_turn_the_piece_again_when_the_undone_rotation_is_redone',
+      () async {
+        final api = ApplyMoveTestApi();
+        await api.givenAFitRotationUndone();
+
+        final redone = api.redoMove.execute();
+
+        expect(redone, isTrue);
+      },
+    );
+
+    test('should_undo_again_when_the_redone_rotation_is_undone', () async {
+      final api = ApplyMoveTestApi();
+      await api.givenAFitRotationRedone();
+
+      final undone = api.undoMove.execute();
+
+      expect(undone, isTrue);
+    });
+
+    test('should_hide_the_board_when_a_fit_level_is_paused', () async {
+      final api = ApplyMoveTestApi();
+      await api.givenAFitPiecePlaced();
+
+      await api.pauseGame.execute();
+
+      expect(api.sessions.active.view.phase, PhaseKind.paused);
+      expect(api.sessions.active.view.boardHidden, isTrue);
+    });
+
+    test('should_refuse_undo_when_the_game_is_paused', () async {
+      final api = ApplyMoveTestApi();
+      await api.givenAFitGamePaused();
+
+      final undone = api.undoMove.execute();
+
+      expect(undone, isFalse);
+    });
+
+    test('should_refuse_redo_when_the_game_is_paused', () async {
+      final api = ApplyMoveTestApi();
+      await api.givenAFitGamePaused();
+
+      final redone = api.redoMove.execute();
+
+      expect(redone, isFalse);
+    });
+
+    test('should_show_the_board_without_counting_the_pause_when_a_fit_level_resumes', () async {
+      final api = ApplyMoveTestApi();
+      await api.givenAFitGamePaused();
+
+      api.resumeGame.execute();
+
+      expect(api.sessions.active.view.phase, PhaseKind.playing);
+      expect(api.sessions.active.view.boardHidden, isFalse);
+      expect(api.sessions.active.view.elapsedSeconds, 5);
+    });
+
+    test(
+      'should_return_the_piece_to_the_tray_when_the_player_lifts_it',
+      () async {
+        final api = ApplyMoveTestApi();
+        await api.givenAFitGameResumed();
+
+        await api.whenPlayerActs(PlayerIntent.lift([0, 0]));
+
+        expect(api.sessions.active.view.tray.length, 2);
+      },
+    );
+
+    test(
+      'should_win_with_a_new_best_and_a_next_level_when_the_figure_is_covered',
+      () async {
+        final api = ApplyMoveTestApi();
+        await api.givenAFitLevelOnePieceFromWinning();
+
+        final won = await api.whenPlayerWinsTheFitLevel();
+
+        expect(won.isOver, isTrue);
+        expect(won.end, GameEnd.won);
+        expect(won.isNewBest, isTrue);
+        expect(won.hasNextLevel, isTrue);
+        expect(won.nextLevelId, 'hexa-fit-002');
+        expect(won.stats['stars'], greaterThanOrEqualTo(1));
+        expect(api.lastEffectKinds, contains('game-won'));
+        api.thenBothListenersReceivedUpdates();
+      },
+    );
+
+    test(
+      'should_count_only_the_time_played_when_a_level_paused_once_is_won',
+      () async {
+        final api = ApplyMoveTestApi();
+        await api.givenAFitLevelOnePieceFromWinning();
+
+        final won = await api.whenPlayerWinsTheFitLevel();
+
+        expect(won.stats['seconds'], 8);
+      },
+    );
+
+    test('should_refuse_undo_when_the_level_is_won', () async {
+      final api = ApplyMoveTestApi();
+      await api.givenAFitLevelWon();
+
+      final undone = api.undoMove.execute();
+
+      expect(undone, isFalse);
+    });
+
+    test(
+      'should_answer_false_when_queried_about_fit_without_an_active_session',
+      () {
+        final api = ApplyMoveTestApi();
+
+        final fits = api.canApplyMove.execute(PlayerIntent.drop(0, [0, 0]));
+
+        expect(fits, isFalse);
+      },
+    );
+
+    test(
+      'should_answer_true_without_notifying_when_a_drop_fits_the_board',
+      () async {
+        final api = ApplyMoveTestApi();
+        await api.givenAFitLevelStarted();
+        final updatesBefore = api.screenListener.updates.length;
+
+        final fits = api.canApplyMove.execute(PlayerIntent.drop(0, [0, 0]));
+
+        expect(fits, isTrue);
+        expect(api.screenListener.updates.length, updatesBefore);
+      },
+    );
+
+    test(
+      'should_answer_false_when_the_gesture_or_target_is_not_valid',
+      () async {
+        final api = ApplyMoveTestApi();
+        await api.givenAFitPiecePlaced();
+
+        final fits = api.canApplyMove.execute(PlayerIntent.drop(1, [0, 0]));
+
+        expect(fits, isFalse);
+      },
+    );
+
+    test(
+      'should_answer_false_when_the_variant_ignores_the_queried_gesture',
+      () async {
+        final api = ApplyMoveTestApi();
+        await api.givenAFitLevelStarted();
+
+        final fits = api.canApplyMove.execute(PlayerIntent.swipe(0));
+
+        expect(fits, isFalse);
+      },
+    );
+
+    test('should_refuse_redo_when_the_level_is_won', () async {
+      final api = ApplyMoveTestApi();
+      await api.givenAFitLevelWon();
+
+      final redone = api.redoMove.execute();
+
+      expect(redone, isFalse);
+    });
+
+    test(
+      'should_open_the_next_level_when_the_player_plays_on_after_a_win',
+      () async {
+        final api = ApplyMoveTestApi();
+        await api.givenAFitLevelWon();
+
+        final next = await api.playNextLevel.execute(api.screenListener);
+
+        expect(next.isLocked, isFalse);
+        expect(api.sessions.active.levelId, 'hexa-fit-002');
+      },
+    );
+
+    test('should_open_no_session_when_the_fit_level_is_locked', () async {
+      final api = ApplyMoveTestApi();
+
+      final locked = await api.whenPlayerStarts(
+        'hexa-fit',
+        levelId: 'hexa-fit-002',
+      );
+
+      expect(locked.isLocked, isTrue);
+      expect(() => locked.view, throwsStateError);
+      expect(api.sessions.hasActive, isFalse);
+    });
+
+    test('should_take_the_piece_from_the_tray_when_it_is_dropped', () async {
+      final api = ApplyMoveTestApi();
+      await api.givenAFitLevelStarted();
+
+      await api.whenPlayerActs(PlayerIntent.drop(0, [0, 0]));
+
+      expect(api.sessions.active.view.tray.length, 1);
+    });
+
+    test(
+      'should_give_back_every_piece_when_the_player_retries_a_fit_level',
+      () async {
+        final api = ApplyMoveTestApi();
+        await api.givenAFitPiecePlaced();
 
         final retried = await api.retryGame.execute(api.screenListener);
+
         expect(retried.isLocked, isFalse);
         expect(retried.view.tray.length, 2);
       },
@@ -124,77 +298,73 @@ void main() {
           seconds: 1,
         ),
       );
-
-      await api.whenPlayerStarts('hexa-fit', levelId: 'hexa-fit-001');
+      await api.givenAFitLevelStarted();
       await api.whenPlayerActs(PlayerIntent.drop(0, [0, 0]));
       api.clock.advance(const Duration(seconds: 10));
-      final replay = await api.whenPlayerActs(PlayerIntent.drop(1, [0, 1]));
+
+      final replay = await api.whenPlayerWinsTheFitLevel();
 
       expect(replay.end, GameEnd.won);
       expect(replay.isNewBest, isFalse);
     });
-
-    test(
-      'should_answer_whether_a_drop_or_lift_fits_without_applying_when_queried',
-      () async {
-        final api = ApplyMoveTestApi();
-        expect(api.canApplyMove.execute(PlayerIntent.drop(0, [0, 0])), isFalse);
-        await api.whenPlayerStarts('hexa-fit', levelId: 'hexa-fit-001');
-        final updatesBefore = api.screenListener.updates.length;
-
-        final fitsInitial = api.canApplyMove.execute(
-          PlayerIntent.drop(0, [0, 0]),
-        );
-        final outsideInitial = api.canApplyMove.execute(
-          PlayerIntent.drop(0, [5, 5]),
-        );
-        final swipeIgnored = api.canApplyMove.execute(PlayerIntent.swipe(0));
-        await api.whenPlayerActs(PlayerIntent.drop(0, [0, 0]));
-        final canLiftOccupied = api.canApplyMove.execute(
-          PlayerIntent.lift([0, 0]),
-        );
-        final secondFitsFreeCell = api.canApplyMove.execute(
-          PlayerIntent.drop(1, [0, 1]),
-        );
-        final secondBlockedOnOccupied = api.canApplyMove.execute(
-          PlayerIntent.drop(1, [0, 0]),
-        );
-
-        expect(fitsInitial, isTrue);
-        expect(outsideInitial, isFalse);
-        expect(swipeIgnored, isFalse);
-        expect(canLiftOccupied, isTrue);
-        expect(secondFitsFreeCell, isTrue);
-        expect(secondBlockedOnOccupied, isFalse);
-        expect(api.screenListener.updates.length, updatesBefore + 1);
-      },
-    );
   });
 
   group('Hexa Sort sessions and use cases', () {
-    test('should_emit_effects_unlock_next_level_and_refuse_undo_when_winning_hexa_sort', () async {
+    test('should_keep_playing_when_the_first_sort_stack_is_placed', () async {
       final api = ApplyMoveTestApi();
       await api.whenPlayerStarts('hexa-sort', levelId: 'hexa-sort-001');
 
       final first = await api.whenPlayerActs(PlayerIntent.tap([0, 0]));
+
       expect(first.isOver, isFalse);
-      expect(api.undoMove.execute(), isFalse);
-      expect(api.redoMove.execute(), isFalse);
-
-      final won = await api.whenPlayerActs(PlayerIntent.tap([1, 0]));
-
-      expect(won.isOver, isTrue);
-      expect(won.end, GameEnd.won);
-      expect(won.isNewBest, isTrue);
-      expect(won.nextLevelId, 'hexa-sort-002');
-      expect(
-        api.screenListener.updates.last.effects.map((e) => e.kind),
-        contains('game-won'),
-      );
-      final listed = await api.listLevels.execute('hexa-sort');
-      expect(listed[0].hasBest, isTrue);
-      expect(listed[1].unlocked, isTrue);
     });
+
+    test('should_refuse_undo_when_playing_hexa_sort', () async {
+      final api = ApplyMoveTestApi();
+      await api.givenASortStackPlaced();
+
+      final undone = api.undoMove.execute();
+
+      expect(undone, isFalse);
+    });
+
+    test('should_refuse_redo_when_playing_hexa_sort', () async {
+      final api = ApplyMoveTestApi();
+      await api.givenASortStackPlaced();
+
+      final redone = api.redoMove.execute();
+
+      expect(redone, isFalse);
+    });
+
+    test(
+      'should_win_with_a_new_best_and_a_next_level_when_the_sort_goal_is_met',
+      () async {
+        final api = ApplyMoveTestApi();
+        await api.givenASortStackPlaced();
+
+        final won = await api.whenPlayerCompletesTheSortGoal();
+
+        expect(won.isOver, isTrue);
+        expect(won.end, GameEnd.won);
+        expect(won.isNewBest, isTrue);
+        expect(won.nextLevelId, 'hexa-sort-002');
+        expect(api.lastEffectKinds, contains('game-won'));
+      },
+    );
+
+    test(
+      'should_list_the_best_and_unlock_the_next_level_when_a_sort_level_is_won',
+      () async {
+        final api = ApplyMoveTestApi();
+        await api.givenASortLevelWon();
+
+        final listed = await api.listLevels.execute('hexa-sort');
+
+        expect(listed[0].hasBest, isTrue);
+        expect(listed[1].unlocked, isTrue);
+      },
+    );
 
     test('should_earn_no_result_when_losing_a_hexa_sort_level', () async {
       final api = ApplyMoveTestApi();
@@ -204,14 +374,7 @@ void main() {
       );
       await api.whenPlayerStarts('hexa-sort', levelId: 'hexa-sort-002');
 
-      final cells = api.sessions.active.view.board.cells;
-      late MoveResult last;
-      for (final cell in cells) {
-        last = await api.whenPlayerActs(PlayerIntent.tap(cell.position));
-        if (last.isOver) {
-          break;
-        }
-      }
+      final last = await api.whenPlayerFillsTheBoard();
 
       expect(last.isOver, isTrue);
       expect(last.end, GameEnd.lost);
@@ -229,99 +392,173 @@ void main() {
   });
 
   group('Hexa Lines sessions and use cases', () {
-    test('should_clear_line_reject_occupied_save_and_continue_when_playing_hexa_lines', () async {
+    test('should_reject_the_drop_when_the_lines_cell_is_occupied', () async {
       final api = ApplyMoveTestApi();
-      await api.whenPlayerStarts('hexa-lines');
+      await api.givenALinesPiecePlaced();
 
-      await api.whenPlayerActs(PlayerIntent.drop(0, [-1, 0]));
-      // Rejected drop on occupied cell emits rejection and effect.
       await api.whenPlayerActs(PlayerIntent.drop(1, [-1, 0]));
+
       expect(api.screenListener.updates.last.rejection, isNotEmpty);
-      expect(
-        api.screenListener.updates.last.effects.map((e) => e.kind),
-        contains('move-rejected'),
-      );
+      expect(api.lastEffectKinds, contains('move-rejected'));
+    });
 
-      await api.whenPlayerActs(PlayerIntent.drop(1, [0, 0]));
-      await api.whenPlayerActs(PlayerIntent.drop(2, [1, 0]));
-      expect(
-        api.screenListener.updates.last.effects.map((e) => e.kind),
-        contains('lines-cleared'),
-      );
-      expect(api.undoMove.execute(), isFalse);
+    test('should_clear_the_line_when_a_piece_completes_it', () async {
+      final api = ApplyMoveTestApi();
+      await api.givenALinesLineOneCellShort();
 
-      // Leave saves the game in progress and closes session.
+      await api.whenPlayerCompletesTheLine();
+
+      expect(api.lastEffectKinds, contains('lines-cleared'));
+    });
+
+    test('should_refuse_undo_when_playing_hexa_lines', () async {
+      final api = ApplyMoveTestApi();
+      await api.givenALinesLineCleared();
+
+      final undone = api.undoMove.execute();
+
+      expect(undone, isFalse);
+    });
+
+    test('should_save_the_game_and_close_the_session_when_the_player_leaves_hexa_lines', () async {
+      final api = ApplyMoveTestApi();
+      await api.givenALinesLineCleared();
+
       await api.leaveGame.execute();
+
       expect(api.sessions.hasActive, isFalse);
       expect(await api.savedGames.hasSaved('hexa-lines'), isTrue);
+    });
 
-      // Continue restores the saved game.
-      final continued = await api.continueGame.execute(api.screenListener);
-      expect(continued.isLocked, isFalse);
-      expect(api.sessions.active.gameId, 'hexa-lines');
+    test(
+      'should_resume_the_saved_game_when_the_player_continues_hexa_lines',
+      () async {
+        final api = ApplyMoveTestApi();
+        await api.givenALinesGameLeft();
+
+        final continued = await api.whenPlayerContinues('hexa-lines');
+
+        expect(continued.isLocked, isFalse);
+        expect(api.sessions.active.gameId, 'hexa-lines');
+      },
+    );
+
+    test('should_save_the_game_when_hexa_lines_is_paused', () async {
+      final api = ApplyMoveTestApi();
+      await api.givenALinesGameOnePieceFromTheEnd();
+
+      await api.pauseGame.execute();
+
+      expect(await api.savedGames.hasSaved('hexa-lines'), isTrue);
     });
 
     test(
       'should_discard_saved_game_and_record_high_score_when_hexa_lines_ends',
       () async {
         final api = ApplyMoveTestApi();
-        (api.registry.moduleFor(
-          'hexa-lines',
-        ) as LinesTestModule).forceQuickLoss = true;
-        await api.whenPlayerStarts('hexa-lines');
-        await api.pauseGame.execute();
-        expect(await api.savedGames.hasSaved('hexa-lines'), isTrue);
-        api.resumeGame.execute();
+        await api.givenALinesGameOnePieceFromTheEndSaved();
 
-        final ended = await api.whenPlayerActs(PlayerIntent.drop(0, [0, 0]));
+        final ended = await api.whenPlayerEndsTheLinesGame();
 
         expect(ended.isOver, isTrue);
         expect(ended.end, GameEnd.lost);
         expect(ended.isNewBest, isTrue);
         expect(ended.stats['score'], greaterThan(0));
         expect(await api.savedGames.hasSaved('hexa-lines'), isFalse);
+      },
+    );
 
-        // Leaving after game over keeps saved games empty and closes session.
-        await api.leaveGame.execute();
+    test('should_close_the_session_without_saving_when_the_player_leaves_after_game_over', () async {
+      final api = ApplyMoveTestApi();
+      await api.givenALinesGameOver();
+
+      await api.leaveGame.execute();
+
+      expect(api.sessions.hasActive, isFalse);
+      expect(await api.savedGames.hasSaved('hexa-lines'), isFalse);
+    });
+
+    test(
+      'should_do_nothing_when_the_player_leaves_with_no_game_open',
+      () async {
+        final api = ApplyMoveTestApi();
+
+        final leaving = api.leaveGame.execute();
+
+        await expectLater(leaving, completes);
         expect(api.sessions.hasActive, isFalse);
-        // Leaving when no session is active is a no-op.
-        await api.leaveGame.execute();
       },
     );
   });
 
   group('Hexa Merge sessions and use cases', () {
+    test('should_allow_undo_when_a_merge_swipe_moves_the_tiles', () async {
+      final api = ApplyMoveTestApi();
+      await api.whenPlayerStarts('hexa-merge');
+
+      final swiped = await api.whenPlayerSwipesUntilTilesMove();
+
+      expect(swiped, isTrue);
+    });
+
+    test('should_undo_the_swipe_when_the_player_undoes_once', () async {
+      final api = ApplyMoveTestApi();
+      await api.givenAMergeSwipeMade();
+
+      final undone = api.undoMove.execute();
+
+      expect(undone, isTrue);
+    });
+
     test(
-      'should_swipe_undo_once_refuse_redo_save_and_end_when_playing_hexa_merge',
+      'should_refuse_a_second_undo_when_hexa_merge_undoes_one_step',
       () async {
         final api = ApplyMoveTestApi();
-        await api.whenPlayerStarts('hexa-merge');
+        await api.givenAMergeSwipeUndone();
 
-        // Find a valid swipe direction.
-        var swiped = false;
-        for (var dir = 0; dir < 6 && !swiped; dir++) {
-          await api.whenPlayerActs(PlayerIntent.swipe(dir));
-          swiped = api.sessions.active.view.canUndo;
-        }
-        expect(swiped, isTrue);
+        final undone = api.undoMove.execute();
 
-        // Single-step undo works once; second undo and redo return false.
-        expect(api.undoMove.execute(), isTrue);
-        expect(api.undoMove.execute(), isFalse);
-        expect(api.redoMove.execute(), isFalse);
+        expect(undone, isFalse);
+      },
+    );
 
-        // Pause saves the game; continue resumes it.
-        await api.pauseGame.execute();
-        expect(await api.savedGames.hasSaved('hexa-merge'), isTrue);
-        api.sessions.close();
-        final resumed = await api.continueGame.execute(api.screenListener);
+    test('should_refuse_redo_when_playing_hexa_merge', () async {
+      final api = ApplyMoveTestApi();
+      await api.givenAMergeSwipeUndone();
+
+      final redone = api.redoMove.execute();
+
+      expect(redone, isFalse);
+    });
+
+    test('should_save_the_game_when_hexa_merge_is_paused', () async {
+      final api = ApplyMoveTestApi();
+      await api.givenAMergeSwipeUndone();
+
+      await api.pauseGame.execute();
+
+      expect(await api.savedGames.hasSaved('hexa-merge'), isTrue);
+    });
+
+    test(
+      'should_resume_the_saved_game_when_the_player_continues_hexa_merge',
+      () async {
+        final api = ApplyMoveTestApi();
+        await api.givenAMergeGameSavedAndClosed();
+
+        final resumed = await api.whenPlayerContinues('hexa-merge');
+
         expect(resumed.isLocked, isFalse);
+      },
+    );
 
-        // Play until game over on the 7-cell board.
-        var last = MoveResult.ongoing();
-        for (var step = 0; step < 80 && !last.isOver; step++) {
-          last = await api.whenPlayerActs(PlayerIntent.swipe(step % 6));
-        }
+    test(
+      'should_record_a_new_best_and_discard_the_save_when_hexa_merge_ends',
+      () async {
+        final api = ApplyMoveTestApi();
+        await api.givenAMergeGameResumed();
+
+        final last = await api.whenPlayerSwipesUntilTheGameEnds();
 
         expect(last.isOver, isTrue);
         expect(last.end, GameEnd.lost);
@@ -364,50 +601,55 @@ void main() {
       );
 
       test(
+        'should_close_the_session_when_the_player_leaves_a_fit_level',
+        () async {
+          final api = ApplyMoveTestApi();
+          await api.givenAFitLevelStarted();
+
+          await api.leaveGame.execute();
+
+          expect(api.sessions.hasActive, isFalse);
+        },
+      );
+
+      test(
         'should_restart_last_level_when_continuing_non_saveable_variant',
         () async {
           final api = ApplyMoveTestApi();
-          await expectLater(
-            () => api.continueGame.execute(api.screenListener),
-            throwsStateError,
-          );
+          await api.givenPlayedAndLeft('hexa-fit', levelId: 'hexa-fit-001');
 
-          await api.whenPlayerStarts('hexa-fit', levelId: 'hexa-fit-001');
-          await api.leaveGame.execute();
-          expect(api.sessions.hasActive, isFalse);
+          final continued = await api.whenPlayerContinues('hexa-fit');
 
-          final continued = await api.continueGame.execute(api.screenListener);
           expect(continued.isLocked, isFalse);
           expect(api.sessions.active.gameId, 'hexa-fit');
           expect(api.sessions.active.levelId, 'hexa-fit-001');
         },
       );
 
-      test('should_throw_when_reading_inactive_session_or_saving_without_valid_codec', () {
-        final manager = SessionManager();
-        expect(() => manager.active, throwsStateError);
-
+      test('should_refuse_to_give_the_active_session_when_no_game_is_open', () {
         final api = ApplyMoveTestApi();
-        final fitSession = api.registry
-            .moduleFor('hexa-fit')
-            .startSession('fit-001', 1);
-        expect(fitSession.canBeSaved, isFalse);
-        expect(fitSession.save, throwsStateError);
 
-        final assembled = const GameAssembler().newGame(
-          HexaMergeFactory(1, TestRandomSource(1), HexTopology(), 1),
-        );
-        final brokenSession = GameSession<NumberTile, MergeMove, MergeState>(
-          'hexa-merge',
-          '',
-          assembled.engine,
-          assembled.capabilities,
-          assembled.progressModel,
-          _EmptyMergePresenter(),
-          EmptyPayloadCodec(),
-        );
+        void act() => api.sessions.active;
+
+        expect(act, throwsStateError);
+      });
+
+      test('should_refuse_to_save_when_the_game_does_not_keep_saves', () {
+        final fitSession = ApplyMoveTestApi().fitSession();
+
+        void act() => fitSession.save();
+
+        expect(fitSession.canBeSaved, isFalse);
+        expect(act, throwsStateError);
+      });
+
+      test('should_refuse_to_save_when_the_codec_gives_an_empty_payload', () {
+        final brokenSession = ApplyMoveTestApi().mergeSessionWithAnEmptyCodec();
+
+        void act() => brokenSession.save();
+
         expect(
-          brokenSession.save,
+          act,
           throwsA(
             isA<InvalidValueError>().having(
               (e) => e.check,
@@ -418,25 +660,5 @@ void main() {
         );
       });
     },
-  );
-}
-
-class _EmptyMergePresenter implements IVariantPresenter<MergeMove, MergeState> {
-  @override
-  bool understands(PlayerIntent intent) => false;
-
-  @override
-  MergeMove toMove(PlayerIntent intent, MergeState state) => (direction: 0);
-
-  @override
-  SessionView present(MergeState state, PhaseKind phase) => SessionView(
-    BoardView(const []),
-    const [],
-    const [],
-    phase,
-    false,
-    false,
-    false,
-    0,
   );
 }

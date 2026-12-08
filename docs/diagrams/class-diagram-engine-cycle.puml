@@ -35,12 +35,12 @@ package "hexablock_engine / core/engine" {
     +state() : TState
     +phase() : PhaseKind
     +board() : Board<TCell>
-    +accepts(move : TMove) : bool
     +submit(move : TMove) : bool
     +pause() : void
     +resume() : void
     +restore(state : TState) : void
     +outcome() : GameOutcome
+    +accepts(move : TMove) : bool
     +addListener(listener : IStateListener<TState>) : void
     +removeListener(listener : IStateListener<TState>) : void
   }

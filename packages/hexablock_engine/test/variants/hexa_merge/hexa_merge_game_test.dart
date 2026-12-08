@@ -7,12 +7,11 @@ import '../../support/merge_test_api.dart';
 
 void main() {
   group('Hexa Merge rules, scoring, target and undo (S8–S11)', () {
-    test('should_spawn_two_initial_tiles_and_enable_single_step_undo_when_a_new_game_starts', () {
-      final game = MergeTestApi.newGame(radius: 2);
+    test('should_spawn_two_initial_tiles_with_nothing_to_undo_when_a_new_game_starts', () {
+      const radius = 2;
 
-      final undoneBeforeMove = game.whenUndoing();
+      final game = MergeTestApi.newGame(radius: radius);
 
-      expect(undoneBeforeMove, isFalse);
       expect(game.thenBoardSize, 19);
       expect(game.thenOccupied, hasLength(2));
       expect(
@@ -28,29 +27,13 @@ void main() {
     });
 
     test('should_compact_and_merge_tiles_across_all_six_hex_directions_when_swiping', () {
-      final cases = <(int, Map<(int, int), int>, (int, int))>[
-        (0, {(-1, 0): 2, (0, 0): 2}, (1, 0)),
-        (1, {(-1, 1): 2, (0, 0): 2}, (1, -1)),
-        (2, {(0, 1): 2, (0, 0): 2}, (0, -1)),
-        (3, {(1, 0): 2, (0, 0): 2}, (-1, 0)),
-        (4, {(1, -1): 2, (0, 0): 2}, (-1, 1)),
-        (5, {(0, -1): 2, (0, 0): 2}, (0, 1)),
-      ];
+      final games =
+          MergeDirectionsTestApi.givenTwoEqualTilesLinedUpTowardEachEdge();
 
-      final mergedValues = <int?>[
-        for (final (direction, occupied, edge) in cases)
-          () {
-            final game = MergeTestApi.onBoard(
-              radius: 1,
-              occupied: occupied,
-              spawns: [MergeMother.spawn(value: 2, slotDraw: 0)],
-            );
-            game.whenSwiping(direction);
-            return game.thenValueAt(edge.$1, edge.$2);
-          }(),
-      ];
+      final accepted = games.whenSwipingEachGameTowardItsEdge();
 
-      expect(mergedValues, everyElement(4));
+      expect(accepted, everyElement(isTrue));
+      expect(games.thenValuesAtTheEdges, everyElement(4));
     });
 
     test('should_merge_nearest_edge_once_when_three_equal_tiles_align', () {
@@ -66,6 +49,36 @@ void main() {
       expect(game.thenValueAt(1, 0), 2);
       expect(game.thenValueAt(2, 0), 4);
       expect(game.thenScore, 4);
+    });
+
+    test('should_merge_the_pair_nearest_the_edge_once_when_three_equal_tiles_slide_in_direction_two', () {
+      final game = MergeTestApi.onBoard(
+        radius: 2,
+        occupied: {(0, 2): 2, (0, 1): 2, (0, 0): 2},
+        spawns: [MergeMother.spawn(value: 2, slotDraw: 0)],
+      );
+
+      final accepted = game.whenSwiping(2);
+
+      expect(accepted, isTrue);
+      expect(game.thenValueAt(0, -2), 4);
+      expect(game.thenValueAt(0, -1), 2);
+      expect(game.thenScore, 4);
+    });
+
+    test('should_merge_the_pair_nearest_the_edge_once_when_three_equal_tiles_slide_in_direction_four', () {
+      final game = MergeTestApi.onBoard(
+        radius: 2,
+        occupied: {(2, -2): 8, (1, -1): 8, (0, 0): 8},
+        spawns: [MergeMother.spawn(value: 2, slotDraw: 0)],
+      );
+
+      final accepted = game.whenSwiping(4);
+
+      expect(accepted, isTrue);
+      expect(game.thenValueAt(-2, 2), 16);
+      expect(game.thenValueAt(-1, 1), 8);
+      expect(game.thenScore, 16);
     });
 
     test('should_not_chain_merge_in_one_swipe_when_two_two_four_align', () {
@@ -134,16 +147,30 @@ void main() {
       expect(game.thenCapabilities.canUndo, isTrue);
     });
 
-    test('should_refuse_out_of_range_directions_when_swiping_outside_board_directions', () {
+    test('should_refuse_the_swipe_when_the_direction_is_below_zero', () {
       final game = MergeTestApi.onBoard(
         radius: 2,
         occupied: {(0, 0): 2},
         spawns: [MergeMother.spawn(value: 4, slotDraw: 0)],
       );
 
-      final results = [game.whenSwiping(-1), game.whenSwiping(6)];
+      final accepted = game.whenSwiping(-1);
 
-      expect(results, [false, false]);
+      expect(accepted, isFalse);
+      expect(game.thenRejection, 'hexa-merge-nothing-moves');
+      expect(game.thenOccupied, {BoardMother.at(0, 0): MergeMother.tile(2)});
+    });
+
+    test('should_refuse_the_swipe_when_the_direction_is_past_the_last_board_direction', () {
+      final game = MergeTestApi.onBoard(
+        radius: 2,
+        occupied: {(0, 0): 2},
+        spawns: [MergeMother.spawn(value: 4, slotDraw: 0)],
+      );
+
+      final accepted = game.whenSwiping(6);
+
+      expect(accepted, isFalse);
       expect(game.thenRejection, 'hexa-merge-nothing-moves');
       expect(game.thenOccupied, {BoardMother.at(0, 0): MergeMother.tile(2)});
     });
@@ -241,6 +268,33 @@ void main() {
       },
     );
 
+    test(
+      'should_refuse_undo_and_keep_the_lost_board_when_the_game_is_lost',
+      () {
+        final game = MergeTestApi.onBoard(
+          radius: 1,
+          score: 320,
+          occupied: {
+            (1, -1): 4,
+            (-1, 0): 8,
+            (0, 0): 16,
+            (1, 0): 32,
+            (-1, 1): 64,
+            (0, 1): 128,
+          },
+          spawns: [MergeMother.spawn(value: 2, slotDraw: 0)],
+        ).givenSwipesPlayed([2]);
+        final lostBoard = Map.of(game.thenOccupied);
+
+        final undone = game.whenUndoing();
+
+        expect(undone, isFalse);
+        expect(game.thenPhase, PhaseKind.lost);
+        expect(game.thenOccupied, lostBoard);
+        expect(game.thenScore, 320);
+      },
+    );
+
     test('should_restore_board_score_and_cursor_and_exhaust_history_when_undoing_after_merge', () {
       final game = MergeTestApi.onBoard(
         radius: 2,
@@ -258,7 +312,21 @@ void main() {
       expect(game.thenScore, 0);
       expect(game.thenSourceCursor, cursorBefore);
       expect(game.thenCapabilities.canUndo, isFalse);
-      expect(game.whenUndoing(), isFalse);
+    });
+
+    test('should_refuse_a_second_undo_and_keep_the_board_when_undoing_twice_in_a_row', () {
+      final game = MergeTestApi.onBoard(
+        radius: 2,
+        occupied: {(-2, 0): 2, (-1, 0): 2},
+        seed: 42,
+      ).givenSwipesPlayed([0]).givenUndoneOnce();
+      final boardAfterUndo = Map.of(game.thenOccupied);
+
+      final undoneAgain = game.whenUndoing();
+
+      expect(undoneAgain, isFalse);
+      expect(game.thenOccupied, boardAfterUndo);
+      expect(game.thenScore, 0);
     });
 
     test('should_spawn_the_same_tile_in_the_same_cell_when_repeating_an_undone_swipe', () {

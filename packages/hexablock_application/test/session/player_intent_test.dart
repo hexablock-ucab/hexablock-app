@@ -10,7 +10,7 @@ void main() {
     final drop = PlayerIntent.drop(2, [1, -1]);
     final swipe = PlayerIntent.swipe(4);
     final rotate = PlayerIntent.rotate(1);
-    final rotateLeft = PlayerIntent.rotate(1, -1);
+    final rotateLeft = PlayerIntent.rotate(2, -1);
 
     expect(PlayerIntent.tap([0, 1]).gesture, Gesture.tap);
     expect(PlayerIntent.lift([0, 1]).cell, [0, 1]);
@@ -27,13 +27,30 @@ void main() {
       [rotate.gesture, rotate.slot, rotate.steps, rotate.cell],
       [Gesture.rotate, 1, 1, <int>[]],
     );
-    expect([rotateLeft.slot, rotateLeft.steps], [1, -1]);
+    expect([rotateLeft.slot, rotateLeft.steps], [2, -1]);
   });
 
-  test('should_refuse_the_intent_when_a_slot_or_a_direction_is_negative', () {
-    expect(() => PlayerIntent.drop(-1, [0, 0]), _refusedWith('intent-slot'));
-    expect(() => PlayerIntent.rotate(-1), _refusedWith('intent-slot'));
-    expect(() => PlayerIntent.rotate(0, 0), _refusedWith('intent-steps'));
-    expect(() => PlayerIntent.swipe(-1), _refusedWith('intent-direction'));
+  test('should_refuse_the_rotation_when_its_steps_are_zero', () {
+    void attempt() => PlayerIntent.rotate(0, 0);
+
+    expect(attempt, _refusedWith('intent-steps'));
+  });
+
+  test('should_refuse_the_drop_when_its_slot_is_negative', () {
+    void attempt() => PlayerIntent.drop(-1, [0, 0]);
+
+    expect(attempt, _refusedWith('intent-slot'));
+  });
+
+  test('should_refuse_the_rotation_when_its_slot_is_negative', () {
+    void attempt() => PlayerIntent.rotate(-1);
+
+    expect(attempt, _refusedWith('intent-slot'));
+  });
+
+  test('should_refuse_the_swipe_when_its_direction_is_negative', () {
+    void attempt() => PlayerIntent.swipe(-1);
+
+    expect(attempt, _refusedWith('intent-direction'));
   });
 }

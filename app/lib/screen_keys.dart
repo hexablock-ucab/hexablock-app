@@ -78,6 +78,18 @@ abstract final class ScreenKeys {
   static ValueKey<String> theme(String choice) =>
       ValueKey<String>('settings.theme.$choice');
 
+  /// The credits screen.
+  static const credits = ValueKey<String>('screen.credits');
+
+  /// The row of the settings that opens the credits.
+  static const creditsRow = ValueKey<String>('settings.credits');
+
+  /// The row of the credits that opens the open-source licenses.
+  static const openSourceLicenses = ValueKey<String>('credits.licenses');
+
+  /// The version shown at the foot of the credits.
+  static const appVersion = ValueKey<String>('credits.version');
+
   /// The title of the settings screen.
   static const settingsTitle = ValueKey<String>('settings.title');
 
@@ -96,15 +108,15 @@ abstract final class ScreenKeys {
   /// The tile of tray [slot] on the game screen.
   static ValueKey<String> traySlot(int slot) => ValueKey<String>('tray.$slot');
 
-  /// The rotate-left (counter-clockwise 60°) button of tray [slot] (FIT-2).
+  /// The rotate-left button of tray [slot] on the game screen (FIT-2).
   static ValueKey<String> trayRotateLeft(int slot) =>
       ValueKey<String>('tray.$slot.rotate-left');
 
-  /// The rotate-right (clockwise 60°) button of tray [slot] (FIT-2).
+  /// The rotate-right button of tray [slot] on the game screen (FIT-2).
   static ValueKey<String> trayRotateRight(int slot) =>
       ValueKey<String>('tray.$slot.rotate-right');
 
-  /// The floating piece overlay while dragging or animating back.
+  /// The floating piece rendered above the finger during a drag (FR-32).
   static const draggedPiece = ValueKey<String>('game.dragged-piece');
 
   /// The leave confirmation.
