@@ -656,6 +656,19 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** `dart analyze` reports nothing on the changed files; `check-test-names`, `check-architecture` and `dart format` pass. The rest runs in CI.
 - **Lessons:** Playing the build finds what the tests do not: no test placed the last piece of a tray.
 
+### 2026-12-08 — Web preview, LAN scripts and an unsigned IPA for iPhones without a Mac ([odd/tasks/0021-web-and-iphone-preview.md](odd/tasks/0021-web-and-iphone-preview.md))
+
+- **Author:** Eduard Velasco
+- **Tool / model:** Claude Code, Claude Sonnet 5.5 (main session; `architecture-reviewer` for the layer change); Context7 for the drift web setup; Playwright with Brave and WebKit to play the web build.
+- **Task:** Let a developer with Windows and an iPhone see UI changes in minutes, and install the app on the iPhone without a Mac.
+- **Prompts (verbatim, from the task file Eduard asked the session to run):**
+  - "que Eduard, que tiene PC con Windows y un iPhone pero no Mac, pueda iterar la parte visual en minutos: ver la app a la vez en el navegador del PC y en el Safari del iPhone por la misma Wi-Fi, con hot reload. Además, poder instalar la app de verdad en el iPhone sin Mac."
+- **Result:** the web platform with HexaBlock name and icons; the database opened per platform in `app/`; `tool/serve-lan.ps1` and `tool/serve-lan-release.ps1`; `ios-unsigned.yml`; `docs/ios-sideload.md`.
+- **Team modifications:** Pending review.
+- **Errors and corrections:** The prompt expected one Flutter web server to hot reload several browsers; observed on Flutter 3.47.8, the second browser stayed blank or broke the reload for both, and `--no-dds` did not help, so the AI runs one server per browser. A first edit that should have removed `--no-dds` did not apply and one test ran with the wrong flag; the AI noticed and repeated it. Its first shutdown of the two servers would have left Flutter running; fixed with a process-tree kill. The independent architecture review found that ADR-0007 names `drift_flutter` as the opener while the code (before this task and in its first version) opened the database by hand; the AI adopted `drift_flutter`.
+- **Verification:** `flutter analyze`, 371 tests, coverage gate, architecture, test names, UI and class-model checks pass; engine (246) and use case (33) tests also pass compiled to JavaScript. The release build was played in headless Brave (four variants, progress kept after a reload) and in WebKit at iPhone size over the local network address (Hexa Fit, progress kept). One `r` reloaded two browsers and kept the open screen. Not verified: a physical iPhone, Safari itself, the Windows Firewall rule (it needs an administrator) and the sideload with Sideloadly.
+- **Lessons:** "Works with several browsers" had to be observed, not assumed. Playing the real build in the engine of the target browser checks what compiling does not.
+
 ## Critical evaluation
 
 - **Approximate share of code with AI assistance:** TODO (updated at the end of the project).
