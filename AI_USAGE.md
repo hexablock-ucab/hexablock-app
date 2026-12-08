@@ -8,7 +8,6 @@ This file documents every significant use of AI tools in this repository, as the
 |---|---|---|
 | Claude Code | 2.1.312 — Sonnet 5.5 (main session, exploration, verification, review), Opus (implementation sub-agent) | Coding agent in the terminal: exploration, test-first implementation, independent verification and design review. |
 | Claude (claude.ai, agent session) | Configured model: Claude Opus 5.5 | Course research, requirement analysis, repository and tooling setup, documentation drafts. |
-| Google Antigravity | Gemini 4 | Architecture decision drafting, cross-repo contract alignment, test-first fixes, documentation, and local check verification. |
 | Context7 MCP | — | Up-to-date library documentation. |
 | Dart MCP server (`dart-flutter` plugin) | 1.0.7 | Analyzer, tests and Flutter guidance. |
 
@@ -58,13 +57,15 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-02 | [Model audit applied: one class per use case, exceptions on the operation, repositories in layer 3](#2026-12-02--model-audit-applied-one-class-per-use-case-exceptions-on-the-operation-repositories-in-layer-3-oddtasks0009-domain-model-reviewmd) |
 | 2026-12-01 | [Level builders and level mappers (E10)](#2026-12-01--level-builders-and-level-mappers-e10-oddtasks0007-level-buildersmd) |
 | 2026-12-02 | [Level reading on the engine core and the final class model (E10)](#2026-12-02--level-reading-on-the-engine-core-and-the-final-class-model-e10-oddtasks0007-level-buildersmd) |
-| 2026-12-01 | [Home, settings, themes and languages (E1)](#2026-12-01--home-settings-themes-and-languages-e1-oddtasks0008-home-settings-navigationmd) |
-| 2026-12-02 | [Home and settings on the final class model (E1)](#2026-12-02--home-and-settings-on-the-final-class-model-e1-oddtasks0008-home-settings-navigationmd) |
 | 2026-12-02 | [Hexa Sort rules on the engine (E5, part 1)](#2026-12-02--hexa-sort-rules-on-the-engine-e5-part-1-oddtasks0011-hexa-sort-rulesmd) |
 | 2026-12-02 | [Hexa Fit rules on the engine (E4, part 1)](#2026-12-02--hexa-fit-rules-on-the-engine-e4-part-1-oddtasks0012-hexa-fit-rulesmd) |
+| 2026-12-02 | [Game views, presenters, hex renderer and a playable preview (E4 and E5, part 2)](#2026-12-02--game-views-presenters-hex-renderer-and-a-playable-preview-e4-and-e5-part-2-oddtasks0013-game-viewsmd) |
+| 2026-12-03 | [Level select, end-of-level panel and pause in the game preview (E4 and E5)](#2026-12-03--level-select-end-of-level-panel-and-pause-in-the-game-preview-e4-and-e5-oddtasks0013-game-viewsmd) |
+| 2026-12-01 | [Home, settings, themes and languages (E1)](#2026-12-01--home-settings-themes-and-languages-e1-oddtasks0008-home-settings-navigationmd) |
+| 2026-12-02 | [Home and settings on the final class model (E1)](#2026-12-02--home-and-settings-on-the-final-class-model-e1-oddtasks0008-home-settings-navigationmd) |
 | 2026-11-25 | [App skeleton: pub workspace, composition root and CI](#2026-11-25--app-skeleton-pub-workspace-composition-root-and-ci-oddtasks0001-bootstrap-workspacemd) |
-| 2026-11-28 | [Offline play and synchronization ADR (D6)](#2026-11-28--offline-play-and-synchronization-adr-d6-docs-no-task-document) |
 | 2026-12-01 | [App skeleton ready for review](#2026-12-01--app-skeleton-ready-for-review-testing-rules-material_ui-and-adapter-placement-oddtasks0001-bootstrap-workspacemd) |
+| 2026-11-28 | [Offline play and synchronization ADR (D6)](#2026-11-28--offline-play-and-synchronization-adr-d6-docs-no-task-document) |
 | 2026-12-02 to 2026-12-04 | [Core of the generic engine and Mulberry32 adapter](#2026-12-02-to-2026-12-04--core-of-the-generic-engine-and-mulberry32-adapter-oddtasks0010-engine-coremd-pr-34) |
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
@@ -350,25 +351,6 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** Format, `flutter analyze --fatal-infos --fatal-warnings`, `node tool/run-tests.mjs` (4 tests ran), coverage, architecture and test-name checks, all exit 0; probes for S3 (a Flutter import in the engine fails both the analyzer and the architecture check) and S7 (a package with code and no tests fails the test gate). CI run 45682789103 on #25 green, with 4 tests reported.
 - **Lessons:** A quality gate should print what it checked; a count that does not match reality is how a silent gap shows up.
 
-### 2026-11-28 — Offline play and synchronization ADR (D6, docs; no task document)
-
-- **Author:** Ali Dahouk
-- **Pull request:** #28, paired with hexablock-api #26
-- **Tool / model:** Antigravity (Google), model Gemini 4.
-- **Task:** Draft the client half of the paired Architecture Decision Record for offline-first play, local persistence, sync triggers, server-only progress merge, incremental level download with `LevelBuilder` fault isolation, and guest-to-account / `401` session handling (`docs/adr/0009-offline-sync.md`), aligned with ADR-0007, `hexablock-api` ADR-0008, and the D5 OpenAPI contract (`C-05, C-22, C-24, C-26, FR-04, FR-08, FR-11 to FR-16, FR-20, FR-21, FR-23, NFR-02, NFR-03, NFR-05, NFR-06`).
-- **Prompts (faithful paraphrase; originals in Spanish):**
-  - "Work on deliverable D6 — paired offline play and synchronization ADR in `hexablock-api` (`0008-offline-sync.md`, leaving `0007` free for D11) and `hexablock-app` (`0009-offline-sync.md`) on branch `docs/offline-sync-adr` from `main`. Read only the specified sources (including D5 `openapi.yaml` from `origin/docs/openapi-contract` without merging it), present a brief plan with the files and key ADR decisions first, wait for approval, do not commit or touch `main`, and run `tool/` checks in both repositories when done."
-  - "estado proposed de que ?" / "si" (clarification and approval of `Proposed` ADR status and plan).
-  - "Apply Eduard's review of D6 PRs (`hexablock-api` #26 and `hexablock-app` #28) on `docs/offline-sync-adr` keeping both ADRs `Proposed`: prevent in-flight `200 OK` race condition via `IProgressModel`, scope local progress by `userId` (`null` = guest) so accounts never mix, handle permanent `404`/`400` entries without blocking the `gameId`, add Render cold-start timeout/retry (30–50 s, `hexablock-api` ADR-0007), update *Team modifications* in `AI_USAGE.md` without reformatting old tables, run `tool/` checks, commit, and push."
-  - "Update PR #28 (`docs/adr/0009-offline-sync.md`) on `docs/offline-sync-adr` to align Valentina's 4 review points against PR #30 (`origin/feat/domain-model-review:docs/domain-model.md`, without merging it): align port/use-case/builder names (`IProgressGateway`, `ILevelGateway`, `ISessionStore`, `SyncWithServerUseCase`, `FitLevelBuilder`/`SortLevelBuilder`) and clarify `ConnectivityStatus` as a new sync-task port; state explicitly in *Consequences* that `IProgressRepository` must be extended with `userId?` and a per-`(userId, gameId)` pending marker; clarify in §4 that builders validate level-format rules (L1, L2, F1–F4, S1, S2, registered topology, `TileColor`) while JSON Schema validation lives in the API; clarify in §2 that pending-flag clearing reuses `IProgressModel.isBetter` with no second client merge algorithm; update *Team modifications* in `AI_USAGE.md` without reformatting old tables, run `tool/` checks, commit, and push."
-- **Result:** Created `docs/adr/0009-offline-sync.md` in `Proposed` status using `docs/adr/0000-template.md`, detailing drift/SQLite (scoped by `userId`, `null` = guest) + `flutter_secure_storage` + `shared_preferences` storage split, sync triggers (`SyncWithServerUseCase` / `SyncService`), Render cold-start timeout/retry, status indicator (`ConnectivityStatus`), delegating cross-device merge solely to `PUT /api/v1/progress/sync` (`PlayerProgress.mergeWith`) while reconciling `200 OK` responses through `IProgressModel.isBetter` to prevent in-flight regressions without duplicating merge logic, recording device timestamps via the domain `Clock` port, handling permanent `404`/`400` errors without losing local data, incremental level sync (`GET /api/v1/levels?updatedAfter=...` via `ILevelGateway`) with `FitLevelBuilder`/`SortLevelBuilder` per-item fault isolation and `version`/`number` ordering, and preserving per-account local data on guest sign-in, sign-out, and `401`.
-- **Team modifications:** Ali reviewed and approved the plan and confirmed `Proposed` status before files were written. On 2026-12-01, Eduard Velasco reviewed PR #28 and requested: reconciling `200 OK` responses through `IProgressModel` and keeping the pending flag when newer in-flight local progress exists; scoping local drift progress by `userId` (`null` = guest) to prevent mixing accounts on sign-out/sign-in; dropping rejected `404`/`400` entries named in `error.details` from the outbound payload while keeping local data intact; documenting a timeout/retry above Render's 30–50 s cold start (`hexablock-api` ADR-0007); and avoiding reformatting old tables in `AI_USAGE.md`. Also on 2026-12-01, Valentina Maza reviewed PR #28 against PR #30 (`docs/domain-model.md`) and requested: aligning port, use-case, and builder names (`IProgressGateway`, `ILevelGateway`, `ISessionStore`, `SyncWithServerUseCase`, `FitLevelBuilder`/`SortLevelBuilder`) and clarifying `ConnectivityStatus` as a new port to add in the sync task; stating in *Consequences* that `IProgressRepository` will be extended with `userId?` and a per-`(userId, gameId)` pending marker; replacing "checking schema" in §4 with the builders' level-format domain/geometric checks (`L1`, `L2`, `F1`–`F5`, `S1`, `S2`, registered topology, `TileColor`) while leaving JSON Schema validation to the API; and clarifying in §2 that pending-flag clearing reuses `IProgressModel.isBetter` rather than introducing a second client merge algorithm. On 2026-12-02, Eduard requested updating `F1`–`F4` to `F1`–`F5` in §4 (`FitLevelBuilder` validates `F5` after `hexablock-api` #24). All changes were applied on `docs/offline-sync-adr`. Open until merge: final team agreement (Eduard Velasco, Ali Dahouk, Valentina Maza) before transitioning the status to `Accepted`.
-- **Errors and corrections:**
-  - The first draft replaced local progress blindly on `200 OK` (race condition with in-flight play) and kept local progress unscoped by `userId` (risk of mixing accounts on shared devices), omitted permanent `404`/`400` recovery and Render cold-start timeout guidance, and a follow-up commit reformatted old tables in `AI_USAGE.md` — caught by Eduard's review of PR #28; all fixed in `docs/adr/0009-offline-sync.md` and `AI_USAGE.md` restored from commit `81aa7e2` before updating.
-  - The draft also used pre-#30 symbol names (`ProgressSyncGateway`, `LevelSyncGateway`, `SessionTokenStore`, `SyncProgressUseCase`/`SyncLevelsUseCase`, `LevelBuilder`), placed `Clock` in `hexablock_application` instead of `hexablock_engine`, attributed JSON Schema checking to the client builders, and left the `IProgressRepository` extension implicit — caught by Valentina's review against PR #30 and fixed in `docs/adr/0009-offline-sync.md`.
-- **Verification:** Cross-checked against `hexablock-app` ADR-0007, `docs/requirements.md`, and `hexablock-api` D5 `openapi.yaml` + ADR-0008; ran `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, `node tool/class-model/generate.mjs --check`, and `node --test "tool/**/*.test.mjs"`.
-- **Lessons:** Pairing the client and API ADRs on the same contract details (cursor source, clock-skew threshold, `401` behavior, and single-owner merge) prevents incompatible assumptions between client adapters and backend use cases.
-
 ### 2026-12-01 — App skeleton ready for review: testing rules, `material_ui` and adapter placement (odd/tasks/0001-bootstrap-workspace.md)
 
 - **Author:** Eduard Velasco
@@ -446,6 +428,30 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** `dart format` clean, `dart analyze --fatal-infos` with no issues, engine 165 tests and adapters 19 tests pass in the workspace; `check-architecture`, `check-test-names`, `sync-levels --check`, the tool tests and `class-model/generate.mjs --check` pass. The app test of `FlutterAssetReader` runs only in CI.
 - **Lessons:** A compiler in the workspace turned a round trip per mistake into seconds; the stand-in test package is enough to run the logic, while CI keeps the real one.
 
+### 2026-12-02 — Hexa Sort rules on the engine (E5, part 1) ([odd/tasks/0011-hexa-sort-rules.md](odd/tasks/0011-hexa-sort-rules.md))
+
+- **Author:** Valentina Maza
+- **Tool / model:** Claude (claude.ai agent session, configured model Claude Opus 5.5), with Dart 3.14 in the workspace and a stand-in for `package:test`; CI runs the real toolchain.
+- **Task:** E5 of the plan, the part that does not need the game session: the Hexa Sort rules on the generic engine of #34 (FR-50 to FR-56, SORT-1 to SORT-8).
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - "All checked; what do we do to keep going?"
+- **Result:** `CascadeTransferRule` (SORT-1 to SORT-4, with `StackTransferred` and `BlockRemoved`), `SortState`, `HexaSortRules`, `HexaSortEngine`, `SortScoringPolicy`, `SortLevelProgress` and `HexaSortFactory`, with 17 tests: the cascade cases, the refused cell, a placed move, the win on a full board, the loss, a replay of five moves and the progress order.
+- **Team modifications:** Pending review. Open question 1 of task 0011: `SortState` keeps the cell of the last placement, which the model does not draw.
+- **Errors and corrections:** Two test names without `_when_` — `tool/check-test-names.mjs`; renamed.
+- **Verification:** in the workspace, `dart format` clean, `dart analyze --fatal-infos` with no issues, engine 182 tests and adapters 19 pass; `check-architecture` and `check-test-names` pass.
+- **Lessons:** Writing the SORT examples as tests first made the order rules of SORT-2 and SORT-3 concrete before the code.
+### 2026-12-02 — Hexa Fit rules on the engine (E4, part 1) ([odd/tasks/0012-hexa-fit-rules.md](odd/tasks/0012-hexa-fit-rules.md))
+
+- **Author:** Valentina Maza
+- **Tool / model:** Claude (claude.ai agent session, configured model Claude Opus 5.5), with Dart 3.14 in the workspace and a stand-in for `package:test`; CI runs the real toolchain.
+- **Task:** E4 of the plan, the part that does not need the game session: the Hexa Fit rules on the generic engine of #34 (FR-40 to FR-46, FIT-1 to FIT-7).
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - "Let's keep going."
+- **Result:** `FitState` with its memento `FitSnapshot`, the sealed `FitMove` (`PlaceFitPiece`, `RemoveFitPiece`, `RotateFitPiece`), `HexaFitRules`, `HexaFitEngine`, `FitLevelProgress` and `HexaFitFactory` with unlimited undo and redo and a stopwatch that hides the board while paused. Tests: winning, each refused move, the move count through undo and redo, the time with a pause, the progress order, and the solution of each of the 15 bundled levels played through the engine.
+- **Team modifications:** Pending review.
+- **Errors and corrections:** A first test replayed the FIT-4 example and expected 4 moves, but with the test level the third move already covers the figure, so the game ends and undo, redo and remove are refused — the test run; the test now plays a sequence that does not win.
+- **Verification:** in the workspace, `dart format` clean, `dart analyze --fatal-infos` with no issues, engine 178 tests and adapters 20 pass; `check-architecture` and `check-test-names` pass.
+- **Lessons:** A test that plays the shipped solutions through the engine checks the levels and the rules together.
 ### 2026-12-01 — Home, settings, themes and languages (E1) ([odd/tasks/0008-home-settings-navigation.md](odd/tasks/0008-home-settings-navigation.md))
 
 - **Author:** Valentina Maza
@@ -479,6 +485,51 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** in the workspace, `dart format` clean, `dart analyze --fatal-infos` with no issues, and the tests pass: engine 165, application 9, adapters 24; `check-architecture`, `check-test-names`, `generate-ui --check` and the tool tests pass. The widget tests and the test of `SharedPreferencesStore` run in CI and on the MacBook Neo.
 - **Lessons:** Splitting the preferences between a port in layer 3 and a small store in the app keeps the mapping testable without Flutter.
 
+### 2026-12-02 — Game views, presenters, hex renderer and a playable preview (E4 and E5, part 2) ([odd/tasks/0013-game-views.md](odd/tasks/0013-game-views.md))
+
+- **Author:** Valentina Maza
+- **Tool / model:** Claude (claude.ai agent session, configured model Claude Opus 5.5). The workspace analyzed the Flutter code against the sources of Flutter 3.47.8 and the packages the app uses, taken from their GitHub repositories, because pub.dev and the Flutter artifacts are not reachable from it; the pure-Dart tests ran there, the widget tests run in CI.
+- **Task:** Make Hexa Fit and Hexa Sort playable on the phone before the game session of E2: the neutral views of the game screen, the two presenters, the hex renderer and a preview screen (FR-03, FR-18, C-20).
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - "What you propose, let's do it right away."
+- **Result:** `Gesture`, `PlayerIntent`, `CellView`, `BoardView`, `PieceView`, `SessionView` and `IVariantPresenter` in the application layer; `SortPresenter` and `FitPresenter`; `HexBoardRenderer` with layers, labels and symbols, `BoardPalette` and `SystemClock` in the app; `PreviewGame` and `PreviewScreen` as scaffolding until E2, opened from the Fit and Sort cards.
+- **Team modifications:** Pending review. Open question 1 of task 0013: the scaffolding goes away when E2 brings the game session.
+- **Errors and corrections:** A collection literal with no type argument in a test (`inference_failure_on_collection_literal`), an unneeded import and a missing `const` — `dart analyze`; fixed. The application package would have lost coverage with views read only by the adapters' tests, so it got its own test of the views.
+- **Verification:** in the workspace, `dart analyze --fatal-infos` with no issues on the three packages and on `app/lib` and `app/test`; engine 195, application 12 and adapters 28 tests pass; `check-architecture`, `check-test-names`, `generate-ui --check` and the class-model check pass.
+- **Lessons:** Analyzing Flutter code without the SDK works from its sources; only running widget tests needs the engine.
+
+### 2026-12-03 — Level select, end-of-level panel and pause in the game preview (E4 and E5) ([odd/tasks/0013-game-views.md](odd/tasks/0013-game-views.md))
+
+- **Author:** Valentina Maza
+- **Tool / model:** Claude (claude.ai agent session, configured model Claude Opus 5.5); Flutter code analyzed in the workspace against the Flutter 3.47.8 sources, widget tests in CI.
+- **Task:** Make Fit and Sort complete from end to end for the milestone of 2026-12-04 while the game session of E2 is pending: choose a level, see the stars of a win or the defeat, retry, go to the next level, pause and quit (FR-04, FIT-3, SORT-7).
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - "Hi." (to start the agreed work of the day: level select, victory and defeat, pause)
+- **Result:** `LevelSelectScreen` (a honeycomb of the 15 Fit and 10 Sort levels with the hint of the mockup), a result panel with the stars from each variant's progress model, Next level, Retry and Levels, and the pause menu (resume, restart, quit) on the preview screen. `PreviewGame.starsEarned` asks the progress model, adding the seconds of a timed game.
+- **Team modifications:** Pending review. Locks and saved stars wait for the progress repository (E7).
+- **Errors and corrections:** One import out of alphabetical order — `dart analyze` (`directives_ordering`); fixed.
+- **Verification:** `dart analyze --fatal-infos` with no issues on `app/lib` and `app/test` in the workspace; `check-test-names` and `check-architecture` pass; the widget tests run in CI.
+- **Lessons:** Keeping the preview behind one interface (`PreviewGame`) let the level select and the panels grow without touching the presenters.
+
+### 2026-11-28 — Offline play and synchronization ADR (D6, docs; no task document)
+
+- **Author:** Ali Dahouk
+- **Pull request:** #28, paired with hexablock-api #26
+- **Tool / model:** Antigravity (Google), model Gemini 4.
+- **Task:** Draft the client half of the paired Architecture Decision Record for offline-first play, local persistence, sync triggers, server-only progress merge, incremental level download with `LevelBuilder` fault isolation, and guest-to-account / `401` session handling (`docs/adr/0009-offline-sync.md`), aligned with ADR-0007, `hexablock-api` ADR-0008, and the D5 OpenAPI contract (`C-05, C-22, C-24, C-26, FR-04, FR-08, FR-11 to FR-16, FR-20, FR-21, FR-23, NFR-02, NFR-03, NFR-05, NFR-06`).
+- **Prompts (faithful paraphrase; originals in Spanish):**
+  - "Work on deliverable D6 — paired offline play and synchronization ADR in `hexablock-api` (`0008-offline-sync.md`, leaving `0007` free for D11) and `hexablock-app` (`0009-offline-sync.md`) on branch `docs/offline-sync-adr` from `main`. Read only the specified sources (including D5 `openapi.yaml` from `origin/docs/openapi-contract` without merging it), present a brief plan with the files and key ADR decisions first, wait for approval, do not commit or touch `main`, and run `tool/` checks in both repositories when done."
+  - "estado proposed de que ?" / "si" (clarification and approval of `Proposed` ADR status and plan).
+  - "Apply Eduard's review of D6 PRs (`hexablock-api` #26 and `hexablock-app` #28) on `docs/offline-sync-adr` keeping both ADRs `Proposed`: prevent in-flight `200 OK` race condition via `IProgressModel`, scope local progress by `userId` (`null` = guest) so accounts never mix, handle permanent `404`/`400` entries without blocking the `gameId`, add Render cold-start timeout/retry (30–50 s, `hexablock-api` ADR-0007), update *Team modifications* in `AI_USAGE.md` without reformatting old tables, run `tool/` checks, commit, and push."
+  - "Update PR #28 (`docs/adr/0009-offline-sync.md`) on `docs/offline-sync-adr` to align Valentina's 4 review points against PR #30 (`origin/feat/domain-model-review:docs/domain-model.md`, without merging it): align port/use-case/builder names (`IProgressGateway`, `ILevelGateway`, `ISessionStore`, `SyncWithServerUseCase`, `FitLevelBuilder`/`SortLevelBuilder`) and clarify `ConnectivityStatus` as a new sync-task port; state explicitly in *Consequences* that `IProgressRepository` must be extended with `userId?` and a per-`(userId, gameId)` pending marker; clarify in §4 that builders validate level-format rules (L1, L2, F1–F4, S1, S2, registered topology, `TileColor`) while JSON Schema validation lives in the API; clarify in §2 that pending-flag clearing reuses `IProgressModel.isBetter` with no second client merge algorithm; update *Team modifications* in `AI_USAGE.md` without reformatting old tables, run `tool/` checks, commit, and push."
+- **Result:** Created `docs/adr/0009-offline-sync.md` in `Proposed` status using `docs/adr/0000-template.md`, detailing drift/SQLite (scoped by `userId`, `null` = guest) + `flutter_secure_storage` + `shared_preferences` storage split, sync triggers (`SyncWithServerUseCase` / `SyncService`), Render cold-start timeout/retry, status indicator (`ConnectivityStatus`), delegating cross-device merge solely to `PUT /api/v1/progress/sync` (`PlayerProgress.mergeWith`) while reconciling `200 OK` responses through `IProgressModel.isBetter` to prevent in-flight regressions without duplicating merge logic, recording device timestamps via the domain `Clock` port, handling permanent `404`/`400` errors without losing local data, incremental level sync (`GET /api/v1/levels?updatedAfter=...` via `ILevelGateway`) with `FitLevelBuilder`/`SortLevelBuilder` per-item fault isolation and `version`/`number` ordering, and preserving per-account local data on guest sign-in, sign-out, and `401`.
+- **Team modifications:** Ali reviewed and approved the plan and confirmed `Proposed` status before files were written. On 2026-12-01, Eduard Velasco reviewed PR #28 and requested: reconciling `200 OK` responses through `IProgressModel` and keeping the pending flag when newer in-flight local progress exists; scoping local drift progress by `userId` (`null` = guest) to prevent mixing accounts on sign-out/sign-in; dropping rejected `404`/`400` entries named in `error.details` from the outbound payload while keeping local data intact; documenting a timeout/retry above Render's 30–50 s cold start (`hexablock-api` ADR-0007); and avoiding reformatting old tables in `AI_USAGE.md`. Also on 2026-12-01, Valentina Maza reviewed PR #28 against PR #30 (`docs/domain-model.md`) and requested: aligning port, use-case, and builder names (`IProgressGateway`, `ILevelGateway`, `ISessionStore`, `SyncWithServerUseCase`, `FitLevelBuilder`/`SortLevelBuilder`) and clarifying `ConnectivityStatus` as a new port to add in the sync task; stating in *Consequences* that `IProgressRepository` will be extended with `userId?` and a per-`(userId, gameId)` pending marker; replacing "checking schema" in §4 with the builders' level-format domain/geometric checks (`L1`, `L2`, `F1`–`F5`, `S1`, `S2`, registered topology, `TileColor`) while leaving JSON Schema validation to the API; and clarifying in §2 that pending-flag clearing reuses `IProgressModel.isBetter` rather than introducing a second client merge algorithm. On 2026-12-02, Eduard requested updating `F1`–`F4` to `F1`–`F5` in §4 (`FitLevelBuilder` validates `F5` after `hexablock-api` #24). All changes were applied on `docs/offline-sync-adr`. Open until merge: final team agreement (Eduard Velasco, Ali Dahouk, Valentina Maza) before transitioning the status to `Accepted`.
+- **Errors and corrections:**
+  - The first draft replaced local progress blindly on `200 OK` (race condition with in-flight play) and kept local progress unscoped by `userId` (risk of mixing accounts on shared devices), omitted permanent `404`/`400` recovery and Render cold-start timeout guidance, and a follow-up commit reformatted old tables in `AI_USAGE.md` — caught by Eduard's review of PR #28; all fixed in `docs/adr/0009-offline-sync.md` and `AI_USAGE.md` restored from commit `81aa7e2` before updating.
+  - The draft also used pre-#30 symbol names (`ProgressSyncGateway`, `LevelSyncGateway`, `SessionTokenStore`, `SyncProgressUseCase`/`SyncLevelsUseCase`, `LevelBuilder`), placed `Clock` in `hexablock_application` instead of `hexablock_engine`, attributed JSON Schema checking to the client builders, and left the `IProgressRepository` extension implicit — caught by Valentina's review against PR #30 and fixed in `docs/adr/0009-offline-sync.md`.
+- **Verification:** Cross-checked against `hexablock-app` ADR-0007, `docs/requirements.md`, and `hexablock-api` D5 `openapi.yaml` + ADR-0008; ran `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, `node tool/class-model/generate.mjs --check`, and `node --test "tool/**/*.test.mjs"`.
+- **Lessons:** Pairing the client and API ADRs on the same contract details (cursor source, clock-skew threshold, `401` behavior, and single-owner merge) prevents incompatible assumptions between client adapters and backend use cases.
+
 ### 2026-12-02 to 2026-12-04 — Core of the generic engine and Mulberry32 adapter (odd/tasks/0010-engine-core.md, PR #34)
 
 - **Author:** Eduard Velasco
@@ -497,31 +548,6 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
   - The T9 test audit found `game_engine_test.dart` running a second Act inside Assert (`expect(game.whenPlacing(1, 0), isFalse)`) in `should_end_lost_and_measure_score_and_moves_when_no_piece_is_left` and calling `whenResumedInANewSession()` inside Arrange in another test — split into a dedicated `should_refuse_the_move_without_notifying_when_the_game_is_lost` test and a `givenResumedInANewSession()` Arrange helper.
 - **Verification:** Local CI run in T9 (2026-12-04, exact exit codes in `odd/tasks/0010-engine-core.md`): `dart format` (0 changed), `flutter analyze --fatal-infos --fatal-warnings` (0 issues), `node tool/run-tests.mjs` (132 engine + 10 adapter + 1 app = 143 passed), `node tool/check-architecture.mjs` (OK), `node tool/check-test-names.mjs` (143 OK), `node tool/check-coverage.mjs` (98.6% in `packages/hexablock_engine/lib`, 98.5% total), `node tool/class-model/generate.mjs --check` (16 files match), `node --test "tool/**/*.test.mjs"` (59/60 pass; 56/56 class-model tests pass, 1 known Windows-only failure in `tool/sync-levels.test.mjs`), and Conventional Commits check on `origin/main..HEAD`.
 - **Lessons:** Enforcing test-first discipline catches contract gaps early (a `void` `undo()` hid refused restores behind `CapabilitySet`); when an agent slips out of RED → GREEN, deliberate mutation checks and a strict AAA audit expose missing assertions and hidden second acts before review.
-
-### 2026-12-02 — Hexa Sort rules on the engine (E5, part 1) ([odd/tasks/0011-hexa-sort-rules.md](odd/tasks/0011-hexa-sort-rules.md))
-
-- **Author:** Valentina Maza
-- **Tool / model:** Claude (claude.ai agent session, configured model Claude Opus 5.5), with Dart 3.14 in the workspace and a stand-in for `package:test`; CI runs the real toolchain.
-- **Task:** E5 of the plan, the part that does not need the game session: the Hexa Sort rules on the generic engine of #34 (FR-50 to FR-56, SORT-1 to SORT-8).
-- **Prompts (faithful paraphrase; original in Spanish):**
-  - "All checked; what do we do to keep going?"
-- **Result:** `CascadeTransferRule` (SORT-1 to SORT-4, with `StackTransferred` and `BlockRemoved`), `SortState`, `HexaSortRules`, `HexaSortEngine`, `SortScoringPolicy`, `SortLevelProgress` and `HexaSortFactory`, with 17 tests: the cascade cases, the refused cell, a placed move, the win on a full board, the loss, a replay of five moves and the progress order.
-- **Team modifications:** Pending review. Open question 1 of task 0011: `SortState` keeps the cell of the last placement, which the model does not draw.
-- **Errors and corrections:** Two test names without `_when_` — `tool/check-test-names.mjs`; renamed.
-- **Verification:** in the workspace, `dart format` clean, `dart analyze --fatal-infos` with no issues, engine 182 tests and adapters 19 pass; `check-architecture` and `check-test-names` pass.
-- **Lessons:** Writing the SORT examples as tests first made the order rules of SORT-2 and SORT-3 concrete before the code.
-### 2026-12-02 — Hexa Fit rules on the engine (E4, part 1) ([odd/tasks/0012-hexa-fit-rules.md](odd/tasks/0012-hexa-fit-rules.md))
-
-- **Author:** Valentina Maza
-- **Tool / model:** Claude (claude.ai agent session, configured model Claude Opus 5.5), with Dart 3.14 in the workspace and a stand-in for `package:test`; CI runs the real toolchain.
-- **Task:** E4 of the plan, the part that does not need the game session: the Hexa Fit rules on the generic engine of #34 (FR-40 to FR-46, FIT-1 to FIT-7).
-- **Prompts (faithful paraphrase; original in Spanish):**
-  - "Let's keep going."
-- **Result:** `FitState` with its memento `FitSnapshot`, the sealed `FitMove` (`PlaceFitPiece`, `RemoveFitPiece`, `RotateFitPiece`), `HexaFitRules`, `HexaFitEngine`, `FitLevelProgress` and `HexaFitFactory` with unlimited undo and redo and a stopwatch that hides the board while paused. Tests: winning, each refused move, the move count through undo and redo, the time with a pause, the progress order, and the solution of each of the 15 bundled levels played through the engine.
-- **Team modifications:** Pending review.
-- **Errors and corrections:** A first test replayed the FIT-4 example and expected 4 moves, but with the test level the third move already covers the figure, so the game ends and undo, redo and remove are refused — the test run; the test now plays a sequence that does not win.
-- **Verification:** in the workspace, `dart format` clean, `dart analyze --fatal-infos` with no issues, engine 178 tests and adapters 20 pass; `check-architecture` and `check-test-names` pass.
-- **Lessons:** A test that plays the shipped solutions through the engine checks the levels and the rules together.
 
 ## Critical evaluation
 
@@ -549,10 +575,12 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-01 | A static constant and a field with the same name in `SortLevelBuilder`; one-line `if` statements against the lint set | `flutter test` and `flutter analyze` on the MacBook Neo | Code |
 | 2026-12-02 | A helper defined twice in the test support; upper-case check codes in test names | `dart analyze` and `check-test-names.mjs` in the workspace | Code |
 | 2026-12-02 | Two Hexa Sort test names without `_when_` | `check-test-names.mjs` in the workspace | Code |
+| 2026-12-02 | A Hexa Fit test expected moves after the game had already been won | The test run in the workspace | Code |
+| 2026-12-02 | Untyped collection literal, an unneeded import and a missing `const` in the game views | `dart analyze` in the workspace | Code |
+| 2026-12-03 | An import out of alphabetical order | `dart analyze` in the workspace | Code |
 | 2026-12-02 | The adapters rule matched `hexablock_application` as if it were `hexablock_app`; E1 was pushed without running `check-architecture.mjs` | The `quality` check of PR #33 | Tooling |
 | 2026-12-02 | Part 2 worker wrote engine code before tests instead of RED → GREEN; `TileColor` doc comment named variants in `core/`; `IUndoable.undo()` as `void` made `CapabilitySet.undo()` answer `true` on refused restores | Reported in task log and validated with 3 deliberate mutations (5 tests failed); grep check; review and T9 RED → GREEN fix | Process / Design |
 | 2026-12-04 | One test in `game_engine_test.dart` performed a second Act inside Assert and another called a `when*` helper in Arrange | T9 audit of `packages/hexablock_engine/test/` against AAA rules | Testing |
-| 2026-12-02 | A Hexa Fit test expected moves after the game had already been won | The test run in the workspace | Code |
 - **Impact on productivity and quality:** TODO.
 
 ## Effective prompts

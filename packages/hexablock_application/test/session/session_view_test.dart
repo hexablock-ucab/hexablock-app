@@ -1,0 +1,46 @@
+import 'package:hexablock_application/hexablock_application.dart';
+import 'package:hexablock_engine/hexablock_engine.dart';
+import 'package:test/test.dart';
+
+void main() {
+  test('should_give_back_every_value_when_the_screen_reads_the_view', () {
+    final cell = CellView([0, 1], ['red', 'cyan'], '1', ['locked']);
+    final piece = PieceView(2, [
+      [0, 0],
+      [1, 0],
+    ], 'piece-2');
+
+    final view = SessionView(
+      BoardView([cell]),
+      [piece],
+      [(labelKey: 'statMoves', value: '3')],
+      PhaseKind.paused,
+      true,
+      true,
+      false,
+      42,
+    );
+
+    final shown = view.board.cells.single;
+    expect(
+      [shown.position, shown.fills, shown.label, shown.marks],
+      [
+        [0, 1],
+        ['red', 'cyan'],
+        '1',
+        ['locked'],
+      ],
+    );
+    expect([view.tray.single.slot, view.tray.single.fill], [2, 'piece-2']);
+    expect(view.tray.single.cells, [
+      [0, 0],
+      [1, 0],
+    ]);
+    expect(view.stats.single.value, '3');
+    expect(
+      [view.phase, view.boardHidden, view.canUndo, view.canRedo],
+      [PhaseKind.paused, true, true, false],
+    );
+    expect(view.elapsedSeconds, 42);
+  });
+}

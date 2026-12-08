@@ -14,6 +14,28 @@ abstract final class ScreenKeys {
   /// The screen a game card opens until the game exists.
   static const gameEntry = ValueKey<String>('screen.game-entry');
 
+  /// The level select of a level game.
+  static const levelSelect = ValueKey<String>('screen.level-select');
+
+  /// The hexagon of level [level] on the level select.
+  static ValueKey<String> level(int level) =>
+      ValueKey<String>('level-select.$level');
+
+  /// The pause button of a game screen.
+  static const pauseButton = ValueKey<String>('game.pause');
+
+  /// The panel at the end of a level.
+  static const resultPanel = ValueKey<String>('game.result');
+
+  /// The button that opens the next level.
+  static const nextLevel = ValueKey<String>('game.result.next');
+
+  /// The button that plays the level again.
+  static const retryLevel = ValueKey<String>('game.result.retry');
+
+  /// The board of a game screen.
+  static const board = ValueKey<String>('game.board');
+
   /// The button of the home screen that opens the settings.
   static const settingsButton = ValueKey<String>('home.settings');
 

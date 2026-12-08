@@ -12,4 +12,6 @@ export 'src/presentation/settings_view_model.dart';
 export 'src/presentation/view_model.dart';
 export 'src/random/mulberry32.dart';
 export 'src/variants/hexa_fit/fit_level_mapper.dart';
+export 'src/variants/hexa_fit/fit_presenter.dart';
 export 'src/variants/hexa_sort/sort_level_mapper.dart';
+export 'src/variants/hexa_sort/sort_presenter.dart';

@@ -4,6 +4,9 @@ import 'package:hexablock_adapters/hexablock_adapters.dart';
 import 'package:hexablock_application/hexablock_application.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'game/level_select_screen.dart';
+import 'game/preview_game.dart';
+import 'game/preview_screen.dart';
 import 'home/game_entry_screen.dart';
 import 'home/home_screen.dart';
 import 'l10n/app_strings.dart';
@@ -14,13 +17,22 @@ import 'theme/hexablock_theme.dart';
 /// language or theme applies to every screen at once (FR-10, FR-18).
 class HexaBlockApp extends StatefulWidget {
   /// Creates the app with the view models the composition root wired.
-  const HexaBlockApp({required this.settings, required this.home, super.key});
+  const HexaBlockApp({
+    required this.settings,
+    required this.home,
+    this.previews = const {},
+    super.key,
+  });
 
   /// The preferences.
   final SettingsViewModel settings;
 
   /// The game cards.
   final HomeViewModel home;
+
+  /// The games the screen can already play, by game id (scaffolding until
+  /// the game session of E2).
+  final Map<String, PreviewLevels> previews;
 
   @override
   State<HexaBlockApp> createState() => _HexaBlockAppState();
@@ -51,6 +63,30 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
     ),
   );
 
+  /// Opens [level]; the next level replaces it, so Back returns to the
+  /// level select.
+  void _play(
+    String nameKey,
+    PreviewLevels levels,
+    int level, {
+    bool replace = false,
+  }) {
+    final route = MaterialPageRoute<void>(
+      builder: (_) => PreviewScreen(
+        nameKey: nameKey,
+        level: level,
+        levelCount: levels.levelCount,
+        open: levels.open,
+        onNextLevel: (next) => _play(nameKey, levels, next, replace: true),
+        symbols: widget.settings.current.tileSymbols,
+      ),
+    );
+    final navigator = _navigator.currentState;
+    unawaited(
+      replace ? navigator?.pushReplacement(route) : navigator?.push(route),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final preferences = widget.settings.current;
@@ -71,7 +107,21 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
       home: HomeScreen(
         viewModel: widget.home,
         onOpenSettings: () => _push(SettingsScreen(viewModel: widget.settings)),
-        onOpenGame: (game) => _push(GameEntryScreen(nameKey: game.nameKey)),
+        onOpenGame: (game) {
+          final levels = widget.previews[game.gameId];
+          if (levels == null) {
+            _push(GameEntryScreen(nameKey: game.nameKey));
+            return;
+          }
+          _push(
+            LevelSelectScreen(
+              nameKey: game.nameKey,
+              hintKey: levels.hintKey,
+              levelCount: levels.levelCount,
+              onPlay: (level) => _play(game.nameKey, levels, level),
+            ),
+          );
+        },
       ),
     );
   }

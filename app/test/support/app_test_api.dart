@@ -80,6 +80,19 @@ class AppTestApi {
   Future<void> whenThePlayerPicksTheLightTheme() =>
       _tap(ScreenKeys.theme(ThemeChoice.light.name));
 
+  /// The player picks level [level] on the level select.
+  Future<void> whenThePlayerPicksTheLevel(int level) =>
+      _tap(ScreenKeys.level(level));
+
+  /// The player pauses and quits the level.
+  Future<void> whenThePlayerPausesAndQuits() async {
+    await _tap(ScreenKeys.pauseButton);
+    await _tap(ScreenKeys.pauseQuit);
+  }
+
+  /// The player taps the middle of the board.
+  Future<void> whenThePlayerTapsTheMiddleOfTheBoard() => _tap(ScreenKeys.board);
+
   /// The player goes back.
   Future<void> whenThePlayerGoesBack() async {
     await _tester.pageBack();
@@ -92,6 +105,19 @@ class AppTestApi {
     await _tester.pumpAndSettle();
   }
 
+  /// The statistic [labelKey] of the game screen shows [value].
+  void thenTheStatShows(String labelKey, String value) {
+    final label = const AppStrings(Language.es).text(labelKey).toUpperCase();
+    final column = find.ancestor(
+      of: find.text(label),
+      matching: find.byType(Column),
+    );
+    expect(
+      find.descendant(of: column.first, matching: find.text(value)),
+      findsOneWidget,
+    );
+  }
+
   /// The home screen is on top.
   void thenTheHomeScreenIsShown() {
     expect(find.byKey(ScreenKeys.home), findsOneWidget);
@@ -100,6 +126,11 @@ class AppTestApi {
   /// The settings screen is on top.
   void thenTheSettingsScreenIsShown() {
     expect(find.byKey(ScreenKeys.settings), findsOneWidget);
+  }
+
+  /// The level select of a level game is on top.
+  void thenTheLevelSelectIsShown() {
+    expect(find.byKey(ScreenKeys.levelSelect), findsOneWidget);
   }
 
   /// The screen of a game is on top.
