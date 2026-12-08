@@ -23,6 +23,8 @@ dependencies:
   # Material widgets from the package maintained by the Flutter team: the SDK copy
   # is frozen since Flutter 3.44 and deprecated in 3.50 (ADR-0002).
   material_ui: ^1.12.0
+  # The effects and the music (FR-09), behind AudioManager.
+  audioplayers: ^6.4.0
   # The app-support folder where the SQLite file of the progress lives (ADR-0007).
   path_provider: ^2.1.6
   # Player preferences: sound, language, theme and tile symbols (ADR-0007).
@@ -40,5 +42,6 @@ flutter:
   assets:
     - assets/levels/hexa-fit/
     - assets/levels/hexa-sort/
+    - assets/audio/
     # The Hexa Lines piece catalog: configuration, not code (LINES-5).
     - assets/catalogs/

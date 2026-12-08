@@ -8,5 +8,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final folder = await getApplicationSupportDirectory();
   final database = AppDatabase.file('${folder.path}/hexablock.sqlite');
-  runApp(await CompositionRoot(database: database).buildApp());
+  final audio = CompositionRoot.deviceAudio();
+  AppLifecycleListener(onHide: audio.appHidden, onShow: audio.appShown);
+  runApp(await CompositionRoot(database: database, audio: audio).buildApp());
 }
