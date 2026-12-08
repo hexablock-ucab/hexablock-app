@@ -1,3 +1,7 @@
+import 'dart:io';
+
+import 'package:hexablock_adapters/hexablock_adapters.dart';
+import 'package:hexablock_application/hexablock_application.dart';
 import 'package:test/test.dart';
 
 import '../support/persistence_test_api.dart';
@@ -307,5 +311,39 @@ void main() {
 
       expect(await api.sessions.hasSession(), isFalse);
     });
+  });
+
+  group('AppDatabase', () {
+    test(
+      'should_keep_the_best_result_when_the_database_file_is_opened_again',
+      () async {
+        final folder = await Directory.systemTemp.createTemp('hexablock');
+        addTearDown(() => folder.delete(recursive: true));
+        final path = '${folder.path}/hexablock.sqlite';
+        final owner = ProgressOwner.guest();
+        final first = AppDatabase.file(path);
+        await DriftProgressRepository(first, const ProgressRowMapper()).save(
+          owner,
+          (
+            gameId: 'hexa-fit',
+            levelId: 'hexa-fit-001',
+            best: (
+              stats: const {'stars': 2, 'moves': 7, 'seconds': 30},
+              achievedAt: DateTime.utc(2026, 12, 4, 10),
+            ),
+          ),
+        );
+        await first.close();
+        final again = AppDatabase.file(path);
+        addTearDown(again.close);
+
+        final stored = await DriftProgressRepository(
+          again,
+          const ProgressRowMapper(),
+        ).bestOf(owner, 'hexa-fit', 'hexa-fit-001');
+
+        expect(stored.best.stats['stars'], 2);
+      },
+    );
   });
 }
