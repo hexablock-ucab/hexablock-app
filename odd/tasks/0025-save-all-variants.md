@@ -52,22 +52,32 @@ Every variant (Hexa Lines, Hexa Fit, Hexa Sort, Hexa Merge) saves its own game i
 ## Tasks
 
 - [x] **T1** (S6) Update `docs/requirements.md` identically in app and API.
-- [ ] **T2** (S1, S2, S4) Add restore constructors/queries in Layer 1 (`FitState`, `FitSnapshot`, `SortState`, `GameStopwatch`, `SnapshotHistory`, `RedoableSnapshotHistory`, `HexaFitFactory`) with unit tests.
-- [ ] **T3** (S3, S5) Extend Layer 2 (`SavedGame`, `StartResult`, `GameSummary`, `LevelSummary`, `IVariantModule`, `ContinueGameUseCase`, `StartGameUseCase`, `ListGamesUseCase`, `ListLevelsUseCase`) with unit tests.
-- [ ] **T4** (S1, S2, S3) Upgrade `FitStateMapper`, `SortStateMapper`, `HexaFitModule`, `HexaSortModule`, `AppDatabase`, `DriftSavedGameRepository`, `GameViewModel`, and `LevelSelectViewModel` with codec round-trip and SQLite integration tests.
-- [ ] **T5** (S4, S5) Add `AppLifecycleState.paused` handling, Resume/New game dialog, Home card saved badges, Level Select continue card, bilingual ARB strings, and widget tests.
-- [ ] **T6** Update `docs/diagrams/class-model.json`, regenerate diagrams/D1, update `README.md` and `AI_USAGE.md`, verify all CI checks, and open linked draft PRs.
+- [x] **T2** (S1, S2, S4) Add restore constructors/queries in Layer 1 (`FitState`, `FitSnapshot`, `SortState`, `GameStopwatch`, `SnapshotHistory`, `RedoableSnapshotHistory`, `HexaFitFactory`) with unit tests.
+- [x] **T3** (S3, S5) Extend Layer 2 (`SavedGame`, `StartResult`, `GameSummary`, `LevelSummary`, `IVariantModule`, `ContinueGameUseCase`, `StartGameUseCase`, `ListGamesUseCase`, `ListLevelsUseCase`) with unit tests.
+- [x] **T4** (S1, S2, S3) Upgrade `FitStateMapper`, `SortStateMapper`, `HexaFitModule`, `HexaSortModule`, `AppDatabase`, `DriftSavedGameRepository`, `GameViewModel`, and `LevelSelectViewModel` with codec round-trip and SQLite integration tests.
+- [x] **T5** (S4, S5) Add `AppLifecycleState.paused` handling, Resume/New game dialog, Home card saved badges, Level Select continue card, bilingual ARB strings, and widget tests.
+- [x] **T6** Update `docs/diagrams/class-model.json`, regenerate diagrams/D1, update `README.md`, `docs/EXTENSIBILITY.md`, and `AI_USAGE.md`, verify all CI checks, and open linked draft PRs against `main`.
 
 ## Verification
 
 | Spec | Evidence | Verdict |
 |---|---|---|
-| S1 | Pending | Pending |
-| S2 | Pending | Pending |
-| S3 | Pending | Pending |
-| S4 | Pending | Pending |
-| S5 | Pending | Pending |
-| S6 | Pending | Pending |
+| S1 | `packages/hexablock_engine/test/variants/hexa_fit/hexa_fit_game_test.dart`, `game_stopwatch_test.dart`, `snapshot_history_test.dart`, and `packages/hexablock_adapters/test/variants/state_codecs_and_modules_test.dart` (`FitStateMapper` round-trip of placed/rotated pieces, moves, elapsed seconds, undo/redo stacks) — all pass (`node tool/run-tests.mjs`: 550/550). | PASS |
+| S2 | `packages/hexablock_engine/test/variants/hexa_sort/hexa_sort_game_test.dart` and `packages/hexablock_adapters/test/variants/state_codecs_and_modules_test.dart` (`SortStateMapper` round-trip including `sourceCursor` and identical subsequent tray draws) — all pass. | PASS |
+| S3 | `packages/hexablock_adapters/test/persistence/drift_persistence_test.dart`, `state_codecs_and_modules_test.dart` (all 4 variants saved and resumed independently in SQLite without overwriting each other), and `packages/hexablock_application/test/use_cases/gameplay_use_cases_test.dart` — all pass. | PASS |
+| S4 | `app/test/game/save_all_variants_test.dart` (`should_pause_and_save_on_background_and_resume_on_foreground_when_lifecycle_changes`) and `app/lib/game/game_screen.dart` (`WidgetsBindingObserver` + `_baseSeconds` timer handling) — all pass. | PASS |
+| S5 | `app/test/game/save_all_variants_test.dart` (Home card saved badges, Level Select Continue card, Resume vs. New game dialog, switching variants and resuming independently) — all pass (`app`: 63/63). | PASS |
+| S6 | SHA-256 comparison of `docs/requirements.md` in `hexablock-app` and `hexablock-api` (`feat/save-all-variants`) matches identically (`3432415662C437EF64922157786C7044B4A260AE4C7DEF420FCD3B8516EB6EEA`). | PASS |
+
+All CI gates verified clean on `feat/save-all-variants` after merging `origin/main`:
+- `dart format --output=none --set-exit-if-changed .` (313 files, 0 changed)
+- `flutter analyze --fatal-infos --fatal-warnings` (0 issues)
+- `node tool/check-architecture.mjs` (4/4 rules OK)
+- `node tool/check-test-names.mjs` (550 tests checked, OK)
+- `node tool/generate-ui.mjs --check` (OK)
+- `node tool/class-model/generate.mjs --check` (16 generated files OK)
+- `node tool/run-tests.mjs` (550 tests ran, 0 failed)
+- `node tool/check-coverage.mjs` (engine 97.9%, application 99.1%, total 91.6%)
 
 ## Log
 
