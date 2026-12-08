@@ -16,6 +16,34 @@ void main() {
   setUp(() => api = PersistenceTestApi());
   tearDown(() => api.dispose());
 
+  group('AppDatabase migration', () {
+    test('should_keep_the_saved_game_when_a_version_1_database_is_upgraded', () async {
+      // The saved-game table as version 1 created it, with a game in it.
+      final old = AppDatabase(
+        NativeDatabase.memory(
+          setup: (raw) => raw
+            ..execute(
+              'CREATE TABLE saved_games ('
+              'game_id TEXT NOT NULL PRIMARY KEY, payload TEXT NOT NULL)',
+            )
+            ..execute(
+              "INSERT INTO saved_games VALUES ('hexa-lines', '{\"score\":42}')",
+            )
+            ..execute('PRAGMA user_version = 1'),
+        ),
+      );
+      addTearDown(old.close);
+
+      final loaded = await DriftSavedGameRepository(old).load('hexa-lines');
+
+      expect(loaded, (
+        gameId: 'hexa-lines',
+        levelId: '',
+        payload: '{"score":42}',
+      ));
+    });
+  });
+
   group('DriftProgressRepository', () {
     test('should_keep_existing_best_when_saving_worse_endless_score', () async {
       await api.givenASyncedBest(
