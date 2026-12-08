@@ -149,6 +149,7 @@ package "hexablock_adapters / variants/hexa_merge" {
     +understands(intent : PlayerIntent) : bool
     +toMove(intent : PlayerIntent, state : MergeState) : MergeMove
     +present(state : MergeState, phase : PhaseKind) : SessionView
+    +noticeOf(events : List<GameEvent>, state : MergeState) : Notice
   }
   class MergeStateMapper << (●,#2F6DB5) Mapper >> #DCEBFA {
     -fourPerHundred : int

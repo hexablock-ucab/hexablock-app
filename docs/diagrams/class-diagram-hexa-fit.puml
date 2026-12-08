@@ -168,6 +168,7 @@ package "hexablock_adapters / variants/hexa_fit" {
     +understands(intent : PlayerIntent) : bool
     +toMove(intent : PlayerIntent, state : FitState) : FitMove
     +present(state : FitState, phase : PhaseKind) : SessionView
+    +noticeOf(events : List<GameEvent>, state : FitState) : Notice
   }
   class FitLevelMapper << (●,#2F6DB5) Mapper >> #DCEBFA {
     --

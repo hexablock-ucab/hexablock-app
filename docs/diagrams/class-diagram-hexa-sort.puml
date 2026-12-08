@@ -182,6 +182,7 @@ package "hexablock_adapters / variants/hexa_sort" {
     +understands(intent : PlayerIntent) : bool
     +toMove(intent : PlayerIntent, state : SortState) : SortMove
     +present(state : SortState, phase : PhaseKind) : SessionView
+    +noticeOf(events : List<GameEvent>, state : SortState) : Notice
   }
   class SortLevelMapper << (●,#2F6DB5) Mapper >> #DCEBFA {
     --
