@@ -40,6 +40,11 @@ class GameEngine<TCell, TMove, TState> implements IRestorable<TState> {
   /// What the game measured so far.
   GameOutcome get outcome => _rules.outcomeOf(_state);
 
+  /// Whether [move] would be accepted in the current phase and state, without
+  /// applying it or notifying listeners (C-19c, C-20).
+  bool accepts(TMove move) =>
+      _phase.acceptsMoves && _rules.validate(_state, move).accepted;
+
   /// Runs the cycle for [move]: accept → validate → apply → resolve →
   /// evaluate → phase transition → notify; answers whether the move was
   /// accepted. A phase that accepts no move refuses it without notifying.

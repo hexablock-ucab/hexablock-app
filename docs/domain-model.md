@@ -454,6 +454,7 @@ The types of external packages that the model names. They are adaptees or subsys
 | `AudioPlayer` | `audioplayers` (FR-09) | `AudioplayersSoundPlayer` (Adapter: adaptee) |
 | `Canvas` | `dart:ui` | `IBoardRenderer` |
 | `Offset` | `dart:ui` | `IBoardRenderer` |
+| `Size` | `dart:ui` | `IBoardRenderer`: the space a board has to fit in |
 | `Color` | `dart:ui` | `IBoardRenderer` |
 | `BuildContext` | `package:flutter/widgets.dart` | the screens |
 | `Widget` | `package:flutter/widgets.dart` | the screens |
@@ -581,7 +582,7 @@ domain · `hexablock_engine` · `core/engine` · Strategy (context), State (cont
 The generic engine (C-19c). submit runs the cycle for every move: the phase accepts it → validate → apply → resolve → evaluate → phase transition → notify the listeners with one StateChange that names its cause; it answers whether the move was accepted. Concrete; it never asks which variant it runs. phase() answers the name of the current phase, not the State object; board() asks the rules for the board of the current state (IGameRules.boardOf), which the engine test with a test cell type reads (C-23c). restore replaces the state for the undo history (the state is the Memento originator). Scoring happens inside the rules. Observer subject without an abstract subject (GoF allows it: there is one kind of subject). GameSession adapts it to the untyped IPlayableSession (Adapter: adaptee).
 
 - **Attributes:** `-rules: IGameRules<TCell, TMove, TState>`, `-listeners: List<IStateListener<TState>>`, `-state: TState`, `-phase: GamePhase`
-- **Operations:** `+GameEngine(rules : IGameRules<TCell, TMove, TState>, initial : TState)`, `+state() : TState`, `+phase() : PhaseKind`, `+board() : Board<TCell>`, `+submit(move : TMove) : bool`, `+pause() : void`, `+resume() : void`, `+restore(state : TState) : void`, `+outcome() : GameOutcome`, `+addListener(listener : IStateListener<TState>) : void`, `+removeListener(listener : IStateListener<TState>) : void`
+- **Operations:** `+GameEngine(rules : IGameRules<TCell, TMove, TState>, initial : TState)`, `+state() : TState`, `+phase() : PhaseKind`, `+board() : Board<TCell>`, `+submit(move : TMove) : bool`, `+pause() : void`, `+resume() : void`, `+restore(state : TState) : void`, `+outcome() : GameOutcome`, `+accepts(move : TMove) : bool`, `+addListener(listener : IStateListener<TState>) : void`, `+removeListener(listener : IStateListener<TState>) : void`
 - **Relations:** realization `IRestorable`; association `IGameRules` [1] rules; association `GamePhase` [1] phase; association `IStateListener` [*] listeners
 
 #### `IRestorable<TState>` — interface
@@ -1077,12 +1078,12 @@ A piece of a level, an entity: it compares by its id, so two equal shapes are tw
 
 #### `FitState` — class
 
-domain · `hexablock_engine` · `variants/hexa_fit` · Memento (originator) · Traces: FR-41, FR-42, FR-43, FIT-4, FR-45, FR-16
+domain · `hexablock_engine` · `variants/hexa_fit` · Memento (originator) · Traces: FR-41, FR-42, FR-43, FIT-4, FR-45, FIT-8, FR-16
 
 The state of a Hexa Fit game: the board covered by piece ids, every piece in its current orientation (a FitPiece turns itself), the placements (piece id → origin cell) and the move count. start takes every piece from the source until it is exhausted (FR-40). Each transition returns a new state and adds its moves (1, or the rotation steps; FIT-4). It keeps its consistency through its transitions: a piece is either placed or free, the board holds exactly the cells of the placed pieces, and the moves only grow.
 
 - **Attributes:** `-board: Board<int>`, `-pieces: List<FitPiece>`, `-placements: Map<int, Coordinate>`, `-moves: int`
-- **Operations:** `static +start(board : Board<int>, source : IPieceSource<FitPiece>) : FitState`, `+board() : Board<int>`, `+moves() : int`, `+toSnapshot() : FitSnapshot`, `+restoredFrom(snapshot : FitSnapshot) : FitState`, `+isPlaced(piece : int) : bool`, `+freePieces() : List<FitPiece>`, `+isCovered() : bool`, `+canPlace(piece : int, at : Coordinate) : bool`, `+withPlaced(piece : int, at : Coordinate) : FitState {exception InvalidValueError}`, `+withLifted(piece : int) : FitState {exception InvalidValueError}`, `+withRotated(piece : int, steps : int) : FitState {exception InvalidValueError}`, `static +restore(board : Board<int>, pieces : List<FitPiece>, placements : Map<int, Coordinate>, moves : int) : FitState {exception InvalidValueError}`, `+pieces() : List<FitPiece>`, `+placements() : Map<int, Coordinate>`
+- **Operations:** `static +start(board : Board<int>, source : IPieceSource<FitPiece>) : FitState`, `+board() : Board<int>`, `+moves() : int`, `+toSnapshot() : FitSnapshot`, `+restoredFrom(snapshot : FitSnapshot) : FitState`, `+isPlaced(piece : int) : bool`, `+freePieces() : List<FitPiece>`, `+isCovered() : bool`, `+canPlace(piece : int, at : Coordinate) : bool`, `+canRelocate(piece : int, at : Coordinate) : bool`, `+withPlaced(piece : int, at : Coordinate) : FitState {exception InvalidValueError}`, `+withRelocated(piece : int, at : Coordinate) : FitState`, `+withLifted(piece : int) : FitState {exception InvalidValueError}`, `+withRotated(piece : int, steps : int) : FitState {exception InvalidValueError}`, `static +restore(board : Board<int>, pieces : List<FitPiece>, placements : Map<int, Coordinate>, moves : int) : FitState {exception InvalidValueError}`, `+pieces() : List<FitPiece>`, `+placements() : Map<int, Coordinate>`
 - **Relations:** realization `ISnapshotable<FitState, FitSnapshot>`; association `Board` [1] board; aggregation `FitPiece` [*] pieces; association `FitSnapshot` (creates)
 
 #### `FitSnapshot` — memento
@@ -1097,9 +1098,9 @@ Memento of Hexa Fit: board, placements and the pieces in their orientation. No m
 
 #### `FitMove` — sealed
 
-domain · `hexablock_engine` · `variants/hexa_fit` · Traces: FR-41, FR-42, FIT-4
+domain · `hexablock_engine` · `variants/hexa_fit` · Traces: FR-41, FR-42, FIT-4, FIT-8
 
-A Hexa Fit move (Dart sealed class): place, remove or rotate one piece. Each kind validates itself against the state (place only where state.canPlace; remove only a placed piece; rotate only a free piece, FIT-7) and applies itself through the state's transition, so HexaFitRules delegates instead of switching over the kinds. It is not a Command: undo is the Memento of FR-45.
+A Hexa Fit move (Dart sealed class): place, relocate, remove or rotate one piece. Each kind validates itself against the state (place only where state.canPlace; relocate only a placed piece to another valid origin; remove only a placed piece; rotate only a free piece, FIT-7) and applies itself through the state's transition, so HexaFitRules delegates instead of switching over the kinds. It is not a Command: undo is the Memento of FR-45.
 
 - **Attributes:** `-piece: int`
 - **Operations:** `#FitMove(piece : int)`, `#piece() : int`, `abstract +validate(state : FitState) : Validation`, `abstract +applyTo(state : FitState) : FitState`
@@ -1112,6 +1113,16 @@ Place a free piece, in its current orientation, with its origin at a cell: valid
 
 - **Attributes:** `-at: Coordinate`
 - **Operations:** `+PlaceFitPiece(piece : int, at : Coordinate)`, `+validate(state : FitState) : Validation`, `+applyTo(state : FitState) : FitState`
+- **Relations:** generalization `FitMove`
+
+#### `RelocateFitPiece` — class
+
+domain · `hexablock_engine` · `variants/hexa_fit` · Traces: FR-41, FIT-4, FIT-8
+
+Move an already placed piece, in its current orientation, to another origin cell on the figure in one atomic move (FIT-8): valid when state.canRelocate(piece, at); applies state.withRelocated(piece, at).
+
+- **Attributes:** `-at: Coordinate`
+- **Operations:** `+RelocateFitPiece(piece : int, at : Coordinate)`, `+validate(state : FitState) : Validation`, `+applyTo(state : FitState) : FitState`
 - **Relations:** generalization `FitMove`
 
 #### `RemoveFitPiece` — class
@@ -1495,6 +1506,14 @@ Play one move in the active game (§3.4, §3.5: ApplyMoveUseCase.execute()).
 
 - **Operations:** `+execute(intent : PlayerIntent) : Future<MoveResult>`
 
+#### `ICanApplyMoveUseCase` — interface (input port)
+
+application · `hexablock_application` · `ports/input` · Traces: FR-32, FR-41, FIT-8, C-20, C-22
+
+Answers whether a player intent fits and would be accepted by the active game right now without applying it.
+
+- **Operations:** `+execute(intent : PlayerIntent) : bool`
+
 #### `IUndoMoveUseCase` — interface (input port)
 
 application · `hexablock_application` · `ports/input` · Traces: FR-45, FR-66, FR-37, FR-56, C-21
@@ -1672,6 +1691,16 @@ Submits the intent to the active session. When the move ends the game and the se
 - **Attributes:** `-sessions: SessionManager`, `-progress: IProgressRepository`, `-savedGames: ISavedGameRepository`, `-levels: ILevelRepository`, `-player: CurrentPlayer`, `-clock: IClock`
 - **Operations:** `+ApplyMoveUseCase(sessions : SessionManager, progress : IProgressRepository, savedGames : ISavedGameRepository, levels : ILevelRepository, player : CurrentPlayer, clock : IClock)`, `+execute(intent : PlayerIntent) : Future<MoveResult>`
 - **Relations:** realization `IApplyMoveUseCase`; association `SessionManager` [1] sessions; association `IProgressRepository` [1] progress; association `ISavedGameRepository` [1] savedGames; association `ILevelRepository` [1] levels; association `CurrentPlayer` [1] player; association `IClock` [1] clock; association `LevelCatalog` (uses); association `MoveResult` (creates)
+
+#### `CanApplyMoveUseCase` — use case
+
+application · `hexablock_application` · `use_cases` · Traces: FR-32, FR-41, FIT-8, C-20, C-22
+
+Queries the active session whether a player intent would be accepted right now, without mutating state or emitting effects.
+
+- **Attributes:** `-sessions: SessionManager`
+- **Operations:** `+CanApplyMoveUseCase(sessions : SessionManager)`, `+execute(intent : PlayerIntent) : bool`
+- **Relations:** realization `ICanApplyMoveUseCase`; association `SessionManager` [1] sessions
 
 #### `UndoMoveUseCase` — use case
 
@@ -1957,7 +1986,7 @@ application · `hexablock_application` · `variants` · Adapter (target) · Trac
 
 A running game seen without its types (Adapter: target): it takes neutral intents and gives a neutral view. The use cases tell it what to do and never take its parts: earnsResult, resultAt and beats delegate to its progress model (with the time of the timer, when it has one), undo and redo to its capabilities, and canBeSaved says whether save can be called (only when its variant saves games). levelId is empty for an endless game.
 
-- **Operations:** `+gameId() : String`, `+levelId() : String`, `+view() : SessionView`, `+isOver() : bool`, `+canBeSaved() : bool`, `+earnsResult() : bool`, `+resultAt(at : DateTime) : GameResult`, `+beats(best : GameResult) : bool`, `+undo() : bool`, `+redo() : bool`, `+submit(intent : PlayerIntent) : bool`, `+pause() : void`, `+resume() : void`, `+save() : SavedGame`, `+addListener(listener : ISessionListener) : void`
+- **Operations:** `+gameId() : String`, `+levelId() : String`, `+view() : SessionView`, `+isOver() : bool`, `+canBeSaved() : bool`, `+earnsResult() : bool`, `+resultAt(at : DateTime) : GameResult`, `+beats(best : GameResult) : bool`, `+undo() : bool`, `+redo() : bool`, `+accepts(intent : PlayerIntent) : bool`, `+submit(intent : PlayerIntent) : bool`, `+pause() : void`, `+resume() : void`, `+save() : SavedGame`, `+addListener(listener : ISessionListener) : void`
 
 **Folder `session`**
 
@@ -1968,7 +1997,7 @@ application · `hexablock_application` · `session` · Adapter (adapter), Strate
 The session of one typed game, in the use-case layer (MD-02), written once for every variant. It adapts GameEngine<TCell, TMove, TState> to the untyped IPlayableSession: the presenter turns intents into moves (only those it understands) and states into views; after each change it sends every listener a SessionUpdate with one effect per event (kind and the positions of its cells, never the class), plus one for an applied move, one for an undo or redo, one for a rejection and one for the end of the game. The application rules of a running game live here: the outcome adds the timer's seconds when the game is timed (FIT-3); the progress model, of which it is the Strategy context, decides earnsResult, resultAt and beats; undo and redo go through the CapabilitySet; the view hides the board while paused when the variant asks (CapabilitySet.hidesBoardWhilePaused(), FIT-6, MD-22); canBeSaved is true when its variant gave it a codec (Lines, Merge), and save encodes the state with it.
 
 - **Attributes:** `-gameId: String`, `-levelId: String`, `-capabilities: CapabilitySet`, `-progressModel: IProgressModel`, `-engine: GameEngine<TCell, TMove, TState>`, `-presenter: IVariantPresenter<TMove, TState>`, `-codec: IStateCodec<TState>`, `-listeners: List<ISessionListener>`
-- **Operations:** `+GameSession(gameId : String, levelId : String, engine : GameEngine<TCell, TMove, TState>, capabilities : CapabilitySet, progressModel : IProgressModel, presenter : IVariantPresenter<TMove, TState>, codec : IStateCodec<TState>)`, `+gameId() : String`, `+levelId() : String`, `+view() : SessionView`, `+isOver() : bool`, `+canBeSaved() : bool`, `+earnsResult() : bool`, `+resultAt(at : DateTime) : GameResult`, `+beats(best : GameResult) : bool`, `+undo() : bool`, `+redo() : bool`, `+submit(intent : PlayerIntent) : bool`, `+pause() : void`, `+resume() : void`, `+save() : SavedGame`, `+addListener(listener : ISessionListener) : void`, `+onStateChanged(change : StateChange<TState>) : void`, `-outcome() : GameOutcome`
+- **Operations:** `+GameSession(gameId : String, levelId : String, engine : GameEngine<TCell, TMove, TState>, capabilities : CapabilitySet, progressModel : IProgressModel, presenter : IVariantPresenter<TMove, TState>, codec : IStateCodec<TState>)`, `+gameId() : String`, `+levelId() : String`, `+view() : SessionView`, `+isOver() : bool`, `+canBeSaved() : bool`, `+earnsResult() : bool`, `+resultAt(at : DateTime) : GameResult`, `+beats(best : GameResult) : bool`, `+undo() : bool`, `+redo() : bool`, `+accepts(intent : PlayerIntent) : bool`, `+submit(intent : PlayerIntent) : bool`, `+pause() : void`, `+resume() : void`, `+save() : SavedGame`, `+addListener(listener : ISessionListener) : void`, `+onStateChanged(change : StateChange<TState>) : void`, `-outcome() : GameOutcome`
 - **Relations:** realization `IPlayableSession`; realization `IStateListener`; association `GameEngine` [1] engine; association `IVariantPresenter` [1] presenter; association `IStateCodec` codec; association `CapabilitySet` [1] capabilities; association `IProgressModel` [1] progressModel; association `ISessionListener` [*] listeners; association `SessionUpdate` (creates)
 
 #### `PlayerIntent` — request model
@@ -1978,8 +2007,8 @@ application · `hexablock_application` · `session` · Traces: C-20, C-22, FR-03
 What the player did on screen, independent of the variant (a request model, Martin, ch. 22): tap a cell (Sort), drop a tray piece on a cell (Lines, Fit), swipe (Merge), rotate a piece (Fit) or lift a placed piece (Fit). A cell is the numbers of its position, as the renderer reads it; the presenter builds the Coordinate. slot is the tray position the screen got in PieceView.slot (the same name as LinesMove.slot). Each variant's presenter turns it into its move when it understands the gesture, so a new gesture does not break the other variants (MD-17).
 
 - **Invariant:** Each named constructor takes the values of its gesture: tap and lift a cell, drop a tray slot and a cell, swipe a direction, rotate a tray slot; a slot or a direction below 0 raises InvalidValueError. The values a gesture does not use are 0 and an empty cell, and no presenter reads them.
-- **Attributes:** `-gesture: Gesture`, `-cell: List<int>`, `-slot: int`, `-direction: int`
-- **Operations:** `static +tap(cell : List<int>) : PlayerIntent`, `static +drop(slot : int, cell : List<int>) : PlayerIntent {exception InvalidValueError}`, `static +swipe(direction : int) : PlayerIntent {exception InvalidValueError}`, `static +rotate(slot : int) : PlayerIntent {exception InvalidValueError}`, `static +lift(cell : List<int>) : PlayerIntent`, `+gesture() : Gesture`, `+cell() : List<int>`, `+slot() : int`, `+direction() : int`
+- **Attributes:** `-gesture: Gesture`, `-cell: List<int>`, `-slot: int`, `-direction: int`, `-steps: int`
+- **Operations:** `static +tap(cell : List<int>) : PlayerIntent`, `static +drop(slot : int, cell : List<int>) : PlayerIntent {exception InvalidValueError}`, `static +swipe(direction : int) : PlayerIntent {exception InvalidValueError}`, `static +rotate(slot : int, steps : int) : PlayerIntent {exception InvalidValueError}`, `static +lift(cell : List<int>) : PlayerIntent`, `+gesture() : Gesture`, `+cell() : List<int>`, `+slot() : int`, `+direction() : int`, `+steps() : int`
 
 #### `Gesture` — enum
 
@@ -2024,8 +2053,8 @@ application · `hexablock_application` · `session` · Traces: C-20
 
 A tray piece to draw: its slot, which the drop and rotate intents send back (PlayerIntent.drop, PlayerIntent.rotate), the positions of its cells and its palette key.
 
-- **Attributes:** `-slot: int`, `-cells: List<List<int>>`, `-fill: String`
-- **Operations:** `+PieceView(slot : int, cells : List<List<int>>, fill : String)`, `+slot() : int`, `+cells() : List<List<int>>`, `+fill() : String`
+- **Attributes:** `-slot: int`, `-cells: List<List<int>>`, `-fill: String`, `-isPlaced: bool`, `-canRotate: bool`
+- **Operations:** `+PieceView(slot : int, cells : List<List<int>>, fill : String, isPlaced : bool, canRotate : bool)`, `+slot() : int`, `+cells() : List<List<int>>`, `+fill() : String`, `+isPlaced() : bool`, `+canRotate() : bool`
 
 #### `SessionUpdate` — response model
 
@@ -2400,9 +2429,9 @@ adapters · `hexablock_adapters` · `presentation` · Observer (concrete observe
 
 The game screen and its victory and defeat panels for any variant: the view the session sends (as an ISessionListener, the output boundary it passes to start, continueGame, onRetry and onNextLevel), which buttons to show (canUndo, canRedo and the timer come in the view), and the MoveResult of the last move, with retry, next level (only when hasNextLevel) and leave. It forwards every gesture to a use case and decides no rule (the board hidden while paused comes in the view, MD-22). When a start, retry or next level answers a locked level (StartResult.isLocked()), it keeps no view and answers levelLocked, and the screen returns to the level selector. The game and level it shows are the ones each StartResult names (StartResult.gameId(), StartResult.levelId()), so Continue shows the game that really started. The notice it shows is the rejection of a move or else the Notice of the variant (SessionUpdate.notice()), key and values, never a key of its own.
 
-- **Attributes:** `-startGame: IStartGameUseCase`, `-continueGame: IContinueGameUseCase`, `-applyMove: IApplyMoveUseCase`, `-undoMove: IUndoMoveUseCase`, `-redoMove: IRedoMoveUseCase`, `-pauseGame: IPauseGameUseCase`, `-resumeGame: IResumeGameUseCase`, `-retryGame: IRetryGameUseCase`, `-playNextLevel: IPlayNextLevelUseCase`, `-leaveGame: ILeaveGameUseCase`, `-view: SessionView`, `-result: MoveResult`, `-levelLocked: bool`, `-noticeKey: String`, `-noticeArgs: Map<String, Object>`
-- **Operations:** `+GameViewModel(startGame : IStartGameUseCase, continueGame : IContinueGameUseCase, applyMove : IApplyMoveUseCase, undoMove : IUndoMoveUseCase, redoMove : IRedoMoveUseCase, pauseGame : IPauseGameUseCase, resumeGame : IResumeGameUseCase, retryGame : IRetryGameUseCase, playNextLevel : IPlayNextLevelUseCase, leaveGame : ILeaveGameUseCase)`, `+view() : SessionView`, `+result() : MoveResult`, `+levelLocked() : bool`, `+noticeKey() : String`, `+noticeArgs() : Map<String, Object>`, `+start(gameId : String, levelId : String) : Future<void>`, `+continueGame(gameId : String) : Future<void>`, `+onIntent(intent : PlayerIntent) : Future<void>`, `+onUndo() : void`, `+onRedo() : void`, `+onPause() : Future<void>`, `+onResume() : void`, `+onRetry() : Future<void>`, `+onNextLevel() : Future<void>`, `+onLeave() : Future<void>`, `+onSessionUpdated(update : SessionUpdate) : void`
-- **Relations:** generalization `ViewModel`; realization `ISessionListener`; association `IStartGameUseCase` [1] startGame; association `IContinueGameUseCase` [1] continueGame; association `IApplyMoveUseCase` [1] applyMove; association `IUndoMoveUseCase` [1] undoMove; association `IRedoMoveUseCase` [1] redoMove; association `IPauseGameUseCase` [1] pauseGame; association `IResumeGameUseCase` [1] resumeGame; association `IRetryGameUseCase` [1] retryGame; association `IPlayNextLevelUseCase` [1] playNextLevel; association `ILeaveGameUseCase` [1] leaveGame
+- **Attributes:** `-startGame: IStartGameUseCase`, `-continueGame: IContinueGameUseCase`, `-applyMove: IApplyMoveUseCase`, `-canApplyMove: ICanApplyMoveUseCase`, `-undoMove: IUndoMoveUseCase`, `-redoMove: IRedoMoveUseCase`, `-pauseGame: IPauseGameUseCase`, `-resumeGame: IResumeGameUseCase`, `-retryGame: IRetryGameUseCase`, `-playNextLevel: IPlayNextLevelUseCase`, `-leaveGame: ILeaveGameUseCase`, `-view: SessionView`, `-result: MoveResult`, `-levelLocked: bool`, `-noticeKey: String`, `-noticeArgs: Map<String, Object>`
+- **Operations:** `+GameViewModel(startGame : IStartGameUseCase, continueGame : IContinueGameUseCase, applyMove : IApplyMoveUseCase, canApplyMove : ICanApplyMoveUseCase, undoMove : IUndoMoveUseCase, redoMove : IRedoMoveUseCase, pauseGame : IPauseGameUseCase, resumeGame : IResumeGameUseCase, retryGame : IRetryGameUseCase, playNextLevel : IPlayNextLevelUseCase, leaveGame : ILeaveGameUseCase)`, `+view() : SessionView`, `+result() : MoveResult`, `+levelLocked() : bool`, `+pieceFitsAt(slot : int, cell : List<int>) : bool`, `+canLiftPieceAt(cell : List<int>) : bool`, `+noticeKey() : String`, `+noticeArgs() : Map<String, Object>`, `+start(gameId : String, levelId : String) : Future<void>`, `+continueGame(gameId : String) : Future<void>`, `+onIntent(intent : PlayerIntent) : Future<void>`, `+onUndo() : void`, `+onRedo() : void`, `+onPause() : Future<void>`, `+onResume() : void`, `+onRetry() : Future<void>`, `+onNextLevel() : Future<void>`, `+onLeave() : Future<void>`, `+onSessionUpdated(update : SessionUpdate) : void`
+- **Relations:** generalization `ViewModel`; realization `ISessionListener`; association `IStartGameUseCase` [1] startGame; association `IContinueGameUseCase` [1] continueGame; association `IApplyMoveUseCase` [1] applyMove; association `ICanApplyMoveUseCase` [1] canApplyMove; association `IUndoMoveUseCase` [1] undoMove; association `IRedoMoveUseCase` [1] redoMove; association `IPauseGameUseCase` [1] pauseGame; association `IResumeGameUseCase` [1] resumeGame; association `IRetryGameUseCase` [1] retryGame; association `IPlayNextLevelUseCase` [1] playNextLevel; association `ILeaveGameUseCase` [1] leaveGame
 
 #### `LeaderboardViewModel` — viewmodel
 
@@ -2527,9 +2556,9 @@ The codec of one Fit session: encode saves, with the state, the time and the und
 
 #### `FitPresenter` — class
 
-adapters · `hexablock_adapters` · `variants/hexa_fit` · Strategy (concrete strategy) · Traces: C-20, FR-41, FR-42, FR-44
+adapters · `hexablock_adapters` · `variants/hexa_fit` · Strategy (concrete strategy) · Traces: C-20, FR-41, FR-42, FR-44, FR-40, FIT-8
 
-Hexa Fit: understands drop (PlaceFitPiece with the middle of the piece on the chosen cell, found on its ITopology), lift (RemoveFitPiece of the piece at that cell) and rotate (RotateFitPiece by one step); presents covered cells by piece, the free pieces in their orientation (FitPiece.cells()) and the moves. Its tray is pickAndRotate, also with one piece left; it tells no notice.
+Hexa Fit: understands drop (PlaceFitPiece for a free piece, RelocateFitPiece for a placed piece), lift (RemoveFitPiece of the piece at that cell) and rotate (RotateFitPiece by signed steps); presents covered cells by piece, all level pieces in their current orientation (placed ones marked isPlaced) and the moves. The middle of a piece is found on the ITopology it receives (C-31).
 
 - **Attributes:** `-topology: ITopology`
 - **Operations:** `+FitPresenter(topology : ITopology)`, `+understands(intent : PlayerIntent) : bool`, `+toMove(intent : PlayerIntent, state : FitState) : FitMove`, `+present(state : FitState, phase : PhaseKind) : SessionView`, `+noticeOf(events : List<GameEvent>, state : FitState) : Notice`
@@ -2631,9 +2660,19 @@ frameworks · `app` · `game` · Strategy (context), Observer (concrete observer
 
 The one game screen for every variant, observer of its GameViewModel. Draws the SessionView with the board renderer, animates the cells of each effect, turns gestures into PlayerIntents (the renderer maps positions to cells and swipes to directions), shows undo, redo, the timer and the victory or defeat panel from the view model. Never names a variant. Strategy context of IBoardRenderer.
 
-- **Attributes:** `-viewModel: GameViewModel`, `-renderer: IBoardRenderer`
-- **Operations:** `+GameScreen(viewModel : GameViewModel, renderer : IBoardRenderer)`, `+build(context : BuildContext) : Widget`
-- **Relations:** association `GameViewModel` [1] viewModel; association `IBoardRenderer` [1] renderer
+- **Attributes:** `-viewModel: GameViewModel`, `-renderer: IBoardRenderer`, `-topology: ITopology`
+- **Operations:** `+GameScreen(viewModel : GameViewModel, renderer : IBoardRenderer, topology : ITopology)`, `+build(context : BuildContext) : Widget`
+- **Relations:** association `GameViewModel` [1] viewModel; association `IBoardRenderer` [1] renderer; association `ITopology` [1] topology; association `DraggedPiece` (creates)
+
+#### `DraggedPiece` — class
+
+frameworks · `app` · `game` · Traces: FR-32, FR-41, FIT-8
+
+The piece that floats above the finger while it is dragged or flies back.
+
+- **Attributes:** `-piece: PieceView`, `-center: Offset`, `-renderer: IBoardRenderer`, `-palette: Map<String, Color>`, `-symbols: bool`
+- **Operations:** `+DraggedPiece(piece : PieceView, center : Offset, renderer : IBoardRenderer, palette : Map<String, Color>, symbols : bool)`, `+build(context : BuildContext) : Widget`
+- **Relations:** association `IBoardRenderer` [1] renderer; association `PieceView` [1] piece
 
 **Folder `home`**
 
@@ -2722,7 +2761,7 @@ frameworks · `app` · `rendering` · Strategy (strategy) · Traces: ADR-0004, N
 
 Draws a board view and the tray pieces (paintPiece: a piece is cells of the same topology, so the screen does no geometry), and maps screen positions and gestures back to cell positions and directions: cellAt answers only where hitsCell, and directionOf only where isSwipe. One per topology (C-31: square cells are a new renderer). Every variant's look comes from the neutral CellView (fills bottom to top and a label), so drawing varies by topology, not by variant.
 
-- **Operations:** `+paint(canvas : Canvas, board : BoardView, palette : Map<String, Color>, symbols : bool) : void`, `+paintPiece(canvas : Canvas, piece : PieceView, at : Offset, palette : Map<String, Color>) : void`, `+hitsCell(position : Offset, board : BoardView) : bool`, `+cellAt(position : Offset, board : BoardView) : List<int>`, `+isSwipe(gesture : Offset) : bool`, `+directionOf(gesture : Offset) : int`
+- **Operations:** `+paint(canvas : Canvas, board : BoardView, palette : Map<String, Color>, symbols : bool) : void`, `+paintPiece(canvas : Canvas, piece : PieceView, at : Offset, palette : Map<String, Color>) : void`, `+hitsCell(position : Offset, board : BoardView) : bool`, `+cellAt(position : Offset, board : BoardView) : List<int>`, `+isSwipe(gesture : Offset) : bool`, `+directionOf(gesture : Offset) : int`, `+cellSize() : double`, `+fitted(board : BoardView, space : Size) : IBoardRenderer`, `+sized(cellSize : double, origin : Offset) : IBoardRenderer`, `+centreOf(position : List<int>) : Offset`, `+pieceCellOffset(piece : PieceView, cell : List<int>) : Offset`, `+paintPreview(canvas : Canvas, cells : Iterable<List<int>>, valid : bool, palette : Map<String, Color>) : void`
 
 #### `HexBoardRenderer` — class
 
@@ -2731,7 +2770,7 @@ frameworks · `app` · `rendering` · Strategy (concrete strategy) · Traces: AD
 Renders a hexagonal board: axial ⇄ pixel conversion for pointy hexagons (a position is [q, r]; adapted from Red Blob Games, "Hexagonal Grids", https://www.redblobgames.com/grids/hexagons/), each cell's fills as layers and its label, and a symbol per palette key when the preference asks for it (FR-18).
 
 - **Attributes:** `-cellSize: double`, `-origin: Offset`
-- **Operations:** `+HexBoardRenderer(cellSize : double, origin : Offset)`, `+paint(canvas : Canvas, board : BoardView, palette : Map<String, Color>, symbols : bool) : void`, `+paintPiece(canvas : Canvas, piece : PieceView, at : Offset, palette : Map<String, Color>) : void`, `+hitsCell(position : Offset, board : BoardView) : bool`, `+cellAt(position : Offset, board : BoardView) : List<int>`, `+isSwipe(gesture : Offset) : bool`, `+directionOf(gesture : Offset) : int`
+- **Operations:** `+HexBoardRenderer(cellSize : double, origin : Offset)`, `+paint(canvas : Canvas, board : BoardView, palette : Map<String, Color>, symbols : bool) : void`, `+paintPiece(canvas : Canvas, piece : PieceView, at : Offset, palette : Map<String, Color>) : void`, `+hitsCell(position : Offset, board : BoardView) : bool`, `+cellAt(position : Offset, board : BoardView) : List<int>`, `+isSwipe(gesture : Offset) : bool`, `+directionOf(gesture : Offset) : int`, `+cellSize() : double`, `+fitted(board : BoardView, space : Size) : HexBoardRenderer`, `+sized(cellSize : double, origin : Offset) : HexBoardRenderer`, `+centreOf(position : List<int>) : Offset`, `+pieceCellOffset(piece : PieceView, cell : List<int>) : Offset`, `+paintPreview(canvas : Canvas, cells : Iterable<List<int>>, valid : bool, palette : Map<String, Color>) : void`
 - **Relations:** realization `IBoardRenderer`
 
 #### `BoardPalette` — class
@@ -2829,7 +2868,7 @@ frameworks · `app` · `composition` · Traces: C-20, C-22, NFR-01, NFR-02
 
 The Main component (Martin, ch. 26): creates every object with a single scope (the topology registry with HexTopology, the Mulberry32 generator, the clock, the variant registry, SessionManager, CurrentPlayer, AudioManager with the sound entries of every variant, the database, the repositories, gateways and use cases), loads the Lines catalog (AssetLinesCatalog), picks the board renderer of the registered topology, registers the four variant modules with their configuration (radius, target, odds, catalog), wires the view models and starts the SyncController. The only place that names the variants, the topologies and the generator.
 
-- **Attributes:** `-database: AppDatabase`, `-registry: VariantRegistry`
+- **Attributes:** `-database: AppDatabase`, `-registry: VariantRegistry`, `-topology: ITopology`
 - **Operations:** `+CompositionRoot(database : AppDatabase, store : IKeyValueStore, secureStorage : ISecureStorage, assets : IAssetReader, audio : IAudioOutput, clock : IClock, random : IRandomSource, deviceLanguage : String)`, `+buildGraph() : Future<ApplicationGraph>`
 - **Relations:** association `AppDatabase` [1] database; association `VariantRegistry` [1] registry; association `HexTopology` (creates); association `TopologyRegistry` (creates); association `Mulberry32` (creates); association `SystemClock` (creates); association `AudioManager` (creates); association `HexBoardRenderer` (creates); association `HexaLinesModule` (creates); association `HexaFitModule` (creates); association `HexaSortModule` (creates); association `HexaMergeModule` (creates); association `SessionManager` (creates); association `AssetLinesCatalog` (creates); association `SyncController` (creates); association `SilentAudioOutput` [1] (creates)
 

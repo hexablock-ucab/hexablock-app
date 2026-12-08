@@ -14,6 +14,7 @@ import 'platform/shared_preferences_store.dart';
 import 'platform/silent_audio_output.dart';
 import 'platform/sound_player.dart';
 import 'platform/system_clock.dart';
+import 'rendering/hex_board_renderer.dart';
 
 /// The wired Layer 2/3 graph assembled by [CompositionRoot] (ADR-0003,
 /// ADR-0012).
@@ -34,6 +35,7 @@ typedef ApplicationGraph = ({
   IPlayNextLevelUseCase playNextLevel,
   ILeaveGameUseCase leaveGame,
   IApplyMoveUseCase applyMove,
+  ICanApplyMoveUseCase canApplyMove,
   IUndoMoveUseCase undoMove,
   IRedoMoveUseCase redoMove,
   IPauseGameUseCase pauseGame,
@@ -139,11 +141,14 @@ class CompositionRoot {
     ),
   };
 
+  // The cell shape of every board: the rules and the screen share it (C-31).
+  final ITopology _topology = HexTopology();
+
   /// Assembles Layer 3 repositories, all four variant modules and Layer 2
   /// gameplay use cases (ADR-0012); it reads the Lines catalog asset first
   /// (LINES-5).
   Future<ApplicationGraph> buildGraph() async {
-    final hexTopology = HexTopology();
+    final hexTopology = _topology;
     final topologies = TopologyRegistry()..register(hexTopology);
     const levelMapper = LevelMapper();
     final linesCatalog = await AssetLinesCatalog(_assets, hexTopology).load();
@@ -246,6 +251,7 @@ class CompositionRoot {
         player,
         _clock,
       ),
+      canApplyMove: CanApplyMoveUseCase(sessionManager),
       undoMove: UndoMoveUseCase(sessionManager),
       redoMove: RedoMoveUseCase(sessionManager),
       pauseGame: PauseGameUseCase(sessionManager, savedGames),
@@ -278,6 +284,7 @@ class CompositionRoot {
         graph.playNextLevel,
         graph.leaveGame,
         graph.applyMove,
+        graph.canApplyMove,
         graph.undoMove,
         graph.redoMove,
         graph.pauseGame,
@@ -288,6 +295,8 @@ class CompositionRoot {
         'hexa-sort': 'levelSelectSortHint',
       },
       howTo: _howTo,
+      renderer: HexBoardRenderer(1, Offset.zero),
+      topology: _topology,
     );
   }
 }

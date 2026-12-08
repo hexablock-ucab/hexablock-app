@@ -37,6 +37,55 @@ void main() {
       expect(game.thenState.moves, 3);
     });
 
+    test('should_turn_counter_clockwise_and_add_one_move_when_rotation_step_is_negative', () {
+      final game = FitTestApi.newGame();
+
+      final turned = game.whenRotating(0, -1);
+
+      expect(turned, isTrue);
+      expect(game.thenState.moves, 1);
+      expect(game.thenState.pieces, hasLength(2));
+      expect(game.thenState.freePieces.first.cells, {
+        FitMother.at(0, 0),
+        FitMother.at(1, -1),
+      });
+    });
+
+    test(
+      'should_relocate_a_placed_piece_in_one_move_when_another_spot_is_free',
+      () {
+        final game = FitTestApi.newGame().givenPlaced(0, 0, 0);
+
+        final relocated = game.whenRelocating(0, 1, 0);
+
+        expect(relocated, isTrue);
+        expect(game.thenState.moves, 2);
+        expect(game.thenState.board.isEmptyAt(FitMother.at(0, 0)), isTrue);
+        expect(game.thenState.board.cellAt(FitMother.at(1, 0)), 0);
+        expect(game.thenState.board.cellAt(FitMother.at(2, 0)), 0);
+      },
+    );
+
+    test('should_refuse_relocation_when_target_is_same_spot', () {
+      final game = FitTestApi.newGame().givenPlaced(0, 0, 0);
+
+      final sameSpot = game.whenRelocating(0, 0, 0);
+
+      expect(sameSpot, isFalse);
+      expect(game.thenRejection, 'hexa-fit-cannot-place');
+      expect(game.thenState.moves, 1);
+    });
+
+    test('should_refuse_relocation_when_piece_is_not_on_the_board', () {
+      final game = FitTestApi.newGame();
+
+      final freePiece = game.whenRelocating(0, 1, 0);
+
+      expect(freePiece, isFalse);
+      expect(game.thenRejection, 'hexa-fit-cannot-place');
+      expect(game.thenState.moves, 0);
+    });
+
     test('should_refuse_the_placement_when_the_piece_overlaps_another', () {
       final game = FitTestApi.newGame().givenPlaced(0, 0, 0);
 
@@ -165,6 +214,41 @@ void main() {
       expect(game.thenCapabilities.canRedo, isFalse);
       expect(game.thenState.isPlaced(0), isFalse);
     });
+
+    test(
+      'should_restore_previous_spot_in_one_step_when_relocation_is_undone',
+      () {
+        final game = FitTestApi.newGame()
+            .givenPlaced(0, 0, 0)
+            .givenRelocated(0, 1, 0);
+
+        final undone = game.whenUndoing();
+
+        expect(undone, isTrue);
+        expect(game.thenState.moves, 2);
+        expect(game.thenState.board.cellAt(FitMother.at(0, 0)), 0);
+        expect(game.thenState.board.cellAt(FitMother.at(1, 0)), 0);
+        expect(game.thenState.board.isEmptyAt(FitMother.at(2, 0)), isTrue);
+      },
+    );
+
+    test(
+      'should_move_piece_again_in_one_step_when_undone_relocation_is_redone',
+      () {
+        final game = FitTestApi.newGame()
+            .givenPlaced(0, 0, 0)
+            .givenRelocated(0, 1, 0)
+            .givenUndone();
+
+        final redone = game.whenRedoing();
+
+        expect(redone, isTrue);
+        expect(game.thenState.moves, 2);
+        expect(game.thenState.board.isEmptyAt(FitMother.at(0, 0)), isTrue);
+        expect(game.thenState.board.cellAt(FitMother.at(1, 0)), 0);
+        expect(game.thenState.board.cellAt(FitMother.at(2, 0)), 0);
+      },
+    );
 
     test(
       'should_keep_the_covered_figure_when_the_player_undoes_after_a_win',
@@ -427,5 +511,28 @@ void main() {
         );
       },
     );
+
+    test('should_refuse_relocation_when_target_overlaps_another_piece', () {
+      final game = FitTestApi.onALine()
+          .givenPlaced(0, 0, 0)
+          .givenPlaced(1, 2, 0);
+
+      final overlapping = game.whenRelocating(0, 1, 0);
+
+      expect(overlapping, isFalse);
+      expect(game.thenState.moves, 2);
+      expect(game.thenState.board.cellAt(FitMother.at(0, 0)), 0);
+      expect(game.thenState.board.cellAt(FitMother.at(2, 0)), 1);
+    });
+
+    test('should_refuse_relocation_when_target_leaves_the_figure', () {
+      final game = FitTestApi.onALine().givenPlaced(0, 0, 0);
+
+      final outside = game.whenRelocating(0, 5, 0);
+
+      expect(outside, isFalse);
+      expect(game.thenState.moves, 1);
+      expect(game.thenState.board.cellAt(FitMother.at(0, 0)), 0);
+    });
   });
 }

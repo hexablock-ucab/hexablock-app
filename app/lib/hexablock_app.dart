@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:hexablock_adapters/hexablock_adapters.dart';
 import 'package:hexablock_application/hexablock_application.dart';
+import 'package:hexablock_engine/hexablock_engine.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'common/how_to_play.dart';
@@ -10,6 +11,7 @@ import 'game/game_screen.dart';
 import 'game/level_select_screen.dart';
 import 'home/home_screen.dart';
 import 'l10n/app_strings.dart';
+import 'rendering/board_renderer.dart';
 import 'settings/settings_screen.dart';
 import 'theme/hexablock_theme.dart';
 
@@ -22,6 +24,8 @@ class HexaBlockApp extends StatefulWidget {
     required this.home,
     required this.levelSelect,
     required this.game,
+    required this.renderer,
+    required this.topology,
     this.levelSelectHints = const {},
     this.howTo = const {},
     super.key,
@@ -44,6 +48,12 @@ class HexaBlockApp extends StatefulWidget {
 
   /// The active game session view model.
   final GameViewModel game;
+
+  /// Draws the board's cells.
+  final IBoardRenderer renderer;
+
+  /// The geometry of the board.
+  final ITopology topology;
 
   @override
   State<HexaBlockApp> createState() => _HexaBlockAppState();
@@ -87,6 +97,8 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
     await _push(
       GameScreen(
         viewModel: widget.game,
+        renderer: widget.renderer,
+        topology: widget.topology,
         gameId: gameId,
         nameKey: nameKey,
         levelId: levelId,

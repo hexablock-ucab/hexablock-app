@@ -237,10 +237,12 @@ package "hexablock_adapters / presentation" {
     -noticeKey : String
     -noticeArgs : Map<String, Object>
     --
-    +GameViewModel(startGame : IStartGameUseCase, continueGame : IContinueGameUseCase, applyMove : IApplyMoveUseCase, undoMove : IUndoMoveUseCase, redoMove : IRedoMoveUseCase, pauseGame : IPauseGameUseCase, resumeGame : IResumeGameUseCase, retryGame : IRetryGameUseCase, playNextLevel : IPlayNextLevelUseCase, leaveGame : ILeaveGameUseCase)
+    +GameViewModel(startGame : IStartGameUseCase, continueGame : IContinueGameUseCase, applyMove : IApplyMoveUseCase, canApplyMove : ICanApplyMoveUseCase, undoMove : IUndoMoveUseCase, redoMove : IRedoMoveUseCase, pauseGame : IPauseGameUseCase, resumeGame : IResumeGameUseCase, retryGame : IRetryGameUseCase, playNextLevel : IPlayNextLevelUseCase, leaveGame : ILeaveGameUseCase)
     +view() : SessionView
     +result() : MoveResult
     +levelLocked() : bool
+    +pieceFitsAt(slot : int, cell : List<int>) : bool
+    +canLiftPieceAt(cell : List<int>) : bool
     +noticeKey() : String
     +noticeArgs() : Map<String, Object>
     +start(gameId : String, levelId : String) : Future<void>
@@ -325,6 +327,7 @@ package "hexablock_application / ports/input" {
   interface IStartGameUseCase << (◄,#7E57C2) interface >> #ECE2F7
   interface IContinueGameUseCase << (◄,#7E57C2) interface >> #ECE2F7
   interface IApplyMoveUseCase << (◄,#7E57C2) interface >> #ECE2F7
+  interface ICanApplyMoveUseCase << (◄,#7E57C2) interface >> #ECE2F7
   interface IUndoMoveUseCase << (◄,#7E57C2) interface >> #ECE2F7
   interface IRedoMoveUseCase << (◄,#7E57C2) interface >> #ECE2F7
   interface IPauseGameUseCase << (◄,#7E57C2) interface >> #ECE2F7
@@ -364,6 +367,7 @@ hide ISessionListener members
 hide IStartGameUseCase members
 hide IContinueGameUseCase members
 hide IApplyMoveUseCase members
+hide ICanApplyMoveUseCase members
 hide IUndoMoveUseCase members
 hide IRedoMoveUseCase members
 hide IPauseGameUseCase members
@@ -415,6 +419,7 @@ GameViewModel ..|> ISessionListener
 GameViewModel --> "1" IStartGameUseCase : startGame
 GameViewModel --> "1" IContinueGameUseCase : continueGame
 GameViewModel --> "1" IApplyMoveUseCase : applyMove
+GameViewModel --> "1" ICanApplyMoveUseCase : canApplyMove
 GameViewModel --> "1" IUndoMoveUseCase : undoMove
 GameViewModel --> "1" IRedoMoveUseCase : redoMove
 GameViewModel --> "1" IPauseGameUseCase : pauseGame

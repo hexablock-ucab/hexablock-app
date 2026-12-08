@@ -126,6 +126,17 @@ abstract final class ScreenKeys {
   /// The tile of tray [slot] on the game screen.
   static ValueKey<String> traySlot(int slot) => ValueKey<String>('tray.$slot');
 
+  /// The rotate-left button of tray [slot] on the game screen (FIT-2).
+  static ValueKey<String> trayRotateLeft(int slot) =>
+      ValueKey<String>('tray.$slot.rotate-left');
+
+  /// The rotate-right button of tray [slot] on the game screen (FIT-2).
+  static ValueKey<String> trayRotateRight(int slot) =>
+      ValueKey<String>('tray.$slot.rotate-right');
+
+  /// The floating piece rendered above the finger during a drag (FR-32).
+  static const draggedPiece = ValueKey<String>('game.dragged-piece');
+
   /// The leave confirmation.
   static const leaveConfirmation = ValueKey<String>('dialog.leave');
 

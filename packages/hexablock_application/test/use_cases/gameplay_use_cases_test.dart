@@ -180,6 +180,55 @@ void main() {
       expect(undone, isFalse);
     });
 
+    test(
+      'should_answer_false_when_queried_about_fit_without_an_active_session',
+      () {
+        final api = ApplyMoveTestApi();
+
+        final fits = api.canApplyMove.execute(PlayerIntent.drop(0, [0, 0]));
+
+        expect(fits, isFalse);
+      },
+    );
+
+    test(
+      'should_answer_true_without_notifying_when_a_drop_fits_the_board',
+      () async {
+        final api = ApplyMoveTestApi();
+        await api.givenAFitLevelStarted();
+        final updatesBefore = api.screenListener.updates.length;
+
+        final fits = api.canApplyMove.execute(PlayerIntent.drop(0, [0, 0]));
+
+        expect(fits, isTrue);
+        expect(api.screenListener.updates.length, updatesBefore);
+      },
+    );
+
+    test(
+      'should_answer_false_when_the_gesture_or_target_is_not_valid',
+      () async {
+        final api = ApplyMoveTestApi();
+        await api.givenAFitPiecePlaced();
+
+        final fits = api.canApplyMove.execute(PlayerIntent.drop(1, [0, 0]));
+
+        expect(fits, isFalse);
+      },
+    );
+
+    test(
+      'should_answer_false_when_the_variant_ignores_the_queried_gesture',
+      () async {
+        final api = ApplyMoveTestApi();
+        await api.givenAFitLevelStarted();
+
+        final fits = api.canApplyMove.execute(PlayerIntent.swipe(0));
+
+        expect(fits, isFalse);
+      },
+    );
+
     test('should_refuse_redo_when_the_level_is_won', () async {
       final api = ApplyMoveTestApi();
       await api.givenAFitLevelWon();

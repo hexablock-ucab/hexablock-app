@@ -66,6 +66,7 @@ class GameViewModelTestApi {
       PlayNextLevelUseCase(sessions, levels, startGame),
       LeaveGameUseCase(sessions, savedGames),
       ApplyMoveUseCase(sessions, progress, savedGames, levels, player, _clock),
+      CanApplyMoveUseCase(sessions),
       UndoMoveUseCase(sessions),
       RedoMoveUseCase(sessions),
       PauseGameUseCase(sessions, savedGames),
@@ -123,6 +124,21 @@ class GameViewModelTestApi {
     expect([_game.gameId, _game.levelId], [gameId, levelId]);
     expect(_game.view, isNotNull);
   }
+
+  /// Starts [gameId] at [levelId] in Arrange.
+  Future<void> givenStarted(String gameId, {String levelId = ''}) async {
+    await _game.start(gameId, levelId);
+  }
+
+  /// Applies [intent] in Arrange.
+  Future<void> givenApplied(PlayerIntent intent) => _game.apply(intent);
+
+  /// Queries whether piece [slot] fits on [cell].
+  bool whenCheckingPieceFitsAt(int slot, List<int> cell) =>
+      _game.pieceFitsAt(slot, cell);
+
+  /// Queries whether a placed piece can be lifted from [cell].
+  bool whenCheckingCanLiftAt(List<int> cell) => _game.canLiftPieceAt(cell);
 }
 
 class _StillClock implements IClock {

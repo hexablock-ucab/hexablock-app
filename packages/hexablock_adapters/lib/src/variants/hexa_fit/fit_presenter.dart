@@ -3,14 +3,16 @@ import 'package:hexablock_engine/hexablock_engine.dart';
 
 import '../drop_anchor.dart';
 
-/// Hexa Fit for the game screen (C-20, FR-41, FR-42, FR-44).
+/// Hexa Fit for the game screen (C-20, FR-40 to FR-42, FR-44, FIT-2, FIT-8).
 ///
-/// A drop places the tray piece of that slot with its middle on the chosen
-/// cell ([dropAnchor]), a lift removes the piece on
-/// that cell and a rotate turns the piece of that slot one step. Covered
-/// cells are presented by piece (`piece-<id>`), the free pieces in their
-/// orientation, and the moves as a statistic. The slot of a piece is its id.
-/// The middle of a piece is found on the [ITopology] it receives (C-31).
+/// A drop places a free piece or relocates a placed piece with its middle on
+/// the chosen cell ([dropAnchor]), a lift removes the piece on that cell and a
+/// rotate turns an off-board piece by the requested signed steps. Covered
+/// cells are presented by piece (`piece-<id>`), every piece of the level is
+/// shown in the tray in its current orientation (attenuated when placed,
+/// rotatable only while off the board), and the moves are shown as a
+/// statistic. The slot of a piece is its id. The middle of a piece is found on
+/// the [ITopology] it receives (C-31).
 class FitPresenter implements IVariantPresenter<FitMove, FitState> {
   /// The presenter on the board geometry [topology]; it holds no state.
   const FitPresenter(ITopology topology) : _topology = topology;
@@ -29,17 +31,24 @@ class FitPresenter implements IVariantPresenter<FitMove, FitState> {
   @override
   FitMove toMove(PlayerIntent intent, FitState state) =>
       switch (intent.gesture) {
-        Gesture.drop => PlaceFitPiece(
-          intent.slot,
-          _anchor(state, intent.slot, intent.cell),
-        ),
-        Gesture.rotate => RotateFitPiece(intent.slot, 1),
+        Gesture.drop =>
+          state.isPlaced(intent.slot)
+              ? RelocateFitPiece(
+                  intent.slot,
+                  _anchor(state, intent.slot, intent.cell),
+                )
+              : PlaceFitPiece(
+                  intent.slot,
+                  _anchor(state, intent.slot, intent.cell),
+                ),
+        Gesture.rotate => RotateFitPiece(intent.slot, intent.steps),
         _ => RemoveFitPiece(_pieceAt(state, intent.cell)),
       };
 
   @override
   SessionView present(FitState state, PhaseKind phase) {
     final board = state.board;
+    final playing = phase == PhaseKind.playing;
     return SessionView(
       BoardView([
         for (final at in board.coordinates)
@@ -51,10 +60,14 @@ class FitPresenter implements IVariantPresenter<FitMove, FitState> {
           ),
       ]),
       [
-        for (final piece in state.freePieces)
-          PieceView(piece.id, [
-            for (final cell in piece.cells) _numbers(cell),
-          ], _key(piece.id)),
+        for (final piece in state.pieces)
+          PieceView(
+            piece.id,
+            [for (final cell in piece.cells) _numbers(cell)],
+            _key(piece.id),
+            state.isPlaced(piece.id),
+            playing && !state.isPlaced(piece.id),
+          ),
       ],
       [(labelKey: 'statMoves', value: '${state.moves}')],
       phase,
@@ -76,7 +89,7 @@ class FitPresenter implements IVariantPresenter<FitMove, FitState> {
   }
 
   Coordinate _anchor(FitState state, int slot, List<int> cell) {
-    for (final piece in state.freePieces) {
+    for (final piece in state.pieces) {
       if (piece.id == slot) {
         return dropAnchor(_topology, piece.cells, cell);
       }

@@ -33,6 +33,53 @@ class HexBoardRenderer implements IBoardRenderer {
   /// The ink of labels and symbols.
   static const String inkKey = 'ink';
 
+  /// The border color for a valid drop preview (from `docs/ui/tokens.json`).
+  static const String dropValidKey = 'drop-valid';
+
+  /// The fill color for a valid drop preview (from `docs/ui/tokens.json`).
+  static const String dropValidFillKey = 'drop-valid-fill';
+
+  /// The border color for an invalid drop preview (from `docs/ui/tokens.json`).
+  static const String dropInvalidKey = 'drop-invalid';
+
+  /// The fill color for an invalid drop preview (from `docs/ui/tokens.json`).
+  static const String dropInvalidFillKey = 'drop-invalid-fill';
+
+  /// The radius of each hexagon in logical pixels.
+  @override
+  double get cellSize => _cellSize;
+
+  @override
+  HexBoardRenderer sized(double cellSize, [Offset origin = Offset.zero]) =>
+      HexBoardRenderer(cellSize, origin);
+
+  @override
+  HexBoardRenderer fitted(BoardView board, Size space) {
+    final unit = HexBoardRenderer(1, Offset.zero);
+    var minX = double.infinity;
+    var maxX = -double.infinity;
+    var minY = double.infinity;
+    var maxY = -double.infinity;
+    for (final cell in board.cells) {
+      final c = unit.centreOf(cell.position);
+      minX = math.min(minX, c.dx);
+      maxX = math.max(maxX, c.dx);
+      minY = math.min(minY, c.dy);
+      maxY = math.max(maxY, c.dy);
+    }
+    if (board.cells.isEmpty || space.width <= 0 || space.height <= 0) {
+      return HexBoardRenderer(1, Offset.zero);
+    }
+    final width = maxX - minX + _sqrt3;
+    final height = maxY - minY + 2.4;
+    final size = math.min(space.width / width, space.height / height) * 0.95;
+    final origin = Offset(
+      space.width / 2 - (minX + maxX) / 2 * size,
+      space.height / 2 - (minY + maxY) / 2 * size,
+    );
+    return HexBoardRenderer(size, origin);
+  }
+
   /// The color key of each symbol shape (FR-18).
   static const Map<String, String> symbolOf = {
     'red': 'circle',
@@ -44,6 +91,7 @@ class HexBoardRenderer implements IBoardRenderer {
   };
 
   /// The centre of the cell [q, r] on screen.
+  @override
   Offset centreOf(List<int> position) {
     final q = position[0];
     final r = position[1];
@@ -116,6 +164,67 @@ class HexBoardRenderer implements IBoardRenderer {
     middle = middle / centres.length.toDouble();
     for (final c in centres) {
       _layers(canvas, at + c - middle, [piece.fill], palette, _cellSize * 0.94);
+    }
+  }
+
+  /// Screen offset from [at] (the visual center passed to [paintPiece]) to the
+  /// center of [relativeCell] within [piece].
+  @override
+  Offset pieceCellOffset(PieceView piece, List<int> relativeCell) {
+    if (piece.cells.isEmpty) {
+      return Offset.zero;
+    }
+    final centres = [for (final cell in piece.cells) centreOf(cell) - _origin];
+    var middle = Offset.zero;
+    for (final c in centres) {
+      middle += c;
+    }
+    middle = middle / centres.length.toDouble();
+    return (centreOf(relativeCell) - _origin) - middle;
+  }
+
+  /// Shades [cells] on the board to preview where a dragged piece would land,
+  /// using the `drop-valid` or `drop-invalid` tokens (FR-32, FR-41, NFR-07c).
+  @override
+  void paintPreview(
+    Canvas canvas,
+    Iterable<List<int>> cells,
+    bool valid,
+    Map<String, Color> palette,
+  ) {
+    final stroke =
+        palette[valid ? dropValidKey : dropInvalidKey] ??
+        (valid ? const Color(0xFF3FE0E0) : const Color(0xFFFF7A5C));
+    final fill =
+        palette[valid ? dropValidFillKey : dropInvalidFillKey] ??
+        stroke.withValues(alpha: 0.28);
+    final fillPaint = Paint()..color = fill;
+    final strokePaint = Paint()
+      ..color = stroke
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.6;
+    for (final cell in cells) {
+      final centre = centreOf(cell);
+      _hexagon(canvas, centre, _cellSize * 0.94, fillPaint);
+      _hexagon(canvas, centre, _cellSize * 0.94, strokePaint);
+      if (!valid) {
+        final arm = _cellSize * 0.26;
+        final crossPaint = Paint()
+          ..color = stroke
+          ..strokeWidth = 2.4
+          ..strokeCap = StrokeCap.round;
+        canvas
+          ..drawLine(
+            centre + Offset(-arm, -arm),
+            centre + Offset(arm, arm),
+            crossPaint,
+          )
+          ..drawLine(
+            centre + Offset(arm, -arm),
+            centre + Offset(-arm, arm),
+            crossPaint,
+          );
+      }
     }
   }
 

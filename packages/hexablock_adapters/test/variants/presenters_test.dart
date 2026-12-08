@@ -182,6 +182,19 @@ void main() {
       expect(turned.stats.single.value, '1');
     });
 
+    test('should_turn_counter_clockwise_in_one_move_when_rotation_steps_are_negative', () {
+      final game = _fitGame();
+      final slot = presenter.present(game.state, game.phase).tray.first.slot;
+
+      final accepted = game.submit(
+        presenter.toMove(PlayerIntent.rotate(slot, -1), game.state),
+      );
+
+      final turned = presenter.present(game.state, game.phase);
+      expect(accepted, isTrue);
+      expect(turned.stats.single.value, '1');
+    });
+
     test('should_cover_the_cells_of_the_piece_when_the_player_drops_it', () {
       final game = _fitGame();
       final slot = _rotateFirstFitPiece(game);
@@ -193,12 +206,47 @@ void main() {
       );
 
       final afterDrop = presenter.present(game.state, game.phase);
+      final pieceView = afterDrop.tray.firstWhere((p) => p.slot == slot);
       expect(
         afterDrop.board.cells.where((c) => c.fills.isNotEmpty),
         hasLength(free.size),
       );
-      expect(afterDrop.tray.map((p) => p.slot), isNot(contains(slot)));
+      expect(afterDrop.tray, hasLength(game.state.pieces.length));
+      expect([pieceView.isPlaced, pieceView.canRotate], [isTrue, isFalse]);
     });
+
+    test(
+      'should_relocate_a_placed_piece_when_dropped_onto_another_free_spot',
+      () {
+        final game = _fitGame();
+        final slot = presenter.present(game.state, game.phase).tray.first.slot;
+        final firstSpot = _firstFitFor(game, slot);
+        game.submit(
+          presenter.toMove(
+            PlayerIntent.drop(slot, _cell(firstSpot)),
+            game.state,
+          ),
+        );
+        final secondSpot = [
+          for (final at in game.state.board.coordinates)
+            if (presenter
+                .toMove(PlayerIntent.drop(slot, _cell(at)), game.state)
+                .validate(game.state)
+                .accepted)
+              at,
+        ].first;
+
+        final accepted = game.submit(
+          presenter.toMove(
+            PlayerIntent.drop(slot, _cell(secondSpot)),
+            game.state,
+          ),
+        );
+
+        expect(accepted, isTrue);
+        expect(game.state.moves, 2);
+      },
+    );
 
     test('should_return_the_piece_to_the_tray_when_the_player_lifts_it', () {
       final game = _fitGame();
@@ -213,7 +261,8 @@ void main() {
       );
 
       final afterLift = presenter.present(game.state, game.phase);
-      expect(afterLift.tray.map((p) => p.slot), contains(slot));
+      final pieceView = afterLift.tray.firstWhere((p) => p.slot == slot);
+      expect([pieceView.isPlaced, pieceView.canRotate], [isFalse, isTrue]);
       expect(afterLift.stats.single.value, '3');
     });
 
@@ -348,6 +397,23 @@ void main() {
       final anchor = dropAnchor(SquareTopology(), corner, const [0, 0]);
 
       expect(anchor, Coordinate(const [-1, 0]));
+    });
+
+    test('should_compute_middle_cell_and_footprint_around_target_when_piece_is_dropped', () {
+      const bar = [
+        [0, 0],
+        [1, 0],
+        [2, 0],
+      ];
+
+      final footprint = dropFootprint(HexTopology(), bar, const [0, 0]);
+
+      expect(dropMiddleCell(HexTopology(), bar), const [1, 0]);
+      expect(footprint, const [
+        [-1, 0],
+        [0, 0],
+        [1, 0],
+      ]);
     });
   });
 

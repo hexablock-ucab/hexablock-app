@@ -21,7 +21,15 @@ title Frameworks and drivers — generic (app)
 package "app / game" {
   class GameScreen << (◆,#5F6B7A) >> #E6E9ED {
     --
-    +GameScreen(viewModel : GameViewModel, renderer : IBoardRenderer)
+    +GameScreen(viewModel : GameViewModel, renderer : IBoardRenderer, topology : ITopology)
+    +build(context : BuildContext) : Widget
+  }
+  class DraggedPiece << (◆,#5F6B7A) >> #E6E9ED {
+    -center : Offset
+    -palette : Map<String, Color>
+    -symbols : bool
+    --
+    +DraggedPiece(piece : PieceView, center : Offset, renderer : IBoardRenderer, palette : Map<String, Color>, symbols : bool)
     +build(context : BuildContext) : Widget
   }
 }
@@ -81,6 +89,12 @@ package "app / rendering" {
     +cellAt(position : Offset, board : BoardView) : List<int>
     +isSwipe(gesture : Offset) : bool
     +directionOf(gesture : Offset) : int
+    +cellSize() : double
+    +fitted(board : BoardView, space : Size) : IBoardRenderer
+    +sized(cellSize : double, origin : Offset) : IBoardRenderer
+    +centreOf(position : List<int>) : Offset
+    +pieceCellOffset(piece : PieceView, cell : List<int>) : Offset
+    +paintPreview(canvas : Canvas, cells : Iterable<List<int>>, valid : bool, palette : Map<String, Color>) : void
   }
   class HexBoardRenderer << (◆,#5F6B7A) >> #E6E9ED {
     -cellSize : double
@@ -93,6 +107,12 @@ package "app / rendering" {
     +cellAt(position : Offset, board : BoardView) : List<int>
     +isSwipe(gesture : Offset) : bool
     +directionOf(gesture : Offset) : int
+    +cellSize() : double
+    +fitted(board : BoardView, space : Size) : HexBoardRenderer
+    +sized(cellSize : double, origin : Offset) : HexBoardRenderer
+    +centreOf(position : List<int>) : Offset
+    +pieceCellOffset(piece : PieceView, cell : List<int>) : Offset
+    +paintPreview(canvas : Canvas, cells : Iterable<List<int>>, valid : bool, palette : Map<String, Color>) : void
   }
   class BoardPalette << (◆,#5F6B7A) >> #E6E9ED {
     --
@@ -165,6 +185,7 @@ package "app / platform" {
 }
 package "app / composition" {
   class CompositionRoot << (◆,#5F6B7A) >> #E6E9ED {
+    -topology : ITopology
     --
     +CompositionRoot(database : AppDatabase, store : IKeyValueStore, secureStorage : ISecureStorage, assets : IAssetReader, audio : IAudioOutput, clock : IClock, random : IRandomSource, deviceLanguage : String)
     +buildGraph() : Future<ApplicationGraph>
@@ -206,6 +227,14 @@ package "hexablock_adapters / presentation" {
   class AccountViewModel << (●,#2F6DB5) ViewModel >> #DCEBFA
   class LeaderboardViewModel << (●,#2F6DB5) ViewModel >> #DCEBFA
 }
+package "hexablock_engine / core/geometry" {
+  interface ITopology << (▲,#D4A300) interface >> #FFF4C2
+  class HexTopology << (▲,#D4A300) >> #FFF4C2
+  class TopologyRegistry << (▲,#D4A300) >> #FFF4C2
+}
+package "hexablock_application / session" {
+  class PieceView << (■,#7E57C2) Response Model >> #ECE2F7
+}
 package "hexablock_application / ports/output" {
   interface IAudioOutput << (►,#7E57C2) interface >> #ECE2F7
   interface ISessionListener << (►,#7E57C2) interface >> #ECE2F7
@@ -221,10 +250,6 @@ package "hexablock_adapters / persistence" {
 }
 package "hexablock_application / variants" {
   class VariantRegistry << (■,#7E57C2) >> #ECE2F7
-}
-package "hexablock_engine / core/geometry" {
-  class HexTopology << (▲,#D4A300) >> #FFF4C2
-  class TopologyRegistry << (▲,#D4A300) >> #FFF4C2
 }
 package "hexablock_adapters / random" {
   class Mulberry32 << (●,#2F6DB5) >> #DCEBFA
@@ -253,6 +278,8 @@ package "hexablock_adapters / controllers" {
 }
 
 hide GameViewModel members
+hide ITopology members
+hide PieceView members
 hide HomeViewModel members
 hide LevelSelectViewModel members
 hide SettingsViewModel members
@@ -279,6 +306,10 @@ hide AssetLinesCatalog members
 hide SyncController members
 GameScreen --> "1" GameViewModel : viewModel
 GameScreen --> "1" IBoardRenderer : renderer
+GameScreen --> "1" ITopology : topology
+GameScreen --> DraggedPiece : creates >
+DraggedPiece --> "1" IBoardRenderer : renderer
+DraggedPiece --> "1" PieceView : piece
 HomeScreen --> "1" HomeViewModel : viewModel
 HomeScreen --> "1" GameEntryScreen : opens >
 LevelSelectScreen --> "1" LevelSelectViewModel : viewModel

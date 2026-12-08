@@ -50,6 +50,7 @@ package "hexablock_application / variants" {
     +beats(best : GameResult) : bool
     +undo() : bool
     +redo() : bool
+    +accepts(intent : PlayerIntent) : bool
     +submit(intent : PlayerIntent) : bool
     +pause() : void
     +resume() : void
@@ -73,6 +74,7 @@ package "hexablock_application / session" {
     +beats(best : GameResult) : bool
     +undo() : bool
     +redo() : bool
+    +accepts(intent : PlayerIntent) : bool
     +submit(intent : PlayerIntent) : bool
     +pause() : void
     +resume() : void
@@ -86,16 +88,18 @@ package "hexablock_application / session" {
     -cell : List<int>
     -slot : int
     -direction : int
+    -steps : int
     --
     {static} +tap(cell : List<int>) : PlayerIntent
     {static} +drop(slot : int, cell : List<int>) : PlayerIntent {exception InvalidValueError}
     {static} +swipe(direction : int) : PlayerIntent {exception InvalidValueError}
-    {static} +rotate(slot : int) : PlayerIntent {exception InvalidValueError}
+    {static} +rotate(slot : int, steps : int) : PlayerIntent {exception InvalidValueError}
     {static} +lift(cell : List<int>) : PlayerIntent
     +gesture() : Gesture
     +cell() : List<int>
     +slot() : int
     +direction() : int
+    +steps() : int
   }
   enum Gesture << (■,#7E57C2) >> #ECE2F7 {
     tap
@@ -147,11 +151,15 @@ package "hexablock_application / session" {
     -slot : int
     -cells : List<List<int>>
     -fill : String
+    -isPlaced : bool
+    -canRotate : bool
     --
-    +PieceView(slot : int, cells : List<List<int>>, fill : String)
+    +PieceView(slot : int, cells : List<List<int>>, fill : String, isPlaced : bool, canRotate : bool)
     +slot() : int
     +cells() : List<List<int>>
     +fill() : String
+    +isPlaced() : bool
+    +canRotate() : bool
   }
   class SessionUpdate << (■,#7E57C2) Response Model >> #ECE2F7 {
     -effects : List<Effect>

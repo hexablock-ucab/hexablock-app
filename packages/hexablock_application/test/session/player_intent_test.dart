@@ -10,6 +10,7 @@ void main() {
     final drop = PlayerIntent.drop(2, [1, -1]);
     final swipe = PlayerIntent.swipe(4);
     final rotate = PlayerIntent.rotate(1);
+    final rotateLeft = PlayerIntent.rotate(2, -1);
 
     expect(PlayerIntent.tap([0, 1]).gesture, Gesture.tap);
     expect(PlayerIntent.lift([0, 1]).cell, [0, 1]);
@@ -23,9 +24,16 @@ void main() {
     );
     expect([swipe.gesture, swipe.direction], [Gesture.swipe, 4]);
     expect(
-      [rotate.gesture, rotate.slot, rotate.cell],
-      [Gesture.rotate, 1, <int>[]],
+      [rotate.gesture, rotate.slot, rotate.steps, rotate.cell],
+      [Gesture.rotate, 1, 1, <int>[]],
     );
+    expect([rotateLeft.slot, rotateLeft.steps], [2, -1]);
+  });
+
+  test('should_refuse_the_rotation_when_its_steps_are_zero', () {
+    void attempt() => PlayerIntent.rotate(0, 0);
+
+    expect(attempt, _refusedWith('intent-steps'));
   });
 
   test('should_refuse_the_drop_when_its_slot_is_negative', () {

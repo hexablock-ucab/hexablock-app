@@ -45,6 +45,10 @@
      --primary stays the brand gold, shared on purpose with Hexa Merge's identity; it never signals a state. */
   --success: #7DF0C4;
   --danger: #FF7A5C;
+  --drop-valid: #3FE0E0;
+  --drop-valid-fill: rgba(63,224,224,0.28);
+  --drop-invalid: #FF7A5C;
+  --drop-invalid-fill: rgba(255,122,92,0.28);
 
   /* Tile colors (Hexa Lines pieces, Hexa Sort stacks) */
   --tile-red: #FF4D6D;
@@ -93,6 +97,8 @@
   --primary: #FFC727;  --primary-deep: #E8A400;  --primary-light: #FFE07A;  --primary-text: #8A6300;
   --star: #FFC727;  --star-edge: #A77800;
   --secondary: #077275;  --success: #0E7744;  --danger: #C8233F;
+  --drop-valid: #077275;  --drop-valid-fill: rgba(7,114,117,0.22);
+  --drop-invalid: #C8233F;  --drop-invalid-fill: rgba(200,35,63,0.20);
   --variant-lines: #0568A0;  --variant-fit: #7A3FD6;  --variant-sort: #B35300;  --variant-merge: #8A6300;
   --tile-red: #F2445F;  --tile-orange: #F98A25;  --tile-yellow: #F6C21C;  --tile-green: #25C274;  --tile-cyan: #27A9EE;  --tile-violet: #9B5DF2;
   --tile-edge: rgba(27,24,64,0.28);

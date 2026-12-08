@@ -63,5 +63,13 @@ void main() {
       });
       expect(lifted.moves, 4);
     });
+
+    test('should_refuse_relocation_when_piece_is_not_on_the_board', () {
+      final state = FitMother.state();
+
+      void attempt() => state.withRelocated(0, FitMother.at(1, 0));
+
+      expect(attempt, throwsCheck('hexa-fit-cannot-place'));
+    });
   });
 }
