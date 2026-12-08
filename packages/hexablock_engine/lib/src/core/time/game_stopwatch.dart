@@ -42,8 +42,12 @@ class GameStopwatch<TState> implements ITimed, IStateListener<TState> {
   bool _started = false;
   bool _stopped = false;
 
+  /// The time counted so far, not truncated: a saved game keeps all of it, so
+  /// only the final total is truncated (FIT-5, FR-16).
+  Duration get elapsed => _accumulated + _runningSpan();
+
   @override
-  int get elapsedSeconds => (_accumulated + _runningSpan()).inSeconds;
+  int get elapsedSeconds => elapsed.inSeconds;
 
   @override
   void onStateChanged(StateChange<TState> change) {

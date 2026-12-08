@@ -267,7 +267,7 @@ The originator is the state: it creates the snapshot (`toSnapshot`) and is the o
 
 - **Pieces.** `SeededPieceSource` turns draws into pieces with a recipe (`IPieceRecipe`: `CatalogRecipe`, `StackRecipe`, `TileSpawnRecipe`). Its `cursor()` is the generator state; `restoredAt(cursor)` rebuilds it. States hold `IPieceSource<TPiece>`, the abstraction, so the codecs save and restore it, and the Merge snapshot keeps its cursor, without a cast (MD-07).
 - **Seeds.** Sort takes the seed of its level (`SortLevel.trayFrom`, SORT-6). Lines and Merge take the seed `StartGameUseCase` gives every new session: the clock's microseconds masked to 32 bits; the clock is injected, so a test fixes it (NFR-05, MD-15). Fit draws nothing.
-- **Saving a game in progress (FR-16).** `GameSession.save()` asks the variant's `IStateCodec` (`LinesStateMapper`, `MergeStateMapper`, layer 3) to encode the whole state, source cursor included; `IVariantModule.resumeSession` decodes it (only for a variant that `savesGames()`) and calls `GameAssembler.resumeGame`. The resumed game draws exactly the pieces it would have drawn.
+- **Saving a game in progress (FR-16).** `GameSession.save()` asks the variant's `IStateCodec` (`LinesStateMapper`, `FitSessionCodec` over `FitStateMapper`, `SortStateMapper`, `MergeStateMapper`, layer 3) to encode the whole state, source cursor included (Fit adds the time played and the undo and redo stacks, FIT-5, FR-45); `IVariantModule.resumeSession` decodes it (only for a variant that `savesGames()`) and calls `GameAssembler.resumeGame`. The resumed game draws exactly the pieces it would have drawn.
 
 ## 10. The boundary between the engine and a variant
 
@@ -431,7 +431,7 @@ Every group of values without behavior is a named record (a Dart `typedef` with 
 | `StatLine` | `({String labelKey, String value})` | application · `session` | the presenter that builds the view | One statistic of the game screen: the translation key of its label and its value as text. | C-20 |
 | `Effect` | `({String kind, List<List<int>> cells})` | application · `session` | `GameSession`, from the kind and the cells of each event | One effect to animate and to sound: the event kind and the positions of its cells (the numbers of each `Coordinate`). | FR-09, C-20 |
 | `Notice` | `({String key, Map<String, Object> args})` | application · `session` | the presenter of the variant that builds it (`IVariantPresenter.noticeOf`) | A message the variant tells the player once, after a move: the translation key and the values of its placeholders; an empty key means none (Hexa Merge: `mergeReachedTitle` with its configured target). | FR-64, MERGE-1, C-20 |
-| `DecodedFitSession` | `({FitState state, int elapsedSeconds, List<FitSnapshot> past, List<FitSnapshot> future})` | adapters · `variants/hexa_fit` | `FitStateMapper.decodeSession` and `FitState.restore` | A decoded Hexa Fit saved session: board state, elapsed seconds and undo/redo stacks (FR-16, FR-45, FIT-5). | FR-16, FR-45, FIT-5 |
+| `DecodedFitSession` | `({FitState state, Duration elapsed, List<FitSnapshot> past, List<FitSnapshot> future})` | adapters · `variants/hexa_fit` | `FitStateMapper.decodeSession` and `FitState.restore` | A decoded Hexa Fit saved session: board state, elapsed time and undo/redo stacks (FR-16, FR-45, FIT-5). | FR-16, FR-45, FIT-5 |
 | `HowToPlay` | `({String gameId, String nameKey, List<String> stepKeys, String starsKey, bool stopsClock})` | frameworks · `common` | `showHowToPlay`, which shows it as given | How to play one game: its name, its steps, the stars rule when the game shows one (an empty starsKey means none) and whether the modal stops a clock. The screens build it from the module they show. | FR-17 |
 | `ApplicationGraph` | `({AppDatabase database, VariantRegistry variants, IProgressRepository progress, ISavedGameRepository savedGames, ILevelRepository levels, ISessionStore sessions, CurrentPlayer player, SessionManager sessionManager, IListGamesUseCase listGames, IListLevelsUseCase listLevels, IStartGameUseCase startGame, IContinueGameUseCase continueGame, IRetryGameUseCase retryGame, IPlayNextLevelUseCase playNextLevel, ILeaveGameUseCase leaveGame, IApplyMoveUseCase applyMove, IUndoMoveUseCase undoMove, IRedoMoveUseCase redoMove, IPauseGameUseCase pauseGame, IResumeGameUseCase resumeGame})` | frameworks · `composition` | `CompositionRoot.buildGraph`, which creates every member | Everything CompositionRoot.buildGraph wires, handed to HexaBlockApp and to the tests in one value: the database, the registry, the repositories, the player, the session manager and the use cases. | ADR-0003, ADR-0012 |
 
@@ -879,10 +879,10 @@ Output port declared in the domain: the current time in UTC. SystemClock impleme
 
 domain · `hexablock_engine` · `core/time` · Observer (concrete observer) · Traces: FR-44, FIT-5, FIT-6, NFR-05, FR-16
 
-Fit's timer. Reads only the cause and the phase of each change: starts on the first moveApplied, pauses on paused, resumes on resumed, stops when the phase is over; reports whole seconds, truncated. Generic only because IStateListener is; it never reads the state.
+Fit's timer. Reads only the cause and the phase of each change: starts on the first moveApplied, pauses on paused, resumes on resumed, stops when the phase is over; reports whole seconds, truncated. Generic only because IStateListener is; it never reads the state. elapsed keeps the whole time, which a saved game stores, so only the final total is truncated (FIT-5, FR-16).
 
 - **Attributes:** `-clock: IClock`, `-startedAt: DateTime`, `-accumulated: Duration`, `-stopped: bool`
-- **Operations:** `+GameStopwatch(clock : IClock)`, `+elapsedSeconds() : int`, `+onStateChanged(change : StateChange<TState>) : void`, `static +resumed(clock : IClock, elapsed : Duration, started : bool) : GameStopwatch<TState> {exception InvalidValueError}`
+- **Operations:** `+GameStopwatch(clock : IClock)`, `+elapsed() : Duration`, `+elapsedSeconds() : int`, `+onStateChanged(change : StateChange<TState>) : void`, `static +resumed(clock : IClock, elapsed : Duration, started : bool) : GameStopwatch<TState> {exception InvalidValueError}`
 - **Relations:** realization `ITimed`; realization `IStateListener`; association `IClock` [1] clock
 
 **Folder `core/progress`**
@@ -1049,8 +1049,8 @@ domain · `hexablock_engine` · `variants/hexa_fit` · Abstract Factory (concret
 
 Creates the Hexa Fit family from one level: the level's empty figure as the board (level.emptyBoard(), in the topology the level declares); the rules; the state with every piece free, taken from the level's piece source (createPieceSource: level.pieceSource(), a fixed list); the capabilities undo and redo (unlimited history), timer (stopwatch on the IClock port) and hidesBoardWhilePaused (FIT-6); and the progress model of the level (FitLevelProgress). TCell is int: the id of the piece that covers a cell (§1.5 "piece id"). Fit has no scoring policy (no points), so the family has none (ISP).
 
-- **Attributes:** `-level: FitLevel`, `-clock: IClock`
-- **Operations:** `+HexaFitFactory(level : FitLevel, clock : IClock)`, `+createBoard() : Board<int>`, `+createRules() : IGameRules<int, FitMove, FitState>`, `+createInitialState(board : Board<int>) : FitState`, `+createCapabilities(engine : GameEngine<int, FitMove, FitState>) : CapabilitySet`, `+createProgressModel() : IProgressModel`, `-createPieceSource() : IPieceSource<FitPiece>`, `static +resumed(level : FitLevel, clock : IClock, elapsedSeconds : int, past : List<FitSnapshot>, future : List<FitSnapshot>) : HexaFitFactory {exception InvalidValueError}`, `+elapsedSeconds() : int`, `+pastSnapshots() : List<FitSnapshot>`, `+futureSnapshots() : List<FitSnapshot>`
+- **Attributes:** `-level: FitLevel`, `-clock: IClock`, `-resumed: bool`, `-initialElapsed: Duration`, `-initialPast: List<FitSnapshot>`, `-initialFuture: List<FitSnapshot>`, `-history: RedoableSnapshotHistory<FitState, FitSnapshot>`, `-stopwatch: GameStopwatch<FitState>`
+- **Operations:** `+HexaFitFactory(level : FitLevel, clock : IClock)`, `+createBoard() : Board<int>`, `+createRules() : IGameRules<int, FitMove, FitState>`, `+createInitialState(board : Board<int>) : FitState`, `+createCapabilities(engine : GameEngine<int, FitMove, FitState>) : CapabilitySet`, `+createProgressModel() : IProgressModel`, `-createPieceSource() : IPieceSource<FitPiece>`, `static +resumed(level : FitLevel, clock : IClock, elapsed : Duration, past : List<FitSnapshot>, future : List<FitSnapshot>) : HexaFitFactory {exception InvalidValueError}`, `+elapsed() : Duration`, `+pastSnapshots() : List<FitSnapshot>`, `+futureSnapshots() : List<FitSnapshot>`
 - **Relations:** realization `IGameFactory<int, FitMove, FitState>`; association `FitLevel` [1] level; association `IClock` [1] clock; association `HexaFitRules` (creates); association `FitState` (creates); association `RedoableSnapshotHistory` (creates); association `GameStopwatch` (creates); association `FitLevelProgress` (creates)
 
 #### `FitLevel` — class
@@ -1926,7 +1926,7 @@ Output port that one variant implements in layer 3, with two roles of Martin's c
 
 application · `hexablock_application` · `ports/output` · Traces: FR-16, NFR-05, MD-02
 
-Output port: encodes a whole state, its piece source cursor included, as a saved-game payload and back. Lines and Merge implement it in layer 3.
+Output port: encodes a whole state, its piece source cursor included, as a saved-game payload and back. Every variant implements it in layer 3 (FR-16).
 
 - **Operations:** `+encode(state : TState) : String`, `+decode(payload : String) : TState`
 
@@ -2499,21 +2499,31 @@ LinesState ⇄ saved-game payload (JSON with primitives, source cursor included)
 
 adapters · `hexablock_adapters` · `variants/hexa_fit` · Traces: C-20, C-22, NFR-01
 
-Hexa Fit variant module in layer 3: parses levels through FitLevelMapper, assembles HexaFitFactory on the clock port, saves and resumes games with FitStateMapper (pieces, rotations, moves, elapsed seconds and undo/redo history; FR-16), and compares results under RANK-1.
+Hexa Fit variant module in layer 3: parses levels through FitLevelMapper, assembles HexaFitFactory on the clock port, saves and resumes games with FitStateMapper behind a FitSessionCodec per session (pieces, rotations, moves, elapsed time and undo/redo history; FR-16), and compares results under RANK-1.
 
 - **Attributes:** `-gameId: String`, `-nameKey: String`, `-rulesKey: String`, `-hasLevels: bool`, `-levelMapper: FitLevelMapper`, `-clock: IClock`, `-presenter: IVariantPresenter<FitMove, FitState>`
 - **Operations:** `+HexaFitModule(levelMapper : FitLevelMapper, clock : IClock, presenter : IVariantPresenter<FitMove, FitState>)`, `+gameId() : String`, `+nameKey() : String`, `+rulesKey() : String`, `+hasLevels() : bool`, `+savesGames() : bool`, `+startSession(levelDocument : String, seed : int) : IPlayableSession`, `+resumeSession(saved : SavedGame, levelDocument : String) : IPlayableSession`, `+checkLevel(document : String) : bool`, `+isBetter(candidate : GameResult, best : GameResult) : bool`
-- **Relations:** realization `IVariantModule`; association `GameSession` (creates); association `GameAssembler` (uses); association `HexaFitFactory` (creates); association `FitLevelMapper` [1] levelMapper; association `IVariantPresenter` [1] presenter; association `FitStateMapper` (creates)
+- **Relations:** realization `IVariantModule`; association `GameSession` (creates); association `GameAssembler` (uses); association `HexaFitFactory` (creates); association `FitLevelMapper` [1] levelMapper; association `IVariantPresenter` [1] presenter; association `FitStateMapper` (creates); association `FitSessionCodec` (creates)
 
 #### `FitStateMapper` — mapper
 
 adapters · `hexablock_adapters` · `variants/hexa_fit` · Traces: FR-16, FR-45, FIT-5, NFR-05
 
-FitState ⇄ saved-game payload (JSON with placed and free pieces in their current rotation, move count, elapsed seconds and undo/redo snapshot stacks).
+FitState ⇄ saved-game payload (JSON with placed and free pieces in their current rotation, move count, elapsed time and undo/redo snapshot stacks).
 
 - **Attributes:** `-topology: ITopology`
-- **Operations:** `+FitStateMapper(topology : ITopology)`, `+encode(state : FitState) : String`, `+encodeSession(state : FitState, elapsedSeconds : int, past : List<FitSnapshot>, future : List<FitSnapshot>) : String`, `+decode(payload : String) : FitState {exception InvalidValueError}`, `+decodeSession(payload : String) : DecodedFitSession {exception InvalidValueError}`
+- **Operations:** `+FitStateMapper(topology : ITopology)`, `+encode(state : FitState) : String`, `+encodeSession(state : FitState, elapsed : Duration, past : List<FitSnapshot>, future : List<FitSnapshot>) : String`, `+decode(payload : String) : FitState {exception InvalidValueError}`, `+decodeSession(payload : String) : DecodedFitSession {exception InvalidValueError}`
 - **Relations:** realization `IStateCodec<FitState>`; association `ITopology` [1] topology
+
+#### `FitSessionCodec` — class
+
+adapters · `hexablock_adapters` · `variants/hexa_fit` · Traces: FR-16, FR-45, FIT-5
+
+The codec of one Fit session: encode saves, with the state, the time and the undo and redo stacks its factory tracks; decode reads the state back. One per session.
+
+- **Attributes:** `-mapper: FitStateMapper`, `-factory: HexaFitFactory`
+- **Operations:** `+FitSessionCodec(mapper : FitStateMapper, factory : HexaFitFactory)`, `+encode(state : FitState) : String`, `+decode(payload : String) : FitState {exception InvalidValueError}`
+- **Relations:** realization `IStateCodec<FitState>`; association `FitStateMapper` [1] mapper; association `HexaFitFactory` [1] factory
 
 #### `FitPresenter` — class
 

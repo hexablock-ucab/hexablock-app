@@ -82,3 +82,4 @@ All CI gates verified clean on `feat/save-all-variants` after merging `origin/ma
 ## Log
 
 - 2026-12-08 — Eduard Velasco (session prompt N4): decided all four variants save their own in-progress game independently, with `FitStateMapper` and `SortStateMapper` persisting full state (including Fit time and undo/redo history, and Sort seeded RNG state), saving on leave/pause/background, and offering Continue/New game and Home card indicators.
+- 2026-12-08 — Review before the merge (Claude Code, Claude Sonnet 5.5). Fixed: (1) the saved Fit game now keeps the whole time (`elapsedMicroseconds`), so only the final total is truncated (FIT-5); (2) a save of a level that left the catalog now falls back to the first level; (3) `FitSnapshot` has no public queries again: the mapper saves each snapshot as the state `FitState` restores from it. Added the upgrade test from database version 1. Verdict: S1 to S6 PASS after the fixes.

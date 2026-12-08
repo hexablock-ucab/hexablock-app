@@ -52,7 +52,7 @@ class HexaFitModule implements IVariantModule {
       assembled.capabilities,
       assembled.progressModel,
       _presenter,
-      _FitSessionCodec(codec, factory),
+      FitSessionCodec(codec, factory),
     );
   }
 
@@ -65,7 +65,7 @@ class HexaFitModule implements IVariantModule {
     final factory = HexaFitFactory.resumed(
       level,
       _clock,
-      elapsedSeconds: decoded.elapsedSeconds,
+      elapsed: decoded.elapsed,
       past: decoded.past,
       future: decoded.future,
     );
@@ -77,7 +77,7 @@ class HexaFitModule implements IVariantModule {
       assembled.capabilities,
       assembled.progressModel,
       _presenter,
-      _FitSessionCodec(codec, factory),
+      FitSessionCodec(codec, factory),
     );
   }
 
@@ -102,8 +102,13 @@ class HexaFitModule implements IVariantModule {
       FitLevelProgress.outranks(candidate, best);
 }
 
-class _FitSessionCodec implements IStateCodec<FitState> {
-  const _FitSessionCodec(this._mapper, this._factory);
+/// The codec of one Fit session: it saves, with the state, the time and the
+/// undo and redo stacks that the session's factory tracks (FR-16, FIT-5).
+class FitSessionCodec implements IStateCodec<FitState> {
+  /// The codec over [mapper] for the game [factory] assembled.
+  const FitSessionCodec(FitStateMapper mapper, HexaFitFactory factory)
+    : _mapper = mapper,
+      _factory = factory;
 
   final FitStateMapper _mapper;
   final HexaFitFactory _factory;
@@ -111,7 +116,7 @@ class _FitSessionCodec implements IStateCodec<FitState> {
   @override
   String encode(FitState state) => _mapper.encodeSession(
     state,
-    elapsedSeconds: _factory.elapsedSeconds,
+    elapsed: _factory.elapsed,
     past: _factory.pastSnapshots,
     future: _factory.futureSnapshots,
   );

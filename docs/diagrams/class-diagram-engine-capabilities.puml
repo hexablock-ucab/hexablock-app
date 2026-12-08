@@ -128,6 +128,7 @@ package "hexablock_engine / core/time" {
     -stopped : bool
     --
     +GameStopwatch(clock : IClock)
+    +elapsed() : Duration
     +elapsedSeconds() : int
     +onStateChanged(change : StateChange<TState>) : void
     {static} +resumed(clock : IClock, elapsed : Duration, started : bool) : GameStopwatch<TState> {exception InvalidValueError}

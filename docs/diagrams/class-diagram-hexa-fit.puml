@@ -24,6 +24,12 @@ package "hexablock_engine / variants/hexa_fit" {
     +HexaFitEngine(rules : IGameRules<int, FitMove, FitState>, initial : FitState)
   }
   class HexaFitFactory << (▲,#D4A300) >> #FFF4C2 {
+    -resumed : bool
+    -initialElapsed : Duration
+    -initialPast : List<FitSnapshot>
+    -initialFuture : List<FitSnapshot>
+    -history : RedoableSnapshotHistory<FitState, FitSnapshot>
+    -stopwatch : GameStopwatch<FitState>
     --
     +HexaFitFactory(level : FitLevel, clock : IClock)
     +createBoard() : Board<int>
@@ -32,8 +38,8 @@ package "hexablock_engine / variants/hexa_fit" {
     +createCapabilities(engine : GameEngine<int, FitMove, FitState>) : CapabilitySet
     +createProgressModel() : IProgressModel
     -createPieceSource() : IPieceSource<FitPiece>
-    {static} +resumed(level : FitLevel, clock : IClock, elapsedSeconds : int, past : List<FitSnapshot>, future : List<FitSnapshot>) : HexaFitFactory {exception InvalidValueError}
-    +elapsedSeconds() : int
+    {static} +resumed(level : FitLevel, clock : IClock, elapsed : Duration, past : List<FitSnapshot>, future : List<FitSnapshot>) : HexaFitFactory {exception InvalidValueError}
+    +elapsed() : Duration
     +pastSnapshots() : List<FitSnapshot>
     +futureSnapshots() : List<FitSnapshot>
   }
@@ -174,9 +180,15 @@ package "hexablock_adapters / variants/hexa_fit" {
     --
     +FitStateMapper(topology : ITopology)
     +encode(state : FitState) : String
-    +encodeSession(state : FitState, elapsedSeconds : int, past : List<FitSnapshot>, future : List<FitSnapshot>) : String
+    +encodeSession(state : FitState, elapsed : Duration, past : List<FitSnapshot>, future : List<FitSnapshot>) : String
     +decode(payload : String) : FitState {exception InvalidValueError}
     +decodeSession(payload : String) : DecodedFitSession {exception InvalidValueError}
+  }
+  class FitSessionCodec << (●,#2F6DB5) >> #DCEBFA {
+    --
+    +FitSessionCodec(mapper : FitStateMapper, factory : HexaFitFactory)
+    +encode(state : FitState) : String
+    +decode(payload : String) : FitState {exception InvalidValueError}
   }
   class FitPresenter << (●,#2F6DB5) >> #DCEBFA {
     --
@@ -303,8 +315,12 @@ HexaFitModule --> HexaFitFactory : creates >
 HexaFitModule --> "1" FitLevelMapper : levelMapper
 HexaFitModule --> "1" IVariantPresenter : presenter
 HexaFitModule --> FitStateMapper : creates >
+HexaFitModule --> FitSessionCodec : creates >
 FitStateMapper ..|> IStateCodec : <TState -> FitState>
 FitStateMapper --> "1" ITopology : topology
+FitSessionCodec ..|> IStateCodec : <TState -> FitState>
+FitSessionCodec --> "1" FitStateMapper : mapper
+FitSessionCodec --> "1" HexaFitFactory : factory
 FitPresenter ..|> IVariantPresenter : <TMove -> FitMove, TState -> FitState>
 FitPresenter --> SessionView : creates >
 FitPresenter --> "1" ITopology : topology

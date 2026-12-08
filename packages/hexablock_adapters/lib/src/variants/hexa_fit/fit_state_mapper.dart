@@ -3,11 +3,11 @@ import 'dart:convert';
 import 'package:hexablock_application/hexablock_application.dart';
 import 'package:hexablock_engine/hexablock_engine.dart';
 
-/// A decoded Hexa Fit session: state, elapsed seconds, and undo/redo stacks
+/// A decoded Hexa Fit session: state, elapsed time, and undo/redo stacks
 /// (FR-16, FR-45, FIT-5).
 typedef DecodedFitSession = ({
   FitState state,
-  int elapsedSeconds,
+  Duration elapsed,
   List<FitSnapshot> past,
   List<FitSnapshot> future,
 });
@@ -23,34 +23,41 @@ class FitStateMapper implements IStateCodec<FitState> {
   @override
   String encode(FitState state) => encodeSession(state);
 
-  /// Encodes [state] together with [elapsedSeconds] and undo/redo [past] and
-  /// [future] snapshots.
+  /// Encodes [state] together with the [elapsed] time and the undo/redo [past]
+  /// and [future] snapshots.
   String encodeSession(
     FitState state, {
-    int elapsedSeconds = 0,
+    Duration elapsed = Duration.zero,
     List<FitSnapshot> past = const [],
     List<FitSnapshot> future = const [],
   }) => jsonEncode({
     'cells': [for (final c in state.board.coordinates) _encodeCoord(c)],
     'moves': state.moves,
-    'elapsedSeconds': elapsedSeconds,
+    'elapsedMicroseconds': elapsed.inMicroseconds,
     'pieces': _encodePieces(state.pieces),
     'placements': _encodePlacements(state.placements),
-    'past': [for (final snap in past) _encodeSnapshot(snap)],
-    'future': [for (final snap in future) _encodeSnapshot(snap)],
+    // Only the originator reads a memento (GoF), so each snapshot is saved as
+    // the state it restores.
+    'past': [for (final snap in past) _encodeLayout(state.restoredFrom(snap))],
+    'future': [
+      for (final snap in future) _encodeLayout(state.restoredFrom(snap)),
+    ],
   });
 
   @override
   FitState decode(String payload) => decodeSession(payload).state;
 
-  /// Decodes [payload] into the state, elapsed seconds, and undo/redo stacks.
+  /// Decodes [payload] into the state, elapsed time, and undo/redo stacks.
   DecodedFitSession decodeSession(String payload) {
     final map = _decodeObject(payload);
     final figureCells = _decodeCoords(map['cells']);
     final moves = _requireNonNegativeInt(map['moves'], 'moves');
-    final elapsedSeconds = map.containsKey('elapsedSeconds')
-        ? _requireNonNegativeInt(map['elapsedSeconds'], 'elapsedSeconds')
-        : 0;
+    final elapsed = Duration(
+      microseconds: _requireNonNegativeInt(
+        map['elapsedMicroseconds'],
+        'elapsedMicroseconds',
+      ),
+    );
     final pieces = _decodePieces(map['pieces']);
     final placements = _decodePlacements(map['placements']);
     final board = _buildBoard(figureCells, pieces, placements);
@@ -58,12 +65,7 @@ class FitStateMapper implements IStateCodec<FitState> {
 
     final past = _decodeSnapshots(map['past'], figureCells);
     final future = _decodeSnapshots(map['future'], figureCells);
-    return (
-      state: state,
-      elapsedSeconds: elapsedSeconds,
-      past: past,
-      future: future,
-    );
+    return (state: state, elapsed: elapsed, past: past, future: future);
   }
 
   Board<int> _buildBoard(
@@ -103,9 +105,9 @@ class FitStateMapper implements IStateCodec<FitState> {
       {'id': entry.key, 'at': _encodeCoord(entry.value)},
   ];
 
-  static Map<String, Object?> _encodeSnapshot(FitSnapshot snapshot) => {
-    'pieces': _encodePieces(snapshot.pieces),
-    'placements': _encodePlacements(snapshot.placements),
+  static Map<String, Object?> _encodeLayout(FitState state) => {
+    'pieces': _encodePieces(state.pieces),
+    'placements': _encodePlacements(state.placements),
   };
 
   List<FitPiece> _decodePieces(Object? raw) {
@@ -157,7 +159,7 @@ class FitStateMapper implements IStateCodec<FitState> {
       final pieces = _decodePieces(entry['pieces']);
       final placements = _decodePlacements(entry['placements']);
       final board = _buildBoard(figureCells, pieces, placements);
-      result.add(FitSnapshot(board, placements, pieces));
+      result.add(FitState.restore(board, pieces, placements, 0).toSnapshot());
     }
     return List.unmodifiable(result);
   }

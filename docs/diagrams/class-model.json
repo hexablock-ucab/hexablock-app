@@ -4568,6 +4568,15 @@
           "kind": "constructor"
         },
         {
+          "name": "elapsed",
+          "parameters": [],
+          "returns": "Duration",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
           "name": "elapsedSeconds",
           "parameters": [],
           "returns": "int",
@@ -4665,7 +4674,7 @@
         "FR-16"
       ],
       "invariant": null,
-      "summary": "Fit's timer. Reads only the cause and the phase of each change: starts on the first moveApplied, pauses on paused, resumes on resumed, stops when the phase is over; reports whole seconds, truncated. Generic only because IStateListener is; it never reads the state."
+      "summary": "Fit's timer. Reads only the cause and the phase of each change: starts on the first moveApplied, pauses on paused, resumes on resumed, stops when the phase is over; reports whole seconds, truncated. Generic only because IStateListener is; it never reads the state. elapsed keeps the whole time, which a saved game stores, so only the final total is truncated (FIT-5, FR-16)."
     },
     {
       "name": "IScoringPolicy",
@@ -6622,6 +6631,42 @@
           "type": "IClock",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "resumed",
+          "type": "bool",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "initialElapsed",
+          "type": "Duration",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "initialPast",
+          "type": "List<FitSnapshot>",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "initialFuture",
+          "type": "List<FitSnapshot>",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "history",
+          "type": "RedoableSnapshotHistory<FitState, FitSnapshot>",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "stopwatch",
+          "type": "GameStopwatch<FitState>",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -6719,8 +6764,8 @@
               "type": "IClock"
             },
             {
-              "name": "elapsedSeconds",
-              "type": "int"
+              "name": "elapsed",
+              "type": "Duration"
             },
             {
               "name": "past",
@@ -6741,9 +6786,9 @@
           ]
         },
         {
-          "name": "elapsedSeconds",
+          "name": "elapsed",
           "parameters": [],
-          "returns": "int",
+          "returns": "Duration",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -16614,7 +16659,7 @@
         "MD-02"
       ],
       "invariant": null,
-      "summary": "Output port: encodes a whole state, its piece source cursor included, as a saved-game payload and back. Lines and Merge implement it in layer 3."
+      "summary": "Output port: encodes a whole state, its piece source cursor included, as a saved-game payload and back. Every variant implements it in layer 3 (FR-16)."
     },
     {
       "name": "IVariantModule",
@@ -24356,6 +24401,15 @@
           "multiplicity": null,
           "role": null,
           "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "FitSessionCodec",
+          "targetType": "FitSessionCodec",
+          "label": "creates",
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
         }
       ],
       "patterns": [],
@@ -24365,7 +24419,7 @@
         "NFR-01"
       ],
       "invariant": null,
-      "summary": "Hexa Fit variant module in layer 3: parses levels through FitLevelMapper, assembles HexaFitFactory on the clock port, saves and resumes games with FitStateMapper (pieces, rotations, moves, elapsed seconds and undo/redo history; FR-16), and compares results under RANK-1."
+      "summary": "Hexa Fit variant module in layer 3: parses levels through FitLevelMapper, assembles HexaFitFactory on the clock port, saves and resumes games with FitStateMapper behind a FitSessionCodec per session (pieces, rotations, moves, elapsed time and undo/redo history; FR-16), and compares results under RANK-1."
     },
     {
       "name": "FitStateMapper",
@@ -24424,8 +24478,8 @@
               "type": "FitState"
             },
             {
-              "name": "elapsedSeconds",
-              "type": "int"
+              "name": "elapsed",
+              "type": "Duration"
             },
             {
               "name": "past",
@@ -24511,7 +24565,126 @@
         "NFR-05"
       ],
       "invariant": null,
-      "summary": "FitState ⇄ saved-game payload (JSON with placed and free pieces in their current rotation, move count, elapsed seconds and undo/redo snapshot stacks)."
+      "summary": "FitState ⇄ saved-game payload (JSON with placed and free pieces in their current rotation, move count, elapsed time and undo/redo snapshot stacks)."
+    },
+    {
+      "name": "FitSessionCodec",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "adapters",
+      "port": null,
+      "package": "hexablock_adapters",
+      "folder": "variants/hexa_fit",
+      "scope": "hexa-fit",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "mapper",
+          "type": "FitStateMapper",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "factory",
+          "type": "HexaFitFactory",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "FitSessionCodec",
+          "parameters": [
+            {
+              "name": "mapper",
+              "type": "FitStateMapper"
+            },
+            {
+              "name": "factory",
+              "type": "HexaFitFactory"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "encode",
+          "parameters": [
+            {
+              "name": "state",
+              "type": "FitState"
+            }
+          ],
+          "returns": "String",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "decode",
+          "parameters": [
+            {
+              "name": "payload",
+              "type": "String"
+            }
+          ],
+          "returns": "FitState",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query",
+          "exceptions": [
+            "InvalidValueError"
+          ]
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "realization",
+          "target": "IStateCodec",
+          "targetType": "IStateCodec<FitState>",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": [
+            {
+              "parameter": "TState",
+              "argument": "FitState"
+            }
+          ]
+        },
+        {
+          "type": "association",
+          "target": "FitStateMapper",
+          "targetType": "FitStateMapper",
+          "label": null,
+          "multiplicity": "1",
+          "role": "mapper",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "HexaFitFactory",
+          "targetType": "HexaFitFactory",
+          "label": null,
+          "multiplicity": "1",
+          "role": "factory",
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "FR-16",
+        "FR-45",
+        "FIT-5"
+      ],
+      "invariant": null,
+      "summary": "The codec of one Fit session: encode saves, with the state, the time and the undo and redo stacks its factory tracks; decode reads the state back. One per session."
     },
     {
       "name": "FitPresenter",
@@ -28725,13 +28898,13 @@
     },
     {
       "name": "DecodedFitSession",
-      "fields": "({FitState state, int elapsedSeconds, List<FitSnapshot> past, List<FitSnapshot> future})",
+      "fields": "({FitState state, Duration elapsed, List<FitSnapshot> past, List<FitSnapshot> future})",
       "layer": "adapters",
       "package": "hexablock_adapters",
       "folder": "variants/hexa_fit",
       "scope": "hexa-fit",
       "checkedBy": "`FitStateMapper.decodeSession` and `FitState.restore`",
-      "summary": "A decoded Hexa Fit saved session: board state, elapsed seconds and undo/redo stacks (FR-16, FR-45, FIT-5).",
+      "summary": "A decoded Hexa Fit saved session: board state, elapsed time and undo/redo stacks (FR-16, FR-45, FIT-5).",
       "traces": [
         "FR-16",
         "FR-45",

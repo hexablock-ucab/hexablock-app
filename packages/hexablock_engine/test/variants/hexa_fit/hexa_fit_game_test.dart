@@ -324,7 +324,7 @@ void main() {
         original.engine.submit(RotateFitPiece(1, 1));
         original.capabilities.undo();
         final savedState = original.engine.state;
-        final savedSeconds = originalFactory.elapsedSeconds;
+        final savedTime = originalFactory.elapsed;
         final savedPast = originalFactory.pastSnapshots;
         final savedFuture = originalFactory.futureSnapshots;
 
@@ -332,7 +332,7 @@ void main() {
         final resumedFactory = HexaFitFactory.resumed(
           level,
           resumedClock,
-          elapsedSeconds: savedSeconds,
+          elapsed: savedTime,
           past: savedPast,
           future: savedFuture,
         );
@@ -412,7 +412,11 @@ void main() {
           ),
         );
         expect(
-          () => HexaFitFactory.resumed(level, FakeClock(), elapsedSeconds: -1),
+          () => HexaFitFactory.resumed(
+            level,
+            FakeClock(),
+            elapsed: const Duration(seconds: -1),
+          ),
           throwsA(
             isA<InvalidValueError>().having(
               (e) => e.check,

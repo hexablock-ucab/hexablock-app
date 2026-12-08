@@ -27,27 +27,27 @@ class HexaFitFactory implements IGameFactory<int, FitMove, FitState> {
     : _level = level,
       _clock = clock,
       _resumed = false,
-      _initialElapsedSeconds = 0,
+      _initialElapsed = Duration.zero,
       _initialPast = const [],
       _initialFuture = const [];
 
-  /// A factory for resuming a saved [level] with [elapsedSeconds] already
+  /// A factory for resuming a saved [level] with [elapsed] time already
   /// counted and [past]/[future] undo/redo stacks (FR-16, FR-45, FIT-5).
   HexaFitFactory.resumed(
     FitLevel level,
     IClock clock, {
-    required int elapsedSeconds,
+    required Duration elapsed,
     List<FitSnapshot> past = const [],
     List<FitSnapshot> future = const [],
   }) : _level = level,
        _clock = clock,
        _resumed = true,
-       _initialElapsedSeconds = elapsedSeconds,
+       _initialElapsed = elapsed,
        _initialPast = List.unmodifiable(past),
        _initialFuture = List.unmodifiable(future) {
-    if (elapsedSeconds < 0) {
+    if (elapsed.isNegative) {
       throw InvalidValueError(
-        'elapsed seconds $elapsedSeconds is below 0',
+        'elapsed time $elapsed is below 0',
         'stopwatch-elapsed',
       );
     }
@@ -56,15 +56,14 @@ class HexaFitFactory implements IGameFactory<int, FitMove, FitState> {
   final FitLevel _level;
   final IClock _clock;
   final bool _resumed;
-  final int _initialElapsedSeconds;
+  final Duration _initialElapsed;
   final List<FitSnapshot> _initialPast;
   final List<FitSnapshot> _initialFuture;
   RedoableSnapshotHistory<FitState, FitSnapshot>? _history;
   GameStopwatch<FitState>? _stopwatch;
 
-  /// The elapsed seconds tracked by the active stopwatch, for saving (FR-16).
-  int get elapsedSeconds =>
-      _stopwatch?.elapsedSeconds ?? _initialElapsedSeconds;
+  /// The time tracked by the active stopwatch, for saving (FR-16, FIT-5).
+  Duration get elapsed => _stopwatch?.elapsed ?? _initialElapsed;
 
   /// The undo snapshots tracked by the active history, for saving (FR-16).
   List<FitSnapshot> get pastSnapshots => _history?.past ?? _initialPast;
@@ -95,8 +94,8 @@ class HexaFitFactory implements IGameFactory<int, FitMove, FitState> {
     final stopwatch = _resumed
         ? GameStopwatch<FitState>.resumed(
             _clock,
-            Duration(seconds: _initialElapsedSeconds),
-            started: _initialElapsedSeconds > 0 || engine.state.moves > 0,
+            _initialElapsed,
+            started: _initialElapsed > Duration.zero || engine.state.moves > 0,
           )
         : GameStopwatch<FitState>(_clock);
     _history = history;

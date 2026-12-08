@@ -145,7 +145,7 @@ void main() {
         final codec = FitStateMapper(hexTopology);
         final payload = codec.encodeSession(
           before,
-          elapsedSeconds: factory.elapsedSeconds,
+          elapsed: factory.elapsed,
           past: factory.pastSnapshots,
           future: factory.futureSnapshots,
         );
@@ -153,7 +153,7 @@ void main() {
         final restored = decoded.state;
 
         expect(restored.moves, before.moves);
-        expect(decoded.elapsedSeconds, 17);
+        expect(decoded.elapsed, const Duration(seconds: 17));
         expect(decoded.past, hasLength(1));
         expect(decoded.future, hasLength(1));
         expect(restored.placements, before.placements);
@@ -172,7 +172,7 @@ void main() {
           HexaFitFactory.resumed(
             level,
             resumedClock,
-            elapsedSeconds: decoded.elapsedSeconds,
+            elapsed: decoded.elapsed,
             past: decoded.past,
             future: decoded.future,
           ),
@@ -189,6 +189,28 @@ void main() {
         );
       },
     );
+
+    test('should_truncate_only_the_total_time_when_a_fit_game_is_saved_and_resumed', () {
+      // The example of FIT-5: 40.6 s, away, 20.7 s more, counted as 61 s.
+      final clock = _FakeClock(DateTime.utc(2026, 12, 8, 10, 0));
+      final module = HexaFitModule(
+        FitLevelMapper(topologies, levelMapper),
+        clock,
+        FitPresenter(hexTopology),
+      );
+      final document = readBundledLevel('hexa-fit', 1);
+      final session = module.startSession(document, 1);
+      session.submit(PlayerIntent.rotate(session.view.tray.first.slot));
+      clock.advance(const Duration(milliseconds: 40600));
+      session.pause();
+      final saved = session.save();
+      clock.advance(const Duration(seconds: 30));
+
+      final resumed = module.resumeSession(saved, document);
+
+      clock.advance(const Duration(milliseconds: 20700));
+      expect(resumed.view.elapsedSeconds, 61);
+    });
 
     test(
       'should_round_trip_sort_state_and_seeded_tray_sequence_when_decoded',
