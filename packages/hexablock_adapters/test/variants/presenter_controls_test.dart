@@ -111,7 +111,7 @@ void main() {
     () {
       final game = _fitGame();
 
-      final view = const FitPresenter().present(game.state, game.phase);
+      final view = FitPresenter(HexTopology()).present(game.state, game.phase);
 
       expect(view.trayUse, TrayUse.pickAndRotate);
       expect(view.hintKeys, isEmpty);
@@ -121,7 +121,7 @@ void main() {
   test('should_let_the_player_pick_pieces_when_lines_is_presented', () {
     final game = _linesGame();
 
-    final view = const LinesPresenter().present(game.state, game.phase);
+    final view = LinesPresenter(HexTopology()).present(game.state, game.phase);
 
     expect(view.trayUse, TrayUse.pick);
     expect(view.hintKeys, isEmpty);
@@ -130,7 +130,7 @@ void main() {
   test('should_announce_nothing_when_a_variant_without_notices_moves', () {
     final game = _fitGame();
 
-    final notice = const FitPresenter().noticeOf(const [], game.state);
+    final notice = FitPresenter(HexTopology()).noticeOf(const [], game.state);
 
     expect(notice.key, isEmpty);
   });

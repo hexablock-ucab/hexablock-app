@@ -28,9 +28,21 @@ void main() {
     );
   });
 
-  test('should_refuse_the_intent_when_a_slot_or_a_direction_is_negative', () {
-    expect(() => PlayerIntent.drop(-1, [0, 0]), _refusedWith('intent-slot'));
-    expect(() => PlayerIntent.rotate(-1), _refusedWith('intent-slot'));
-    expect(() => PlayerIntent.swipe(-1), _refusedWith('intent-direction'));
+  test('should_refuse_the_drop_when_its_slot_is_negative', () {
+    void attempt() => PlayerIntent.drop(-1, [0, 0]);
+
+    expect(attempt, _refusedWith('intent-slot'));
+  });
+
+  test('should_refuse_the_rotation_when_its_slot_is_negative', () {
+    void attempt() => PlayerIntent.rotate(-1);
+
+    expect(attempt, _refusedWith('intent-slot'));
+  });
+
+  test('should_refuse_the_swipe_when_its_direction_is_negative', () {
+    void attempt() => PlayerIntent.swipe(-1);
+
+    expect(attempt, _refusedWith('intent-direction'));
   });
 }

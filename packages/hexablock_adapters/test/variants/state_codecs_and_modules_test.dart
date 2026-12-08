@@ -157,96 +157,161 @@ void main() {
   });
 
   group('IVariantModule implementations', () {
+    late AppDatabase db;
+    late DriftSavedGameRepository savedRepo;
+    final random = Mulberry32(0);
+    final clock = _FakeClock(DateTime.utc(2026, 12, 4, 10, 0));
+    final earlier = DateTime.utc(2026, 12, 4, 10, 0);
+    final later = DateTime.utc(2026, 12, 4, 11, 0);
+
+    HexaLinesModule linesModule() => HexaLinesModule(
+      linesCatalog,
+      random,
+      hexTopology,
+      4,
+      LinesPresenter(hexTopology),
+      LinesStateMapper(hexTopology, random, linesCatalog),
+    );
+    HexaMergeModule mergeModule() => HexaMergeModule(
+      random,
+      hexTopology,
+      2,
+      const MergePresenter(),
+      MergeStateMapper(hexTopology, random),
+    );
+    HexaFitModule fitModule() => HexaFitModule(
+      FitLevelMapper(topologies, levelMapper),
+      clock,
+      FitPresenter(hexTopology),
+    );
+    HexaSortModule sortModule() => HexaSortModule(
+      SortLevelMapper(topologies, levelMapper),
+      Mulberry32(0),
+      const SortPresenter(),
+    );
+
+    setUp(() {
+      db = AppDatabase(NativeDatabase.memory());
+      savedRepo = DriftSavedGameRepository(db);
+    });
+    tearDown(() => db.close());
+
+    test('should_resume_the_lines_game_when_it_was_saved_via_sqlite', () async {
+      final module = linesModule();
+      final session = module.startSession('', 123);
+      await savedRepo.save(session.save());
+
+      final resumed = module.resumeSession(await savedRepo.load('hexa-lines'));
+
+      expect(module.savesGames, isTrue);
+      expect(resumed.view.board.cells.length, session.view.board.cells.length);
+    });
+
+    test('should_resume_the_merge_game_when_it_was_saved_via_sqlite', () async {
+      final module = mergeModule();
+      final session = module.startSession('', 456)
+        ..submit(PlayerIntent.swipe(0));
+      await savedRepo.save(session.save());
+
+      final resumed = module.resumeSession(await savedRepo.load('hexa-merge'));
+
+      expect(module.savesGames, isTrue);
+      expect(resumed.view.stats, session.view.stats);
+    });
+
+    test('should_refuse_every_level_when_the_lines_module_checks_one', () {
+      final module = linesModule();
+
+      final accepted = module.checkLevel('{}');
+
+      expect(accepted, isFalse);
+    });
+
+    test('should_refuse_every_level_when_the_merge_module_checks_one', () {
+      final module = mergeModule();
+
+      final accepted = module.checkLevel('{}');
+
+      expect(accepted, isFalse);
+    });
+
+    test('should_accept_its_own_level_when_the_fit_module_checks_it', () {
+      final module = fitModule();
+
+      final accepted = module.checkLevel(readBundledLevel('hexa-fit', 1));
+
+      expect(accepted, isTrue);
+      expect(module.hasLevels, isTrue);
+      expect(module.savesGames, isFalse);
+    });
+
+    test('should_refuse_a_sort_level_when_the_fit_module_checks_it', () {
+      final module = fitModule();
+
+      final accepted = module.checkLevel(readBundledLevel('hexa-sort', 1));
+
+      expect(accepted, isFalse);
+    });
+
+    test('should_refuse_the_document_when_it_is_not_json', () {
+      final module = fitModule();
+
+      final accepted = module.checkLevel('not-json');
+
+      expect(accepted, isFalse);
+    });
+
+    test('should_accept_its_own_level_when_the_sort_module_checks_it', () {
+      final module = sortModule();
+
+      final accepted = module.checkLevel(readBundledLevel('hexa-sort', 1));
+
+      expect(accepted, isTrue);
+      expect(module.hasLevels, isTrue);
+      expect(module.savesGames, isFalse);
+    });
+
+    test('should_refuse_a_fit_level_when_the_sort_module_checks_it', () {
+      final module = sortModule();
+
+      final accepted = module.checkLevel(readBundledLevel('hexa-fit', 1));
+
+      expect(accepted, isFalse);
+    });
+
     test(
-      'should_start_and_resume_endless_modules_when_saved_via_sqlite',
-      () async {
-        final db = AppDatabase(NativeDatabase.memory());
-        addTearDown(db.close);
-        final savedRepo = DriftSavedGameRepository(db);
-        final random = Mulberry32(0);
+      'should_start_a_session_that_cannot_be_saved_when_a_fit_level_opens',
+      () {
+        final module = fitModule();
 
-        final linesModule = HexaLinesModule(
-          linesCatalog,
-          random,
-          hexTopology,
-          4,
-          const LinesPresenter(),
-          LinesStateMapper(hexTopology, random, linesCatalog),
-        );
-        final mergeModule = HexaMergeModule(
-          random,
-          hexTopology,
-          2,
-          const MergePresenter(),
-          MergeStateMapper(hexTopology, random),
-        );
+        final session = module.startSession(readBundledLevel('hexa-fit', 1), 0);
 
-        expect(linesModule.savesGames, isTrue);
-        expect(mergeModule.savesGames, isTrue);
-        expect(linesModule.checkLevel('{}'), isFalse);
-        expect(mergeModule.checkLevel('{}'), isFalse);
-
-        final linesSession = linesModule.startSession('', 123);
-        final savedLines = linesSession.save();
-        await savedRepo.save(savedLines);
-        final resumedLines = linesModule.resumeSession(
-          await savedRepo.load('hexa-lines'),
-        );
-        expect(
-          resumedLines.view.board.cells.length,
-          linesSession.view.board.cells.length,
-        );
-
-        final mergeSession = mergeModule.startSession('', 456);
-        mergeSession.submit(PlayerIntent.swipe(0));
-        final savedMerge = mergeSession.save();
-        await savedRepo.save(savedMerge);
-        final resumedMerge = mergeModule.resumeSession(
-          await savedRepo.load('hexa-merge'),
-        );
-        expect(resumedMerge.view.stats, mergeSession.view.stats);
+        expect(session.levelId, 'hexa-fit-001');
+        expect(session.canBeSaved, isFalse);
       },
     );
 
-    test('should_validate_levels_and_start_sessions_when_using_fit_and_sort_modules', () {
-      final clock = _FakeClock(DateTime.utc(2026, 12, 4, 10, 0));
-      final fitModule = HexaFitModule(
-        FitLevelMapper(topologies, levelMapper),
-        clock,
-        const FitPresenter(),
-      );
-      final sortModule = HexaSortModule(
-        SortLevelMapper(topologies, levelMapper),
-        Mulberry32(0),
-        const SortPresenter(),
-      );
+    test(
+      'should_start_a_session_that_cannot_be_saved_when_a_sort_level_opens',
+      () {
+        final module = sortModule();
 
-      final fitDoc = readBundledLevel('hexa-fit', 1);
-      final sortDoc = readBundledLevel('hexa-sort', 1);
+        final session = module.startSession(
+          readBundledLevel('hexa-sort', 1),
+          0,
+        );
 
-      expect(fitModule.hasLevels, isTrue);
-      expect(fitModule.savesGames, isFalse);
-      expect(fitModule.checkLevel(fitDoc), isTrue);
-      expect(fitModule.checkLevel(sortDoc), isFalse);
-      expect(fitModule.checkLevel('not-json'), isFalse);
+        expect(session.levelId, 'hexa-sort-001');
+        expect(session.canBeSaved, isFalse);
+      },
+    );
 
-      expect(sortModule.hasLevels, isTrue);
-      expect(sortModule.savesGames, isFalse);
-      expect(sortModule.checkLevel(sortDoc), isTrue);
-      expect(sortModule.checkLevel(fitDoc), isFalse);
+    test(
+      'should_prefer_the_faster_record_when_fit_stars_and_moves_are_equal',
+      () {
+        final module = fitModule();
 
-      final fitSession = fitModule.startSession(fitDoc, 0);
-      expect(fitSession.levelId, 'hexa-fit-001');
-      expect(fitSession.canBeSaved, isFalse);
-
-      final sortSession = sortModule.startSession(sortDoc, 0);
-      expect(sortSession.levelId, 'hexa-sort-001');
-      expect(sortSession.canBeSaved, isFalse);
-
-      final earlier = DateTime.utc(2026, 12, 4, 10, 0);
-      final later = DateTime.utc(2026, 12, 4, 11, 0);
-      expect(
-        fitModule.isBetter(
+        final better = module.isBetter(
           (
             stats: const {'stars': 3, 'moves': 6, 'seconds': 20},
             achievedAt: later,
@@ -255,16 +320,21 @@ void main() {
             stats: const {'stars': 3, 'moves': 6, 'seconds': 30},
             achievedAt: earlier,
           ),
-        ),
-        isTrue,
+        );
+
+        expect(better, isTrue);
+      },
+    );
+
+    test('should_prefer_fewer_moves_when_sort_stars_are_equal', () {
+      final module = sortModule();
+
+      final better = module.isBetter(
+        (stats: const {'stars': 3, 'moves': 12}, achievedAt: later),
+        (stats: const {'stars': 3, 'moves': 15}, achievedAt: earlier),
       );
-      expect(
-        sortModule.isBetter(
-          (stats: const {'stars': 3, 'moves': 12}, achievedAt: later),
-          (stats: const {'stars': 3, 'moves': 15}, achievedAt: earlier),
-        ),
-        isTrue,
-      );
+
+      expect(better, isTrue);
     });
   });
 
@@ -302,7 +372,7 @@ void main() {
         final module = HexaFitModule(
           FitLevelMapper(topologies, levelMapper),
           _FakeClock(earlier),
-          const FitPresenter(),
+          FitPresenter(hexTopology),
         );
         final progress = FitLevelProgress(
           FitLevelMapper(

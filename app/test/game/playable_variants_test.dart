@@ -101,15 +101,26 @@ void main() {
   );
 
   testWidgets(
-    'should_restore_the_saved_game_when_the_player_continues_hexa_lines',
+    'should_offer_continue_when_the_player_quits_hexa_lines_from_pause',
     (tester) async {
-      final app = AppTestApi(tester).givenAFreshInstallation();
-      await app.whenThePlayerStartsTheApp();
-      await app.whenThePlayerOpensTheGame('hexa-lines');
+      final app = await AppTestApi(tester)
+          .givenAFreshInstallation()
+          .givenTheGameIsOpen('hexa-lines');
       await app.whenThePlayerPicksTrayPiece(0);
       await app.whenThePlayerTapsTheMiddleOfTheBoard();
+
       await app.whenThePlayerPausesAndQuits();
+
       app.thenContinueCardIsShown();
+    },
+  );
+
+  testWidgets(
+    'should_restore_the_saved_game_when_the_player_continues_hexa_lines',
+    (tester) async {
+      final app = await AppTestApi(tester)
+          .givenAFreshInstallation()
+          .givenAHexaLinesGameWasQuit();
 
       await app.whenThePlayerContinuesTheLastGame();
 
@@ -166,14 +177,25 @@ void main() {
   );
 
   testWidgets(
+    'should_offer_continue_when_the_player_quits_hexa_merge_from_pause',
+    (tester) async {
+      final app = await AppTestApi(tester)
+          .givenAFreshInstallation()
+          .givenTheGameIsOpen('hexa-merge');
+      await app.whenThePlayerSwipesTheBoard();
+
+      await app.whenThePlayerPausesAndQuits();
+
+      app.thenContinueCardIsShown();
+    },
+  );
+
+  testWidgets(
     'should_continue_the_saved_game_when_the_player_resumes_hexa_merge',
     (tester) async {
-      final app = AppTestApi(tester).givenAFreshInstallation();
-      await app.whenThePlayerStartsTheApp();
-      await app.whenThePlayerOpensTheGame('hexa-merge');
-      await app.whenThePlayerSwipesTheBoard();
-      await app.whenThePlayerPausesAndQuits();
-      app.thenContinueCardIsShown();
+      final app = await AppTestApi(tester)
+          .givenAFreshInstallation()
+          .givenAHexaMergeGameWasQuit();
 
       await app.whenThePlayerContinuesTheLastGame();
 

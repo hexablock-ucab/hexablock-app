@@ -7,6 +7,7 @@ The team cites every source of code, algorithms, assets and tools that it did no
 | Source | Used for | Where |
 |---|---|---|
 | Red Blob Games, *Hexagonal Grids* — https://www.redblobgames.com/grids/hexagons/ | Axial coordinates, neighbors, rotation and lines on hex grids (reference for algorithms) | TODO: files that adapt it, each with an `// Adapted from:` comment |
+| Red Blob Games, *Introduction to the A\* Algorithm* (breadth-first search) — https://www.redblobgames.com/pathfinding/a-star/introduction.html | Step distance between the cells of a piece over any grid topology, to find the cell a piece is dropped by | `packages/hexablock_adapters/lib/src/variants/drop_anchor.dart` |
 | Tommy Ettinger, *Mulberry32* (2017, public domain, CC0) — https://gist.github.com/tommyettinger/46a874533244883189143505d203312c | The seeded random generator of the domain (NFR-05) | `docs/domain-model.md` §9; `packages/hexablock_adapters/lib/src/random/mulberry32.dart` |
 
 ## Binaries in the repository (web preview only)
