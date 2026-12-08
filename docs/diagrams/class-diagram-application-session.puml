@@ -192,6 +192,13 @@ package "hexablock_application / session" {
     +hasNextLevel() : bool
     +nextLevelId() : String
   }
+  class StartResult << (■,#7E57C2) Response Model >> #ECE2F7 {
+    -isLocked : bool
+    --
+    +StartResult(isLocked : bool, view : SessionView)
+    +isLocked() : bool
+    +view() : SessionView
+  }
   class LevelSummary << (■,#7E57C2) Response Model >> #ECE2F7 {
     -levelId : String
     -number : int
@@ -349,6 +356,7 @@ SessionView *--> "1" BoardView : board
 SessionView *--> "*" PieceView : tray
 BoardView *--> "*" CellView : cells
 SessionUpdate --> "1" SessionView : view
+StartResult *--> "1" SessionView : view
 
 note right of IPlayableSession : Adapter: target
 note right of GameSession : Adapter: adapter\nStrategy: context\nObserver: concrete observer\nObserver: concrete subject

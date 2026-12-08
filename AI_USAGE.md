@@ -8,7 +8,7 @@ This file documents every significant use of AI tools in this repository, as the
 |---|---|---|
 | Claude Code | 2.1.312 — Sonnet 5.5 (main session, exploration, verification, review), Opus (implementation sub-agent) | Coding agent in the terminal: exploration, test-first implementation, independent verification and design review. |
 | Claude (claude.ai, agent session) | Configured model: Claude Opus 5.5 | Course research, requirement analysis, repository and tooling setup, documentation drafts. |
-| Antigravity (Google) | Gemini 4 | Architecture decision drafting, cross-repo contract alignment, and local check verification. |
+| Google Antigravity | Gemini 4 | Architecture decision drafting, cross-repo contract alignment, test-first fixes, documentation, and local check verification. |
 | Context7 MCP | — | Up-to-date library documentation. |
 | Dart MCP server (`dart-flutter` plugin) | 1.0.7 | Analyzer, tests and Flutter guidance. |
 
@@ -59,6 +59,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-11-25 | [App skeleton: pub workspace, composition root and CI](#2026-11-25--app-skeleton-pub-workspace-composition-root-and-ci-oddtasks0001-bootstrap-workspacemd) |
 | 2026-11-28 | [Offline play and synchronization ADR (D6)](#2026-11-28--offline-play-and-synchronization-adr-d6-docs-no-task-document) |
 | 2026-12-01 | [App skeleton ready for review](#2026-12-01--app-skeleton-ready-for-review-testing-rules-material_ui-and-adapter-placement-oddtasks0001-bootstrap-workspacemd) |
+| 2026-12-02 to 2026-12-04 | [Core of the generic engine and Mulberry32 adapter](#2026-12-02-to-2026-12-04--core-of-the-generic-engine-and-mulberry32-adapter-oddtasks0010-engine-coremd-pr-34) |
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
 
@@ -413,6 +414,25 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** `node tool/class-model/generate.mjs --check` (16 files match, no model error); `node --test "tool/**/*.test.mjs"` 59 of 60, the one failure being `tool/sync-levels.test.mjs` on Windows only, as on `main`; `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs` and `flutter analyze --fatal-infos` clean.
 - **Lessons:** A rule is only as good as its exemptions: the first check of isolated classes contradicted the decision it was written for. Writing each rule's "accept" test next to its "report" test caught it.
 
+### 2026-12-02 to 2026-12-04 — Core of the generic engine and Mulberry32 adapter (odd/tasks/0010-engine-core.md, PR #34)
+
+- **Author:** Eduard Velasco
+- **Tool / model:** Claude Code (VS Code extension, Claude Opus 5.5, with `odd-worker` sub-agent) in T1–T8; Google Antigravity — Gemini 4 in T9.
+- **Task:** Implement the generic engine core in `packages/hexablock_engine` (`core/`: geometry, board, builder, errors, game cycle, reusable rules, phases, events, optional capabilities, Memento history, random port, piece sources, stopwatch, progress model, level catalog), the `Mulberry32` adapter in `packages/hexablock_adapters` against the shared test vector, the locked-level response model update (`StartResult`, `GameViewModel.levelLocked`), `IUndoable.undo()` returning `bool`, and README / AI usage documentation (C-05, C-06, C-19 to C-21, C-23c–g, C-31, C-32, NFR-01 to NFR-05, FR-03, FR-14, FR-33, FR-44, FR-45, FR-62, FR-66).
+- **Prompts (originals in Spanish; full text in `odd/tasks/0010-engine-core.md`):**
+  - T1–T8 (verbatim excerpts): "El modelo manda: el código lo sigue clase por clase y operación por operación. Si algo del modelo no se puede escribir en Dart, para y explícalo con opciones y recomendación; no lo resuelvas en silencio." / "Las clases de core/ (Coordinate, ITopology, HexTopology, TopologyRegistry, Shape, TileColor, InvalidValueError, LevelHeader) existen con pruebas en la rama feat/level-builders (app #32, de Valentina): parte de su código y sus pruebas, adáptalos al modelo, y pon en cada commit que las use \"Co-Authored-By: Valentina Maza\" con su correo de git log." / "Corrección incluida en esta tarea: un nivel bloqueado no es un valor inválido. StartGameUseCase, y todo caso de uso que abra un nivel, lo informa en su modelo de respuesta, sin InvalidValueError."
+  - T3–T7 continuation (verbatim): "Continúa la tarea 0010 desde odd/tasks/0010-engine-core.md: verifica y haz commit de Mulberry32 con el vector compartido, y después la parte 2 (GameEngine, fases, eventos, historial, temporizador, fuentes de piezas, HighScoreProgress y la prueba de repetición con la misma semilla, NFR-05). Acepto StartResult y GameViewModel.levelLocked, y las notas de diseño 1–10. Cuando app #30 esté en main, haz merge de origin/main y cambia la base del PR #34 a main."
+  - T9 closure (faithful paraphrase): Sync with `origin/main`, change `IUndoable.undo()` to return `bool` in the class model, domain-model doc, and Dart code so `CapabilitySet.undo()` returns the real result (`false` when the engine refuses a restore) starting with `should_return_false_when_the_engine_refuses_the_restore` (RED → GREEN), audit `packages/hexablock_engine/test/` for public API usage, observable state, and strict 3-block AAA with a single Act, update `README.md` (*Generic Engine*, GoF patterns with Memento vs. Command justification, and SOLID examples with code links), log task 0010 in `AI_USAGE.md`, run local CI, commit, push, and mark PR #34 ready without merging.
+- **Result:** Complete `packages/hexablock_engine/lib/src/core/` and barrel export, `Mulberry32` in `packages/hexablock_adapters/lib/src/random/mulberry32.dart`, 14 engine test suites using a variant-independent `TestTile` (C-23c) plus `Mulberry32` shared-vector tests, `docs/diagrams/class-model.json` and generated model artifacts updated (`StartResult`, `GameViewModel.levelLocked`, `IUndoable.undo(): bool`), `README.md` updated with *Generic Engine*, *Design Patterns*, and *SOLID Principles* excerpts, and full verification logged in `odd/tasks/0010-engine-core.md`.
+- **Team modifications:** Eduard decided that a locked level is a progress state reported in `StartResult` rather than an `InvalidValueError`; reviewed and accepted `StartResult`, `GameViewModel.levelLocked`, and Design notes 1–10; directed adapting Valentina Maza's core classes from PR #32 with co-author credit; and required changing `IUndoable.undo()` from `void` to `bool` in T9 so `CapabilitySet.undo()` never reports `true` when the engine refuses a restore. Open until merge: teammate review on PR #34.
+- **Errors and corrections:**
+  - In Part 2 (T3–T6), `odd-worker` implemented the library files before writing the behavior tests instead of following RED → GREEN per rule. Rather than hiding this, the suite was validated with 3 deliberate temporary mutations that caused 5 tests to fail and were then reverted; Part 1, T7 (`Mulberry32`), and the T9 `IUndoable.undo()` change were strictly test-first.
+  - A doc comment in `TileColor` named concrete variants inside `core/` — detected by grep during S15 verification and removed so `core/` names no variant.
+  - Because `IUndoable.undo()` was modeled as `void`, `CapabilitySet.undo()` returned `true` even when the engine refused a restore while paused or finished — caught during review and fixed in T9 by changing `IUndoable.undo()` to `bool` across `class-model.json`, `docs/domain-model.md`, and Dart code (RED → GREEN).
+  - The T9 test audit found `game_engine_test.dart` running a second Act inside Assert (`expect(game.whenPlacing(1, 0), isFalse)`) in `should_end_lost_and_measure_score_and_moves_when_no_piece_is_left` and calling `whenResumedInANewSession()` inside Arrange in another test — split into a dedicated `should_refuse_the_move_without_notifying_when_the_game_is_lost` test and a `givenResumedInANewSession()` Arrange helper.
+- **Verification:** Local CI run in T9 (2026-12-04, exact exit codes in `odd/tasks/0010-engine-core.md`): `dart format` (0 changed), `flutter analyze --fatal-infos --fatal-warnings` (0 issues), `node tool/run-tests.mjs` (132 engine + 10 adapter + 1 app = 143 passed), `node tool/check-architecture.mjs` (OK), `node tool/check-test-names.mjs` (143 OK), `node tool/check-coverage.mjs` (98.6% in `packages/hexablock_engine/lib`, 98.5% total), `node tool/class-model/generate.mjs --check` (16 files match), `node --test "tool/**/*.test.mjs"` (59/60 pass; 56/56 class-model tests pass, 1 known Windows-only failure in `tool/sync-levels.test.mjs`), and Conventional Commits check on `origin/main..HEAD`.
+- **Lessons:** Enforcing test-first discipline catches contract gaps early (a `void` `undo()` hid refused restores behind `CapabilitySet`); when an agent slips out of RED → GREEN, deliberate mutation checks and a strict AAA audit expose missing assertions and hidden second acts before review.
+
 ## Critical evaluation
 
 - **Approximate share of code with AI assistance:** TODO (updated at the end of the project).
@@ -436,6 +456,8 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-11-25 | PlantUML files that did not parse, and PNGs cut at 4096 px | `plantuml -checkonly` and inspection of the PNGs | Tooling |
 | 2026-11-24 | `sync-levels.mjs` deleted the whole destination folder and the CI only warned | Eduard's review of #20 | Tooling |
 | 2026-11-25 | The test-name check skipped tests whose name `dart format` moved to the next line | The count it printed (2) did not match the tests that ran (4) | Tooling |
+| 2026-12-02 | Part 2 worker wrote engine code before tests instead of RED → GREEN; `TileColor` doc comment named variants in `core/`; `IUndoable.undo()` as `void` made `CapabilitySet.undo()` answer `true` on refused restores | Reported in task log and validated with 3 deliberate mutations (5 tests failed); grep check; review and T9 RED → GREEN fix | Process / Design |
+| 2026-12-04 | One test in `game_engine_test.dart` performed a second Act inside Assert and another called a `when*` helper in Arrange | T9 audit of `packages/hexablock_engine/test/` against AAA rules | Testing |
 - **Impact on productivity and quality:** TODO.
 
 ## Effective prompts
