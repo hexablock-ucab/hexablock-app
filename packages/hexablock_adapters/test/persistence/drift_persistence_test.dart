@@ -186,7 +186,7 @@ void main() {
         addTearDown(() => folder.delete(recursive: true));
         final path = '${folder.path}/hexablock.sqlite';
         final owner = ProgressOwner.guest();
-        final first = AppDatabase.file(path);
+        final first = AppDatabase(NativeDatabase(File(path)));
         await DriftProgressRepository(first, const ProgressRowMapper()).save(
           owner,
           (
@@ -199,7 +199,7 @@ void main() {
           ),
         );
         await first.close();
-        final again = AppDatabase.file(path);
+        final again = AppDatabase(NativeDatabase(File(path)));
         addTearDown(again.close);
 
         final stored = await DriftProgressRepository(

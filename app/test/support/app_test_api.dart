@@ -1,3 +1,4 @@
+import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock_adapters/hexablock_adapters.dart';
@@ -77,7 +78,7 @@ class AppTestApi {
     if (saved != null) {
       await _preferences.save(saved);
     }
-    final db = AppDatabase.inMemory();
+    final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
     await _tester.pumpWidget(
       CompositionRoot(
