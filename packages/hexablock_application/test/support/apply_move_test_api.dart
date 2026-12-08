@@ -63,6 +63,7 @@ class ApplyMoveTestApi {
     );
     continueGame = ContinueGameUseCase(
       savedGames,
+      levels,
       registry,
       sessions,
       startGame,
@@ -131,6 +132,27 @@ class ApplyMoveTestApi {
   /// Starts [gameId] at [levelId] and returns its [StartResult].
   Future<StartResult> whenPlayerStarts(String gameId, {String levelId = ''}) =>
       startGame.execute(gameId, levelId, screenListener);
+
+  /// The player played [gameId] (at [levelId] for a level game) and left
+  /// it, so a game that saves keeps its game in progress.
+  Future<void> givenPlayedAndLeft(String gameId, {String levelId = ''}) async {
+    await startGame.execute(gameId, levelId, screenListener);
+    await leaveGame.execute();
+  }
+
+  /// The player continues [gameId] and gets its [StartResult].
+  Future<StartResult> whenPlayerContinues(String gameId) =>
+      continueGame.execute(gameId, screenListener);
+
+  /// Asserts that the active session and [result] both name [gameId] and
+  /// [levelId].
+  void thenPlaying(StartResult result, String gameId, {String levelId = ''}) {
+    expect([result.gameId, result.levelId], [gameId, levelId]);
+    expect(
+      [sessions.active.gameId, sessions.active.levelId],
+      [gameId, levelId],
+    );
+  }
 
   /// Submits [intent] through [ApplyMoveUseCase].
   Future<MoveResult> whenPlayerActs(PlayerIntent intent) =>
@@ -216,7 +238,13 @@ class _FitTestPresenter implements IVariantPresenter<FitMove, FitState> {
     false,
     false,
     0,
+    TrayUse.pickAndRotate,
+    const [],
   );
+
+  @override
+  Notice noticeOf(List<GameEvent> events, FitState state) =>
+      (key: '', args: const {});
 }
 
 class _SortTestPresenter implements IVariantPresenter<SortMove, SortState> {
@@ -252,7 +280,13 @@ class _SortTestPresenter implements IVariantPresenter<SortMove, SortState> {
     false,
     false,
     0,
+    TrayUse.given,
+    const [],
   );
+
+  @override
+  Notice noticeOf(List<GameEvent> events, SortState state) =>
+      (key: '', args: const {});
 }
 
 class _LinesTestPresenter implements IVariantPresenter<LinesMove, LinesState> {
@@ -288,7 +322,13 @@ class _LinesTestPresenter implements IVariantPresenter<LinesMove, LinesState> {
     false,
     false,
     0,
+    TrayUse.pick,
+    const [],
   );
+
+  @override
+  Notice noticeOf(List<GameEvent> events, LinesState state) =>
+      (key: '', args: const {});
 }
 
 class _MergeTestPresenter implements IVariantPresenter<MergeMove, MergeState> {
@@ -321,7 +361,13 @@ class _MergeTestPresenter implements IVariantPresenter<MergeMove, MergeState> {
     false,
     false,
     0,
+    TrayUse.none,
+    const [],
   );
+
+  @override
+  Notice noticeOf(List<GameEvent> events, MergeState state) =>
+      (key: '', args: const {});
 }
 
 /// Real-engine Hexa Fit test module.

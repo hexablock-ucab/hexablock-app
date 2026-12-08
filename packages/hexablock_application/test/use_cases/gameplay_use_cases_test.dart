@@ -206,7 +206,7 @@ void main() {
       expect(await api.savedGames.hasSaved('hexa-lines'), isTrue);
 
       // Continue restores the saved game.
-      final continued = await api.continueGame.execute(api.screenListener);
+      final continued = await api.whenPlayerContinues('hexa-lines');
       expect(continued.isLocked, isFalse);
       expect(api.sessions.active.gameId, 'hexa-lines');
     });
@@ -264,7 +264,7 @@ void main() {
         await api.pauseGame.execute();
         expect(await api.savedGames.hasSaved('hexa-merge'), isTrue);
         api.sessions.close();
-        final resumed = await api.continueGame.execute(api.screenListener);
+        final resumed = await api.whenPlayerContinues('hexa-merge');
         expect(resumed.isLocked, isFalse);
 
         // Play until game over on the 7-cell board.
@@ -317,16 +317,11 @@ void main() {
         'should_restart_last_level_when_continuing_non_saveable_variant',
         () async {
           final api = ApplyMoveTestApi();
-          await expectLater(
-            () => api.continueGame.execute(api.screenListener),
-            throwsStateError,
-          );
-
           await api.whenPlayerStarts('hexa-fit', levelId: 'hexa-fit-001');
           await api.leaveGame.execute();
           expect(api.sessions.hasActive, isFalse);
 
-          final continued = await api.continueGame.execute(api.screenListener);
+          final continued = await api.whenPlayerContinues('hexa-fit');
           expect(continued.isLocked, isFalse);
           expect(api.sessions.active.gameId, 'hexa-fit');
           expect(api.sessions.active.levelId, 'hexa-fit-001');
@@ -388,5 +383,11 @@ class _EmptyMergePresenter implements IVariantPresenter<MergeMove, MergeState> {
     false,
     false,
     0,
+    TrayUse.none,
+    const [],
   );
+
+  @override
+  Notice noticeOf(List<GameEvent> events, MergeState state) =>
+      (key: '', args: const {});
 }

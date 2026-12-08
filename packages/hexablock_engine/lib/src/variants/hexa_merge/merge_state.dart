@@ -11,6 +11,9 @@ part 'merge_snapshot.dart';
 /// Swipe every tile on the board toward [direction] (FR-61).
 typedef MergeMove = ({int direction});
 
+/// The state after a tile spawned, and the cell where it landed.
+typedef SpawnedState = ({MergeState state, Coordinate at});
+
 /// The whole immutable state of a Hexa Merge game (GoF Memento: originator;
 /// FR-60 to FR-67, FR-16, MERGE-1 to MERGE-4, SCORE-2).
 ///
@@ -113,7 +116,7 @@ class MergeState implements ISnapshotable<MergeState, MergeSnapshot> {
 
   /// The state with one new tile spawned on an empty cell, together with the
   /// coordinate where it appeared (FR-63).
-  ({MergeState state, Coordinate at}) withTileSpawned() {
+  SpawnedState withTileSpawned() {
     final spawned = _spawnOn(_board, _source);
     return (
       state: MergeState(

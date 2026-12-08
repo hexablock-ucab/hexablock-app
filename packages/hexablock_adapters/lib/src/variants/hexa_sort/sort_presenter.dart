@@ -5,7 +5,8 @@ import 'package:hexablock_engine/hexablock_engine.dart';
 ///
 /// A tap becomes a [SortMove]; the stacks are presented as fills bottom to
 /// top with the size of their top block as label, the offered stack as the
-/// one tray piece, and the goals, the score and the moves as statistics.
+/// given tray piece with the hint to tap an empty cell, and the goals, the
+/// score and the moves as statistics.
 class SortPresenter implements IVariantPresenter<SortMove, SortState> {
   /// The presenter; it holds no state.
   const SortPresenter();
@@ -47,8 +48,14 @@ class SortPresenter implements IVariantPresenter<SortMove, SortState> {
       false,
       false,
       0,
+      TrayUse.given,
+      const ['sortTapEmpty'],
     );
   }
+
+  @override
+  Notice noticeOf(List<GameEvent> events, SortState state) =>
+      (key: '', args: const {});
 
   static List<int> _numbers(Coordinate at) => [
     for (var i = 0; i < at.dimension; i++) at.component(i),

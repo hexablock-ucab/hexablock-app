@@ -8,5 +8,5 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final folder = await getApplicationSupportDirectory();
   final database = AppDatabase.file('${folder.path}/hexablock.sqlite');
-  runApp(CompositionRoot(database: database).buildApp());
+  runApp(await CompositionRoot(database: database).buildApp());
 }

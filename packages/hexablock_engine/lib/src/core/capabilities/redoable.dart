@@ -3,6 +3,6 @@ abstract interface class IRedoable {
   /// Whether there is an undone move to redo.
   bool get canRedo;
 
-  /// Redoes the last undone move.
-  void redo();
+  /// Redoes the last undone move and answers whether the state was restored.
+  bool redo();
 }
