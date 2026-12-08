@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'common/how_to_play.dart';
 import 'hexablock_app.dart';
 import 'platform/audio_manager.dart';
+import 'platform/connectivity_plus_monitor.dart';
 import 'platform/flutter_asset_reader.dart';
 import 'platform/flutter_secure_store.dart';
 import 'platform/shared_preferences_store.dart';
@@ -16,7 +17,7 @@ import 'platform/sound_player.dart';
 import 'platform/system_clock.dart';
 
 /// The wired Layer 2/3 graph assembled by [CompositionRoot] (ADR-0003,
-/// ADR-0012).
+/// ADR-0009, ADR-0012).
 typedef ApplicationGraph = ({
   AppDatabase database,
   VariantRegistry variants,
@@ -38,6 +39,13 @@ typedef ApplicationGraph = ({
   IRedoMoveUseCase redoMove,
   IPauseGameUseCase pauseGame,
   IResumeGameUseCase resumeGame,
+  ISyncWithServerUseCase syncWithServer,
+  IRegisterUseCase register,
+  ISignInUseCase signIn,
+  ISignOutUseCase signOut,
+  IGetAccountUseCase getAccount,
+  IGetLeaderboardUseCase getLeaderboard,
+  IConnectivity connectivity,
 });
 
 /// The only place that creates and wires the objects of the app.
@@ -55,11 +63,24 @@ class CompositionRoot {
     IAudioOutput? audio,
     IClock? clock,
     IRandomSource? random,
+    IHttpClient? httpClient,
+    IConnectivity? connectivity,
+    Uri? apiBaseUrl,
     this.deviceLanguage,
   }) : _assets = assets ?? const FlutterAssetReader(),
        _audio = audio ?? const SilentAudioOutput(),
        _clock = clock ?? const SystemClock(),
-       _random = random ?? Mulberry32(0);
+       _random = random ?? Mulberry32(0),
+       _httpClient = httpClient ?? PackageHttpClient(),
+       _connectivity = connectivity ?? ConnectivityPlusMonitor(),
+       _apiBaseUrl =
+           apiBaseUrl ??
+           Uri.parse(
+             const String.fromEnvironment(
+               'API_BASE_URL',
+               defaultValue: defaultApiBaseUrl,
+             ),
+           );
 
   /// Where preferences are kept; null means the device's `shared_preferences`.
   final IKeyValueStore? store;
@@ -77,6 +98,9 @@ class CompositionRoot {
   final IAudioOutput _audio;
   final IClock _clock;
   final IRandomSource _random;
+  final IHttpClient _httpClient;
+  final IConnectivity _connectivity;
+  final Uri _apiBaseUrl;
 
   /// The cue of each effect kind, strongest first (FR-09; the sound map of
   /// `docs/ui/audio/README.md`).
@@ -205,6 +229,25 @@ class CompositionRoot {
       sessionManager,
     );
 
+    final accountGateway = HttpAccountGateway(_httpClient, _apiBaseUrl, _clock);
+    final progressGateway = HttpProgressGateway(_httpClient, _apiBaseUrl);
+    final leaderboardGateway = HttpLeaderboardGateway(_httpClient, _apiBaseUrl);
+    final levelGateway = HttpLevelGateway(
+      _httpClient,
+      _apiBaseUrl,
+      levelMapper,
+    );
+
+    final syncWithServer = SyncWithServerUseCase(
+      levels,
+      levelGateway,
+      progress,
+      progressGateway,
+      registry,
+      player,
+      _connectivity,
+    );
+
     return (
       database: db,
       variants: registry,
@@ -243,6 +286,13 @@ class CompositionRoot {
       redoMove: RedoMoveUseCase(sessionManager),
       pauseGame: PauseGameUseCase(sessionManager, savedGames),
       resumeGame: ResumeGameUseCase(sessionManager),
+      syncWithServer: syncWithServer,
+      register: RegisterUseCase(accountGateway, player, syncWithServer),
+      signIn: SignInUseCase(accountGateway, player, syncWithServer),
+      signOut: SignOutUseCase(player),
+      getAccount: GetAccountUseCase(player),
+      getLeaderboard: GetLeaderboardUseCase(leaderboardGateway, player, 50),
+      connectivity: _connectivity,
     );
   }
 
@@ -253,6 +303,17 @@ class CompositionRoot {
       store ?? SharedPreferencesStore(SharedPreferencesAsync()),
     );
     final graph = buildGraph();
+    final home = HomeViewModel(
+      graph.listGames,
+      sync: graph.syncWithServer,
+      getAccount: graph.getAccount,
+    );
+    SyncController(
+      graph.connectivity,
+      graph.syncWithServer,
+      onStatusChanged: home.updateSyncStatus,
+    ).start();
+
     return HexaBlockApp(
       settings: SettingsViewModel(
         GetPreferencesUseCase(
@@ -262,7 +323,7 @@ class CompositionRoot {
         ),
         ChangePreferencesUseCase(preferences, _audio),
       ),
-      home: HomeViewModel(graph.listGames),
+      home: home,
       levelSelect: LevelSelectViewModel(graph.listLevels),
       game: GameViewModel(
         graph.startGame,
@@ -275,12 +336,25 @@ class CompositionRoot {
         graph.redoMove,
         graph.pauseGame,
         graph.resumeGame,
+        sync: graph.syncWithServer,
+      ),
+      account: AccountViewModel(
+        graph.register,
+        graph.signIn,
+        graph.signOut,
+        graph.getAccount,
+        sync: graph.syncWithServer,
+      ),
+      leaderboard: LeaderboardViewModel(
+        graph.getLeaderboard,
+        listLevels: graph.listLevels,
       ),
       levelSelectHints: const {
         'hexa-fit': 'levelSelectFitHint',
         'hexa-sort': 'levelSelectSortHint',
       },
       howTo: _howTo,
+      timedGameIds: const {'hexa-fit'},
     );
   }
 }

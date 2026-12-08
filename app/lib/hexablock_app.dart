@@ -4,11 +4,13 @@ import 'package:hexablock_adapters/hexablock_adapters.dart';
 import 'package:hexablock_application/hexablock_application.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'account/account_screen.dart';
 import 'common/how_to_play.dart';
 import 'game/game_screen.dart';
 import 'game/level_select_screen.dart';
 import 'home/home_screen.dart';
 import 'l10n/app_strings.dart';
+import 'leaderboard/leaderboard_screen.dart';
 import 'settings/settings_screen.dart';
 import 'theme/hexablock_theme.dart';
 
@@ -21,8 +23,11 @@ class HexaBlockApp extends StatefulWidget {
     required this.home,
     required this.levelSelect,
     required this.game,
+    this.account,
+    this.leaderboard,
     this.levelSelectHints = const {},
     this.howTo = const {},
+    this.timedGameIds = const {},
     super.key,
   });
 
@@ -31,6 +36,9 @@ class HexaBlockApp extends StatefulWidget {
 
   /// The hint translation key on the level select of each level game.
   final Map<String, String> levelSelectHints;
+
+  /// Game ids whose per-level leaderboard displays elapsed time.
+  final Set<String> timedGameIds;
 
   /// The preferences.
   final SettingsViewModel settings;
@@ -43,6 +51,12 @@ class HexaBlockApp extends StatefulWidget {
 
   /// The active game session view model.
   final GameViewModel game;
+
+  /// Optional account view model (FR-11, FR-12).
+  final AccountViewModel? account;
+
+  /// Optional leaderboard view model (FR-13).
+  final LeaderboardViewModel? leaderboard;
 
   @override
   State<HexaBlockApp> createState() => _HexaBlockAppState();
@@ -73,8 +87,44 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
     );
   }
 
-  Future<void> _openSettings() =>
-      _push(SettingsScreen(viewModel: widget.settings));
+  Future<void> _openSettings() => _push(
+    SettingsScreen(
+      viewModel: widget.settings,
+      account: widget.account,
+      onOpenAccount: widget.account == null
+          ? null
+          : () => unawaited(_openAccount()),
+    ),
+  );
+
+  Future<void> _openAccount() async {
+    final account = widget.account;
+    if (account == null) {
+      return;
+    }
+    await _push(
+      AccountScreen(
+        viewModel: account,
+        onSignedIn: () => unawaited(widget.home.load(triggerSync: false)),
+      ),
+    );
+    await widget.home.load(triggerSync: false);
+  }
+
+  Future<void> _openLeaderboard([String? gameId]) async {
+    final leaderboard = widget.leaderboard;
+    if (leaderboard == null) {
+      return;
+    }
+    await _push(
+      LeaderboardScreen(
+        viewModel: leaderboard,
+        games: widget.home.games,
+        timedGameIds: widget.timedGameIds,
+        initialGameId: gameId,
+      ),
+    );
+  }
 
   Future<void> _openGameSession({
     required String gameId,
@@ -165,6 +215,12 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
         onOpenSettings: () => unawaited(_openSettings()),
         onOpenGame: (game) => unawaited(_openGame(game)),
         onContinue: () => unawaited(_continueLastGame()),
+        onOpenAccount: widget.account == null
+            ? null
+            : () => unawaited(_openAccount()),
+        onOpenLeaderboard: widget.leaderboard == null
+            ? null
+            : () => unawaited(_openLeaderboard()),
       ),
     );
   }

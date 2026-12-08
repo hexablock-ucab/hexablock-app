@@ -113,4 +113,75 @@ abstract final class ScreenKeys {
 
   /// The button that closes the how-to-play modal.
   static const howToPlayGotIt = ValueKey<String>('dialog.how-to-play.got-it');
+
+  /// The sync status chip on the home screen (FR-15, ADR-0009).
+  static const homeSyncChip = ValueKey<String>('home.sync-chip');
+
+  /// The leaderboard button on the home screen (FR-13).
+  static const leaderboardButton = ValueKey<String>('home.leaderboard');
+
+  /// The account row on the settings screen (FR-11).
+  static const settingsAccountRow = ValueKey<String>('settings.account');
+
+  /// The account screen (FR-11, mockups 20 and 21).
+  static const account = ValueKey<String>('screen.account');
+
+  /// The sign-in mode tab on the account screen.
+  static const accountSignInTab = ValueKey<String>('account.tab.sign-in');
+
+  /// The create-account mode tab on the account screen.
+  static const accountCreateTab = ValueKey<String>('account.tab.create');
+
+  /// The username text field on the create-account form.
+  static const accountUsernameField = ValueKey<String>(
+    'account.field.username',
+  );
+
+  /// The email text field on the account screen.
+  static const accountEmailField = ValueKey<String>('account.field.email');
+
+  /// The password text field on the account screen.
+  static const accountPasswordField = ValueKey<String>(
+    'account.field.password',
+  );
+
+  /// The primary submit button on the account screen.
+  static const accountSubmitButton = ValueKey<String>('account.submit');
+
+  /// The continue-as-guest button on the account screen.
+  static const accountGuestButton = ValueKey<String>('account.guest');
+
+  /// The sign-out button when signed in.
+  static const accountSignOutButton = ValueKey<String>('account.sign-out');
+
+  /// The manual sync button when signed in.
+  static const accountSyncNowButton = ValueKey<String>('account.sync-now');
+
+  /// The leaderboard screen (FR-13, mockups 22 and 22b).
+  static const leaderboard = ValueKey<String>('screen.leaderboard');
+
+  /// The variant tab [gameId] on the leaderboard screen.
+  static ValueKey<String> leaderboardGameTab(String gameId) =>
+      ValueKey<String>('leaderboard.game.$gameId');
+
+  /// The per-level scope toggle on the leaderboard screen.
+  static const leaderboardByLevelTab = ValueKey<String>(
+    'leaderboard.scope.level',
+  );
+
+  /// The global scope toggle on the leaderboard screen.
+  static const leaderboardGlobalTab = ValueKey<String>(
+    'leaderboard.scope.global',
+  );
+
+  /// The level selector dropdown on the leaderboard screen.
+  static const leaderboardLevelPicker = ValueKey<String>(
+    'leaderboard.level-picker',
+  );
+
+  /// The offline notice on the leaderboard screen.
+  static const leaderboardOfflineCard = ValueKey<String>('leaderboard.offline');
+
+  /// The pinned row of the signed-in player on the leaderboard screen.
+  static const leaderboardMyRow = ValueKey<String>('leaderboard.my-row');
 }

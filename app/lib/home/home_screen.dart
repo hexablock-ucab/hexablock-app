@@ -16,6 +16,8 @@ class HomeScreen extends StatefulWidget {
     required this.onOpenSettings,
     required this.onOpenGame,
     this.onContinue,
+    this.onOpenAccount,
+    this.onOpenLeaderboard,
     super.key,
   });
 
@@ -30,6 +32,12 @@ class HomeScreen extends StatefulWidget {
 
   /// Continues the last game played (FR-19).
   final VoidCallback? onContinue;
+
+  /// Opens the account screen (FR-11).
+  final VoidCallback? onOpenAccount;
+
+  /// Opens the leaderboard screen (FR-13).
+  final VoidCallback? onOpenLeaderboard;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -78,6 +86,13 @@ class _HomeScreenState extends State<HomeScreen> {
                     ],
                   ),
                 ),
+                if (widget.onOpenLeaderboard != null)
+                  IconButton(
+                    key: ScreenKeys.leaderboardButton,
+                    tooltip: strings.text('actionLeaderboard'),
+                    onPressed: widget.onOpenLeaderboard,
+                    icon: const Icon(Icons.leaderboard),
+                  ),
                 IconButton(
                   key: ScreenKeys.settingsButton,
                   tooltip: strings.text('actionSettings'),
@@ -86,6 +101,46 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ],
             ),
+            if (widget.onOpenAccount != null) ...[
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: ActionChip(
+                  key: ScreenKeys.homeSyncChip,
+                  avatar: Icon(
+                    widget.viewModel.isSyncing
+                        ? Icons.sync
+                        : widget.viewModel.account.isSignedIn
+                        ? switch (widget.viewModel.syncStatus) {
+                            SyncStatus.synced => Icons.cloud_done_outlined,
+                            SyncStatus.pending => Icons.cloud_upload_outlined,
+                            SyncStatus.offline => Icons.cloud_off_outlined,
+                          }
+                        : Icons.person_outline,
+                    size: 18,
+                  ),
+                  label: Text(
+                    widget.viewModel.isSyncing
+                        ? strings.text('syncSyncing')
+                        : !widget.viewModel.account.isSignedIn
+                        ? strings.text('syncGuest')
+                        : switch (widget.viewModel.syncStatus) {
+                            SyncStatus.synced => strings.text('syncUpToDate'),
+                            SyncStatus.pending => strings.text('syncFailed'),
+                            SyncStatus.offline => strings.text('syncOffline'),
+                          },
+                  ),
+                  onPressed: () {
+                    if (widget.viewModel.account.isSignedIn &&
+                        widget.viewModel.syncStatus == SyncStatus.pending) {
+                      widget.viewModel.syncNow();
+                    } else {
+                      widget.onOpenAccount?.call();
+                    }
+                  },
+                ),
+              ),
+            ],
             const SizedBox(height: 16),
             if (widget.viewModel.lastPlayed case final last?
                 when widget.onContinue != null)
