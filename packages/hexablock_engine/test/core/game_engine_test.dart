@@ -90,6 +90,18 @@ void main() {
       expect(game.thenChanges, hasLength(2));
     });
 
+    test('should_refuse_the_move_without_notifying_when_the_game_is_lost', () {
+      final game = GameEngineTestApi.newGame(pieces: [4]).givenPlacedAt([
+        [0, 0],
+      ]);
+
+      final accepted = game.whenPlacing(1, 0);
+
+      expect(accepted, isFalse);
+      expect(game.thenPhase, PhaseKind.lost);
+      expect(game.thenChanges, hasLength(1));
+    });
+
     test(
       'should_end_lost_and_measure_score_and_moves_when_no_piece_is_left',
       () {
@@ -101,7 +113,6 @@ void main() {
         expect(game.thenLastChange.phase, PhaseKind.lost);
         expect(game.thenOutcome.end, GameEnd.lost);
         expect(game.thenOutcome.stats, {'score': 0, 'moves': 1});
-        expect(game.whenPlacing(1, 0), isFalse);
       },
     );
 
@@ -150,7 +161,7 @@ void main() {
       final resumed = GameEngineTestApi.newGame(seed: 11).givenPlacedAt([
         [0, 0],
         [1, 0],
-      ]).whenResumedInANewSession();
+      ]).givenResumedInANewSession();
 
       resumed.whenPlacing(-1, 1);
 
