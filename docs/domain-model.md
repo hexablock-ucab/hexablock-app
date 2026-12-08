@@ -246,7 +246,7 @@ The originator is the state: it creates the snapshot (`toSnapshot`) and is the o
 
 1. The history listens to the engine and refreshes `latest` on every change. When the cause is `moveApplied`, it also keeps `before.toSnapshot()`, dropping the oldest beyond its limit; a new move clears the redo stack.
 2. `undo()` takes the last snapshot, asks `latest` for `restoredFrom(snapshot)`, gives the result to the engine through `IRestorable.restore`, and answers whether the engine took it (`false` when nothing can be undone or the phase refuses restores). What the snapshot leaves out stays as it is: Fit's move count keeps growing (FIT-4) and the clock keeps running.
-3. **Redo (Fit).** `undo()` pushes the snapshot of the state before the undo onto the redo stack; `redo()` restores it; a new move clears it.
+3. **Redo (Fit).** `undo()` pushes the snapshot of the state before the undo onto the redo stack; `redo()` restores it and answers whether the engine took it (`false` when nothing can be redone or the phase refuses restores); a new move clears it.
 4. In Merge a swipe that changes nothing is refused by `validate`, so it never reaches the history. The snapshot holds the tile source, so undo brings back the same next tile (MERGE-4), and `targetReached`, so undoing the move that reached 2048 shows the notice again when it is reached again (FR-64).
 
 **Why Memento and not Command.** §3.3 offers Command for "history, undo and redo". The states are immutable, and undoing a Merge move must also bring back the random source (MERGE-4): a Command's `undo` would have to keep the whole state before the move, which is exactly a Memento. So undo and redo are Memento, no class claims Command, and the moves are records (Lines, Sort, Merge) or classes that validate and apply themselves (Fit), without `execute` or `undo` (team decision 14 of 2026-11-24; confirmed on 2026-12-02).
@@ -758,7 +758,7 @@ domain · `hexablock_engine` · `core/capabilities` · Traces: C-21, FR-45
 
 Optional capability: redo an undone move.
 
-- **Operations:** `+canRedo() : bool`, `+redo() : void`
+- **Operations:** `+canRedo() : bool`, `+redo() : bool`
 
 #### `ITimed` — interface
 
@@ -804,10 +804,10 @@ Caretaker. Listens to the engine and refreshes latest on every change, restores 
 
 domain · `hexablock_engine` · `core/memento` · Memento (caretaker) · Traces: FR-45, FIT-4
 
-A history that also redoes: undo pushes the snapshot of the state before the undo onto the future stack; redo restores it; a change with cause moveApplied clears the future.
+A history that also redoes: undo pushes the snapshot of the state before the undo onto the future stack; redo restores it and answers whether the engine took it (false when nothing can be redone or the phase refuses restores, and then both stacks stay as they were); a change with cause moveApplied clears the future.
 
 - **Attributes:** `-future: List<TSnapshot>`
-- **Operations:** `+RedoableSnapshotHistory(target : IRestorable<TState>, initial : TState)`, `+canRedo() : bool`, `+undo() : bool`, `+redo() : void`
+- **Operations:** `+RedoableSnapshotHistory(target : IRestorable<TState>, initial : TState)`, `+canRedo() : bool`, `+undo() : bool`, `+redo() : bool`
 - **Relations:** generalization `SnapshotHistory`; realization `IRedoable`
 
 **Folder `core/random`**
