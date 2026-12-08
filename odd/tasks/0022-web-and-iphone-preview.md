@@ -2,7 +2,7 @@
 
 - **Status:** Verifying
 - **Owner:** Eduard Velasco
-- **Branch / PR:** `chore/web-ios-preview` · #47 (draft), base `fix/place-pieces`
+- **Branch / PR:** `chore/web-ios-preview` · #47 (draft), base `main`
 - **Requirements:** C-30, FR-08, FR-09, FR-16, NFR-02, NFR-07
 - **ADRs:** 0002, 0003, 0007, 0008, 0012
 
@@ -89,3 +89,4 @@ On the iPhone: run `tool/serve-lan.ps1`, accept the firewall prompt, open the pr
 - 2026-12-08 — The base `fix/place-pieces` advanced during the night; merged it (up to `cee3eb8`), keeping its asynchronous `buildGraph` with the required database. After the last merge: analyze, 541 tests, coverage (98.2 % and 99.1 %), architecture, test names, UI and class-model checks and the web build pass; the release build was replayed in Brave (four variants, progress kept).
 - 2026-12-08 — Observed, not part of this task: Hexa Lines shows the raw key `hexa-lines-does-not-fit` as its notice.
 - 2026-12-08 — Draft pull request #47 opened; CI green (`quality`, `commits`, `pr-title`). `flutter build apk --debug` also passes on Windows with `drift_flutter`.
+- 2026-12-08 — User: "toda la pila ya está fusionada en main. Al terminar, haz git merge origin/main en tu rama (sin rebase), resuelve conflictos conservando ambas entradas en AI_USAGE.md, y abre o reapunta tu PR contra main, no contra fix/place-pieces." Done: merged `main` (the stack reached it as squash commits, so the tree differs from `main` only in this task's files), every AI usage entry kept, #47 targets `main`. Analyze, format, 541 tests, coverage, architecture, UI, class-model, level-sync checks and the web build pass after the merge.
