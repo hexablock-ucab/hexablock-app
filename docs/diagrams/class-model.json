@@ -3347,7 +3347,7 @@
         {
           "name": "redo",
           "parameters": [],
-          "returns": "void",
+          "returns": "bool",
           "visibility": "public",
           "static": false,
           "abstract": true,
@@ -3872,7 +3872,7 @@
         {
           "name": "redo",
           "parameters": [],
-          "returns": "void",
+          "returns": "bool",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -3920,7 +3920,7 @@
         "FIT-4"
       ],
       "invariant": null,
-      "summary": "A history that also redoes: undo pushes the snapshot of the state before the undo onto the future stack; redo restores it; a change with cause moveApplied clears the future."
+      "summary": "A history that also redoes: undo pushes the snapshot of the state before the undo onto the future stack; redo restores it and answers whether the engine took it (false when nothing can be redone or the phase refuses restores, and then both stacks stay as they were); a change with cause moveApplied clears the future."
     },
     {
       "name": "IRandomSource",
@@ -7227,7 +7227,10 @@
           "visibility": "public",
           "static": false,
           "abstract": false,
-          "kind": "query"
+          "kind": "query",
+          "exceptions": [
+            "InvalidValueError"
+          ]
         },
         {
           "name": "withLifted",
@@ -7241,7 +7244,10 @@
           "visibility": "public",
           "static": false,
           "abstract": false,
-          "kind": "query"
+          "kind": "query",
+          "exceptions": [
+            "InvalidValueError"
+          ]
         },
         {
           "name": "withRotated",
@@ -7259,7 +7265,10 @@
           "visibility": "public",
           "static": false,
           "abstract": false,
-          "kind": "query"
+          "kind": "query",
+          "exceptions": [
+            "InvalidValueError"
+          ]
         }
       ],
       "literals": [],
@@ -9405,7 +9414,10 @@
           "visibility": "public",
           "static": false,
           "abstract": false,
-          "kind": "query"
+          "kind": "query",
+          "exceptions": [
+            "InvalidValueError"
+          ]
         },
         {
           "name": "withCascade",
@@ -9437,7 +9449,10 @@
           "visibility": "public",
           "static": false,
           "abstract": false,
-          "kind": "query"
+          "kind": "query",
+          "exceptions": [
+            "InvalidValueError"
+          ]
         }
       ],
       "literals": [],
