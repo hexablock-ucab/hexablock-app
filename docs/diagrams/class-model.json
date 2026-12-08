@@ -24645,6 +24645,12 @@
           "type": "IStateCodec<MergeState>",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "fourPerHundred",
+          "type": "int",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -24670,6 +24676,10 @@
             {
               "name": "codec",
               "type": "IStateCodec<MergeState>"
+            },
+            {
+              "name": "fourPerHundred",
+              "type": "int"
             }
           ],
           "returns": null,
@@ -24843,7 +24853,7 @@
         "NFR-01"
       ],
       "invariant": null,
-      "summary": "The Hexa Merge module: builds HexaMergeFactory with the seed, the configured radius, target 2048 and spawn odds, assembles the engine and wraps it in a GameSession with its presenter and codec. It saves games (FR-16) and has no levels; isBetter is the high-score order."
+      "summary": "The Hexa Merge module: builds HexaMergeFactory with the seed, the configured radius, target 2048 and the spawn odds it receives (fourPerHundred, 10 by default), assembles the engine and wraps it in a GameSession with its presenter and codec. It saves games (FR-16) and has no levels; isBetter is the high-score order."
     },
     {
       "name": "MergePresenter",
