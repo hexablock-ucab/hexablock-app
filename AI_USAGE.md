@@ -67,6 +67,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-04 | [How to play opens by itself the first time (FR-17)](#2026-12-04--how-to-play-opens-by-itself-the-first-time-fr-17-oddtasks0018-how-to-play-first-timemd) |
 | 2026-12-05 | [Sound effects and music (FR-09)](#2026-12-05--sound-effects-and-music-fr-09-oddtasks0019-soundmd) |
 | 2026-12-05 | [Place pieces where the player taps, the last one too](#2026-12-05--place-pieces-where-the-player-taps-the-last-one-too-oddtasks0020-place-piecesmd) |
+| 2026-12-08 | [Audit and merge of the stack #34 to #45](#2026-12-08--audit-and-merge-of-the-stack-34-to-45-oddtasks0021-stack-auditmd) |
 | 2026-12-01 | [Home, settings, themes and languages (E1)](#2026-12-01--home-settings-themes-and-languages-e1-oddtasks0008-home-settings-navigationmd) |
 | 2026-12-02 | [Home and settings on the final class model (E1)](#2026-12-02--home-and-settings-on-the-final-class-model-e1-oddtasks0008-home-settings-navigationmd) |
 | 2026-11-25 | [App skeleton: pub workspace, composition root and CI](#2026-11-25--app-skeleton-pub-workspace-composition-root-and-ci-oddtasks0001-bootstrap-workspacemd) |
@@ -656,7 +657,23 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** `dart analyze` reports nothing on the changed files; `check-test-names`, `check-architecture` and `dart format` pass. The rest runs in CI.
 - **Lessons:** Playing the build finds what the tests do not: no test placed the last piece of a tray.
 
-### 2026-12-08 — Web preview, LAN scripts and an unsigned IPA for iPhones without a Mac ([odd/tasks/0021-web-and-iphone-preview.md](odd/tasks/0021-web-and-iphone-preview.md))
+### 2026-12-08 — Audit and merge of the stack #34 to #45 ([odd/tasks/0021-stack-audit.md](odd/tasks/0021-stack-audit.md))
+
+- **Author:** Eduard Velasco
+- **Tool / model:** Claude Code (CLI), model Claude Opus 5.5, with `architecture-reviewer` and `odd-worker` subagents on the same model.
+- **Task:** Audit the thirteen pull requests of the stack before merging them in `main`, fix the blocking findings in the branch where each was born, approve and squash-merge in order.
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - "Read and run the instructions of prompts/2026-12-08-noche/N1-auditoria-y-fusion.md" (audit, fix the blocking findings, approve and merge the stack).
+  - "The usage limit interrupted you. Continue where you stopped; commit and push what already works after every step."
+- **Result:** Four independent audits; blocking fixes in #34 (redo answers whether it restored), #36 and #37 (state transitions keep their invariant; Sort and Fit Testing APIs; one act per test), #40 (Hexa Merge class model), #41 (Continue opens the picked game; presenters describe the tray, hints and notices; levels and the Lines catalog read from assets; victory, defeat and locking widget tests; use case scripts split) and #45 (drop anchor through `ITopology`). The tests grew from 371 to 541.
+- **Team modifications:** Pending review by Valentina and Ali of the fixes made in their branches.
+- **Errors and corrections:**
+  - A merge of `feat/sound` into `fix/place-pieces` was pushed with four failing tests because the command filtered out the failure lines; found when reading the full output, fixed in the next commit before the merge of #45.
+  - The first commit message of the #41 fix was longer than commitlint allows and the next commit swallowed its staged files; undone with `git reset --soft` before any push.
+- **Verification:** before every push, `flutter analyze --fatal-infos --fatal-warnings`, `node tool/run-tests.mjs`, `check-coverage`, `check-architecture`, `check-test-names`, `generate-ui --check` and `class-model/generate.mjs --check`; CI green on every pull request before its merge.
+- **Lessons:** A stack merged by squash needs each branch to contain the one below; checking that the merge of `main` changes no file turns every conflict into a mechanical choice. Never filter a test run down to its summary line before reading whether it failed.
+
+### 2026-12-08 — Web preview, LAN scripts and an unsigned IPA for iPhones without a Mac ([odd/tasks/0022-web-and-iphone-preview.md](odd/tasks/0022-web-and-iphone-preview.md))
 
 - **Author:** Eduard Velasco
 - **Tool / model:** Claude Code, Claude Sonnet 5.5 (main session; `architecture-reviewer` for the layer change); Context7 for the drift web setup; Playwright with Brave and WebKit to play the web build.
@@ -708,6 +725,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-02 | The adapters rule matched `hexablock_application` as if it were `hexablock_app`; E1 was pushed without running `check-architecture.mjs` | The `quality` check of PR #33 | Tooling |
 | 2026-12-02 | Part 2 worker wrote engine code before tests instead of RED → GREEN; `TileColor` doc comment named variants in `core/`; `IUndoable.undo()` as `void` made `CapabilitySet.undo()` answer `true` on refused restores | Reported in task log and validated with 3 deliberate mutations (5 tests failed); grep check; review and T9 RED → GREEN fix | Process / Design |
 | 2026-12-04 | One test in `game_engine_test.dart` performed a second Act inside Assert and another called a `when*` helper in Arrange | T9 audit of `packages/hexablock_engine/test/` against AAA rules | Testing |
+| 2026-12-08 | A merge pushed with four failing tests because the output was filtered; a commit that swallowed the staged files of a rejected one | Reading the full test output; `git show --stat` before pushing | Process |
 - **Impact on productivity and quality:** TODO.
 
 ## Effective prompts

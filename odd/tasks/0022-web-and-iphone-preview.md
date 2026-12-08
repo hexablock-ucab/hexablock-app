@@ -1,4 +1,4 @@
-# 0021 — Preview the app on the web and on an iPhone without a Mac
+# 0022 — Preview the app on the web and on an iPhone without a Mac
 
 - **Status:** Verifying
 - **Owner:** Eduard Velasco
