@@ -5,6 +5,7 @@ import 'package:test/test.dart';
 
 import '../support/level_file_mother.dart';
 import '../support/random_mother.dart';
+import '../support/square_topology.dart';
 
 class _StillClock implements IClock {
   @override
@@ -53,7 +54,7 @@ HexaMergeEngine _mergeGame() => const GameAssembler()
 
 void main() {
   group('LinesPresenter', () {
-    const presenter = LinesPresenter();
+    final presenter = LinesPresenter(HexTopology());
 
     test(
       'should_place_the_tray_piece_when_the_player_drops_it_on_the_board',
@@ -117,7 +118,7 @@ void main() {
   });
 
   group('FitPresenter', () {
-    const presenter = FitPresenter();
+    final presenter = FitPresenter(HexTopology());
 
     test('should_place_turn_and_lift_pieces_when_the_player_drops_rotates_and_lifts', () {
       final game = _fitGame();
@@ -229,7 +230,7 @@ void main() {
         Coordinate(const [2, 0]),
       ];
 
-      final anchor = dropAnchor(line, const [3, -1]);
+      final anchor = dropAnchor(HexTopology(), line, const [3, -1]);
 
       expect(anchor, Coordinate(const [2, -1]));
     });
@@ -239,9 +240,46 @@ void main() {
         Coordinate(const [0, 0]),
       ];
 
-      final anchor = dropAnchor(dot, const [1, 2]);
+      final anchor = dropAnchor(HexTopology(), dot, const [1, 2]);
 
       expect(anchor, Coordinate(const [1, 2]));
+    });
+
+    test('should_put_the_cell_nearest_the_others_on_the_tapped_cell_when_a_bent_piece_is_dropped', () {
+      final arc = [
+        Coordinate(const [1, 0]),
+        Coordinate(const [1, -1]),
+        Coordinate(const [0, -1]),
+        Coordinate(const [-1, 0]),
+      ];
+
+      final anchor = dropAnchor(HexTopology(), arc, const [0, 0]);
+
+      expect(anchor, Coordinate(const [0, 1]));
+    });
+
+    test('should_put_the_centre_cell_on_the_tapped_cell_when_a_bar_of_three_square_cells_is_dropped', () {
+      final bar = [
+        Coordinate(const [0, 0]),
+        Coordinate(const [0, 1]),
+        Coordinate(const [0, 2]),
+      ];
+
+      final anchor = dropAnchor(SquareTopology(), bar, const [5, 5]);
+
+      expect(anchor, Coordinate(const [5, 4]));
+    });
+
+    test('should_put_the_corner_on_the_tapped_cell_when_an_l_of_three_square_cells_is_dropped', () {
+      final corner = [
+        Coordinate(const [0, 0]),
+        Coordinate(const [1, 0]),
+        Coordinate(const [1, -1]),
+      ];
+
+      final anchor = dropAnchor(SquareTopology(), corner, const [0, 0]);
+
+      expect(anchor, Coordinate(const [-1, 0]));
     });
   });
 

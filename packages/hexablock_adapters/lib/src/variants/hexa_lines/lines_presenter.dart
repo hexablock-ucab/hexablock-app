@@ -9,10 +9,13 @@ import '../drop_anchor.dart';
 /// middle of the piece on the cell the player chose ([dropAnchor]). Occupied
 /// cells are presented by color name, the pieces still in the tray with
 /// their slot, cells and color name, and the score and the streak as
-/// statistics.
+/// statistics. The middle of a piece is found on the [ITopology] it
+/// receives (C-31).
 class LinesPresenter implements IVariantPresenter<LinesMove, LinesState> {
-  /// The presenter; it holds no state.
-  const LinesPresenter();
+  /// The presenter on the board geometry [topology]; it holds no state.
+  const LinesPresenter(ITopology topology) : _topology = topology;
+
+  final ITopology _topology;
 
   @override
   bool understands(PlayerIntent intent) => intent.gesture == Gesture.drop;
@@ -24,7 +27,7 @@ class LinesPresenter implements IVariantPresenter<LinesMove, LinesState> {
       slot: intent.slot,
       at: piece == null
           ? Coordinate(intent.cell)
-          : dropAnchor(piece.cells, intent.cell),
+          : dropAnchor(_topology, piece.cells, intent.cell),
     );
   }
 

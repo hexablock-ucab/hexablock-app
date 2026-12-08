@@ -23341,11 +23341,23 @@
       "folder": "variants/hexa_lines",
       "scope": "hexa-lines",
       "typeParameters": [],
-      "attributes": [],
+      "attributes": [
+        {
+          "name": "topology",
+          "type": "ITopology",
+          "visibility": "private",
+          "static": false
+        }
+      ],
       "operations": [
         {
           "name": "LinesPresenter",
-          "parameters": [],
+          "parameters": [
+            {
+              "name": "topology",
+              "type": "ITopology"
+            }
+          ],
           "returns": null,
           "visibility": "public",
           "static": false,
@@ -23446,6 +23458,15 @@
           "target": "SessionView",
           "targetType": "SessionView",
           "label": "creates"
+        },
+        {
+          "type": "association",
+          "target": "ITopology",
+          "targetType": "ITopology",
+          "label": null,
+          "multiplicity": "1",
+          "role": "topology",
+          "bindings": null
         }
       ],
       "patterns": [
@@ -23460,7 +23481,7 @@
         "FR-34"
       ],
       "invariant": null,
-      "summary": "Hexa Lines: understands a drop, which becomes a LinesMove (the slot and the Coordinate of the cell); presents the board colors, the three tray pieces, score and streak. Its tray is pick; it tells no notice."
+      "summary": "Hexa Lines: understands a drop, which becomes a LinesMove (the slot and the anchor that puts the middle of the piece on the chosen cell, found on its ITopology); presents the board colors, the three tray pieces, score and streak. Its tray is pick; it tells no notice."
     },
     {
       "name": "AssetLinesCatalog",
@@ -23939,11 +23960,23 @@
       "folder": "variants/hexa_fit",
       "scope": "hexa-fit",
       "typeParameters": [],
-      "attributes": [],
+      "attributes": [
+        {
+          "name": "topology",
+          "type": "ITopology",
+          "visibility": "private",
+          "static": false
+        }
+      ],
       "operations": [
         {
           "name": "FitPresenter",
-          "parameters": [],
+          "parameters": [
+            {
+              "name": "topology",
+              "type": "ITopology"
+            }
+          ],
           "returns": null,
           "visibility": "public",
           "static": false,
@@ -24044,6 +24077,15 @@
           "target": "SessionView",
           "targetType": "SessionView",
           "label": "creates"
+        },
+        {
+          "type": "association",
+          "target": "ITopology",
+          "targetType": "ITopology",
+          "label": null,
+          "multiplicity": "1",
+          "role": "topology",
+          "bindings": null
         }
       ],
       "patterns": [
@@ -24059,7 +24101,7 @@
         "FR-44"
       ],
       "invariant": null,
-      "summary": "Hexa Fit: understands drop (PlaceFitPiece), lift (RemoveFitPiece of the piece at that cell) and rotate (RotateFitPiece by one step); presents covered cells by piece, the free pieces in their orientation (FitPiece.cells()) and the moves. Its tray is pickAndRotate, also with one piece left; it tells no notice."
+      "summary": "Hexa Fit: understands drop (PlaceFitPiece with the middle of the piece on the chosen cell, found on its ITopology), lift (RemoveFitPiece of the piece at that cell) and rotate (RotateFitPiece by one step); presents covered cells by piece, the free pieces in their orientation (FitPiece.cells()) and the moves. Its tray is pickAndRotate, also with one piece left; it tells no notice."
     },
     {
       "name": "FitLevelMapper",

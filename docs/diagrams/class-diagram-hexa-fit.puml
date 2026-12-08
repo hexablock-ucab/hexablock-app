@@ -164,7 +164,7 @@ package "hexablock_adapters / variants/hexa_fit" {
   }
   class FitPresenter << (●,#2F6DB5) >> #DCEBFA {
     --
-    +FitPresenter()
+    +FitPresenter(topology : ITopology)
     +understands(intent : PlayerIntent) : bool
     +toMove(intent : PlayerIntent, state : FitState) : FitMove
     +present(state : FitState, phase : PhaseKind) : SessionView
@@ -283,6 +283,7 @@ HexaFitModule --> "1" FitLevelMapper : levelMapper
 HexaFitModule --> "1" IVariantPresenter : presenter
 FitPresenter ..|> IVariantPresenter : <TMove -> FitMove, TState -> FitState>
 FitPresenter --> SessionView : creates >
+FitPresenter --> "1" ITopology : topology
 FitLevelMapper --> "1" TopologyRegistry : topologies
 FitLevelMapper --> "1" LevelMapper : levels
 FitLevelMapper --> FitLevelBuilder : creates >

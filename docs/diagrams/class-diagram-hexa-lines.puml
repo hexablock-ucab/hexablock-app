@@ -127,7 +127,7 @@ package "hexablock_adapters / variants/hexa_lines" {
   }
   class LinesPresenter << (●,#2F6DB5) >> #DCEBFA {
     --
-    +LinesPresenter()
+    +LinesPresenter(topology : ITopology)
     +understands(intent : PlayerIntent) : bool
     +toMove(intent : PlayerIntent, state : LinesState) : LinesMove
     +present(state : LinesState, phase : PhaseKind) : SessionView
@@ -251,6 +251,7 @@ HexaLinesModule --> "1" IVariantPresenter : presenter
 HexaLinesModule --> "1" IStateCodec : codec
 LinesPresenter ..|> IVariantPresenter : <TMove -> LinesMove, TState -> LinesState>
 LinesPresenter --> SessionView : creates >
+LinesPresenter --> "1" ITopology : topology
 AssetLinesCatalog --> "1" IAssetReader : assets
 AssetLinesCatalog --> LinesPiece : creates >
 LinesStateMapper ..|> IStateCodec : <TState -> LinesState>
