@@ -8,7 +8,7 @@ This file documents every significant use of AI tools in this repository, as the
 |---|---|---|
 | Claude Code | 2.1.312 — Sonnet 5.5 (main session, exploration, verification, review), Opus (implementation sub-agent) | Coding agent in the terminal: exploration, test-first implementation, independent verification and design review. |
 | Claude (claude.ai, agent session) | Configured model: Claude Opus 5.5 | Course research, requirement analysis, repository and tooling setup, documentation drafts. |
-| Google Antigravity | Gemini 4 Neon, Claude Sonnet | Architecture decision drafting, cross-repo contract alignment, test-first variant and presenter implementation, documentation, and local check verification. |
+| Google Antigravity | Gemini 4 Neon, Gemini 4 Carbon, Claude Sonnet | Architecture decision drafting, cross-repo contract alignment, test-first variant and presenter implementation, drag-and-drop UI and domain extension, documentation, and local check verification. |
 | Context7 MCP | — | Up-to-date library documentation. |
 | Dart MCP server (`dart-flutter` plugin) | 1.0.7 | Analyzer, tests and Flutter guidance. |
 
@@ -77,6 +77,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-04 | [Hexa Lines and Hexa Merge variants and presenters (E3 and E6, part 1)](#2026-12-04--hexa-lines-and-hexa-merge-variants-and-presenters-e3-and-e6-part-1-oddtasks0014-hexa-lines-and-merge-variantsmd) |
 | 2026-12-04 | [Playable four variants: Layer 2 sessions/use cases, Layer 3 Drift persistence, and 4-variant Flutter UI (B2)](#2026-12-04--playable-four-variants-layer-2-sessionsuse-cases-layer-3-drift-persistence-and-4-variant-flutter-ui-b2-oddtasks0015-playable-four-variantsmd) |
 | 2026-12-08 | [Credits and licenses screen (S20)](#2026-12-08--credits-and-licenses-screen-s20-oddtasks0026-creditsmd) |
+| 2026-12-08 | [Drag-and-drop piece placement, Fit relocation and full Fit tray](#2026-12-08--drag-and-drop-piece-placement-fit-relocation-and-full-fit-tray-oddtasks0024-drag-and-dropmd) |
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
 
@@ -687,6 +688,24 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** `generate-ui --check`, `check-test-names`, `check-architecture` and `dart format` pass; the rendered mockup 11 differs from the old PNG only in the changed hint. The widget tests run in CI.
 - **Lessons:** A credits screen must list what the build ships, not what the mockups used.
 
+### 2026-12-08 — Drag-and-drop piece placement, Fit relocation and full Fit tray ([odd/tasks/0024-drag-and-drop.md](odd/tasks/0024-drag-and-drop.md))
+
+- **Author:** Eduard Velasco
+- **Tool / model:** Google Antigravity, configured model Gemini 4 Carbon.
+- **Task:** Replace tap-only piece placement in Hexa Lines and Hexa Fit with real-time drag-and-drop (upward finger lift, short-radius magnetic snap, live valid/invalid board shading from design tokens, animated bounce-back), add atomic placed-piece relocation in Hexa Fit (`FIT-8`), render the full scrollable Hexa Fit tray with left/right 60° rotation buttons, keep accessible tap placement, and verify 3-piece Hexa Lines tray completion and refill (`FR-32`, `FR-40` to `FR-45`, `C-20`, `C-22`, `C-31`, `NFR-01`, `NFR-07`).
+- **Prompts (faithful paraphrase; originals in Spanish):**
+  - "Read and execute `N3-arrastrar-y-bandeja.md` and `00-comun.md`: add drag-and-drop in Lines and Fit with finger offset, magnet snap, real-time valid/invalid board shading from `docs/ui/tokens.json`, animated return on invalid/off-board drop, engine-driven fit query without variant conditionals in `game_screen.dart`, new rule `FIT-8` (`RelocateFitPiece` in 1 move with single-step undo/redo, 0-move bounce-back when invalid, 1-move lift when dropped off-board), full scrollable Fit tray with 60° rotate-left and rotate-right buttons while off-board, a test reproducing the 3-piece Lines tray issue, isolated `DraggedPiece` widget for tomorrow's restyling, and unit + drag widget tests."
+  - "The usage limit interrupted you. Commit and push after each step. Notice: the entire PR stack is now merged into `main`; merge `origin/main` without rebase (preserving all `AI_USAGE.md` entries and `main`'s fixes in `FitState`, the tray, and `dropAnchor`), renumber ODD task `0021` to `0024`, run all quality gates, push, and open/retarget a draft PR against `main` with open questions for Eduard."
+- **Result:** Documented `FIT-8` and updated `FIT-2`/`FIT-4`/`FIT-5` in `docs/game-rules.md`; added `GameEngine.accepts`, `RelocateFitPiece`, `FitState.pieces`/`canRelocate`/`withRelocated` (with invariant checks), signed non-zero steps in `RotateFitPiece`/`FitState.withRotated`, and cleaned up `LinesState.canPlace`; added `IPlayableSession.accepts`/`GameSession.accepts`, `ICanApplyMoveUseCase`/`CanApplyMoveUseCase`, signed `PlayerIntent.rotate`, and `PieceView` placement/rotation flags; adapted `FitPresenter`, topology-generic `dropMiddleCell`/`dropFootprint`, and `GameViewModel` (`pieceFitsAt`, `canLiftPieceAt`); added `drop-valid`/`drop-invalid` tokens in `docs/ui/tokens.json` and preview shading in `HexBoardRenderer`; isolated `DraggedPiece` (`app/lib/game/dragged_piece.dart`) and added drag-and-drop, magnet snap, return animations, and the full Fit tray in `GameScreen` obeying `SessionView.trayUse` with zero variant conditionals; updated `docs/diagrams/class-model.json` and 16 generated files; added unit tests across all packages and 7 drag widget tests with a deterministic `FixedClock` in `AppTestApi`.
+- **Team modifications:** Pending review by Eduard Velasco in draft PR against `main` (including physical-device check of the 44 dp finger lift, `1.45 * cellSize` magnet radius, and `0.3` opacity attenuation on placed Fit tray pieces).
+- **Errors and corrections:**
+  - A broad edit on `class-model.json` initially added `accepts` to `CapabilitySet` as well as `GameSession`; caught immediately by inspecting matches and verified with `node tool/class-model/generate.mjs --check`.
+  - One new widget test name missed `_when_`, caught by `node tool/check-test-names.mjs` and renamed before commit.
+  - Under `node tool/run-tests.mjs`, the 3-piece Hexa Lines drag widget test failed intermittently because `AppTestApi` let `CompositionRoot` default to wall-clock `SystemClock` for session seeding; fixed by injecting a deterministic `FixedClock` double in `AppTestApi` (NFR-05).
+  - When merging `origin/main`, `FitPresenter._anchor` in `main` searched only `state.freePieces`; updated to search `state.pieces` so `dropAnchor(_topology, ...)` anchors placed pieces during `RelocateFitPiece` as well.
+- **Verification:** `dart format --output=none --set-exit-if-changed .`, `flutter analyze --fatal-infos`, `node tool/run-tests.mjs` (571 tests passing), `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, `node tool/generate-ui.mjs --check`, `node tool/check-coverage.mjs` (`98.3%` in `hexablock_engine`, `99.1%` in `hexablock_application`), `node tool/class-model/generate.mjs --check`, and `node --test "tool/**/*.test.mjs"`.
+- **Lessons:** Widget tests of endless seeded games must inject a deterministic `IClock` double into `CompositionRoot` because `StartGameUseCase` derives the session seed from `IClock.now`; and aligning `HexBoardRenderer.paintPiece` (centered on cell centroid) with `dropAnchor` (anchored on the BFS middle cell over `ITopology`) requires compensating by `pieceCellOffset(piece, middleCell)` so the floating preview matches the shaded footprint pixel-for-pixel.
+
 ## Critical evaluation
 
 - **Approximate share of code with AI assistance:** TODO (updated at the end of the project).
@@ -727,6 +746,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-02 | Part 2 worker wrote engine code before tests instead of RED → GREEN; `TileColor` doc comment named variants in `core/`; `IUndoable.undo()` as `void` made `CapabilitySet.undo()` answer `true` on refused restores | Reported in task log and validated with 3 deliberate mutations (5 tests failed); grep check; review and T9 RED → GREEN fix | Process / Design |
 | 2026-12-04 | One test in `game_engine_test.dart` performed a second Act inside Assert and another called a `when*` helper in Arrange | T9 audit of `packages/hexablock_engine/test/` against AAA rules | Testing |
 | 2026-12-08 | A merge pushed with four failing tests because the output was filtered; a commit that swallowed the staged files of a rejected one | Reading the full test output; `git show --stat` before pushing | Process |
+| 2026-12-08 | One drag widget test lacked `_when_` in its name; `AppTestApi` defaulted to `SystemClock` and caused wall-clock seed flakiness in Hexa Lines drag tests | `check-test-names.mjs`; full `node tool/run-tests.mjs` run | Testing |
 - **Impact on productivity and quality:** TODO.
 
 ## Effective prompts
