@@ -5897,7 +5897,7 @@
         "FR-31"
       ],
       "invariant": "exactly 3 slots; each holds a piece or nothing.",
-      "summary": "The three slots of offered pieces. A taken slot stays empty until the tray is empty; pieceAt answers only where hasPieceAt. refilled draws three pieces and returns the source after them."
+      "summary": "The three slots of offered pieces; a slot may be empty (the Dart list holds null there). A taken slot stays empty until the tray is empty; pieceAt answers only where hasPieceAt. refilled draws three pieces and returns the source after them."
     },
     {
       "name": "LinesPiece",
@@ -10559,7 +10559,7 @@
         "NFR-05"
       ],
       "invariant": null,
-      "summary": "Creates the whole Hexa Merge family: a regular board of the configured radius (2, FR-60) through BoardBuilder, the rules with the reusable SlideMergeRule<NumberTile> and the scoring policy (createScoringPolicy: MergeScoringPolicy), a state with two spawned tiles from its piece source (createPieceSource: a SeededPieceSource over a TileSpawnRecipe), the capability undo (one step, no redo), and the high-score progress model. Target (2048) and spawn odds are configuration."
+      "summary": "Creates the whole Hexa Merge family: a regular board of the configured radius (2, FR-60) through BoardBuilder, the rules with the reusable SlideMergeRule<NumberTile> and the scoring policy (createScoringPolicy: MergeScoringPolicy), a state with two spawned tiles from its piece source (createPieceSource: a SeededPieceSource over a TileSpawnRecipe), the capability undo (one step, no redo), and the high-score progress model. Target and spawn odds are configuration: the target goes to MergeState.start and may be absent (then 2048); the odds default to 10 in 100."
     },
     {
       "name": "NumberTile",
@@ -10707,14 +10707,14 @@
           "static": false
         },
         {
-          "name": "targetReached",
-          "type": "bool",
+          "name": "target",
+          "type": "NumberTile",
           "visibility": "private",
           "static": false
         },
         {
-          "name": "lastDirection",
-          "type": "int",
+          "name": "targetReached",
+          "type": "bool",
           "visibility": "private",
           "static": false
         },
@@ -10736,6 +10736,10 @@
             {
               "name": "source",
               "type": "IPieceSource<TileSpawn>"
+            },
+            {
+              "name": "target",
+              "type": "NumberTile"
             }
           ],
           "returns": "MergeState",
@@ -10760,8 +10764,16 @@
               "type": "IPieceSource<TileSpawn>"
             },
             {
+              "name": "target",
+              "type": "NumberTile"
+            },
+            {
               "name": "targetReached",
               "type": "bool"
+            },
+            {
+              "name": "mergedLastMove",
+              "type": "Map<Coordinate, NumberTile>"
             }
           ],
           "returns": null,
@@ -10792,6 +10804,15 @@
           "kind": "query"
         },
         {
+          "name": "target",
+          "parameters": [],
+          "returns": "NumberTile",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
           "name": "targetReached",
           "parameters": [],
           "returns": "bool",
@@ -10801,18 +10822,18 @@
           "kind": "query"
         },
         {
-          "name": "lastDirection",
+          "name": "mergedLastMove",
           "parameters": [],
-          "returns": "int",
+          "returns": "Map<Coordinate, NumberTile>",
           "visibility": "public",
           "static": false,
           "abstract": false,
           "kind": "query"
         },
         {
-          "name": "mergedLastMove",
+          "name": "targetReachedCellsLastMove",
           "parameters": [],
-          "returns": "Map<Coordinate, NumberTile>",
+          "returns": "List<Coordinate>",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -10851,33 +10872,15 @@
           "kind": "query"
         },
         {
-          "name": "withSlid",
+          "name": "withSlideApplied",
           "parameters": [
             {
               "name": "board",
               "type": "Board<NumberTile>"
             },
             {
-              "name": "direction",
-              "type": "int"
-            }
-          ],
-          "returns": "MergeState",
-          "visibility": "public",
-          "static": false,
-          "abstract": false,
-          "kind": "query"
-        },
-        {
-          "name": "afterMerges",
-          "parameters": [
-            {
               "name": "merged",
-              "type": "MergedBoard<NumberTile>"
-            },
-            {
-              "name": "target",
-              "type": "NumberTile"
+              "type": "Map<Coordinate, NumberTile>"
             }
           ],
           "returns": "MergeState",
@@ -10901,9 +10904,18 @@
           "kind": "query"
         },
         {
-          "name": "withSpawn",
+          "name": "withTargetReached",
           "parameters": [],
           "returns": "MergeState",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "withTileSpawned",
+          "parameters": [],
+          "returns": "SpawnedState",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -10950,6 +10962,15 @@
         },
         {
           "type": "association",
+          "target": "NumberTile",
+          "targetType": "NumberTile",
+          "label": null,
+          "multiplicity": "1",
+          "role": "target",
+          "bindings": null
+        },
+        {
+          "type": "association",
           "target": "MergeSnapshot",
           "targetType": "MergeSnapshot",
           "label": "creates"
@@ -10963,14 +10984,17 @@
       ],
       "traces": [
         "FR-60",
+        "FR-62",
+        "FR-63",
         "FR-64",
         "FR-65",
         "FR-66",
         "FR-16",
+        "MERGE-4",
         "SCORE-2"
       ],
       "invariant": "score >= 0.",
-      "summary": "The state of a Hexa Merge game. start spawns two tiles (MERGE-3). withSlid keeps the compacted board and the direction of the swipe; afterMerges keeps the board after the collisions and the merged tiles with their cells, and sets targetReached when a merged value reaches the target; undoing that move restores targetReached = false, so the notice can show again. Saved whole for FR-16 (the unnamed constructor is the codec's); sourceCursor is the generator state."
+      "summary": "The state of a Hexa Merge game. start spawns two tiles (MERGE-3); its target may be absent and then defaults to 2048 (FR-64). withSlideApplied keeps the board after the slide and the merged tiles with their cells (mergedLastMove); targetReachedCellsLastMove gives the cells whose merged tile reaches the target; withTargetReached records the first time; withTileSpawned adds one tile on an empty cell and answers the new state with that cell. Undoing the move that reached the target restores targetReached = false, so the notice can show again. Saved whole for FR-16 (the unnamed constructor is the codec's); sourceCursor is the generator state."
     },
     {
       "name": "MergeSnapshot",
@@ -10998,8 +11022,8 @@
           "static": false
         },
         {
-          "name": "source",
-          "type": "IPieceSource<TileSpawn>",
+          "name": "sourceCursor",
+          "type": "int",
           "visibility": "private",
           "static": false
         },
@@ -11023,8 +11047,8 @@
               "type": "int"
             },
             {
-              "name": "source",
-              "type": "IPieceSource<TileSpawn>"
+              "name": "sourceCursor",
+              "type": "int"
             },
             {
               "name": "targetReached",
@@ -11032,7 +11056,7 @@
             }
           ],
           "returns": null,
-          "visibility": "public",
+          "visibility": "package",
           "static": false,
           "abstract": false,
           "kind": "constructor"
@@ -11056,9 +11080,9 @@
           "kind": "query"
         },
         {
-          "name": "source",
+          "name": "sourceCursor",
           "parameters": [],
-          "returns": "IPieceSource<TileSpawn>",
+          "returns": "int",
           "visibility": "package",
           "static": false,
           "abstract": false,
@@ -11084,15 +11108,6 @@
           "multiplicity": "1",
           "role": "board",
           "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "IPieceSource",
-          "targetType": "IPieceSource<TileSpawn>",
-          "label": null,
-          "multiplicity": "1",
-          "role": "source",
-          "bindings": null
         }
       ],
       "patterns": [
@@ -11107,7 +11122,8 @@
         "FR-66"
       ],
       "invariant": null,
-      "summary": "Memento of Hexa Merge: board, score, the tile source with its generator state, and whether the target was reached. Undo brings back the same next tile (MERGE-4). Only MergeState reads it, through package queries (the wide interface of Memento)."
+      "summary": "Memento of Hexa Merge: board, score, the cursor of the tile source (its generator state) and whether the target was reached. Undo brings back the same next tile (MERGE-4): MergeState rebuilds its source at the cursor (restoredAt). Only MergeState creates it and reads it: the constructor is library-private (~) and the reads are package queries (the wide interface of Memento); in Dart the snapshot is a part of merge_state.dart and MergeState reads its private fields.",
+      "constructorVisibility": "package"
     },
     {
       "name": "HexaMergeRules",
@@ -11121,20 +11137,14 @@
       "typeParameters": [],
       "attributes": [
         {
-          "name": "slide",
-          "type": "SlideMergeRule<NumberTile>",
-          "visibility": "private",
-          "static": false
-        },
-        {
           "name": "scoring",
           "type": "IScoringPolicy<MergeState>",
           "visibility": "private",
           "static": false
         },
         {
-          "name": "target",
-          "type": "NumberTile",
+          "name": "slideRule",
+          "type": "SlideMergeRule<NumberTile>",
           "visibility": "private",
           "static": false
         }
@@ -11144,16 +11154,12 @@
           "name": "HexaMergeRules",
           "parameters": [
             {
-              "name": "slide",
-              "type": "SlideMergeRule<NumberTile>"
-            },
-            {
               "name": "scoring",
               "type": "IScoringPolicy<MergeState>"
             },
             {
-              "name": "target",
-              "type": "NumberTile"
+              "name": "slideRule",
+              "type": "SlideMergeRule<NumberTile>"
             }
           ],
           "returns": null,
@@ -11281,20 +11287,20 @@
         },
         {
           "type": "association",
-          "target": "SlideMergeRule",
-          "targetType": "SlideMergeRule<NumberTile>",
-          "label": null,
-          "multiplicity": "1",
-          "role": "slide",
-          "bindings": null
-        },
-        {
-          "type": "association",
           "target": "IScoringPolicy",
           "targetType": "IScoringPolicy<MergeState>",
           "label": null,
           "multiplicity": "1",
           "role": "scoring",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "SlideMergeRule",
+          "targetType": "SlideMergeRule<NumberTile>",
+          "label": null,
+          "multiplicity": "1",
+          "role": "slideRule",
           "bindings": null
         },
         {
@@ -11338,7 +11344,7 @@
         "C-19c"
       ],
       "invariant": null,
-      "summary": "Orchestrates; the reusable rule and the state hold the logic, in the steps of §3.1. validate: the direction is one of the board's and the swipe changes something (SlideMergeRule.changes), else \"hexa-merge-nothing-moves\", so a useless swipe never reaches the history. apply: SlideMergeRule.compact moves the tiles to the edge and state.withSlid keeps the board and the direction. resolve runs the resolution rule, merge on collision: SlideMergeRule.mergeCollisions, state.afterMerges, the scoring policy's points, state.withPointsAdded, then state.withSpawn adds one tile in an empty cell; TilesMerged, TileSpawned and, the first time, TargetReached are the events. evaluate: lost when SlideMergeRule.canSlide is false (MERGE-1). Strategy context of IScoringPolicy. outcomeOf: the end and the statistics \"score\"."
+      "summary": "Orchestrates; the reusable rule and the state hold the logic. validate: the direction is one of the board's and the swipe changes something (SlideMergeRule.changes), else \"hexa-merge-nothing-moves\", so a useless swipe never reaches the history. apply: SlideMergeRule.compact moves the tiles to the edge, SlideMergeRule.mergeCollisions merges each pair once (MERGE-2), and state.withSlideApplied keeps the board and the merged tiles. resolve: the scoring policy gives the points of the merges and state.withPointsAdded adds them; the first time state.targetReachedCellsLastMove() is not empty, state.withTargetReached records it; state.withTileSpawned adds one tile in an empty cell. TilesMerged (when tiles merged), TargetReached (the first time) and TileSpawned are the events. evaluate: lost when SlideMergeRule.canSlide is false (MERGE-1). Strategy context of IScoringPolicy. outcomeOf: the end and the statistics \"score\"."
     },
     {
       "name": "TileSpawn",
@@ -11396,7 +11402,7 @@
           "kind": "query"
         },
         {
-          "name": "cellIn",
+          "name": "selectCell",
           "parameters": [
             {
               "name": "empty",
@@ -11603,7 +11609,7 @@
           "parameters": [
             {
               "name": "cells",
-              "type": "List<Coordinate>"
+              "type": "Iterable<Coordinate>"
             }
           ],
           "returns": null,
@@ -11717,8 +11723,8 @@
           "name": "TargetReached",
           "parameters": [
             {
-              "name": "at",
-              "type": "Coordinate"
+              "name": "cells",
+              "type": "Iterable<Coordinate>"
             }
           ],
           "returns": null,
@@ -11755,7 +11761,7 @@
         "MERGE-1"
       ],
       "invariant": null,
-      "summary": "The target tile (2048) appeared for the first time (kind \"target-reached\"); the cell is where it lies."
+      "summary": "The target tile (2048) appeared for the first time (kind \"target-reached\"); the cells are those whose merged tile reached the target on that move."
     },
     {
       "name": "IListGamesUseCase",
@@ -26440,6 +26446,19 @@
       "summary": "Swipe in one of the topology's directions.",
       "traces": [
         "FR-61"
+      ]
+    },
+    {
+      "name": "SpawnedState",
+      "fields": "({MergeState state, Coordinate at})",
+      "layer": "domain",
+      "package": "hexablock_engine",
+      "folder": "variants/hexa_merge",
+      "scope": "hexa-merge",
+      "checkedBy": "`MergeState.withTileSpawned`: `at` was an empty cell before the spawn and holds the new tile in `state`",
+      "summary": "The state after one tile spawned and the cell where it appeared. The Dart code writes this record inline as the return type of withTileSpawned.",
+      "traces": [
+        "FR-63"
       ]
     },
     {
