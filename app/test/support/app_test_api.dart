@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock_adapters/hexablock_adapters.dart';
+import 'package:hexablock_app/app_info.dart';
 import 'package:hexablock_app/composition_root.dart';
 import 'package:hexablock_app/game/game_screen.dart';
 import 'package:hexablock_app/l10n/app_strings.dart';
@@ -200,6 +201,16 @@ class AppTestApi {
   /// The player taps the settings button of the home screen.
   Future<void> whenThePlayerOpensTheSettings() =>
       _tap(ScreenKeys.settingsButton);
+
+  /// The player opens the credits from the settings.
+  Future<void> whenThePlayerOpensTheCredits() async {
+    await _tap(ScreenKeys.settingsButton);
+    await _tap(ScreenKeys.creditsRow);
+  }
+
+  /// The player taps the open-source licenses row of the credits.
+  Future<void> whenThePlayerOpensTheLicenses() =>
+      _tap(ScreenKeys.openSourceLicenses);
 
   /// The player taps the card of [gameId].
   Future<void> whenThePlayerOpensTheGame(String gameId) =>
@@ -473,6 +484,22 @@ class AppTestApi {
   /// The settings screen is on top.
   void thenTheSettingsScreenIsShown() {
     expect(find.byKey(ScreenKeys.settings), findsOneWidget);
+  }
+
+  /// The credits show the team and the version of the app in [language].
+  void thenTheCreditsShowTheTeamAndTheVersion(Language language) {
+    expect(find.byKey(ScreenKeys.credits), findsOneWidget);
+    expect(find.text('Valentina Maza'), findsOneWidget);
+    final version = _tester.widget<Text>(find.byKey(ScreenKeys.appVersion));
+    expect(
+      version.data,
+      AppStrings(language).text('versionLabel', {'version': appVersion}),
+    );
+  }
+
+  /// Flutter's page of open-source licenses is on top.
+  void thenTheLicensesAreShown() {
+    expect(find.byType(LicensePage), findsOneWidget);
   }
 
   /// The level select of a level game is on top.
