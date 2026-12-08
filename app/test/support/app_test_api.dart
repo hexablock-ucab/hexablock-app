@@ -1,14 +1,21 @@
+import 'dart:convert';
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock_adapters/hexablock_adapters.dart';
 import 'package:hexablock_app/composition_root.dart';
+import 'package:hexablock_app/game/game_screen.dart';
 import 'package:hexablock_app/l10n/app_strings.dart';
+import 'package:hexablock_app/rendering/hex_board_renderer.dart';
 import 'package:hexablock_app/screen_keys.dart';
 import 'package:hexablock_application/hexablock_application.dart';
+import 'package:hexablock_engine/hexablock_engine.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'in_memory_key_value_store.dart';
 import 'in_memory_secure_storage.dart';
+import 'test_level_asset_reader.dart';
 
 /// Testing API of the app (AGENTS.md §5): the only place in the widget and
 /// navigation tests that knows the composition root, the fakes of the ports
@@ -20,6 +27,30 @@ class AppTestApi {
   final InMemoryKeyValueStore _store = InMemoryKeyValueStore();
   final InMemorySecureStorage _secureStorage = InMemorySecureStorage();
   Preferences? _saved;
+  Map<String, String> _testLevels = const {};
+
+  /// A Hexa Sort level no player can win: seven cells, six colors and a goal
+  /// of 99 removed blocks, so filling the board loses it.
+  static const String _unwinnableSortLevel = '''
+{
+  "formatVersion": 1,
+  "gameId": "hexa-sort",
+  "levelId": "hexa-sort-001",
+  "number": 1,
+  "version": 1,
+  "difficulty": 1,
+  "board": {"topology": "hex", "shape": {"kind": "regular", "radius": 1}},
+  "payload": {
+    "goal": 99,
+    "tray": {
+      "seed": 7,
+      "colors": ["red", "orange", "yellow", "green", "cyan", "violet"],
+      "stackSize": {"min": 1, "max": 1}
+    },
+    "moveThresholds": [16, 11]
+  }
+}
+''';
 
   KeyValuePreferencesRepository get _preferences =>
       KeyValuePreferencesRepository(_store);
@@ -55,6 +86,80 @@ class AppTestApi {
     return this;
   }
 
+  /// The only Hexa Sort level is one the player cannot win.
+  AppTestApi givenAnUnwinnableSortLevel() {
+    _testLevels = const {
+      'assets/levels/hexa-sort/hexa-sort-001.json': _unwinnableSortLevel,
+    };
+    return this;
+  }
+
+  /// The app is open on the home screen.
+  Future<AppTestApi> givenTheAppIsOpen() async {
+    await whenThePlayerStartsTheApp();
+    return this;
+  }
+
+  /// The app is open on the settings screen.
+  Future<AppTestApi> givenTheSettingsAreOpen() async {
+    await whenThePlayerStartsTheApp();
+    await whenThePlayerOpensTheSettings();
+    return this;
+  }
+
+  /// The app is open on the first screen of [gameId]: the level select of
+  /// a level game, the game itself of an endless game.
+  Future<AppTestApi> givenTheGameIsOpen(String gameId) async {
+    await whenThePlayerStartsTheApp();
+    await whenThePlayerOpensTheGame(gameId);
+    return this;
+  }
+
+  /// The app is open on the level select of [gameId].
+  Future<AppTestApi> givenTheLevelSelectIsOpen(String gameId) =>
+      givenTheGameIsOpen(gameId);
+
+  /// The app is open on level [level] of [gameId].
+  Future<AppTestApi> givenTheLevelIsOpen(String gameId, int level) async {
+    await givenTheLevelSelectIsOpen(gameId);
+    await whenThePlayerPicksTheLevel(level);
+    return this;
+  }
+
+  /// The player won the first Hexa Fit level by playing its solution.
+  Future<AppTestApi> givenTheFirstFitLevelIsWon() async {
+    await givenTheLevelIsOpen('hexa-fit', 1);
+    await whenThePlayerPlaysTheSolutionOf('hexa-fit', 1);
+    return this;
+  }
+
+  /// The player lost the only Hexa Sort level, which cannot be won.
+  Future<AppTestApi> givenTheSortLevelIsLost() async {
+    givenAnUnwinnableSortLevel();
+    await givenTheLevelIsOpen('hexa-sort', 1);
+    await whenThePlayerFillsTheBoard();
+    return this;
+  }
+
+  /// The player played a piece of Hexa Lines and quit it from the pause
+  /// menu, so the game is saved.
+  Future<AppTestApi> givenAHexaLinesGameWasQuit() async {
+    await givenTheGameIsOpen('hexa-lines');
+    await whenThePlayerPicksTrayPiece(0);
+    await whenThePlayerTapsTheMiddleOfTheBoard();
+    await whenThePlayerPausesAndQuits();
+    return this;
+  }
+
+  /// The player swiped Hexa Merge and quit it from the pause menu, so the
+  /// game is saved.
+  Future<AppTestApi> givenAHexaMergeGameWasQuit() async {
+    await givenTheGameIsOpen('hexa-merge');
+    await whenThePlayerSwipesTheBoard();
+    await whenThePlayerPausesAndQuits();
+    return this;
+  }
+
   /// The player opens the app.
   Future<void> whenThePlayerStartsTheApp() async {
     rootBundle.clear();
@@ -69,6 +174,7 @@ class AppTestApi {
         store: _store,
         secureStorage: _secureStorage,
         database: db,
+        assets: _testLevels.isEmpty ? null : TestLevelAssetReader(_testLevels),
         deviceLanguage: 'es',
       ).buildApp(),
     );
@@ -159,6 +265,45 @@ class AppTestApi {
   /// The player taps the middle of the board.
   Future<void> whenThePlayerTapsTheMiddleOfTheBoard() => _tap(ScreenKeys.board);
 
+  /// The player plays the solution written in level [level] of [gameId]:
+  /// for each piece, picks it, turns it and drops it where the file says.
+  Future<void> whenThePlayerPlaysTheSolutionOf(String gameId, int level) async {
+    final number = level.toString().padLeft(3, '0');
+    final text = await _tester.runAsync(
+      () => rootBundle.loadString('assets/levels/$gameId/$gameId-$number.json'),
+    );
+    final payload =
+        (jsonDecode(text!) as Map<String, Object?>)['payload']!
+            as Map<String, Object?>;
+    final solution = (payload['solution']! as List<Object?>)
+        .cast<Map<String, Object?>>();
+    for (final (piece, placement) in solution.indexed) {
+      await _tap(ScreenKeys.traySlot(piece));
+      for (var turn = 0; turn < (placement['rotation']! as int); turn++) {
+        await _tap(ScreenKeys.traySlot(piece));
+      }
+      await _tapCell((placement['at']! as List<Object?>).cast<int>());
+    }
+  }
+
+  /// The player taps empty cells until the game ends.
+  Future<void> whenThePlayerFillsTheBoard() async {
+    for (var tap = 0; tap < 200; tap++) {
+      final view = _gameView;
+      if (view.phase != PhaseKind.playing) {
+        return;
+      }
+      final empty = view.board.cells.firstWhere((c) => c.fills.isEmpty);
+      await _tapCell(empty.position);
+    }
+  }
+
+  /// The player taps the next-level action of the result panel.
+  Future<void> whenThePlayerPlaysTheNextLevel() => _tap(ScreenKeys.nextLevel);
+
+  /// The player taps the retry action of the result panel.
+  Future<void> whenThePlayerRetries() => _tap(ScreenKeys.retryLevel);
+
   /// The player goes back.
   Future<void> whenThePlayerGoesBack() async {
     await _tester.pageBack();
@@ -174,6 +319,37 @@ class AppTestApi {
     }
     await _tester.ensureVisible(find.byKey(key));
     await _tester.tap(find.byKey(key));
+    await _tester.pumpAndSettle();
+  }
+
+  /// The view the game screen on top draws.
+  SessionView get _gameView =>
+      _tester.widget<GameScreen>(find.byType(GameScreen)).viewModel.view!;
+
+  /// Taps the centre of [cell], placed as the game screen fits the board to
+  /// the space it gets (the board is centred and scaled to 95 %).
+  Future<void> _tapCell(List<int> cell) async {
+    final board = _gameView.board;
+    final unit = HexBoardRenderer(1, Offset.zero);
+    final centres = [for (final c in board.cells) unit.centreOf(c.position)];
+    final minX = centres.map((c) => c.dx).reduce(math.min);
+    final maxX = centres.map((c) => c.dx).reduce(math.max);
+    final minY = centres.map((c) => c.dy).reduce(math.min);
+    final maxY = centres.map((c) => c.dy).reduce(math.max);
+    final area = _tester.getRect(find.byKey(ScreenKeys.board));
+    final size =
+        math.min(
+          area.width / (maxX - minX + math.sqrt(3)),
+          area.height / (maxY - minY + 2.4),
+        ) *
+        0.95;
+    final origin = Offset(
+      area.width / 2 - (minX + maxX) / 2 * size,
+      area.height / 2 - (minY + maxY) / 2 * size,
+    );
+    await _tester.tapAt(
+      area.topLeft + HexBoardRenderer(size, origin).centreOf(cell),
+    );
     await _tester.pumpAndSettle();
   }
 
@@ -283,6 +459,43 @@ class AppTestApi {
   /// The pause menu is open.
   void thenThePauseMenuIsShown() {
     expect(find.byKey(ScreenKeys.pauseMenu), findsOneWidget);
+  }
+
+  /// The victory panel is shown, with the action that opens the next level.
+  void thenTheVictoryPanelIsShown() {
+    expect(find.byKey(ScreenKeys.resultPanel), findsOneWidget);
+    expect(find.byKey(ScreenKeys.nextLevel), findsOneWidget);
+  }
+
+  /// The defeat panel is shown: it offers to retry and no next level.
+  void thenTheDefeatPanelIsShown() {
+    expect(find.byKey(ScreenKeys.resultPanel), findsOneWidget);
+    expect(find.byKey(ScreenKeys.retryLevel), findsOneWidget);
+    expect(find.byKey(ScreenKeys.nextLevel), findsNothing);
+  }
+
+  /// No result panel is shown: the level is being played.
+  void thenTheLevelIsBeingPlayed() {
+    expect(find.byKey(ScreenKeys.resultPanel), findsNothing);
+    expect(_gameView.phase, PhaseKind.playing);
+  }
+
+  /// The game screen plays level [level]: its title names it.
+  void thenTheLevelIsOpen(int level) {
+    final bar = _tester.widget<AppBar>(
+      find.descendant(
+        of: find.byKey(ScreenKeys.gameEntry),
+        matching: find.byType(AppBar),
+      ),
+    );
+    final levelName = const AppStrings(Language.es)
+        .text('levelNumber', {'level': level});
+    expect((bar.title! as Text).data, endsWith(levelName));
+  }
+
+  /// No game screen is on top.
+  void thenNoGameScreenIsShown() {
+    expect(find.byKey(ScreenKeys.gameEntry), findsNothing);
   }
 
   /// The screen of a game is on top.

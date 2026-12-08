@@ -7,30 +7,36 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test(
-    'should_build_the_first_level_of_each_game_when_its_asset_is_read',
+    'should_build_the_first_hexa_fit_level_when_its_asset_is_read',
     () async {
       final topologies = TopologyRegistry()..register(HexTopology());
       const reader = FlutterAssetReader();
 
-      final fitText = await reader.readText(
+      final text = await reader.readText(
         'assets/levels/hexa-fit/hexa-fit-001.json',
       );
-      final sortText = await reader.readText(
+
+      final fit = FitLevelMapper(topologies, const LevelMapper()).toLevel(text);
+      expect(const LevelMapper().parse(text).levelId, 'hexa-fit-001');
+      expect(fit.emptyBoard().coordinates, isNotEmpty);
+    },
+  );
+
+  test(
+    'should_build_the_first_hexa_sort_level_when_its_asset_is_read',
+    () async {
+      final topologies = TopologyRegistry()..register(HexTopology());
+      const reader = FlutterAssetReader();
+
+      final text = await reader.readText(
         'assets/levels/hexa-sort/hexa-sort-001.json',
       );
 
-      final fit = FitLevelMapper(
-        topologies,
-        const LevelMapper(),
-      ).toLevel(fitText);
       final sort = SortLevelMapper(
         topologies,
         const LevelMapper(),
-      ).toLevel(sortText);
-
-      expect(const LevelMapper().parse(fitText).levelId, 'hexa-fit-001');
-      expect(const LevelMapper().parse(sortText).levelId, 'hexa-sort-001');
-      expect(fit.emptyBoard().coordinates, isNotEmpty);
+      ).toLevel(text);
+      expect(const LevelMapper().parse(text).levelId, 'hexa-sort-001');
       expect(sort.emptyBoard().coordinates, hasLength(19));
     },
   );
