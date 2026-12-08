@@ -67,15 +67,14 @@ class CapabilitySet {
   /// Whether the game can redo a move now.
   bool get canRedo => _redoable?.canRedo ?? false;
 
-  /// Redoes the last undone move when the game can; answers whether it
-  /// tried.
+  /// Redoes the last undone move when the game can; answers whether it was
+  /// restored.
   bool redo() {
     final redoable = _redoable;
     if (redoable == null || !redoable.canRedo) {
       return false;
     }
-    redoable.redo();
-    return true;
+    return redoable.redo();
   }
 
   /// Whether the game measures its time.
