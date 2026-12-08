@@ -93,6 +93,20 @@ void main() {
       expect(game.thenBoard, hasLength(2));
     });
 
+    test('should_return_false_when_the_engine_refuses_the_restore', () {
+      final game = GameEngineTestApi.newGame(pieces: [2, 4], undo: true)
+          .givenPlacedAt([
+            [0, 0],
+          ])
+          .givenPaused();
+
+      final undone = game.whenUndoing();
+
+      expect(undone, isFalse);
+      expect(game.thenBoard, {BoardMother.at(0, 0): BoardMother.tile(2)});
+      expect(game.thenCapabilities.canUndo, isTrue);
+    });
+
     test(
       'should_keep_the_snapshot_and_the_state_when_undo_is_asked_while_paused',
       () {
@@ -102,8 +116,9 @@ void main() {
             ])
             .givenPaused();
 
-        game.whenUndoing();
+        final undone = game.whenUndoing();
 
+        expect(undone, isFalse);
         expect(game.thenBoard, {BoardMother.at(0, 0): BoardMother.tile(2)});
         expect(game.thenCapabilities.canUndo, isTrue);
         expect(game.thenLastChange.cause, ChangeCause.paused);
@@ -115,8 +130,9 @@ void main() {
         [0, 0],
       ]).givenPaused();
 
-      game.whenUndoing();
+      final undone = game.whenUndoing();
 
+      expect(undone, isFalse);
       expect(game.thenCapabilities.canUndo, isTrue);
       expect(game.thenCapabilities.canRedo, isFalse);
       expect(game.thenBoard.keys, [BoardMother.at(0, 0)]);
@@ -130,8 +146,9 @@ void main() {
           .givenUndone()
           .givenPaused();
 
-      game.whenRedoing();
+      final redone = game.whenRedoing();
 
+      expect(redone, isFalse);
       expect(game.thenBoard, isEmpty);
       expect(game.thenCapabilities.canRedo, isTrue);
       expect(game.thenCapabilities.canUndo, isFalse);
@@ -144,8 +161,9 @@ void main() {
             [1, -1],
           ]);
 
-      game.whenUndoing();
+      final undone = game.whenUndoing();
 
+      expect(undone, isFalse);
       expect(game.thenPhase, PhaseKind.won);
       expect(game.thenScore, 2);
       expect(game.thenCapabilities.canUndo, isTrue);
@@ -163,8 +181,9 @@ void main() {
     test('should_keep_both_stacks_empty_when_a_history_without_snapshots_is_undone', () {
       final history = GameMother.redoableHistory();
 
-      history.undo();
+      final undone = history.undo();
 
+      expect(undone, isFalse);
       expect(history.canUndo, isFalse);
       expect(history.canRedo, isFalse);
     });
@@ -172,8 +191,9 @@ void main() {
     test('should_keep_both_stacks_empty_when_a_history_without_snapshots_is_redone', () {
       final history = GameMother.redoableHistory();
 
-      history.redo();
+      final redone = history.redo();
 
+      expect(redone, isFalse);
       expect(history.canUndo, isFalse);
       expect(history.canRedo, isFalse);
     });

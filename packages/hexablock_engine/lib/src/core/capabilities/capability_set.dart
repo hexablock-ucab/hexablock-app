@@ -55,28 +55,26 @@ class CapabilitySet {
   /// Whether the game can undo a move now.
   bool get canUndo => _undoable?.canUndo ?? false;
 
-  /// Undoes the last move when the game can; answers whether it tried.
+  /// Undoes the last move when the game can; answers whether it was restored.
   bool undo() {
     final undoable = _undoable;
     if (undoable == null || !undoable.canUndo) {
       return false;
     }
-    undoable.undo();
-    return true;
+    return undoable.undo();
   }
 
   /// Whether the game can redo a move now.
   bool get canRedo => _redoable?.canRedo ?? false;
 
-  /// Redoes the last undone move when the game can; answers whether it
-  /// tried.
+  /// Redoes the last undone move when the game can; answers whether it was
+  /// restored.
   bool redo() {
     final redoable = _redoable;
     if (redoable == null || !redoable.canRedo) {
       return false;
     }
-    redoable.redo();
-    return true;
+    return redoable.redo();
   }
 
   /// Whether the game measures its time.
