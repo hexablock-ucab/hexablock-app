@@ -5,9 +5,12 @@ import 'level_mother.dart';
 
 /// Object Mother of Hexa Sort (AGENTS.md §5).
 ///
-/// Stacks are written as letters, bottom first: `r` red, `o` orange, `y`
-/// yellow, `g` green, `c` cyan, `v` violet. `stack('crr')` is cyan under two
-/// reds.
+/// Static factories with optional parameters build valid Sort objects in
+/// named states with the domain's own builders (ADR-0006). Stacks are
+/// written as letters, bottom first: `r` red, `o` orange, `y` yellow, `g`
+/// green, `c` cyan, `v` violet. `stack('crr')` is cyan under two reds. When
+/// a constructor of the domain changes, only this file and [SortTestApi]
+/// change.
 abstract final class SortMother {
   static const Map<String, TileColor> _colors = {
     'r': TileColor.red,
@@ -18,9 +21,19 @@ abstract final class SortMother {
     'v': TileColor.violet,
   };
 
-  /// A stack from its letters, bottom first.
+  /// The cell `(q, r)` of the hexagonal topology.
+  static Coordinate at(int q, int r) => LevelMother.at(q, r);
+
+  /// The color of a [letter].
+  static TileColor color(String letter) => _colors[letter]!;
+
+  /// A stack from its letters, bottom first; `stack('')` is refused.
   static ColorStack stack(String letters) =>
-      ColorStack([for (final l in letters.split('')) _colors[l]!]);
+      ColorStack([for (final letter in letters.split('')) color(letter)]);
+
+  /// A top block of [size] tiles of the color of [letter].
+  static TopBlock block(String letter, int size) =>
+      TopBlock(color(letter), size);
 
   /// The letters of [stack], bottom first.
   static String lettersOf(ColorStack stack) => [
@@ -35,31 +48,79 @@ abstract final class SortMother {
   }) {
     final builder = BoardBuilder<ColorStack>(HexTopology()).regular(radius);
     for (final MapEntry(key: (q, r), value: letters) in stacks.entries) {
-      builder.withCell(LevelMother.at(q, r), stack(letters));
+      builder.withCell(at(q, r), stack(letters));
     }
     return builder.build();
   }
 
-  /// What the board holds, as letters keyed by `(q, r)`.
+  /// What [board] holds, as letters keyed by `(q, r)`.
   static Map<(int, int), String> contents(Board<ColorStack> board) => {
     for (final MapEntry(key: at, value: stack) in board.occupied.entries)
       (at.component(0), at.component(1)): lettersOf(stack),
   };
 
-  /// A game of a level of [radius] and [goal], with the tray of the default
-  /// level drawn from a fake source.
-  static HexaSortEngine game({int radius = 2, int goal = 1}) {
-    final level = LevelMother.sortLevel(radius: radius, goal: goal);
-    final assembled = const GameAssembler().newGame(
-      HexaSortFactory(level, FakeRandomSource()),
-    );
-    return assembled.engine;
-  }
+  /// A Hexa Sort level; by default the parameters of `hexa-sort-001`.
+  static SortLevel level({
+    int radius = 2,
+    int goal = 1,
+    int seed = 1001,
+    int minStackSize = 1,
+    int maxStackSize = 4,
+    int firstThreshold = 16,
+    int secondThreshold = 11,
+    int number = 1,
+  }) => LevelMother.sortLevel(
+    radius: radius,
+    goal: goal,
+    seed: seed,
+    minStackSize: minStackSize,
+    maxStackSize: maxStackSize,
+    firstThreshold: firstThreshold,
+    secondThreshold: secondThreshold,
+    number: number,
+  );
 
-  /// The rules of a level of [goal], over the real cascade and scoring.
-  static HexaSortRules rules({int goal = 1}) => HexaSortRules(
-    LevelMother.sortLevel(goal: goal),
-    const CascadeTransferRule(),
-    const SortScoringPolicy(),
+  /// A level of the colors of [letters]; a repeated color is refused.
+  static SortLevel levelOfColors(String letters) => LevelMother.sortLevel(
+    colors: [for (final letter in letters.split('')) color(letter)],
+  );
+
+  /// The level builder with no part given; building it is refused.
+  static SortLevel levelWithoutParts() =>
+      SortLevelBuilder(LevelMother.topologies()).build();
+
+  /// The tray [level] gives a player whose random source is at [seed].
+  static IPieceSource<ColorStack> trayOf(SortLevel level, {int seed = 0}) =>
+      level.trayFrom(FakeRandomSource(seed));
+
+  /// The factory of a game of [level], with a fake random source.
+  static HexaSortFactory factory(SortLevel level) =>
+      HexaSortFactory(level, FakeRandomSource());
+
+  /// A game on a board of [radius] holding [stacks], offering [offered]
+  /// first and then each stack of [next], in order.
+  static SortState state(
+    Map<(int, int), String> stacks, {
+    String offered = 'v',
+    List<String> next = const ['v'],
+    int radius = 2,
+  }) => SortState.start(
+    board(stacks, radius: radius),
+    FixedPieceSource([stack(offered), for (final s in next) stack(s)]),
+  );
+
+  /// What a finished game measured: its [end], [score] and [moves].
+  static GameOutcome outcome(GameEnd end, {int score = 0, int moves = 1}) =>
+      GameOutcome(end, {'score': score, 'moves': moves});
+
+  /// A saved result of [stars] and [moves], reached on [day] of December
+  /// 2026, in UTC.
+  static GameResult result({
+    required int stars,
+    required int moves,
+    int day = 1,
+  }) => (
+    stats: {'stars': stars, 'moves': moves, 'score': 0},
+    achievedAt: DateTime.utc(2026, 12, day),
   );
 }

@@ -77,6 +77,8 @@ class GameSession<TCell, TMove, TState>
       playing && _capabilities.canUndo,
       playing && _capabilities.canRedo,
       _capabilities.elapsedSeconds,
+      raw.trayUse,
+      raw.hintKeys,
     );
   }
 
@@ -177,7 +179,12 @@ class GameSession<TCell, TMove, TState>
           change.phase == PhaseKind.lost)
         (kind: 'game-lost', cells: const <List<int>>[]),
     ];
-    final update = SessionUpdate(view, effects, change.rejection);
+    final update = SessionUpdate(
+      view,
+      effects,
+      change.rejection,
+      _presenter.noticeOf(change.events, change.after),
+    );
     for (final listener in List.of(_listeners)) {
       listener.onSessionUpdated(update);
     }

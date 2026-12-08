@@ -26,7 +26,7 @@ export 'src/variants/hexa_fit/fit_level_mapper.dart';
 export 'src/variants/hexa_fit/fit_presenter.dart';
 export 'src/variants/hexa_fit/fit_state_mapper.dart';
 export 'src/variants/hexa_fit/hexa_fit_module.dart';
-export 'src/variants/hexa_lines/default_lines_catalog.dart';
+export 'src/variants/hexa_lines/asset_lines_catalog.dart';
 export 'src/variants/hexa_lines/hexa_lines_module.dart';
 export 'src/variants/hexa_lines/lines_presenter.dart';
 export 'src/variants/hexa_lines/lines_state_mapper.dart';
