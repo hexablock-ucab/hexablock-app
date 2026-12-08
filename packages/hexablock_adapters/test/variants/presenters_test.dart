@@ -52,9 +52,46 @@ HexaMergeEngine _mergeGame() => const GameAssembler()
     .newGame(HexaMergeFactory(7, RandomMother.seeded(), HexTopology(), 2))
     .engine;
 
+/// The cell [at] as the screen names it.
+List<int> _cell(Coordinate at) => [at.component(0), at.component(1)];
+
+/// The first Hexa Fit level after its first tray piece was turned once;
+/// returns the slot of that piece.
+int _rotateFirstFitPiece(HexaFitEngine game) {
+  final presenter = FitPresenter(HexTopology());
+  final slot = presenter.present(game.state, game.phase).tray.first.slot;
+  game.submit(presenter.toMove(PlayerIntent.rotate(slot), game.state));
+  return slot;
+}
+
+/// The first cell where the first free Hexa Fit piece fits.
+Coordinate _firstFitFor(HexaFitEngine game) {
+  final free = game.state.freePieces.first;
+  return [
+    for (final position in game.state.board.coordinates)
+      if (game.state.canPlace(free.id, position)) position,
+  ].first;
+}
+
 void main() {
   group('LinesPresenter', () {
     final presenter = LinesPresenter(HexTopology());
+
+    test('should_understand_the_drop_when_the_player_plays_lines', () {
+      final intent = PlayerIntent.drop(0, [0, 0]);
+
+      final understood = presenter.understands(intent);
+
+      expect(understood, isTrue);
+    });
+
+    test('should_ignore_a_tap_when_the_player_plays_lines', () {
+      final intent = PlayerIntent.tap([0, 0]);
+
+      final understood = presenter.understands(intent);
+
+      expect(understood, isFalse);
+    });
 
     test(
       'should_place_the_tray_piece_when_the_player_drops_it_on_the_board',
@@ -64,12 +101,9 @@ void main() {
         final piece = before.tray.first;
         final intent = PlayerIntent.drop(piece.slot, [0, 0]);
 
-        final understood = presenter.understands(intent);
         final accepted = game.submit(presenter.toMove(intent, game.state));
-        final view = presenter.present(game.state, game.phase);
 
-        expect(understood, isTrue);
-        expect(presenter.understands(PlayerIntent.tap([0, 0])), isFalse);
+        final view = presenter.present(game.state, game.phase);
         expect(accepted, isTrue);
         expect(before.tray, hasLength(3));
         expect(view.board.cells, hasLength(61));
@@ -88,18 +122,31 @@ void main() {
   group('SortPresenter', () {
     const presenter = SortPresenter();
 
+    test('should_understand_the_tap_when_the_player_plays_sort', () {
+      final intent = PlayerIntent.tap([0, 0]);
+
+      final understood = presenter.understands(intent);
+
+      expect(understood, isTrue);
+    });
+
+    test('should_ignore_a_swipe_when_the_player_plays_sort', () {
+      final intent = PlayerIntent.swipe(0);
+
+      final understood = presenter.understands(intent);
+
+      expect(understood, isFalse);
+    });
+
     test(
       'should_place_the_offered_stack_when_the_player_taps_an_empty_cell',
       () {
         final game = _sortGame();
         final intent = PlayerIntent.tap([0, 0]);
 
-        final understood = presenter.understands(intent);
         game.submit(presenter.toMove(intent, game.state));
-        final view = presenter.present(game.state, game.phase);
 
-        expect(understood, isTrue);
-        expect(presenter.understands(PlayerIntent.swipe(0)), isFalse);
+        final view = presenter.present(game.state, game.phase);
         final center = view.board.cells.firstWhere(
           (c) => c.position[0] == 0 && c.position[1] == 0,
         );
@@ -120,48 +167,47 @@ void main() {
   group('FitPresenter', () {
     final presenter = FitPresenter(HexTopology());
 
-    test('should_place_turn_and_lift_pieces_when_the_player_drops_rotates_and_lifts', () {
+    test('should_count_a_move_when_the_player_rotates_a_piece', () {
       final game = _fitGame();
       final slot = presenter.present(game.state, game.phase).tray.first.slot;
-      final free = game.state.freePieces.first;
 
       game.submit(presenter.toMove(PlayerIntent.rotate(slot), game.state));
-      final turned = presenter.present(game.state, game.phase);
-      final placed = [
-        for (final position in game.state.board.coordinates)
-          if (presenter
-              .toMove(
-                PlayerIntent.drop(slot, [
-                  position.component(0),
-                  position.component(1),
-                ]),
-                game.state,
-              )
-              .validate(game.state)
-              .accepted)
-            position,
-      ].first;
-      game.submit(
-        presenter.toMove(
-          PlayerIntent.drop(slot, [placed.component(0), placed.component(1)]),
-          game.state,
-        ),
-      );
-      final afterDrop = presenter.present(game.state, game.phase);
-      game.submit(
-        presenter.toMove(
-          PlayerIntent.lift([placed.component(0), placed.component(1)]),
-          game.state,
-        ),
-      );
-      final afterLift = presenter.present(game.state, game.phase);
 
+      final turned = presenter.present(game.state, game.phase);
       expect(turned.stats.single.value, '1');
+    });
+
+    test('should_cover_the_cells_of_the_piece_when_the_player_drops_it', () {
+      final game = _fitGame();
+      final slot = _rotateFirstFitPiece(game);
+      final free = game.state.freePieces.first;
+      final placed = _firstFitFor(game);
+
+      game.submit(
+        presenter.toMove(PlayerIntent.drop(slot, _cell(placed)), game.state),
+      );
+
+      final afterDrop = presenter.present(game.state, game.phase);
       expect(
         afterDrop.board.cells.where((c) => c.fills.isNotEmpty),
         hasLength(free.size),
       );
       expect(afterDrop.tray.map((p) => p.slot), isNot(contains(slot)));
+    });
+
+    test('should_return_the_piece_to_the_tray_when_the_player_lifts_it', () {
+      final game = _fitGame();
+      final slot = _rotateFirstFitPiece(game);
+      final placed = _firstFitFor(game);
+      game.submit(
+        presenter.toMove(PlayerIntent.drop(slot, _cell(placed)), game.state),
+      );
+
+      game.submit(
+        presenter.toMove(PlayerIntent.lift(_cell(placed)), game.state),
+      );
+
+      final afterLift = presenter.present(game.state, game.phase);
       expect(afterLift.tray.map((p) => p.slot), contains(slot));
       expect(afterLift.stats.single.value, '3');
     });
@@ -171,19 +217,39 @@ void main() {
       final empty = game.state.board.emptyCoordinates.first;
 
       final accepted = game.submit(
-        presenter.toMove(
-          PlayerIntent.lift([empty.component(0), empty.component(1)]),
-          game.state,
-        ),
+        presenter.toMove(PlayerIntent.lift(_cell(empty)), game.state),
       );
 
       expect(accepted, isFalse);
-      expect(presenter.understands(PlayerIntent.tap([0, 0])), isFalse);
+    });
+
+    test('should_ignore_a_tap_when_the_player_plays_fit', () {
+      final intent = PlayerIntent.tap([0, 0]);
+
+      final understood = presenter.understands(intent);
+
+      expect(understood, isFalse);
     });
   });
 
   group('MergePresenter', () {
     const presenter = MergePresenter();
+
+    test('should_understand_the_swipe_when_the_player_plays_merge', () {
+      final intent = PlayerIntent.swipe(0);
+
+      final understood = presenter.understands(intent);
+
+      expect(understood, isTrue);
+    });
+
+    test('should_ignore_a_tap_when_the_player_plays_merge', () {
+      final intent = PlayerIntent.tap([0, 0]);
+
+      final understood = presenter.understands(intent);
+
+      expect(understood, isFalse);
+    });
 
     test(
       'should_swipe_tiles_and_present_board_and_score_when_the_player_swipes',
@@ -191,12 +257,9 @@ void main() {
         final game = _mergeGame();
         final intent = PlayerIntent.swipe(0);
 
-        final understood = presenter.understands(intent);
         final accepted = game.submit(presenter.toMove(intent, game.state));
-        final view = presenter.present(game.state, game.phase);
 
-        expect(understood, isTrue);
-        expect(presenter.understands(PlayerIntent.tap([0, 0])), isFalse);
+        final view = presenter.present(game.state, game.phase);
         expect(accepted, isTrue);
         expect(view.board.cells, hasLength(19));
         final occupied = view.board.cells.where((c) => c.fills.isNotEmpty);

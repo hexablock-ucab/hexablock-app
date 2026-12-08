@@ -5,19 +5,31 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 void main() {
+  late SharedPreferencesStore store;
+
+  setUp(() {
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+    store = SharedPreferencesStore(SharedPreferencesAsync());
+  });
+
+  test('should_hold_no_text_when_nothing_was_written', () async {
+    const key = 'preferences.language';
+
+    final held = await store.contains(key);
+
+    expect(held, isFalse);
+  });
+
   test(
     'should_read_back_a_text_when_it_was_written_through_the_plugin',
     () async {
-      SharedPreferencesAsyncPlatform.instance =
-          InMemorySharedPreferencesAsync.empty();
-      final store = SharedPreferencesStore(SharedPreferencesAsync());
+      const key = 'preferences.language';
 
-      final before = await store.contains('preferences.language');
-      await store.write('preferences.language', 'en');
+      await store.write(key, 'en');
 
-      expect(before, isFalse);
-      expect(await store.contains('preferences.language'), isTrue);
-      expect(await store.read('preferences.language'), 'en');
+      expect(await store.contains(key), isTrue);
+      expect(await store.read(key), 'en');
     },
   );
 }
