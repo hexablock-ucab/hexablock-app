@@ -27,7 +27,7 @@ package "hexablock_engine / core/capabilities" {
   interface IRedoable << (▲,#D4A300) interface >> #FFF4C2 {
     --
     +canRedo() : bool
-    +redo() : void
+    +redo() : bool
   }
   interface ITimed << (▲,#D4A300) interface >> #FFF4C2 {
     --
@@ -69,7 +69,7 @@ package "hexablock_engine / core/memento" {
     +RedoableSnapshotHistory(target : IRestorable<TState>, initial : TState)
     +canRedo() : bool
     +undo() : bool
-    +redo() : void
+    +redo() : bool
   }
 }
 package "hexablock_engine / core/random" {

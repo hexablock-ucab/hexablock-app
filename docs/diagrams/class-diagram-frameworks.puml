@@ -115,6 +115,7 @@ package "app / platform" {
     --
     +FlutterAssetReader()
     +readText(path : String) : Future<String>
+    +pathsIn(folder : String) : Future<List<String>>
   }
   class SharedPreferencesStore << (◆,#5F6B7A) >> #E6E9ED {
     -preferences : SharedPreferencesAsync

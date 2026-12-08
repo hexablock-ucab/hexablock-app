@@ -159,3 +159,50 @@ class MergeTestApi {
   /// Progress model of the assembled game.
   IProgressModel get thenProgressModel => _assembled.progressModel;
 }
+
+/// Testing API for one swipe in each of the six hex directions (FR-61).
+///
+/// Holds one radius-1 game per direction, each with two equal tiles lined up
+/// toward the edge of its direction, so a test swipes them all in one Act.
+class MergeDirectionsTestApi {
+  MergeDirectionsTestApi._(this._games);
+
+  /// Six games, one per direction `0 .. 5`, each with two 2s on the line that
+  /// ends at the edge cell of that direction.
+  factory MergeDirectionsTestApi.givenTwoEqualTilesLinedUpTowardEachEdge() =>
+      MergeDirectionsTestApi._([
+        for (final (direction, occupied, edge) in _pairsTowardEachEdge)
+          (
+            direction: direction,
+            edge: edge,
+            game: MergeTestApi.onBoard(
+              radius: 1,
+              occupied: occupied,
+              spawns: [MergeMother.spawn(value: 2, slotDraw: 0)],
+            ),
+          ),
+      ]);
+
+  // Direction, the two equal tiles, and the edge cell they slide against.
+  static const _pairsTowardEachEdge = <(int, Map<(int, int), int>, (int, int))>[
+    (0, {(-1, 0): 2, (0, 0): 2}, (1, 0)),
+    (1, {(-1, 1): 2, (0, 0): 2}, (1, -1)),
+    (2, {(0, 1): 2, (0, 0): 2}, (0, -1)),
+    (3, {(1, 0): 2, (0, 0): 2}, (-1, 0)),
+    (4, {(1, -1): 2, (0, 0): 2}, (-1, 1)),
+    (5, {(0, -1): 2, (0, 0): 2}, (0, 1)),
+  ];
+
+  final List<({int direction, (int, int) edge, MergeTestApi game})> _games;
+
+  /// Swipes each game toward its own edge; answers whether each was accepted.
+  List<bool> whenSwipingEachGameTowardItsEdge() => [
+    for (final entry in _games) entry.game.whenSwiping(entry.direction),
+  ];
+
+  /// The tile value on the edge cell of each game, in direction order.
+  List<int?> get thenValuesAtTheEdges => [
+    for (final entry in _games)
+      entry.game.thenValueAt(entry.edge.$1, entry.edge.$2),
+  ];
+}

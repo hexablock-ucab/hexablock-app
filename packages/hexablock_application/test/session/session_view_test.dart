@@ -19,6 +19,8 @@ void main() {
       true,
       false,
       42,
+      TrayUse.pickAndRotate,
+      ['hintKey'],
     );
 
     final shown = view.board.cells.single;
@@ -42,5 +44,12 @@ void main() {
       [PhaseKind.paused, true, true, false],
     );
     expect(view.elapsedSeconds, 42);
+    expect(
+      [view.trayUse, view.hintKeys],
+      [
+        TrayUse.pickAndRotate,
+        ['hintKey'],
+      ],
+    );
   });
 }

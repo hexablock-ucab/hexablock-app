@@ -10,5 +10,5 @@ Future<void> main() async {
   final database = AppDatabase.file('${folder.path}/hexablock.sqlite');
   final audio = CompositionRoot.deviceAudio();
   AppLifecycleListener(onHide: audio.appHidden, onShow: audio.appShown);
-  runApp(CompositionRoot(database: database, audio: audio).buildApp());
+  runApp(await CompositionRoot(database: database, audio: audio).buildApp());
 }

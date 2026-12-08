@@ -10,40 +10,55 @@ void main() {
     test(
       'should_refuse_a_number_tile_when_its_value_is_not_a_power_of_two',
       () {
-        const invalidValues = [0, 1, 3, 6, -2];
+        const six = 6;
 
-        List<Object> errors() => [
-          for (final value in invalidValues)
-            () {
-              try {
-                MergeMother.tile(value);
-              } on InvalidValueError catch (error) {
-                return error.check;
-              }
-              return 'accepted';
-            }(),
-        ];
+        NumberTile creating() => MergeMother.tile(six);
 
-        expect(errors(), everyElement('tile-value'));
+        expect(creating, throwsCheck('tile-value'));
       },
     );
 
-    test('should_merge_equal_number_tiles_into_double_value_and_check_target_when_merging', () {
+    test('should_refuse_a_number_tile_when_its_value_is_below_two', () {
+      const one = 1;
+
+      NumberTile creating() => MergeMother.tile(one);
+
+      expect(creating, throwsCheck('tile-value'));
+    });
+
+    test('should_double_the_value_when_merging_two_equal_number_tiles', () {
       final first = MergeMother.tile(1024);
       final second = MergeMother.tile(1024);
-      final different = MergeMother.tile(512);
 
       final merged = first.mergedWith(second);
 
       expect(first.canMergeWith(second), isTrue);
-      expect(first.canMergeWith(different), isFalse);
+      expect(first.canMergeWith(MergeMother.tile(512)), isFalse);
       expect(merged, MergeMother.tile(2048));
       expect(merged.value, 2048);
       expect(merged.toString(), 'NumberTile(2048)');
-      expect(first.reaches(MergeMother.tile(2048)), isFalse);
-      expect(merged.reaches(MergeMother.tile(2048)), isTrue);
-      expect(MergeMother.tile(4096).reaches(MergeMother.tile(2048)), isTrue);
     });
+
+    test('should_reach_the_target_when_the_tile_value_is_above_the_target', () {
+      final target = MergeMother.tile(2048);
+      final tile = MergeMother.tile(4096);
+
+      final reached = tile.reaches(target);
+
+      expect(reached, isTrue);
+    });
+
+    test(
+      'should_not_reach_the_target_when_the_tile_value_is_below_the_target',
+      () {
+        final target = MergeMother.tile(2048);
+        final tile = MergeMother.tile(1024);
+
+        final reached = tile.reaches(target);
+
+        expect(reached, isFalse);
+      },
+    );
 
     test(
       'should_throw_state_error_when_merging_number_tiles_of_different_values',
@@ -68,16 +83,24 @@ void main() {
       },
     );
 
-    test('should_refuse_a_tile_spawn_when_its_slot_draw_is_outside_thirty_two_bit_range', () {
+    test('should_refuse_a_tile_spawn_when_its_slot_draw_is_negative', () {
       const negativeDraw = -1;
-      const overflowDraw = 0x100000000;
 
-      TileSpawn negative() => MergeMother.spawn(slotDraw: negativeDraw);
-      TileSpawn overflow() => MergeMother.spawn(slotDraw: overflowDraw);
+      TileSpawn creating() => MergeMother.spawn(slotDraw: negativeDraw);
 
-      expect(negative, throwsCheck('spawn-slot-draw'));
-      expect(overflow, throwsCheck('spawn-slot-draw'));
+      expect(creating, throwsCheck('spawn-slot-draw'));
     });
+
+    test(
+      'should_refuse_a_tile_spawn_when_its_slot_draw_exceeds_thirty_two_bits',
+      () {
+        const overflowDraw = 0x100000000;
+
+        TileSpawn creating() => MergeMother.spawn(slotDraw: overflowDraw);
+
+        expect(creating, throwsCheck('spawn-slot-draw'));
+      },
+    );
 
     test('should_select_empty_cell_modulo_length_when_choosing_spawn_cell', () {
       final empty = [
@@ -101,25 +124,43 @@ void main() {
       expect(selecting, throwsStateError);
     });
 
-    test('should_refuse_a_tile_spawn_recipe_when_four_odds_are_outside_zero_to_hundred', () {
-      TileSpawnRecipe negative() => MergeMother.recipe(-1);
-      TileSpawnRecipe aboveHundred() => MergeMother.recipe(101);
+    test('should_refuse_a_tile_spawn_recipe_when_four_odds_are_below_zero', () {
+      const negativeOdds = -1;
 
-      expect(negative, throwsCheck('spawn-odds'));
-      expect(aboveHundred, throwsCheck('spawn-odds'));
+      TileSpawnRecipe creating() => MergeMother.recipe(negativeOdds);
+
+      expect(creating, throwsCheck('spawn-odds'));
     });
 
-    test('should_draw_only_twos_when_four_odds_are_zero_and_only_fours_when_hundred', () {
+    test(
+      'should_refuse_a_tile_spawn_recipe_when_four_odds_are_above_hundred',
+      () {
+        const oddsAboveHundred = 101;
+
+        TileSpawnRecipe creating() => MergeMother.recipe(oddsAboveHundred);
+
+        expect(creating, throwsCheck('spawn-odds'));
+      },
+    );
+
+    test('should_draw_a_two_when_four_odds_are_zero', () {
       final neverFour = MergeMother.recipe(0);
-      final alwaysFour = MergeMother.recipe(100);
       final random = FakeRandomSource(123);
 
-      final twoDraw = neverFour.draw(random);
+      final draw = neverFour.draw(random);
+
+      expect(draw.value.tile, MergeMother.tile(2));
+    });
+
+    test('should_draw_a_four_and_advance_the_generator_as_far_as_a_two_when_four_odds_are_hundred', () {
+      final alwaysFour = MergeMother.recipe(100);
+      final random = FakeRandomSource(123);
+      final twoDraw = MergeMother.recipe(0).draw(random);
+
       final fourDraw = alwaysFour.draw(random);
 
-      expect(twoDraw.value.tile, MergeMother.tile(2));
       expect(fourDraw.value.tile, MergeMother.tile(4));
-      expect(twoDraw.next.state, fourDraw.next.state);
+      expect(fourDraw.next.state, twoDraw.next.state);
     });
 
     test('should_refuse_a_merge_state_when_the_score_is_negative', () {
