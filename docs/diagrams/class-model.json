@@ -3301,7 +3301,7 @@
         {
           "name": "undo",
           "parameters": [],
-          "returns": "void",
+          "returns": "bool",
           "visibility": "public",
           "static": false,
           "abstract": true,
@@ -3347,7 +3347,7 @@
         {
           "name": "redo",
           "parameters": [],
-          "returns": "void",
+          "returns": "bool",
           "visibility": "public",
           "static": false,
           "abstract": true,
@@ -3740,7 +3740,7 @@
         {
           "name": "undo",
           "parameters": [],
-          "returns": "void",
+          "returns": "bool",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -3801,7 +3801,7 @@
         "C-21"
       ],
       "invariant": "limit >= 1 when given (without it the history is unlimited).",
-      "summary": "Caretaker. Listens to the engine and refreshes latest on every change, restores included. When the cause is moveApplied it also keeps before.toSnapshot(), dropping the oldest beyond limit (Fit: unlimited; Merge: 1). undo restores latest.restoredFrom(the last snapshot) into the engine. Never reads a snapshot. The engine takes a restore only while the game accepts moves; when it does not (a paused game), undo keeps the snapshot."
+      "summary": "Caretaker. Listens to the engine and refreshes latest on every change, restores included. When the cause is moveApplied it also keeps before.toSnapshot(), dropping the oldest beyond limit (Fit: unlimited; Merge: 1). undo restores latest.restoredFrom(the last snapshot) into the engine and answers whether the engine took it. Never reads a snapshot. The engine takes a restore only while the game accepts moves; when it does not (a paused or finished game), undo keeps the snapshot and answers false."
     },
     {
       "name": "RedoableSnapshotHistory",
@@ -3863,7 +3863,7 @@
         {
           "name": "undo",
           "parameters": [],
-          "returns": "void",
+          "returns": "bool",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -3872,7 +3872,7 @@
         {
           "name": "redo",
           "parameters": [],
-          "returns": "void",
+          "returns": "bool",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -3920,7 +3920,7 @@
         "FIT-4"
       ],
       "invariant": null,
-      "summary": "A history that also redoes: undo pushes the snapshot of the state before the undo onto the future stack; redo restores it; a change with cause moveApplied clears the future."
+      "summary": "A history that also redoes: undo pushes the snapshot of the state before the undo onto the future stack; redo restores it and answers whether the engine took it (false when nothing can be redone or the phase refuses restores, and then both stacks stay as they were); a change with cause moveApplied clears the future."
     },
     {
       "name": "IRandomSource",
@@ -9414,7 +9414,10 @@
           "visibility": "public",
           "static": false,
           "abstract": false,
-          "kind": "query"
+          "kind": "query",
+          "exceptions": [
+            "InvalidValueError"
+          ]
         },
         {
           "name": "withCascade",
@@ -9446,7 +9449,10 @@
           "visibility": "public",
           "static": false,
           "abstract": false,
-          "kind": "query"
+          "kind": "query",
+          "exceptions": [
+            "InvalidValueError"
+          ]
         }
       ],
       "literals": [],

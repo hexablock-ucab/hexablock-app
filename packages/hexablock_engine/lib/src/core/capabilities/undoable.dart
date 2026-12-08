@@ -4,6 +4,6 @@ abstract interface class IUndoable {
   /// Whether there is a move to undo.
   bool get canUndo;
 
-  /// Undoes the last move.
-  void undo();
+  /// Undoes the last move and answers whether the state was restored.
+  bool undo();
 }
