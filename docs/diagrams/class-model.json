@@ -21939,6 +21939,12 @@
           "type": "Uri",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "timeout",
+          "type": "Duration",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -21952,6 +21958,10 @@
             {
               "name": "baseUrl",
               "type": "Uri"
+            },
+            {
+              "name": "timeout",
+              "type": "Duration"
             }
           ],
           "returns": null,
@@ -22044,6 +22054,12 @@
           "type": "Uri",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "timeout",
+          "type": "Duration",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -22057,6 +22073,10 @@
             {
               "name": "baseUrl",
               "type": "Uri"
+            },
+            {
+              "name": "timeout",
+              "type": "Duration"
             }
           ],
           "returns": null,
@@ -22159,6 +22179,12 @@
           "type": "IClock",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "timeout",
+          "type": "Duration",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -22176,6 +22202,10 @@
             {
               "name": "clock",
               "type": "IClock"
+            },
+            {
+              "name": "timeout",
+              "type": "Duration"
             }
           ],
           "returns": null,
@@ -22292,6 +22322,12 @@
           "type": "LevelMapper",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "timeout",
+          "type": "Duration",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -22309,6 +22345,10 @@
             {
               "name": "mapper",
               "type": "LevelMapper"
+            },
+            {
+              "name": "timeout",
+              "type": "Duration"
             }
           ],
           "returns": null,
@@ -22664,6 +22704,12 @@
           "type": "SyncStatus",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "getAccount",
+          "type": "IGetAccountUseCase",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -22677,6 +22723,10 @@
             {
               "name": "sync",
               "type": "ISyncWithServerUseCase"
+            },
+            {
+              "name": "getAccount",
+              "type": "IGetAccountUseCase"
             }
           ],
           "returns": null,
@@ -22749,6 +22799,15 @@
           "label": null,
           "multiplicity": "1",
           "role": "sync",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "IGetAccountUseCase",
+          "targetType": "IGetAccountUseCase",
+          "label": null,
+          "multiplicity": "1",
+          "role": "getAccount",
           "bindings": null
         }
       ],
@@ -22981,6 +23040,12 @@
           "type": "Map<String, Object>",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "sync",
+          "type": "ISyncWithServerUseCase",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -23030,6 +23095,10 @@
             {
               "name": "leaveGame",
               "type": "ILeaveGameUseCase"
+            },
+            {
+              "name": "sync",
+              "type": "ISyncWithServerUseCase"
             }
           ],
           "returns": null,
@@ -23357,6 +23426,15 @@
           "multiplicity": "1",
           "role": "leaveGame",
           "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ISyncWithServerUseCase",
+          "targetType": "ISyncWithServerUseCase",
+          "label": null,
+          "multiplicity": "1",
+          "role": "sync",
+          "bindings": null
         }
       ],
       "patterns": [
@@ -23404,6 +23482,18 @@
           "type": "List<LeaderboardEntry>",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "listLevels",
+          "type": "IListLevelsUseCase",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "pageSize",
+          "type": "int",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -23413,6 +23503,14 @@
             {
               "name": "getLeaderboard",
               "type": "IGetLeaderboardUseCase"
+            },
+            {
+              "name": "listLevels",
+              "type": "IListLevelsUseCase"
+            },
+            {
+              "name": "pageSize",
+              "type": "int"
             }
           ],
           "returns": null,
@@ -23471,6 +23569,15 @@
           "label": null,
           "multiplicity": "1",
           "role": "getLeaderboard",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "IListLevelsUseCase",
+          "targetType": "IListLevelsUseCase",
+          "label": null,
+          "multiplicity": "1",
+          "role": "listLevels",
           "bindings": null
         }
       ],
@@ -23727,6 +23834,12 @@
           "type": "AccountView",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "sync",
+          "type": "ISyncWithServerUseCase",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -23748,6 +23861,10 @@
             {
               "name": "getAccount",
               "type": "IGetAccountUseCase"
+            },
+            {
+              "name": "sync",
+              "type": "ISyncWithServerUseCase"
             }
           ],
           "returns": null,
@@ -23879,6 +23996,15 @@
           "multiplicity": null,
           "role": null,
           "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ISyncWithServerUseCase",
+          "targetType": "ISyncWithServerUseCase",
+          "label": null,
+          "multiplicity": "1",
+          "role": "sync",
+          "bindings": null
         }
       ],
       "patterns": [
@@ -23916,6 +24042,12 @@
           "type": "ISyncWithServerUseCase",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "onStatusChanged",
+          "type": "void Function(SyncStatus)",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -23929,6 +24061,10 @@
             {
               "name": "sync",
               "type": "ISyncWithServerUseCase"
+            },
+            {
+              "name": "onStatusChanged",
+              "type": "void Function(SyncStatus)"
             }
           ],
           "returns": null,
@@ -28565,6 +28701,24 @@
           "type": "ITopology",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "httpClient",
+          "type": "IHttpClient",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "connectivity",
+          "type": "IConnectivity",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "apiBaseUrl",
+          "type": "Uri",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -28602,6 +28756,18 @@
             {
               "name": "deviceLanguage",
               "type": "String"
+            },
+            {
+              "name": "httpClient",
+              "type": "IHttpClient"
+            },
+            {
+              "name": "connectivity",
+              "type": "IConnectivity"
+            },
+            {
+              "name": "apiBaseUrl",
+              "type": "Uri"
             }
           ],
           "returns": null,
@@ -28734,6 +28900,24 @@
           "label": "creates",
           "multiplicity": "1",
           "role": null,
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "IHttpClient",
+          "targetType": "IHttpClient",
+          "label": null,
+          "multiplicity": "1",
+          "role": "httpClient",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "IConnectivity",
+          "targetType": "IConnectivity",
+          "label": null,
+          "multiplicity": "1",
+          "role": "connectivity",
           "bindings": null
         }
       ],

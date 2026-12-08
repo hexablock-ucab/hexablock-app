@@ -157,27 +157,31 @@ package "hexablock_adapters / persistence" {
 package "hexablock_adapters / remote" {
   class HttpProgressGateway << (●,#2F6DB5) >> #DCEBFA {
     -baseUrl : Uri
+    -timeout : Duration
     --
-    +HttpProgressGateway(client : IHttpClient, baseUrl : Uri)
+    +HttpProgressGateway(client : IHttpClient, baseUrl : Uri, timeout : Duration)
     +sync(gameId : String, local : List<ProgressRecord>, session : AuthSession) : Future<SyncAnswer> {exception RemoteError}
   }
   class HttpLeaderboardGateway << (●,#2F6DB5) >> #DCEBFA {
     -baseUrl : Uri
+    -timeout : Duration
     --
-    +HttpLeaderboardGateway(client : IHttpClient, baseUrl : Uri)
+    +HttpLeaderboardGateway(client : IHttpClient, baseUrl : Uri, timeout : Duration)
     +fetch(gameId : String, levelId : String, limit : int, offset : int) : Future<List<LeaderboardEntry>> {exception RemoteError}
   }
   class HttpAccountGateway << (●,#2F6DB5) >> #DCEBFA {
     -baseUrl : Uri
+    -timeout : Duration
     --
-    +HttpAccountGateway(client : IHttpClient, baseUrl : Uri, clock : IClock)
+    +HttpAccountGateway(client : IHttpClient, baseUrl : Uri, clock : IClock, timeout : Duration)
     +register(credentials : Credentials) : Future<AuthSession> {exception RemoteError}
     +signIn(credentials : Credentials) : Future<AuthSession> {exception RemoteError}
   }
   class HttpLevelGateway << (●,#2F6DB5) >> #DCEBFA {
     -baseUrl : Uri
+    -timeout : Duration
     --
-    +HttpLevelGateway(client : IHttpClient, baseUrl : Uri, mapper : LevelMapper)
+    +HttpLevelGateway(client : IHttpClient, baseUrl : Uri, mapper : LevelMapper, timeout : Duration)
     +fetchSince(cursor : DateTime) : Future<LevelPage> {exception RemoteError}
   }
   enum HttpTransportFailure << (●,#2F6DB5) >> #DCEBFA {
@@ -235,7 +239,7 @@ package "hexablock_adapters / presentation" {
     -games : List<GameSummary>
     -syncStatus : SyncStatus
     --
-    +HomeViewModel(listGames : IListGamesUseCase, sync : ISyncWithServerUseCase)
+    +HomeViewModel(listGames : IListGamesUseCase, sync : ISyncWithServerUseCase, getAccount : IGetAccountUseCase)
     +games() : List<GameSummary>
     +canContinue() : bool
     +syncStatus() : SyncStatus
@@ -256,7 +260,7 @@ package "hexablock_adapters / presentation" {
     -noticeKey : String
     -noticeArgs : Map<String, Object>
     --
-    +GameViewModel(startGame : IStartGameUseCase, continueGame : IContinueGameUseCase, applyMove : IApplyMoveUseCase, canApplyMove : ICanApplyMoveUseCase, undoMove : IUndoMoveUseCase, redoMove : IRedoMoveUseCase, pauseGame : IPauseGameUseCase, resumeGame : IResumeGameUseCase, retryGame : IRetryGameUseCase, playNextLevel : IPlayNextLevelUseCase, leaveGame : ILeaveGameUseCase)
+    +GameViewModel(startGame : IStartGameUseCase, continueGame : IContinueGameUseCase, applyMove : IApplyMoveUseCase, canApplyMove : ICanApplyMoveUseCase, undoMove : IUndoMoveUseCase, redoMove : IRedoMoveUseCase, pauseGame : IPauseGameUseCase, resumeGame : IResumeGameUseCase, retryGame : IRetryGameUseCase, playNextLevel : IPlayNextLevelUseCase, leaveGame : ILeaveGameUseCase, sync : ISyncWithServerUseCase)
     +view() : SessionView
     +result() : MoveResult
     +levelLocked() : bool
@@ -278,8 +282,9 @@ package "hexablock_adapters / presentation" {
   }
   class LeaderboardViewModel << (●,#2F6DB5) ViewModel >> #DCEBFA {
     -entries : List<LeaderboardEntry>
+    -pageSize : int
     --
-    +LeaderboardViewModel(getLeaderboard : IGetLeaderboardUseCase)
+    +LeaderboardViewModel(getLeaderboard : IGetLeaderboardUseCase, listLevels : IListLevelsUseCase, pageSize : int)
     +entries() : List<LeaderboardEntry>
     +load(gameId : String, levelId : String, page : int) : Future<void>
   }
@@ -299,7 +304,7 @@ package "hexablock_adapters / presentation" {
   class AccountViewModel << (●,#2F6DB5) ViewModel >> #DCEBFA {
     -account : AccountView
     --
-    +AccountViewModel(register : IRegisterUseCase, signIn : ISignInUseCase, signOut : ISignOutUseCase, getAccount : IGetAccountUseCase)
+    +AccountViewModel(register : IRegisterUseCase, signIn : ISignInUseCase, signOut : ISignOutUseCase, getAccount : IGetAccountUseCase, sync : ISyncWithServerUseCase)
     +account() : AccountView
     +load() : Future<void>
     +submitRegister(email : String, username : String, password : String) : Future<void>
@@ -309,8 +314,9 @@ package "hexablock_adapters / presentation" {
 }
 package "hexablock_adapters / controllers" {
   class SyncController << (●,#2F6DB5) >> #DCEBFA {
+    -onStatusChanged : void Function(SyncStatus)
     --
-    +SyncController(connectivity : IConnectivity, sync : ISyncWithServerUseCase)
+    +SyncController(connectivity : IConnectivity, sync : ISyncWithServerUseCase, onStatusChanged : void Function(SyncStatus))
     +start() : void
   }
 }
@@ -342,6 +348,7 @@ package "hexablock_engine / core/random" {
 package "hexablock_application / ports/input" {
   interface IListGamesUseCase << (◄,#7E57C2) interface >> #ECE2F7
   interface ISyncWithServerUseCase << (◄,#7E57C2) interface >> #ECE2F7
+  interface IGetAccountUseCase << (◄,#7E57C2) interface >> #ECE2F7
   interface IListLevelsUseCase << (◄,#7E57C2) interface >> #ECE2F7
   interface IStartGameUseCase << (◄,#7E57C2) interface >> #ECE2F7
   interface IContinueGameUseCase << (◄,#7E57C2) interface >> #ECE2F7
@@ -360,7 +367,6 @@ package "hexablock_application / ports/input" {
   interface IRegisterUseCase << (◄,#7E57C2) interface >> #ECE2F7
   interface ISignInUseCase << (◄,#7E57C2) interface >> #ECE2F7
   interface ISignOutUseCase << (◄,#7E57C2) interface >> #ECE2F7
-  interface IGetAccountUseCase << (◄,#7E57C2) interface >> #ECE2F7
 }
 package "hexablock_application / session" {
   class Credentials << (■,#7E57C2) Request Model >> #ECE2F7
@@ -381,6 +387,7 @@ hide ILevelGateway members
 hide IRandomSource members
 hide IListGamesUseCase members
 hide ISyncWithServerUseCase members
+hide IGetAccountUseCase members
 hide IListLevelsUseCase members
 hide ISessionListener members
 hide IStartGameUseCase members
@@ -400,7 +407,6 @@ hide IChangePreferencesUseCase members
 hide IRegisterUseCase members
 hide ISignInUseCase members
 hide ISignOutUseCase members
-hide IGetAccountUseCase members
 hide Credentials members
 hide IConnectivity members
 LevelMapper --> LevelDto : creates >
@@ -436,6 +442,7 @@ Mulberry32 ..|> IRandomSource
 HomeViewModel --|> ViewModel
 HomeViewModel --> "1" IListGamesUseCase : listGames
 HomeViewModel --> "1" ISyncWithServerUseCase : sync
+HomeViewModel --> "1" IGetAccountUseCase : getAccount
 LevelSelectViewModel --|> ViewModel
 LevelSelectViewModel --> "1" IListLevelsUseCase : listLevels
 GameViewModel --|> ViewModel
@@ -451,8 +458,10 @@ GameViewModel --> "1" IResumeGameUseCase : resumeGame
 GameViewModel --> "1" IRetryGameUseCase : retryGame
 GameViewModel --> "1" IPlayNextLevelUseCase : playNextLevel
 GameViewModel --> "1" ILeaveGameUseCase : leaveGame
+GameViewModel --> "1" ISyncWithServerUseCase : sync
 LeaderboardViewModel --|> ViewModel
 LeaderboardViewModel --> "1" IGetLeaderboardUseCase : getLeaderboard
+LeaderboardViewModel --> "1" IListLevelsUseCase : listLevels
 SettingsViewModel --|> ViewModel
 SettingsViewModel --> "1" IGetPreferencesUseCase : getPreferences
 SettingsViewModel --> "1" IChangePreferencesUseCase : changePreferences
@@ -462,6 +471,7 @@ AccountViewModel --> "1" ISignInUseCase : signIn
 AccountViewModel --> "1" ISignOutUseCase : signOut
 AccountViewModel --> "1" IGetAccountUseCase : getAccount
 AccountViewModel --> Credentials : creates >
+AccountViewModel --> "1" ISyncWithServerUseCase : sync
 SyncController --> "1" IConnectivity : connectivity
 SyncController --> "1" ISyncWithServerUseCase : sync
 PackageHttpClient ..|> IHttpClient
