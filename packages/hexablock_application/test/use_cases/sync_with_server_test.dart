@@ -210,6 +210,45 @@ void main() {
       );
     });
 
+    test('should_sync_the_known_levels_when_the_server_rejects_one_unknown_level_at_a_time', () async {
+      final alice = ProgressOwner.account('user-1');
+      await api.givenSignedIn();
+      for (final levelId in ['hexa-fit-001', 'hexa-fit-998', 'hexa-fit-999']) {
+        await api.progress.save(alice, (
+          gameId: 'hexa-fit',
+          levelId: levelId,
+          best: (
+            stats: const {'stars': 3, 'moves': 5, 'seconds': 20},
+            achievedAt: api.clock.now,
+          ),
+        ));
+      }
+      // The API names only the first unknown level it finds.
+      api.progressGateway.handler = (gameId, local, session) async {
+        final bad = local.indexWhere((r) => r.levelId != 'hexa-fit-001');
+        if (bad >= 0) {
+          throw RemoteError(
+            RemoteErrorKind.notFound,
+            'LEVEL_NOT_FOUND',
+            'Unknown level',
+            [(field: 'levels[$bad].levelId', issue: 'Unknown levelId')],
+          );
+        }
+        return (authorized: true, merged: local);
+      };
+
+      final status = await api.useCase.execute();
+
+      expect(status, SyncStatus.synced);
+      expect(api.progressGateway.calls.last.local.map((r) => r.levelId), [
+        'hexa-fit-001',
+      ]);
+      expect(
+        await api.progress.hasBest(alice, 'hexa-fit', 'hexa-fit-999'),
+        isTrue,
+      );
+    });
+
     test(
       'should_sync_every_registered_variant_when_include_all_games_is_true',
       () async {

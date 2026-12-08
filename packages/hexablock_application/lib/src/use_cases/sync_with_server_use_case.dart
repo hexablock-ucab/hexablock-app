@@ -178,42 +178,34 @@ class SyncWithServerUseCase implements ISyncWithServerUseCase {
     final outbound = await _progress.allOf(account, gameId);
     final omittedLevelIds = <String>{};
 
+    var sending = outbound;
     SyncAnswer answer;
-    try {
-      answer = await _progressGateway.sync(gameId, outbound, session);
-    } on RemoteError catch (error) {
-      if (error.kind == RemoteErrorKind.unauthorized) {
-        return _GameSyncOutcome.unauthorized;
-      }
-      if (_isOfflineLike(error)) {
-        return _GameSyncOutcome.offline;
-      }
-      if (_isPermanentItemError(error)) {
-        final rejectedIndices = _rejectedLevelIndices(error, outbound.length);
-        if (rejectedIndices.isEmpty) {
+    while (true) {
+      try {
+        answer = await _progressGateway.sync(gameId, sending, session);
+        break;
+      } on RemoteError catch (error) {
+        if (error.kind == RemoteErrorKind.unauthorized) {
+          return _GameSyncOutcome.unauthorized;
+        }
+        if (_isOfflineLike(error)) {
+          return _GameSyncOutcome.offline;
+        }
+        if (!_isPermanentItemError(error)) {
           return _GameSyncOutcome.pending;
         }
-        final filtered = <ProgressRecord>[];
-        for (var i = 0; i < outbound.length; i++) {
-          if (rejectedIndices.contains(i)) {
-            omittedLevelIds.add(outbound[i].levelId);
-          } else {
-            filtered.add(outbound[i]);
-          }
-        }
-        try {
-          answer = await _progressGateway.sync(gameId, filtered, session);
-        } on RemoteError catch (retryError) {
-          if (retryError.kind == RemoteErrorKind.unauthorized) {
-            return _GameSyncOutcome.unauthorized;
-          }
-          if (_isOfflineLike(retryError)) {
-            return _GameSyncOutcome.offline;
-          }
+        // The API may name one rejected entry per request, so each retry
+        // leaves out what it named until the rest goes through (ADR-0009 §3).
+        // Every pass drops an entry, so the loop ends.
+        final rejected = _rejectedLevelIndices(error, sending.length);
+        if (rejected.isEmpty) {
           return _GameSyncOutcome.pending;
         }
-      } else {
-        return _GameSyncOutcome.pending;
+        omittedLevelIds.addAll([for (final i in rejected) sending[i].levelId]);
+        sending = [
+          for (var i = 0; i < sending.length; i++)
+            if (!rejected.contains(i)) sending[i],
+        ];
       }
     }
 
