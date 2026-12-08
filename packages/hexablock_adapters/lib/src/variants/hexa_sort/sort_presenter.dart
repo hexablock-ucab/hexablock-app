@@ -3,7 +3,8 @@ import 'package:hexablock_engine/hexablock_engine.dart';
 
 /// Hexa Sort for the game screen (C-20, FR-51, FR-54).
 ///
-/// A tap becomes a [SortMove]; the stacks are presented as fills bottom to
+/// A tap, or a drop or lift of the offered stack (the game screen treats a
+/// lone tray piece as picked), becomes a [SortMove] on that cell; the stacks are presented as fills bottom to
 /// top with the size of their top block as label, the offered stack as the
 /// given tray piece with the hint to tap an empty cell, and the goals, the
 /// score and the moves as statistics.
@@ -11,8 +12,14 @@ class SortPresenter implements IVariantPresenter<SortMove, SortState> {
   /// The presenter; it holds no state.
   const SortPresenter();
 
+  static const Set<Gesture> _gestures = {
+    Gesture.tap,
+    Gesture.drop,
+    Gesture.lift,
+  };
+
   @override
-  bool understands(PlayerIntent intent) => intent.gesture == Gesture.tap;
+  bool understands(PlayerIntent intent) => _gestures.contains(intent.gesture);
 
   @override
   SortMove toMove(PlayerIntent intent, SortState state) =>

@@ -5,6 +5,7 @@ import 'package:test/test.dart';
 
 import '../support/level_file_mother.dart';
 import '../support/random_mother.dart';
+import '../support/square_topology.dart';
 
 class _StillClock implements IClock {
   @override
@@ -57,24 +58,29 @@ List<int> _cell(Coordinate at) => [at.component(0), at.component(1)];
 /// The first Hexa Fit level after its first tray piece was turned once;
 /// returns the slot of that piece.
 int _rotateFirstFitPiece(HexaFitEngine game) {
-  const presenter = FitPresenter();
+  final presenter = FitPresenter(HexTopology());
   final slot = presenter.present(game.state, game.phase).tray.first.slot;
   game.submit(presenter.toMove(PlayerIntent.rotate(slot), game.state));
   return slot;
 }
 
-/// The first cell where the first free Hexa Fit piece fits.
-Coordinate _firstFitFor(HexaFitEngine game) {
-  final free = game.state.freePieces.first;
+/// The first cell a player can tap to drop the piece in [slot]: the drop
+/// lands the middle of the piece on the tapped cell (dropAnchor).
+Coordinate _firstFitFor(HexaFitEngine game, int slot) {
+  final presenter = FitPresenter(HexTopology());
   return [
     for (final position in game.state.board.coordinates)
-      if (game.state.canPlace(free.id, position)) position,
+      if (presenter
+          .toMove(PlayerIntent.drop(slot, _cell(position)), game.state)
+          .validate(game.state)
+          .accepted)
+        position,
   ].first;
 }
 
 void main() {
   group('LinesPresenter', () {
-    const presenter = LinesPresenter();
+    final presenter = LinesPresenter(HexTopology());
 
     test('should_understand_the_drop_when_the_player_plays_lines', () {
       final intent = PlayerIntent.drop(0, [0, 0]);
@@ -164,7 +170,7 @@ void main() {
   });
 
   group('FitPresenter', () {
-    const presenter = FitPresenter();
+    final presenter = FitPresenter(HexTopology());
 
     test('should_count_a_move_when_the_player_rotates_a_piece', () {
       final game = _fitGame();
@@ -180,7 +186,7 @@ void main() {
       final game = _fitGame();
       final slot = _rotateFirstFitPiece(game);
       final free = game.state.freePieces.first;
-      final placed = _firstFitFor(game);
+      final placed = _firstFitFor(game, slot);
 
       game.submit(
         presenter.toMove(PlayerIntent.drop(slot, _cell(placed)), game.state),
@@ -197,7 +203,7 @@ void main() {
     test('should_return_the_piece_to_the_tray_when_the_player_lifts_it', () {
       final game = _fitGame();
       final slot = _rotateFirstFitPiece(game);
-      final placed = _firstFitFor(game);
+      final placed = _firstFitFor(game, slot);
       game.submit(
         presenter.toMove(PlayerIntent.drop(slot, _cell(placed)), game.state),
       );
@@ -282,5 +288,82 @@ void main() {
       expect(view.stats.map((s) => s.labelKey), ['statScore', 'mergeTarget']);
       expect(view.stats.last.value, '2048');
     });
+  });
+
+  group('dropAnchor', () {
+    test('should_put_the_middle_cell_on_the_tapped_cell_when_a_line_of_three_is_dropped', () {
+      final line = [
+        Coordinate(const [0, 0]),
+        Coordinate(const [1, 0]),
+        Coordinate(const [2, 0]),
+      ];
+
+      final anchor = dropAnchor(HexTopology(), line, const [3, -1]);
+
+      expect(anchor, Coordinate(const [2, -1]));
+    });
+
+    test('should_keep_the_tapped_cell_when_the_piece_has_one_cell', () {
+      final dot = [
+        Coordinate(const [0, 0]),
+      ];
+
+      final anchor = dropAnchor(HexTopology(), dot, const [1, 2]);
+
+      expect(anchor, Coordinate(const [1, 2]));
+    });
+
+    test('should_put_the_cell_nearest_the_others_on_the_tapped_cell_when_a_bent_piece_is_dropped', () {
+      final arc = [
+        Coordinate(const [1, 0]),
+        Coordinate(const [1, -1]),
+        Coordinate(const [0, -1]),
+        Coordinate(const [-1, 0]),
+      ];
+
+      final anchor = dropAnchor(HexTopology(), arc, const [0, 0]);
+
+      expect(anchor, Coordinate(const [0, 1]));
+    });
+
+    test('should_put_the_centre_cell_on_the_tapped_cell_when_a_bar_of_three_square_cells_is_dropped', () {
+      final bar = [
+        Coordinate(const [0, 0]),
+        Coordinate(const [0, 1]),
+        Coordinate(const [0, 2]),
+      ];
+
+      final anchor = dropAnchor(SquareTopology(), bar, const [5, 5]);
+
+      expect(anchor, Coordinate(const [5, 4]));
+    });
+
+    test('should_put_the_corner_on_the_tapped_cell_when_an_l_of_three_square_cells_is_dropped', () {
+      final corner = [
+        Coordinate(const [0, 0]),
+        Coordinate(const [1, 0]),
+        Coordinate(const [1, -1]),
+      ];
+
+      final anchor = dropAnchor(SquareTopology(), corner, const [0, 0]);
+
+      expect(anchor, Coordinate(const [-1, 0]));
+    });
+  });
+
+  group('SortPresenter gestures', () {
+    test(
+      'should_place_the_offered_stack_when_the_screen_drops_or_lifts_it',
+      () {
+        const presenter = SortPresenter();
+
+        final understood = [
+          presenter.understands(PlayerIntent.drop(0, const [0, 0])),
+          presenter.understands(PlayerIntent.lift(const [0, 0])),
+        ];
+
+        expect(understood, [isTrue, isTrue]);
+      },
+    );
   });
 }

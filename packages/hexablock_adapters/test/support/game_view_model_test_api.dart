@@ -22,7 +22,7 @@ class GameViewModelTestApi {
         HexaFitModule(
           FitLevelMapper(topologies, const LevelMapper()),
           _clock,
-          const FitPresenter(),
+          FitPresenter(topology),
         ),
       )
       ..register(

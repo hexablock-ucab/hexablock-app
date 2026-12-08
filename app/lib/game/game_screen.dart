@@ -275,7 +275,7 @@ class _GameScreenState extends State<GameScreen> {
       await widget.viewModel.apply(PlayerIntent.lift(cell));
       return;
     }
-    final slot = _selectedSlot;
+    final slot = _pickedSlot(view.tray);
     if (slot != null) {
       final beforeCount = view.tray.length;
       await widget.viewModel.apply(PlayerIntent.drop(slot, cell));
@@ -287,6 +287,15 @@ class _GameScreenState extends State<GameScreen> {
         setState(() => _selectedSlot = null);
       }
     }
+  }
+
+  /// The tray piece a tap on the board places: the one the player picked,
+  /// or the only one left, so the last piece needs no extra tap.
+  int? _pickedSlot(List<PieceView> tray) {
+    if (tray.any((p) => p.slot == _selectedSlot)) {
+      return _selectedSlot;
+    }
+    return tray.length == 1 ? tray.single.slot : null;
   }
 
   Future<void> _onSwipe(int direction, SessionView view) async {
@@ -310,7 +319,7 @@ class _GameScreenState extends State<GameScreen> {
       view.trayUse == TrayUse.pick || view.trayUse == TrayUse.pickAndRotate;
 
   void _onTrayPiece(PieceView piece, SessionView view) {
-    if (_selectedSlot != piece.slot) {
+    if (_pickedSlot(view.tray) != piece.slot) {
       setState(() => _selectedSlot = piece.slot);
     } else if (view.trayUse == TrayUse.pickAndRotate) {
       unawaited(widget.viewModel.apply(PlayerIntent.rotate(piece.slot)));
@@ -355,9 +364,7 @@ class _GameScreenState extends State<GameScreen> {
     final colors = theme.colorScheme;
     final palette = BoardPalette.of(context);
     final tray = view.tray;
-    final selected = tray.any((p) => p.slot == _selectedSlot)
-        ? _selectedSlot
-        : null;
+    final selected = _pickedSlot(tray);
     final showTimer =
         (widget.howTo?.stopsClock ?? false) || view.elapsedSeconds > 0;
     final showControls =

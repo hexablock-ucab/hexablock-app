@@ -293,12 +293,35 @@ class AppTestApi {
     final solution = (payload['solution']! as List<Object?>)
         .cast<Map<String, Object?>>();
     for (final (piece, placement) in solution.indexed) {
-      await _tap(ScreenKeys.traySlot(piece));
+      // The last piece of the tray is picked by itself, so a tap would turn it.
+      if (_gameView.tray.length > 1) {
+        await _tap(ScreenKeys.traySlot(piece));
+      }
       for (var turn = 0; turn < (placement['rotation']! as int); turn++) {
         await _tap(ScreenKeys.traySlot(piece));
       }
-      await _tapCell((placement['at']! as List<Object?>).cast<int>());
+      await _tapCell(
+        _cellThatDropsAt(
+          piece,
+          (placement['at']! as List<Object?>).cast<int>(),
+        ),
+      );
     }
+  }
+
+  /// The cell to tap so that the tray piece in [slot] lands with its origin
+  /// on [at]: a drop puts the middle of the piece on the tapped cell.
+  List<int> _cellThatDropsAt(int slot, List<int> at) {
+    final shape = [
+      for (final cell in _gameView.tray.firstWhere((p) => p.slot == slot).cells)
+        Coordinate(cell),
+    ];
+    final origin = Coordinate(at);
+    final topology = HexTopology();
+    return [
+      for (final cell in shape)
+        [at[0] + cell.component(0), at[1] + cell.component(1)],
+    ].firstWhere((tap) => dropAnchor(topology, shape, tap) == origin);
   }
 
   /// The player taps empty cells until the game ends.

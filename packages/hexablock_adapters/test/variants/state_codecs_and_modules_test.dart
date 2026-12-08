@@ -169,7 +169,7 @@ void main() {
       random,
       hexTopology,
       4,
-      const LinesPresenter(),
+      LinesPresenter(hexTopology),
       LinesStateMapper(hexTopology, random, linesCatalog),
     );
     HexaMergeModule mergeModule() => HexaMergeModule(
@@ -182,7 +182,7 @@ void main() {
     HexaFitModule fitModule() => HexaFitModule(
       FitLevelMapper(topologies, levelMapper),
       clock,
-      const FitPresenter(),
+      FitPresenter(hexTopology),
     );
     HexaSortModule sortModule() => HexaSortModule(
       SortLevelMapper(topologies, levelMapper),
@@ -372,7 +372,7 @@ void main() {
         final module = HexaFitModule(
           FitLevelMapper(topologies, levelMapper),
           _FakeClock(earlier),
-          const FitPresenter(),
+          FitPresenter(hexTopology),
         );
         final progress = FitLevelProgress(
           FitLevelMapper(
