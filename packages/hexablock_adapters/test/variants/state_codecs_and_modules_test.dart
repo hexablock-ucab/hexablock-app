@@ -6,11 +6,20 @@ import 'package:hexablock_application/hexablock_application.dart';
 import 'package:hexablock_engine/hexablock_engine.dart';
 import 'package:test/test.dart';
 
+import '../support/disk_asset_reader.dart';
+
 void main() {
   final hexTopology = HexTopology();
   final topologies = TopologyRegistry()..register(hexTopology);
   const levelMapper = LevelMapper();
-  final linesCatalog = defaultLinesCatalog(hexTopology);
+  late List<LinesPiece> linesCatalog;
+
+  setUpAll(() async {
+    linesCatalog = await AssetLinesCatalog(
+      const DiskAssetReader(),
+      hexTopology,
+    ).load();
+  });
 
   String readBundledLevel(String gameId, int number) => File(
     '../../app/assets/levels/$gameId/$gameId-${number.toString().padLeft(3, '0')}.json',
@@ -275,7 +284,7 @@ void main() {
           );
 
         final levels = DriftLevelRepository(
-          const _DiskAssetReader('../../app'),
+          const DiskAssetReader(),
           db,
           levelMapper,
         );
@@ -301,8 +310,8 @@ void main() {
         );
         final continueGame = ContinueGameUseCase(
           savedGames,
-          registry,
           levels,
+          registry,
           sessions,
           startGame,
         );
@@ -376,7 +385,7 @@ void main() {
         expect(sortLevels.first.hasSavedGame, isTrue);
 
         // Resume Sort directly even though Merge was played last.
-        final resumedSort = await continueGame.execute(listener, 'hexa-sort');
+        final resumedSort = await continueGame.execute('hexa-sort', listener);
         expect(resumedSort.gameId, 'hexa-sort');
         expect(resumedSort.levelId, 'hexa-sort-001');
         expect(resumedSort.view.stats, sortMovesBeforeLeave);
@@ -384,7 +393,7 @@ void main() {
         await leaveGame.execute();
 
         // Resume Fit directly and verify elapsed time & undo history survived.
-        final resumedFit = await continueGame.execute(listener, 'hexa-fit');
+        final resumedFit = await continueGame.execute('hexa-fit', listener);
         expect(resumedFit.gameId, 'hexa-fit');
         expect(resumedFit.levelId, 'hexa-fit-001');
         expect(resumedFit.view.elapsedSeconds, 11);
@@ -518,15 +527,6 @@ class _FakeClock implements IClock {
   void advance(Duration delta) {
     _now = _now.add(delta);
   }
-}
-
-class _DiskAssetReader implements IAssetReader {
-  const _DiskAssetReader(this._root);
-
-  final String _root;
-
-  @override
-  Future<String> readText(String path) => File('$_root/$path').readAsString();
 }
 
 class _InMemorySecureStorage implements ISecureStorage {

@@ -81,14 +81,15 @@ class AppTestApi {
     final db = AppDatabase.inMemory();
     _database = db;
     addTearDown(db.close);
-    await _tester.pumpWidget(
-      CompositionRoot(
+    final app = await _tester.runAsync(
+      () => CompositionRoot(
         store: _store,
         secureStorage: _secureStorage,
         database: db,
         deviceLanguage: 'es',
       ).buildApp(),
     );
+    await _tester.pumpWidget(app!);
     await _tester.pumpAndSettle();
   }
 

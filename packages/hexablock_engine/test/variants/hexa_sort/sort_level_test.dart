@@ -2,62 +2,84 @@ import 'package:hexablock_engine/hexablock_engine.dart';
 import 'package:test/test.dart';
 
 import '../../support/board_mother.dart';
-import '../../support/fake_random_source.dart';
-import '../../support/level_mother.dart';
+import '../../support/sort_mother.dart';
 
 void main() {
   group('SortLevelBuilder', () {
     test(
       'should_refuse_with_s1_when_the_smallest_stack_is_above_the_largest',
       () {
+        const smallest = 5;
+
         void attempt() =>
-            LevelMother.sortLevel(minStackSize: 5, maxStackSize: 4);
+            SortMother.level(minStackSize: smallest, maxStackSize: 4);
 
         expect(attempt, throwsCheck('S1'));
       },
     );
 
     test('should_refuse_with_s1_when_a_stack_could_hold_a_block_to_remove', () {
-      void attempt() => LevelMother.sortLevel(maxStackSize: 10);
+      const largest = 10;
+
+      void attempt() => SortMother.level(maxStackSize: largest);
 
       expect(attempt, throwsCheck('S1'));
     });
 
     test('should_refuse_with_s2_when_the_thresholds_are_not_descending', () {
+      const first = 11;
+
       void attempt() =>
-          LevelMother.sortLevel(firstThreshold: 11, secondThreshold: 16);
+          SortMother.level(firstThreshold: first, secondThreshold: 16);
 
       expect(attempt, throwsCheck('S2'));
     });
 
     test('should_refuse_with_s2_when_the_second_threshold_is_below_one', () {
+      const second = 0;
+
       void attempt() =>
-          LevelMother.sortLevel(firstThreshold: 5, secondThreshold: 0);
+          SortMother.level(firstThreshold: 5, secondThreshold: second);
 
       expect(attempt, throwsCheck('S2'));
     });
 
     test('should_refuse_the_tray_when_a_color_repeats', () {
-      void attempt() =>
-          LevelMother.sortLevel(colors: const [TileColor.red, TileColor.red]);
+      const colors = 'rr';
+
+      void attempt() => SortMother.levelOfColors(colors);
 
       expect(attempt, throwsCheck('sort-colors'));
     });
 
-    test(
-      'should_refuse_the_level_when_the_board_goal_or_seed_is_out_of_range',
-      () {
-        expect(
-          () => LevelMother.sortLevel(radius: 0),
-          throwsCheck('sort-radius'),
-        );
-        expect(() => LevelMother.sortLevel(goal: 0), throwsCheck('sort-goal'));
-        expect(() => LevelMother.sortLevel(seed: -1), throwsCheck('sort-seed'));
-      },
-    );
+    test('should_refuse_the_level_when_the_board_radius_is_below_one', () {
+      const radius = 0;
+
+      void attempt() => SortMother.level(radius: radius);
+
+      expect(attempt, throwsCheck('sort-radius'));
+    });
+
+    test('should_refuse_the_level_when_the_goal_is_below_one', () {
+      const goal = 0;
+
+      void attempt() => SortMother.level(goal: goal);
+
+      expect(attempt, throwsCheck('sort-goal'));
+    });
+
+    test('should_refuse_the_level_when_the_seed_is_negative', () {
+      const seed = -1;
+
+      void attempt() => SortMother.level(seed: seed);
+
+      expect(attempt, throwsCheck('sort-seed'));
+    });
 
     test('should_refuse_the_level_when_a_part_is_missing', () {
-      void attempt() => SortLevelBuilder(LevelMother.topologies()).build();
+      const build = SortMother.levelWithoutParts;
+
+      void attempt() => build();
 
       expect(attempt, throwsCheck('level-incomplete'));
     });
@@ -67,7 +89,7 @@ void main() {
     test(
       'should_give_an_empty_regular_board_of_its_radius_when_a_game_starts',
       () {
-        final level = LevelMother.sortLevel(radius: 2);
+        final level = SortMother.level(radius: 2);
 
         final board = level.emptyBoard();
 
@@ -77,10 +99,10 @@ void main() {
     );
 
     test('should_draw_stacks_within_the_level_sizes_and_colors_when_the_tray_is_used', () {
-      final level = LevelMother.sortLevel(minStackSize: 2, maxStackSize: 3);
-      var tray = level.trayFrom(FakeRandomSource());
-
+      final level = SortMother.level(minStackSize: 2, maxStackSize: 3);
+      var tray = SortMother.trayOf(level);
       final stacks = <ColorStack>[];
+
       for (var i = 0; i < 30; i++) {
         final draw = tray.next();
         stacks.add(draw.piece);
@@ -98,38 +120,73 @@ void main() {
     });
 
     test('should_give_every_player_the_same_tray_when_the_source_is_seeded_differently', () {
-      final level = LevelMother.sortLevel();
+      final level = SortMother.level();
+      final first = SortMother.trayOf(level, seed: 7).next().piece;
 
-      final first = level.trayFrom(FakeRandomSource(7)).next().piece;
-      final second = level.trayFrom(FakeRandomSource(99)).next().piece;
+      final second = SortMother.trayOf(level, seed: 99).next().piece;
 
-      expect(first.tiles, second.tiles);
+      expect(second.tiles, first.tiles);
+    });
+
+    test('should_not_win_when_the_removed_blocks_are_below_the_goal', () {
+      final level = SortMother.level(goal: 2);
+
+      final met = level.isGoalMet(1);
+
+      expect(met, isFalse);
     });
 
     test('should_win_when_the_removed_blocks_reach_the_goal', () {
-      final level = LevelMother.sortLevel(goal: 2);
+      final level = SortMother.level(goal: 2);
 
-      expect(level.isGoalMet(1), isFalse);
-      expect(level.isGoalMet(2), isTrue);
+      final met = level.isGoalMet(2);
+
+      expect(met, isTrue);
     });
 
-    test('should_give_one_star_per_threshold_met_when_the_level_is_won', () {
-      final level = LevelMother.sortLevel(
-        firstThreshold: 30,
-        secondThreshold: 24,
-      );
+    test('should_give_three_stars_when_the_level_is_won_within_the_second_threshold', () {
+      final level = SortMother.level(firstThreshold: 30, secondThreshold: 24);
 
-      expect(level.starsFor(24), 3);
-      expect(level.starsFor(25), 2);
-      expect(level.starsFor(31), 1);
+      final stars = level.starsFor(24);
+
+      expect(stars, 3);
     });
+
+    test('should_give_two_stars_when_the_level_is_won_within_only_the_first_threshold', () {
+      final level = SortMother.level(firstThreshold: 30, secondThreshold: 24);
+
+      final stars = level.starsFor(25);
+
+      expect(stars, 2);
+    });
+
+    test(
+      'should_give_one_star_when_the_level_is_won_beyond_both_thresholds',
+      () {
+        final level = SortMother.level(firstThreshold: 30, secondThreshold: 24);
+
+        final stars = level.starsFor(31);
+
+        expect(stars, 1);
+      },
+    );
 
     test('should_be_the_same_level_when_the_id_is_the_same', () {
-      final first = LevelMother.sortLevel(goal: 1);
-      final other = LevelMother.sortLevel(goal: 3);
+      final first = SortMother.level(goal: 1);
+      final other = SortMother.level(goal: 3);
 
-      expect(first, other);
-      expect(first, isNot(LevelMother.sortLevel(number: 2)));
+      final same = first == other;
+
+      expect(same, isTrue);
+    });
+
+    test('should_be_another_level_when_the_number_differs', () {
+      final first = SortMother.level(number: 1);
+      final second = SortMother.level(number: 2);
+
+      final same = first == second;
+
+      expect(same, isFalse);
     });
   });
 }

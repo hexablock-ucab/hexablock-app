@@ -2,164 +2,187 @@ import 'package:hexablock_engine/hexablock_engine.dart';
 import 'package:test/test.dart';
 
 import '../../support/fake_random_source.dart';
-import '../../support/level_mother.dart';
 import '../../support/sort_mother.dart';
-
-SortState _stateOn(Board<ColorStack> board) => SortState.start(
-  board,
-  LevelMother.sortLevel().trayFrom(FakeRandomSource()),
-);
+import '../../support/sort_test_api.dart';
 
 void main() {
   group('HexaSortRules', () {
     test('should_refuse_the_move_when_the_cell_already_holds_a_stack', () {
-      final rules = SortMother.rules();
-      final state = _stateOn(SortMother.board({(0, 0): 'r'}));
+      final game = SortTestApi.onBoard({(0, 0): 'r'});
 
-      final validation = rules.validate(state, (at: LevelMother.at(0, 0)));
+      final accepted = game.whenPlacing(0, 0);
 
-      expect(validation.accepted, isFalse);
-      expect(validation.reason, 'hexa-sort-cell-taken');
+      expect(accepted, isFalse);
+      expect(game.thenRejection, 'hexa-sort-cell-taken');
     });
 
     test(
       'should_count_the_move_and_offer_the_next_stack_when_a_stack_is_placed',
       () {
-        final game = SortMother.game();
-        final offered = game.state.offered;
+        final game = SortTestApi.onBoard({}, offered: 'crr', next: ['g']);
 
-        final accepted = game.submit((at: LevelMother.at(0, 0)));
+        final accepted = game.whenPlacing(0, 0);
 
         expect(accepted, isTrue);
-        expect(game.state.moves, 1);
-        expect(
-          game.state.board.cellAt(LevelMother.at(0, 0)).tiles,
-          offered.tiles,
-        );
-        expect(game.phase, PhaseKind.playing);
+        expect(game.thenMoves, 1);
+        expect(game.thenStackAt(0, 0), 'crr');
+        expect(game.thenOffered, 'g');
+        expect(game.thenPhase, PhaseKind.playing);
       },
     );
 
     test('should_score_ten_points_per_tile_and_win_when_the_removed_block_meets_the_goal', () {
-      final rules = SortMother.rules(goal: 1);
-      final state = _stateOn(
-        SortMother.board({(0, 0): 'rrrrr', (1, 0): 'crrrrr'}),
+      final game = SortTestApi.onBoard(
+        {(1, 0): 'crrrrr'},
+        offered: 'rrrrr',
+        goal: 1,
       );
 
-      final cascade = const CascadeTransferRule().resolveFrom(
-        state.board,
-        LevelMother.at(0, 0),
-      );
-      final after = state.withCascade(cascade.board, cascade.removed);
-      final scored = after.withPointsAdded(
-        const SortScoringPolicy().pointsFor(after),
-      );
+      game.whenPlacing(0, 0);
 
-      expect(scored.goals, 1);
-      expect(scored.score, 100);
-      expect(rules.evaluate(scored), GameEnd.won);
-      expect(rules.outcomeOf(scored).stat('score'), 100);
+      expect(game.thenGoals, 1);
+      expect(game.thenScore, 100);
+      expect(game.thenPhase, PhaseKind.won);
+      expect(game.thenOutcome.stat('score'), 100);
     });
 
     test('should_win_when_the_goal_is_met_even_if_the_board_is_full', () {
-      final rules = SortMother.rules(goal: 1);
-      final full = SortMother.board({
-        (0, 0): 'v',
-        (1, -1): 'y',
-        (1, 0): 'o',
-        (0, 1): 'y',
-        (-1, 1): 'o',
-        (-1, 0): 'y',
-        (0, -1): 'o',
-      }, radius: 1);
+      final game = SortTestApi.onBoard(
+        {
+          (0, 0): 'v',
+          (1, -1): 'yrrrrr',
+          (1, 0): 'o',
+          (0, 1): 'y',
+          (-1, 1): 'o',
+          (-1, 0): 'y',
+        },
+        offered: 'orrrrr',
+        radius: 1,
+        goal: 1,
+      );
 
-      final state = _stateOn(full)
-          .withCascade(full, [TopBlock(TileColor.red, 10)]);
+      game.whenPlacing(0, -1);
 
-      expect(state.hasEmptyCell, isFalse);
-      expect(rules.evaluate(state), GameEnd.won);
+      expect(game.thenHasEmptyCell, isFalse);
+      expect(game.thenGoals, 1);
+      expect(game.thenPhase, PhaseKind.won);
     });
 
     test('should_lose_when_the_board_is_full_and_the_goal_is_not_met', () {
-      final rules = SortMother.rules(goal: 1);
-      final state = _stateOn(
-        SortMother.board({
+      final game = SortTestApi.onBoard(
+        {
           (0, 0): 'v',
           (1, -1): 'y',
           (1, 0): 'o',
           (0, 1): 'y',
           (-1, 1): 'o',
           (-1, 0): 'y',
-        }, radius: 1),
+        },
+        offered: 'o',
+        radius: 1,
+        goal: 1,
       );
 
-      final placed = rules.apply(state, (at: LevelMother.at(0, -1)));
-      final resolved = rules.resolve(placed).state;
+      game.whenPlacing(0, -1);
 
-      expect(resolved.hasEmptyCell, isFalse);
-      expect(rules.evaluate(resolved), GameEnd.lost);
+      expect(game.thenHasEmptyCell, isFalse);
+      expect(game.thenPhase, PhaseKind.lost);
     });
 
     test('should_play_the_same_game_when_the_same_moves_are_replayed', () {
-      final first = SortMother.game();
-      final second = SortMother.game();
-      final moves = [
-        for (final (q, r) in const [(0, 0), (1, 0), (-1, 0), (0, 1), (1, -1)])
-          (at: LevelMother.at(q, r)),
-      ];
+      const moves = [(0, 0), (1, 0), (-1, 0), (0, 1), (1, -1)];
+      final first = SortTestApi.newGame().givenStacksPlaced(moves);
+      final second = SortTestApi.newGame();
 
-      for (final move in moves) {
-        first.submit(move);
-        second.submit(move);
-      }
+      second.whenPlayingSequence(moves);
 
-      expect(
-        SortMother.contents(first.state.board),
-        SortMother.contents(second.state.board),
-      );
-      expect(first.state.score, second.state.score);
-      expect(first.state.offered.tiles, second.state.offered.tiles);
+      expect(second.thenBoard, first.thenBoard);
+      expect(second.thenScore, first.thenScore);
+      expect(second.thenOffered, first.thenOffered);
     });
   });
 
   group('SortLevelProgress', () {
-    final progress = SortLevelProgress(
-      LevelMother.sortLevel(firstThreshold: 30, secondThreshold: 24),
-    );
-    final at = DateTime.utc(2026, 12, 3);
+    SortTestApi game() =>
+        SortTestApi.newGame(firstThreshold: 30, secondThreshold: 24);
 
-    test('should_earn_a_result_only_when_the_level_is_won', () {
-      final won = GameOutcome(GameEnd.won, {'score': 100, 'moves': 25});
-      final lost = GameOutcome(GameEnd.lost, {'score': 100, 'moves': 25});
+    test('should_earn_a_result_when_the_level_is_won', () {
+      final won = SortMother.outcome(GameEnd.won, score: 100, moves: 25);
 
-      expect(progress.earnsResult(won), isTrue);
-      expect(progress.earnsResult(lost), isFalse);
+      final earns = game().whenAskingWhetherItEarnsAResult(won);
+
+      expect(earns, isTrue);
+    });
+
+    test('should_earn_no_result_when_the_level_is_lost', () {
+      final lost = SortMother.outcome(GameEnd.lost, score: 100, moves: 25);
+
+      final earns = game().whenAskingWhetherItEarnsAResult(lost);
+
+      expect(earns, isFalse);
     });
 
     test('should_give_the_stars_of_the_level_when_the_result_is_built', () {
-      final outcome = GameOutcome(GameEnd.won, {'score': 130, 'moves': 25});
+      final outcome = SortMother.outcome(GameEnd.won, score: 130, moves: 25);
 
-      final result = progress.resultOf(outcome, at);
+      final result = game().whenBuildingTheResult(
+        outcome,
+        DateTime.utc(2026, 12, 3),
+      );
 
       expect(result.stats, {'stars': 2, 'moves': 25, 'score': 130});
     });
 
-    test('should_rank_more_stars_then_fewer_moves_then_the_earlier_date_when_two_results_are_compared', () {
-      GameResult result(int stars, int moves, int day) => (
-        stats: {'stars': stars, 'moves': moves, 'score': 0},
-        achievedAt: DateTime.utc(2026, 12, day),
-      );
+    test('should_rank_first_more_stars_when_two_results_are_compared', () {
+      final candidate = SortMother.result(stars: 3, moves: 30, day: 5);
+      final best = SortMother.result(stars: 2, moves: 10, day: 1);
 
-      expect(progress.isBetter(result(3, 30, 5), result(2, 10, 1)), isTrue);
-      expect(progress.isBetter(result(2, 10, 5), result(2, 12, 1)), isTrue);
-      expect(progress.isBetter(result(2, 10, 1), result(2, 10, 5)), isTrue);
-      expect(progress.isBetter(result(2, 10, 5), result(2, 10, 1)), isFalse);
+      final better = game().whenComparing(candidate, best);
+
+      expect(better, isTrue);
     });
 
-    test('should_refuse_a_result_when_its_date_is_not_utc', () {
-      final outcome = GameOutcome(GameEnd.won, {'moves': 25});
+    test(
+      'should_rank_first_fewer_moves_when_two_results_have_the_same_stars',
+      () {
+        final candidate = SortMother.result(stars: 2, moves: 10, day: 5);
+        final best = SortMother.result(stars: 2, moves: 12, day: 1);
 
-      void attempt() => progress.resultOf(outcome, DateTime(2026, 12, 3));
+        final better = game().whenComparing(candidate, best);
+
+        expect(better, isTrue);
+      },
+    );
+
+    test(
+      'should_rank_first_the_earlier_date_when_stars_and_moves_are_the_same',
+      () {
+        final candidate = SortMother.result(stars: 2, moves: 10, day: 1);
+        final best = SortMother.result(stars: 2, moves: 10, day: 5);
+
+        final better = game().whenComparing(candidate, best);
+
+        expect(better, isTrue);
+      },
+    );
+
+    test(
+      'should_not_rank_first_the_later_date_when_stars_and_moves_are_the_same',
+      () {
+        final candidate = SortMother.result(stars: 2, moves: 10, day: 5);
+        final best = SortMother.result(stars: 2, moves: 10, day: 1);
+
+        final better = game().whenComparing(candidate, best);
+
+        expect(better, isFalse);
+      },
+    );
+
+    test('should_refuse_a_result_when_its_date_is_not_utc', () {
+      final outcome = SortMother.outcome(GameEnd.won, moves: 25);
+
+      void attempt() =>
+          game().whenBuildingTheResult(outcome, DateTime(2026, 12, 3));
 
       expect(attempt, throwsA(isA<InvalidValueError>()));
     });
@@ -169,10 +192,10 @@ void main() {
     test(
       'should_restore_counters_and_source_cursor_when_rebuilding_sort_state',
       () {
-        final level = LevelMother.sortLevel(seed: 42);
+        final level = SortMother.level(seed: 42);
         final source = level.trayFrom(FakeRandomSource(0));
         final started = SortState.start(level.emptyBoard(), source);
-        final afterMove = started.withStackPlaced(LevelMother.at(0, 0));
+        final afterMove = started.withStackPlaced(SortMother.at(0, 0));
 
         final restored = SortState.restore(
           afterMove.board,
@@ -188,14 +211,14 @@ void main() {
         expect(restored.moves, 1);
         expect(restored.score, 100);
         expect(
-          restored.withStackPlaced(LevelMother.at(1, 0)).offered.tiles,
-          afterMove.withStackPlaced(LevelMother.at(1, 0)).offered.tiles,
+          restored.withStackPlaced(SortMother.at(1, 0)).offered.tiles,
+          afterMove.withStackPlaced(SortMother.at(1, 0)).offered.tiles,
         );
       },
     );
 
     test('should_refuse_negative_counters_when_restoring_sort_state', () {
-      final level = LevelMother.sortLevel();
+      final level = SortMother.level();
       final source = level.trayFrom(FakeRandomSource(0));
       final started = SortState.start(level.emptyBoard(), source);
 

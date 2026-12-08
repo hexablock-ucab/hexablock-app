@@ -15,11 +15,10 @@ class ListLevelsUseCase implements IListLevelsUseCase {
     ILevelRepository levels,
     IProgressRepository progress,
     CurrentPlayer player, {
-    ISavedGameRepository? savedGames,
+    this._savedGames,
   }) : _levels = levels,
        _progress = progress,
-       _player = player,
-       _savedGames = savedGames;
+       _player = player;
 
   final ILevelRepository _levels;
   final IProgressRepository _progress;

@@ -43,6 +43,7 @@ class GameViewModel extends ViewModel implements ISessionListener {
   MoveResult? _lastResult;
   List<Effect> _lastEffects = const [];
   String _noticeKey = '';
+  Map<String, Object> _noticeArgs = const {};
   bool _locked = false;
   String _gameId = '';
   String _levelId = '';
@@ -56,8 +57,12 @@ class GameViewModel extends ViewModel implements ISessionListener {
   /// Effects from the latest session update.
   List<Effect> get lastEffects => _lastEffects;
 
-  /// Translation key for the current notice (rejection or milestone), or empty.
+  /// Translation key for the current notice (a rejection or the notice of
+  /// the variant), or empty.
   String get noticeKey => _noticeKey;
+
+  /// The values of the placeholders of [noticeKey].
+  Map<String, Object> get noticeArgs => _noticeArgs;
 
   /// Whether the last start attempt targeted a locked level.
   bool get isLocked => _locked;
@@ -69,33 +74,13 @@ class GameViewModel extends ViewModel implements ISessionListener {
   String get levelId => _levelId;
 
   /// Starts [gameId] at [levelId] (empty for endless games).
-  Future<bool> start(String gameId, String levelId) async {
-    final result = await _startGame.execute(gameId, levelId, this);
-    if (result.isLocked) {
-      _locked = true;
-      notifyListeners();
-      return false;
-    }
-    _gameId = gameId;
-    _levelId = levelId;
-    _resetWith(result.view);
-    return true;
-  }
+  Future<bool> start(String gameId, String levelId) async =>
+      _open(await _startGame.execute(gameId, levelId, this));
 
-  /// Continues the last played game (when [gameId] is empty) or resumes the
-  /// saved game of [gameId].
-  Future<bool> continueGame([String gameId = '']) async {
-    final result = await _continueGame.execute(this, gameId);
-    if (result.isLocked) {
-      _locked = true;
-      notifyListeners();
-      return false;
-    }
-    _gameId = result.gameId.isNotEmpty ? result.gameId : gameId;
-    _levelId = result.levelId;
-    _resetWith(result.view);
-    return true;
-  }
+  /// Continues [gameId]: resumes its saved game or restarts its last level
+  /// played; the game and level shown are the ones the use case started.
+  Future<bool> continueGame(String gameId) async =>
+      _open(await _continueGame.execute(gameId, this));
 
   /// Submits [intent] to the active session.
   Future<void> apply(PlayerIntent intent) async {
@@ -130,25 +115,12 @@ class GameViewModel extends ViewModel implements ISessionListener {
 
   /// Restarts the active game or level from scratch.
   Future<void> retry() async {
-    final result = await _retryGame.execute(this);
-    if (!result.isLocked) {
-      _resetWith(result.view);
-    }
+    _open(await _retryGame.execute(this));
   }
 
   /// Starts the level following the completed one.
-  Future<bool> playNextLevel() async {
-    final nextId = _lastResult?.nextLevelId ?? '';
-    final result = await _playNextLevel.execute(this);
-    if (result.isLocked) {
-      return false;
-    }
-    if (nextId.isNotEmpty) {
-      _levelId = nextId;
-    }
-    _resetWith(result.view);
-    return true;
-  }
+  Future<bool> playNextLevel() async =>
+      _open(await _playNextLevel.execute(this));
 
   /// Leaves the active game, saving if in progress and saveable.
   Future<void> leave() async {
@@ -174,11 +146,28 @@ class GameViewModel extends ViewModel implements ISessionListener {
     _view = update.view;
     _lastEffects = update.effects;
     if (update.rejection.isNotEmpty) {
-      _noticeKey = update.rejection;
-    } else if (update.effects.any((e) => e.kind == 'target-reached')) {
-      _noticeKey = 'mergeReachedTitle';
+      _showNotice(update.rejection, const {});
+    } else if (update.notice.key.isNotEmpty) {
+      _showNotice(update.notice.key, update.notice.args);
     }
     notifyListeners();
+  }
+
+  void _showNotice(String key, Map<String, Object> args) {
+    _noticeKey = key;
+    _noticeArgs = args;
+  }
+
+  bool _open(StartResult result) {
+    if (result.isLocked) {
+      _locked = true;
+      notifyListeners();
+      return false;
+    }
+    _gameId = result.gameId;
+    _levelId = result.levelId;
+    _resetWith(result.view);
+    return true;
   }
 
   void _resetWith(SessionView initial) {

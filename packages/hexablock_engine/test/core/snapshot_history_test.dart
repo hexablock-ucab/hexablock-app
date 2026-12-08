@@ -146,8 +146,9 @@ void main() {
           .givenUndone()
           .givenPaused();
 
-      game.whenRedoing();
+      final redone = game.whenRedoing();
 
+      expect(redone, isFalse);
       expect(game.thenBoard, isEmpty);
       expect(game.thenCapabilities.canRedo, isTrue);
       expect(game.thenCapabilities.canUndo, isFalse);
@@ -190,8 +191,9 @@ void main() {
     test('should_keep_both_stacks_empty_when_a_history_without_snapshots_is_redone', () {
       final history = GameMother.redoableHistory();
 
-      history.redo();
+      final redone = history.redo();
 
+      expect(redone, isFalse);
       expect(history.canUndo, isFalse);
       expect(history.canRedo, isFalse);
     });

@@ -1,0 +1,22 @@
+{
+  "pieces": [
+    {"color": "red", "cells": [[0, 0]]},
+    {"color": "orange", "cells": [[0, 0], [1, 0]]},
+    {"color": "green", "cells": [[0, 0], [0, 1]]},
+    {"color": "cyan", "cells": [[0, 0], [1, -1]]},
+    {"color": "violet", "cells": [[0, 0], [1, 0], [2, 0]]},
+    {"color": "yellow", "cells": [[0, 0], [0, 1], [0, 2]]},
+    {"color": "red", "cells": [[0, 0], [1, -1], [2, -2]]},
+    {"color": "orange", "cells": [[0, 0], [1, 0], [0, 1]]},
+    {"color": "green", "cells": [[0, 0], [1, 0], [1, -1]]},
+    {"color": "cyan", "cells": [[0, 0], [0, 1], [-1, 1]]},
+    {"color": "violet", "cells": [[0, 0], [1, 0], [2, 0], [3, 0]]},
+    {"color": "yellow", "cells": [[0, 0], [0, 1], [0, 2], [0, 3]]},
+    {"color": "red", "cells": [[0, 0], [1, -1], [2, -2], [3, -3]]},
+    {"color": "orange", "cells": [[0, 0], [1, 0], [0, 1], [1, 1]]},
+    {"color": "green", "cells": [[0, 0], [1, 0], [2, 0], [1, 1]]},
+    {"color": "cyan", "cells": [[0, 0], [1, 0], [0, 1], [-1, 1]]},
+    {"color": "violet", "cells": [[0, 0], [1, 0], [2, 0], [0, 1], [0, 2]]},
+    {"color": "yellow", "cells": [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]}
+  ]
+}

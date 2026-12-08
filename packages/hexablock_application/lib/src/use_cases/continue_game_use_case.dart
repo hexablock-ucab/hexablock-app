@@ -7,61 +7,47 @@ import '../services/session_manager.dart';
 import '../session/start_result.dart';
 import '../variants/variant_registry.dart';
 
-/// Continues the last game played or a specific variant's saved game (FR-16,
-/// FR-19).
+/// Continues one game: resumes its saved game when its variant saves games
+/// and one is stored, or starts again its last level played (FR-16, FR-19).
+///
+/// When the game is not the last one played and has nothing saved, an
+/// endless game starts anew and a level game starts at its first level,
+/// which is always unlocked (LEVEL-1).
 class ContinueGameUseCase implements IContinueGameUseCase {
   /// Creates the use case.
   ContinueGameUseCase(
     ISavedGameRepository savedGames,
-    VariantRegistry registry,
     ILevelRepository levels,
+    VariantRegistry registry,
     SessionManager sessions,
     IStartGameUseCase startGame,
   ) : _savedGames = savedGames,
-      _registry = registry,
       _levels = levels,
+      _registry = registry,
       _sessions = sessions,
       _startGame = startGame;
 
   final ISavedGameRepository _savedGames;
-  final VariantRegistry _registry;
   final ILevelRepository _levels;
+  final VariantRegistry _registry;
   final SessionManager _sessions;
   final IStartGameUseCase _startGame;
 
   @override
-  Future<StartResult> execute(
-    ISessionListener output, [
-    String gameId = '',
-  ]) async {
-    final String targetGameId;
-    final String fallbackLevelId;
-    if (gameId.isNotEmpty) {
-      targetGameId = gameId;
-      fallbackLevelId = '';
-    } else {
-      if (!await _savedGames.hasLastPlayed()) {
-        throw StateError('no last played game to continue');
-      }
-      final last = await _savedGames.lastPlayed();
-      targetGameId = last.gameId;
-      fallbackLevelId = last.levelId;
-    }
-
-    final module = _registry.moduleFor(targetGameId);
-    if (module.savesGames && await _savedGames.hasSaved(targetGameId)) {
-      final saved = await _savedGames.load(targetGameId);
+  Future<StartResult> execute(String gameId, ISessionListener output) async {
+    final module = _registry.moduleFor(gameId);
+    if (module.savesGames && await _savedGames.hasSaved(gameId)) {
+      final saved = await _savedGames.load(gameId);
       var levelDocument = '';
       if (module.hasLevels) {
-        final catalog = (await _levels.bundled(targetGameId))
-            .mergedWith(await _levels.downloaded(targetGameId));
+        final catalog = (await _levels.bundled(gameId))
+            .mergedWith(await _levels.downloaded(gameId));
         if (!catalog.contains(saved.levelId)) {
-          await _savedGames.discard(targetGameId);
-          if (gameId.isEmpty) {
-            return _startGame.execute(targetGameId, fallbackLevelId, output);
-          }
-          throw StateError(
-            'saved level "${saved.levelId}" of "$targetGameId" no longer exists',
+          await _savedGames.discard(gameId);
+          return _startGame.execute(
+            gameId,
+            await _levelToStart(gameId, true),
+            output,
           );
         }
         levelDocument = await _levels.documentOf(
@@ -74,16 +60,29 @@ class ContinueGameUseCase implements IContinueGameUseCase {
         gameId: session.gameId,
         levelId: session.levelId,
       ));
-      return StartResult.started(
-        view,
-        gameId: session.gameId,
-        levelId: session.levelId,
-      );
+      return StartResult.started(session.gameId, session.levelId, view);
     }
+    return _startGame.execute(
+      gameId,
+      await _levelToStart(gameId, module.hasLevels),
+      output,
+    );
+  }
 
-    if (gameId.isNotEmpty) {
-      throw StateError('no saved game stored for "$gameId"');
+  /// The last level played of [gameId], its first level when another game
+  /// was played last, or empty for an endless game.
+  Future<String> _levelToStart(String gameId, bool hasLevels) async {
+    if (await _savedGames.hasLastPlayed()) {
+      final last = await _savedGames.lastPlayed();
+      if (last.gameId == gameId) {
+        return last.levelId;
+      }
     }
-    return _startGame.execute(targetGameId, fallbackLevelId, output);
+    if (!hasLevels) {
+      return '';
+    }
+    final catalog = (await _levels.bundled(gameId))
+        .mergedWith(await _levels.downloaded(gameId));
+    return catalog.inOrder.first.id;
   }
 }

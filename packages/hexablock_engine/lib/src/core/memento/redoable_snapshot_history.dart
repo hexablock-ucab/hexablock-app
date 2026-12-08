@@ -17,11 +17,11 @@ class RedoableSnapshotHistory<
   /// A history restored from a saved game with [past] and [future] stacks
   /// (FR-16, FR-45).
   RedoableSnapshotHistory.restored(
-    IRestorable<TState> target,
-    TState initial,
-    List<TSnapshot> past,
+    super.target,
+    super.initial,
+    super.past,
     List<TSnapshot> future,
-  ) : super.restored(target, initial, past) {
+  ) : super.restored() {
     _future.addAll(future);
   }
 
@@ -54,18 +54,20 @@ class RedoableSnapshotHistory<
     return restored;
   }
 
-  /// Restores the state the last undo left; when the engine does not take
-  /// the restore, both stacks stay as they were.
+  /// Restores the state the last undo left and answers whether the engine
+  /// took the restore; when it does not, both stacks stay as they were.
   @override
-  void redo() {
+  bool redo() {
     if (!canRedo) {
-      return;
+      return false;
     }
     final snapshot = _future.removeLast();
     _past.add(_latest.toSnapshot());
     if (!_restored(snapshot)) {
       _past.removeLast();
       _future.add(snapshot);
+      return false;
     }
+    return true;
   }
 }

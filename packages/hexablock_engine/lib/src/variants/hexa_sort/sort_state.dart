@@ -117,8 +117,16 @@ class SortState {
       _lastPlaced ?? (throw StateError('no stack was placed yet'));
 
   /// The offered stack placed on [at]: one move more, and the tray offers
-  /// the next stack.
+  /// the next stack. Refuses a cell where [canPlaceAt] is false (check
+  /// `sort-cell`), so a stack is never overwritten; the rules ask
+  /// [canPlaceAt] first.
   SortState withStackPlaced(Coordinate at) {
+    if (!canPlaceAt(at)) {
+      throw InvalidValueError(
+        'a stack cannot go on $at: it is off the board or holds a stack',
+        'sort-cell',
+      );
+    }
     final draw = _source.next();
     return SortState._(
       _board.withCell(at, _offered),
@@ -145,15 +153,24 @@ class SortState {
         removed,
       );
 
-  /// The score with [points] more.
-  SortState withPointsAdded(int points) => SortState._(
-    _board,
-    _offered,
-    _source,
-    _goals,
-    _moves,
-    _score + points,
-    _lastPlaced,
-    _lastRemoved,
-  );
+  /// The score with [points] more; refuses negative points, because the
+  /// score only grows (check `sort-points`).
+  SortState withPointsAdded(int points) {
+    if (points < 0) {
+      throw InvalidValueError(
+        '$points points would lower the score',
+        'sort-points',
+      );
+    }
+    return SortState._(
+      _board,
+      _offered,
+      _source,
+      _goals,
+      _moves,
+      _score + points,
+      _lastPlaced,
+      _lastRemoved,
+    );
+  }
 }

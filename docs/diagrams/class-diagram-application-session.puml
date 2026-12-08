@@ -111,8 +111,10 @@ package "hexablock_application / session" {
     -canUndo : bool
     -canRedo : bool
     -elapsedSeconds : int
+    -trayUse : TrayUse
+    -hintKeys : List<String>
     --
-    +SessionView(board : BoardView, tray : List<PieceView>, stats : List<StatLine>, phase : PhaseKind, boardHidden : bool, canUndo : bool, canRedo : bool, elapsedSeconds : int)
+    +SessionView(board : BoardView, tray : List<PieceView>, stats : List<StatLine>, phase : PhaseKind, boardHidden : bool, canUndo : bool, canRedo : bool, elapsedSeconds : int, trayUse : TrayUse, hintKeys : List<String>)
     +board() : BoardView
     +tray() : List<PieceView>
     +stats() : List<StatLine>
@@ -121,6 +123,8 @@ package "hexablock_application / session" {
     +canUndo() : bool
     +canRedo() : bool
     +elapsedSeconds() : int
+    +trayUse() : TrayUse
+    +hintKeys() : List<String>
   }
   class BoardView << (■,#7E57C2) Response Model >> #ECE2F7 {
     --
@@ -152,11 +156,13 @@ package "hexablock_application / session" {
   class SessionUpdate << (■,#7E57C2) Response Model >> #ECE2F7 {
     -effects : List<Effect>
     -rejection : String
+    -notice : Notice
     --
-    +SessionUpdate(view : SessionView, effects : List<Effect>, rejection : String)
+    +SessionUpdate(view : SessionView, effects : List<Effect>, rejection : String, notice : Notice)
     +view() : SessionView
     +effects() : List<Effect>
     +rejection() : String
+    +notice() : Notice
   }
   class GameSummary << (■,#7E57C2) Response Model >> #ECE2F7 {
     -gameId : String
@@ -199,11 +205,11 @@ package "hexablock_application / session" {
     -gameId : String
     -levelId : String
     --
-    +StartResult(isLocked : bool, view : SessionView, gameId : String, levelId : String)
+    +StartResult(isLocked : bool, gameId : String, levelId : String, view : SessionView)
     +isLocked() : bool
-    +view() : SessionView
     +gameId() : String
     +levelId() : String
+    +view() : SessionView
   }
   class LevelSummary << (■,#7E57C2) Response Model >> #ECE2F7 {
     -levelId : String
@@ -327,6 +333,12 @@ package "hexablock_application / session" {
     synced
     pending
     offline
+  }
+  enum TrayUse << (■,#7E57C2) >> #ECE2F7 {
+    none
+    pick
+    pickAndRotate
+    given
   }
 }
 package "hexablock_engine / core/events" {

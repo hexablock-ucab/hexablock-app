@@ -220,7 +220,7 @@ void main() {
       expect(await api.savedGames.hasSaved('hexa-lines'), isTrue);
 
       // Continue restores the saved game.
-      final continued = await api.continueGame.execute(api.screenListener);
+      final continued = await api.whenPlayerContinues('hexa-lines');
       expect(continued.isLocked, isFalse);
       expect(api.sessions.active.gameId, 'hexa-lines');
     });
@@ -278,7 +278,7 @@ void main() {
         await api.pauseGame.execute();
         expect(await api.savedGames.hasSaved('hexa-merge'), isTrue);
         api.sessions.close();
-        final resumed = await api.continueGame.execute(api.screenListener);
+        final resumed = await api.whenPlayerContinues('hexa-merge');
         expect(resumed.isLocked, isFalse);
 
         // Play until game over on the 7-cell board.
@@ -329,15 +329,6 @@ void main() {
       'should_save_and_resume_each_variant_independently_when_switching_games',
       () async {
         final api = ApplyMoveTestApi();
-        await expectLater(
-          () => api.continueGame.execute(api.screenListener),
-          throwsStateError,
-        );
-        await expectLater(
-          () => api.continueGame.execute(api.screenListener, 'hexa-sort'),
-          throwsStateError,
-        );
-
         await api.whenPlayerStarts('hexa-sort', levelId: 'hexa-sort-001');
         await api.whenPlayerActs(PlayerIntent.tap([0, 0]));
         await api.leaveGame.execute();
@@ -350,10 +341,7 @@ void main() {
         expect(sortLevels[0].hasSavedGame, isTrue);
         expect(sortLevels[1].hasSavedGame, isFalse);
 
-        final resumedSort = await api.continueGame.execute(
-          api.screenListener,
-          'hexa-sort',
-        );
+        final resumedSort = await api.whenPlayerContinues('hexa-sort');
         expect(resumedSort.isLocked, isFalse);
         expect(resumedSort.gameId, 'hexa-sort');
         expect(resumedSort.levelId, 'hexa-sort-001');
@@ -361,17 +349,14 @@ void main() {
         expect(api.sessions.active.levelId, 'hexa-sort-001');
         await api.leaveGame.execute();
 
-        final resumedFit = await api.continueGame.execute(
-          api.screenListener,
-          'hexa-fit',
-        );
+        final resumedFit = await api.whenPlayerContinues('hexa-fit');
         expect(resumedFit.gameId, 'hexa-fit');
         expect(resumedFit.levelId, 'hexa-fit-001');
         expect(api.sessions.active.view.tray.length, 1);
       },
     );
 
-    test('should_fallback_or_throw_when_saved_level_is_missing_or_variant_not_saveable', () async {
+    test('should_fallback_to_starting_level_when_saved_level_is_missing_or_no_save_exists', () async {
       final api = ApplyMoveTestApi();
       await api.savedGames.save((
         gameId: 'hexa-fit',
@@ -383,38 +368,25 @@ void main() {
         levelId: 'hexa-fit-001',
       ));
 
-      final fallback = await api.continueGame.execute(api.screenListener);
+      final fallback = await api.whenPlayerContinues('hexa-fit');
       expect(fallback.isLocked, isFalse);
       expect(fallback.levelId, 'hexa-fit-001');
       expect(await api.savedGames.hasSaved('hexa-fit'), isFalse);
 
-      await api.savedGames.save((
-        gameId: 'hexa-fit',
-        levelId: 'hexa-fit-999',
-        payload: 'stale',
+      await api.savedGames.rememberLastPlayed((
+        gameId: 'hexa-lines',
+        levelId: '',
       ));
-      await expectLater(
-        () => api.continueGame.execute(api.screenListener, 'hexa-fit'),
-        throwsStateError,
-      );
-      expect(await api.savedGames.hasSaved('hexa-fit'), isFalse);
+      final startedFirst = await api.whenPlayerContinues('hexa-sort');
+      expect(startedFirst.isLocked, isFalse);
+      expect(startedFirst.gameId, 'hexa-sort');
+      expect(startedFirst.levelId, 'hexa-sort-001');
+
+      final startedEndless = await api.whenPlayerContinues('hexa-lines');
+      expect(startedEndless.isLocked, isFalse);
+      expect(startedEndless.gameId, 'hexa-lines');
+      expect(startedEndless.levelId, '');
     });
-
-    test(
-      'should_restart_last_level_when_continuing_without_a_saved_game',
-      () async {
-        final api = ApplyMoveTestApi();
-        await api.savedGames.rememberLastPlayed((
-          gameId: 'hexa-fit',
-          levelId: 'hexa-fit-001',
-        ));
-
-        final continued = await api.continueGame.execute(api.screenListener);
-        expect(continued.isLocked, isFalse);
-        expect(continued.gameId, 'hexa-fit');
-        expect(continued.levelId, 'hexa-fit-001');
-      },
-    );
 
     test('should_throw_when_reading_inactive_session_or_saving_without_valid_codec', () {
       final manager = SessionManager();
@@ -470,5 +442,11 @@ class _EmptyMergePresenter implements IVariantPresenter<MergeMove, MergeState> {
     false,
     false,
     0,
+    TrayUse.none,
+    const [],
   );
+
+  @override
+  Notice noticeOf(List<GameEvent> events, MergeState state) =>
+      (key: '', args: const {});
 }

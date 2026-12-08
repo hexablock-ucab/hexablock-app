@@ -56,8 +56,14 @@ class LinesPresenter implements IVariantPresenter<LinesMove, LinesState> {
       false,
       false,
       0,
+      TrayUse.pick,
+      const [],
     );
   }
+
+  @override
+  Notice noticeOf(List<GameEvent> events, LinesState state) =>
+      (key: '', args: const {});
 
   static List<int> _numbers(Coordinate at) => [
     for (var i = 0; i < at.dimension; i++) at.component(i),

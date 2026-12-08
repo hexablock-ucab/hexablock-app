@@ -62,10 +62,6 @@ class StartGameUseCase implements IStartGameUseCase {
     final view = _sessions.activate(session, output);
     await _savedGames.discard(gameId);
     await _savedGames.rememberLastPlayed((gameId: gameId, levelId: levelId));
-    return StartResult.started(
-      view,
-      gameId: session.gameId,
-      levelId: session.levelId,
-    );
+    return StartResult.started(gameId, levelId, view);
   }
 }

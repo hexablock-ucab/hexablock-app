@@ -139,13 +139,14 @@ class CompositionRoot {
   };
 
   /// Assembles Layer 3 repositories, all four variant modules and Layer 2
-  /// gameplay use cases (ADR-0012).
-  ApplicationGraph buildGraph() {
+  /// gameplay use cases (ADR-0012); it reads the Lines catalog asset first
+  /// (LINES-5).
+  Future<ApplicationGraph> buildGraph() async {
     final db = database ?? AppDatabase.inMemory();
     final hexTopology = HexTopology();
     final topologies = TopologyRegistry()..register(hexTopology);
     const levelMapper = LevelMapper();
-    final linesCatalog = defaultLinesCatalog(hexTopology);
+    final linesCatalog = await AssetLinesCatalog(_assets, hexTopology).load();
 
     final registry = VariantRegistry()
       ..register(
@@ -229,8 +230,8 @@ class CompositionRoot {
       startGame: startGame,
       continueGame: ContinueGameUseCase(
         savedGames,
-        registry,
         levels,
+        registry,
         sessionManager,
         startGame,
       ),
@@ -253,12 +254,12 @@ class CompositionRoot {
   }
 
   /// Builds the root widget with every dependency it needs.
-  Widget buildApp() {
+  Future<Widget> buildApp() async {
     final device = WidgetsFlutterBinding.ensureInitialized().platformDispatcher;
     final preferences = KeyValuePreferencesRepository(
       store ?? SharedPreferencesStore(SharedPreferencesAsync()),
     );
-    final graph = buildGraph();
+    final graph = await buildGraph();
     return HexaBlockApp(
       settings: SettingsViewModel(
         GetPreferencesUseCase(

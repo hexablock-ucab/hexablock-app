@@ -34,4 +34,30 @@ void main() {
       expect(sort.emptyBoard().coordinates, hasLength(19));
     },
   );
+
+  test(
+    'should_list_every_bundled_level_when_the_level_folder_is_read',
+    () async {
+      const reader = FlutterAssetReader();
+
+      final paths = await reader.pathsIn('assets/levels/hexa-fit/');
+
+      expect(paths, hasLength(15));
+      expect(paths, contains('assets/levels/hexa-fit/hexa-fit-015.json'));
+    },
+  );
+
+  test(
+    'should_load_the_lines_catalog_when_the_bundled_asset_is_read',
+    () async {
+      final catalog = AssetLinesCatalog(
+        const FlutterAssetReader(),
+        HexTopology(),
+      );
+
+      final pieces = await catalog.load();
+
+      expect(pieces, hasLength(18));
+    },
+  );
 }

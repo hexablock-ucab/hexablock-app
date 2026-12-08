@@ -3347,7 +3347,7 @@
         {
           "name": "redo",
           "parameters": [],
-          "returns": "void",
+          "returns": "bool",
           "visibility": "public",
           "static": false,
           "abstract": true,
@@ -3911,7 +3911,7 @@
         {
           "name": "redo",
           "parameters": [],
-          "returns": "void",
+          "returns": "bool",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -3995,7 +3995,7 @@
         "FR-16"
       ],
       "invariant": null,
-      "summary": "A history that also redoes: undo pushes the snapshot of the state before the undo onto the future stack; redo restores it; a change with cause moveApplied clears the future."
+      "summary": "A history that also redoes: undo pushes the snapshot of the state before the undo onto the future stack; redo restores it and answers whether the engine took it (false when nothing can be redone or the phase refuses restores, and then both stacks stay as they were); a change with cause moveApplied clears the future."
     },
     {
       "name": "IRandomSource",
@@ -5998,7 +5998,7 @@
         "FR-31"
       ],
       "invariant": "exactly 3 slots; each holds a piece or nothing.",
-      "summary": "The three slots of offered pieces. A taken slot stays empty until the tray is empty; pieceAt answers only where hasPieceAt. refilled draws three pieces and returns the source after them."
+      "summary": "The three slots of offered pieces; a slot may be empty (the Dart list holds null there). A taken slot stays empty until the tray is empty; pieceAt answers only where hasPieceAt. refilled draws three pieces and returns the source after them."
     },
     {
       "name": "LinesPiece",
@@ -7389,7 +7389,10 @@
           "visibility": "public",
           "static": false,
           "abstract": false,
-          "kind": "query"
+          "kind": "query",
+          "exceptions": [
+            "InvalidValueError"
+          ]
         },
         {
           "name": "withLifted",
@@ -7403,7 +7406,10 @@
           "visibility": "public",
           "static": false,
           "abstract": false,
-          "kind": "query"
+          "kind": "query",
+          "exceptions": [
+            "InvalidValueError"
+          ]
         },
         {
           "name": "withRotated",
@@ -7421,7 +7427,10 @@
           "visibility": "public",
           "static": false,
           "abstract": false,
-          "kind": "query"
+          "kind": "query",
+          "exceptions": [
+            "InvalidValueError"
+          ]
         },
         {
           "name": "restore",
@@ -9615,7 +9624,10 @@
           "visibility": "public",
           "static": false,
           "abstract": false,
-          "kind": "query"
+          "kind": "query",
+          "exceptions": [
+            "InvalidValueError"
+          ]
         },
         {
           "name": "withCascade",
@@ -9647,7 +9659,10 @@
           "visibility": "public",
           "static": false,
           "abstract": false,
-          "kind": "query"
+          "kind": "query",
+          "exceptions": [
+            "InvalidValueError"
+          ]
         },
         {
           "name": "restore",
@@ -10801,7 +10816,7 @@
         "NFR-05"
       ],
       "invariant": null,
-      "summary": "Creates the whole Hexa Merge family: a regular board of the configured radius (2, FR-60) through BoardBuilder, the rules with the reusable SlideMergeRule<NumberTile> and the scoring policy (createScoringPolicy: MergeScoringPolicy), a state with two spawned tiles from its piece source (createPieceSource: a SeededPieceSource over a TileSpawnRecipe), the capability undo (one step, no redo), and the high-score progress model. Target (2048) and spawn odds are configuration."
+      "summary": "Creates the whole Hexa Merge family: a regular board of the configured radius (2, FR-60) through BoardBuilder, the rules with the reusable SlideMergeRule<NumberTile> and the scoring policy (createScoringPolicy: MergeScoringPolicy), a state with two spawned tiles from its piece source (createPieceSource: a SeededPieceSource over a TileSpawnRecipe), the capability undo (one step, no redo), and the high-score progress model. Target and spawn odds are configuration: the target goes to MergeState.start and may be absent (then 2048); the odds default to 10 in 100."
     },
     {
       "name": "NumberTile",
@@ -10949,14 +10964,14 @@
           "static": false
         },
         {
-          "name": "targetReached",
-          "type": "bool",
+          "name": "target",
+          "type": "NumberTile",
           "visibility": "private",
           "static": false
         },
         {
-          "name": "lastDirection",
-          "type": "int",
+          "name": "targetReached",
+          "type": "bool",
           "visibility": "private",
           "static": false
         },
@@ -10978,6 +10993,10 @@
             {
               "name": "source",
               "type": "IPieceSource<TileSpawn>"
+            },
+            {
+              "name": "target",
+              "type": "NumberTile"
             }
           ],
           "returns": "MergeState",
@@ -11002,8 +11021,16 @@
               "type": "IPieceSource<TileSpawn>"
             },
             {
+              "name": "target",
+              "type": "NumberTile"
+            },
+            {
               "name": "targetReached",
               "type": "bool"
+            },
+            {
+              "name": "mergedLastMove",
+              "type": "Map<Coordinate, NumberTile>"
             }
           ],
           "returns": null,
@@ -11034,6 +11061,15 @@
           "kind": "query"
         },
         {
+          "name": "target",
+          "parameters": [],
+          "returns": "NumberTile",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
           "name": "targetReached",
           "parameters": [],
           "returns": "bool",
@@ -11043,18 +11079,18 @@
           "kind": "query"
         },
         {
-          "name": "lastDirection",
+          "name": "mergedLastMove",
           "parameters": [],
-          "returns": "int",
+          "returns": "Map<Coordinate, NumberTile>",
           "visibility": "public",
           "static": false,
           "abstract": false,
           "kind": "query"
         },
         {
-          "name": "mergedLastMove",
+          "name": "targetReachedCellsLastMove",
           "parameters": [],
-          "returns": "Map<Coordinate, NumberTile>",
+          "returns": "List<Coordinate>",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -11093,33 +11129,15 @@
           "kind": "query"
         },
         {
-          "name": "withSlid",
+          "name": "withSlideApplied",
           "parameters": [
             {
               "name": "board",
               "type": "Board<NumberTile>"
             },
             {
-              "name": "direction",
-              "type": "int"
-            }
-          ],
-          "returns": "MergeState",
-          "visibility": "public",
-          "static": false,
-          "abstract": false,
-          "kind": "query"
-        },
-        {
-          "name": "afterMerges",
-          "parameters": [
-            {
               "name": "merged",
-              "type": "MergedBoard<NumberTile>"
-            },
-            {
-              "name": "target",
-              "type": "NumberTile"
+              "type": "Map<Coordinate, NumberTile>"
             }
           ],
           "returns": "MergeState",
@@ -11143,9 +11161,18 @@
           "kind": "query"
         },
         {
-          "name": "withSpawn",
+          "name": "withTargetReached",
           "parameters": [],
           "returns": "MergeState",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "withTileSpawned",
+          "parameters": [],
+          "returns": "SpawnedState",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -11192,6 +11219,15 @@
         },
         {
           "type": "association",
+          "target": "NumberTile",
+          "targetType": "NumberTile",
+          "label": null,
+          "multiplicity": "1",
+          "role": "target",
+          "bindings": null
+        },
+        {
+          "type": "association",
           "target": "MergeSnapshot",
           "targetType": "MergeSnapshot",
           "label": "creates"
@@ -11205,14 +11241,17 @@
       ],
       "traces": [
         "FR-60",
+        "FR-62",
+        "FR-63",
         "FR-64",
         "FR-65",
         "FR-66",
         "FR-16",
+        "MERGE-4",
         "SCORE-2"
       ],
       "invariant": "score >= 0.",
-      "summary": "The state of a Hexa Merge game. start spawns two tiles (MERGE-3). withSlid keeps the compacted board and the direction of the swipe; afterMerges keeps the board after the collisions and the merged tiles with their cells, and sets targetReached when a merged value reaches the target; undoing that move restores targetReached = false, so the notice can show again. Saved whole for FR-16 (the unnamed constructor is the codec's); sourceCursor is the generator state."
+      "summary": "The state of a Hexa Merge game. start spawns two tiles (MERGE-3); its target may be absent and then defaults to 2048 (FR-64). withSlideApplied keeps the board after the slide and the merged tiles with their cells (mergedLastMove); targetReachedCellsLastMove gives the cells whose merged tile reaches the target; withTargetReached records the first time; withTileSpawned adds one tile on an empty cell and answers the new state with that cell. Undoing the move that reached the target restores targetReached = false, so the notice can show again. Saved whole for FR-16 (the unnamed constructor is the codec's); sourceCursor is the generator state."
     },
     {
       "name": "MergeSnapshot",
@@ -11240,8 +11279,8 @@
           "static": false
         },
         {
-          "name": "source",
-          "type": "IPieceSource<TileSpawn>",
+          "name": "sourceCursor",
+          "type": "int",
           "visibility": "private",
           "static": false
         },
@@ -11265,8 +11304,8 @@
               "type": "int"
             },
             {
-              "name": "source",
-              "type": "IPieceSource<TileSpawn>"
+              "name": "sourceCursor",
+              "type": "int"
             },
             {
               "name": "targetReached",
@@ -11274,7 +11313,7 @@
             }
           ],
           "returns": null,
-          "visibility": "public",
+          "visibility": "package",
           "static": false,
           "abstract": false,
           "kind": "constructor"
@@ -11298,9 +11337,9 @@
           "kind": "query"
         },
         {
-          "name": "source",
+          "name": "sourceCursor",
           "parameters": [],
-          "returns": "IPieceSource<TileSpawn>",
+          "returns": "int",
           "visibility": "package",
           "static": false,
           "abstract": false,
@@ -11326,15 +11365,6 @@
           "multiplicity": "1",
           "role": "board",
           "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "IPieceSource",
-          "targetType": "IPieceSource<TileSpawn>",
-          "label": null,
-          "multiplicity": "1",
-          "role": "source",
-          "bindings": null
         }
       ],
       "patterns": [
@@ -11349,7 +11379,8 @@
         "FR-66"
       ],
       "invariant": null,
-      "summary": "Memento of Hexa Merge: board, score, the tile source with its generator state, and whether the target was reached. Undo brings back the same next tile (MERGE-4). Only MergeState reads it, through package queries (the wide interface of Memento)."
+      "summary": "Memento of Hexa Merge: board, score, the cursor of the tile source (its generator state) and whether the target was reached. Undo brings back the same next tile (MERGE-4): MergeState rebuilds its source at the cursor (restoredAt). Only MergeState creates it and reads it: the constructor is library-private (~) and the reads are package queries (the wide interface of Memento); in Dart the snapshot is a part of merge_state.dart and MergeState reads its private fields.",
+      "constructorVisibility": "package"
     },
     {
       "name": "HexaMergeRules",
@@ -11363,20 +11394,14 @@
       "typeParameters": [],
       "attributes": [
         {
-          "name": "slide",
-          "type": "SlideMergeRule<NumberTile>",
-          "visibility": "private",
-          "static": false
-        },
-        {
           "name": "scoring",
           "type": "IScoringPolicy<MergeState>",
           "visibility": "private",
           "static": false
         },
         {
-          "name": "target",
-          "type": "NumberTile",
+          "name": "slideRule",
+          "type": "SlideMergeRule<NumberTile>",
           "visibility": "private",
           "static": false
         }
@@ -11386,16 +11411,12 @@
           "name": "HexaMergeRules",
           "parameters": [
             {
-              "name": "slide",
-              "type": "SlideMergeRule<NumberTile>"
-            },
-            {
               "name": "scoring",
               "type": "IScoringPolicy<MergeState>"
             },
             {
-              "name": "target",
-              "type": "NumberTile"
+              "name": "slideRule",
+              "type": "SlideMergeRule<NumberTile>"
             }
           ],
           "returns": null,
@@ -11523,20 +11544,20 @@
         },
         {
           "type": "association",
-          "target": "SlideMergeRule",
-          "targetType": "SlideMergeRule<NumberTile>",
-          "label": null,
-          "multiplicity": "1",
-          "role": "slide",
-          "bindings": null
-        },
-        {
-          "type": "association",
           "target": "IScoringPolicy",
           "targetType": "IScoringPolicy<MergeState>",
           "label": null,
           "multiplicity": "1",
           "role": "scoring",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "SlideMergeRule",
+          "targetType": "SlideMergeRule<NumberTile>",
+          "label": null,
+          "multiplicity": "1",
+          "role": "slideRule",
           "bindings": null
         },
         {
@@ -11580,7 +11601,7 @@
         "C-19c"
       ],
       "invariant": null,
-      "summary": "Orchestrates; the reusable rule and the state hold the logic, in the steps of §3.1. validate: the direction is one of the board's and the swipe changes something (SlideMergeRule.changes), else \"hexa-merge-nothing-moves\", so a useless swipe never reaches the history. apply: SlideMergeRule.compact moves the tiles to the edge and state.withSlid keeps the board and the direction. resolve runs the resolution rule, merge on collision: SlideMergeRule.mergeCollisions, state.afterMerges, the scoring policy's points, state.withPointsAdded, then state.withSpawn adds one tile in an empty cell; TilesMerged, TileSpawned and, the first time, TargetReached are the events. evaluate: lost when SlideMergeRule.canSlide is false (MERGE-1). Strategy context of IScoringPolicy. outcomeOf: the end and the statistics \"score\"."
+      "summary": "Orchestrates; the reusable rule and the state hold the logic. validate: the direction is one of the board's and the swipe changes something (SlideMergeRule.changes), else \"hexa-merge-nothing-moves\", so a useless swipe never reaches the history. apply: SlideMergeRule.compact moves the tiles to the edge, SlideMergeRule.mergeCollisions merges each pair once (MERGE-2), and state.withSlideApplied keeps the board and the merged tiles. resolve: the scoring policy gives the points of the merges and state.withPointsAdded adds them; the first time state.targetReachedCellsLastMove() is not empty, state.withTargetReached records it; state.withTileSpawned adds one tile in an empty cell. TilesMerged (when tiles merged), TargetReached (the first time) and TileSpawned are the events. evaluate: lost when SlideMergeRule.canSlide is false (MERGE-1). Strategy context of IScoringPolicy. outcomeOf: the end and the statistics \"score\"."
     },
     {
       "name": "TileSpawn",
@@ -11638,7 +11659,7 @@
           "kind": "query"
         },
         {
-          "name": "cellIn",
+          "name": "selectCell",
           "parameters": [
             {
               "name": "empty",
@@ -11845,7 +11866,7 @@
           "parameters": [
             {
               "name": "cells",
-              "type": "List<Coordinate>"
+              "type": "Iterable<Coordinate>"
             }
           ],
           "returns": null,
@@ -11959,8 +11980,8 @@
           "name": "TargetReached",
           "parameters": [
             {
-              "name": "at",
-              "type": "Coordinate"
+              "name": "cells",
+              "type": "Iterable<Coordinate>"
             }
           ],
           "returns": null,
@@ -11997,7 +12018,7 @@
         "MERGE-1"
       ],
       "invariant": null,
-      "summary": "The target tile (2048) appeared for the first time (kind \"target-reached\"); the cell is where it lies."
+      "summary": "The target tile (2048) appeared for the first time (kind \"target-reached\"); the cells are those whose merged tile reached the target on that move."
     },
     {
       "name": "IListGamesUseCase",
@@ -12665,12 +12686,12 @@
           "name": "execute",
           "parameters": [
             {
-              "name": "output",
-              "type": "ISessionListener"
-            },
-            {
               "name": "gameId",
               "type": "String"
+            },
+            {
+              "name": "output",
+              "type": "ISessionListener"
             }
           ],
           "returns": "Future<StartResult>",
@@ -12710,6 +12731,12 @@
           "static": false
         },
         {
+          "name": "levels",
+          "type": "ILevelRepository",
+          "visibility": "private",
+          "static": false
+        },
+        {
           "name": "registry",
           "type": "VariantRegistry",
           "visibility": "private",
@@ -12726,12 +12753,6 @@
           "type": "IStartGameUseCase",
           "visibility": "private",
           "static": false
-        },
-        {
-          "name": "levels",
-          "type": "ILevelRepository",
-          "visibility": "private",
-          "static": false
         }
       ],
       "operations": [
@@ -12741,6 +12762,10 @@
             {
               "name": "savedGames",
               "type": "ISavedGameRepository"
+            },
+            {
+              "name": "levels",
+              "type": "ILevelRepository"
             },
             {
               "name": "registry",
@@ -12753,10 +12778,6 @@
             {
               "name": "startGame",
               "type": "IStartGameUseCase"
-            },
-            {
-              "name": "levels",
-              "type": "ILevelRepository"
             }
           ],
           "returns": null,
@@ -12769,12 +12790,12 @@
           "name": "execute",
           "parameters": [
             {
-              "name": "output",
-              "type": "ISessionListener"
-            },
-            {
               "name": "gameId",
               "type": "String"
+            },
+            {
+              "name": "output",
+              "type": "ISessionListener"
             }
           ],
           "returns": "Future<StartResult>",
@@ -12802,6 +12823,15 @@
           "label": null,
           "multiplicity": "1",
           "role": "savedGames",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ILevelRepository",
+          "targetType": "ILevelRepository",
+          "label": null,
+          "multiplicity": "1",
+          "role": "levels",
           "bindings": null
         },
         {
@@ -12839,15 +12869,6 @@
           "multiplicity": null,
           "role": null,
           "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "ILevelRepository",
-          "targetType": "ILevelRepository",
-          "label": null,
-          "multiplicity": "1",
-          "role": "levels",
-          "bindings": null
         }
       ],
       "patterns": [],
@@ -12857,7 +12878,7 @@
         "C-22"
       ],
       "invariant": null,
-      "summary": "Resumes the saved game of the last game played when its variant saves games and one is stored (IVariantModule.savesGames(), ISavedGameRepository.hasSaved, IVariantModule.resumeSession, FR-16); otherwise starts its last level again through IStartGameUseCase. Offered only while ISavedGameRepository.hasLastPlayed() (GameSummary.isLastPlayed()). Its answer is a StartResult, locked only when the last level is no longer unlocked for the current player."
+      "summary": "Continues the game it is given (gameId): resumes that game's saved game when its variant saves games and one is stored (IVariantModule.savesGames(), ISavedGameRepository.hasSaved, IVariantModule.resumeSession, FR-16) and remembers it as the last game played; otherwise starts again, through IStartGameUseCase, the last level played when that game is the last one played (ISavedGameRepository.lastPlayed()), a new game when it is endless, or its first level (LevelCatalog.inOrder(), always unlocked by LEVEL-1) when another game was played last. Its answer is a StartResult that names the game and the level that actually started, locked only when the last level is no longer unlocked for the current player."
     },
     {
       "name": "IRetryGameUseCase",
@@ -16463,6 +16484,24 @@
           "static": false,
           "abstract": true,
           "kind": "query"
+        },
+        {
+          "name": "noticeOf",
+          "parameters": [
+            {
+              "name": "events",
+              "type": "List<GameEvent>"
+            },
+            {
+              "name": "state",
+              "type": "TState"
+            }
+          ],
+          "returns": "Notice",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -16479,7 +16518,7 @@
         "MD-02"
       ],
       "invariant": null,
-      "summary": "Output port that one variant implements in layer 3, with two roles of Martin's ch. 23: controller (understands and toMove turn a neutral intent into the variant's move; toMove only where understands) and presenter (present turns a state into the neutral view of the game screen). GameSession calls both, so they are one port (ISP: no client uses only one); GameSession is the Strategy context."
+      "summary": "Output port that one variant implements in layer 3, with two roles of Martin's ch. 23: controller (understands and toMove turn a neutral intent into the variant's move; toMove only where understands) and presenter (present turns a state into the neutral view of the game screen, with its TrayUse and hint keys; noticeOf turns the variant's own events into a Notice, since only the variant knows its event kinds). GameSession calls both, so they are one port (ISP: no client uses only one); GameSession is the Strategy context."
     },
     {
       "name": "IStateCodec",
@@ -17646,6 +17685,18 @@
           "type": "int",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "trayUse",
+          "type": "TrayUse",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "hintKeys",
+          "type": "List<String>",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -17683,6 +17734,14 @@
             {
               "name": "elapsedSeconds",
               "type": "int"
+            },
+            {
+              "name": "trayUse",
+              "type": "TrayUse"
+            },
+            {
+              "name": "hintKeys",
+              "type": "List<String>"
             }
           ],
           "returns": null,
@@ -17762,6 +17821,24 @@
           "static": false,
           "abstract": false,
           "kind": "query"
+        },
+        {
+          "name": "trayUse",
+          "parameters": [],
+          "returns": "TrayUse",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "hintKeys",
+          "parameters": [],
+          "returns": "List<String>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -17790,10 +17867,11 @@
         "C-20",
         "C-22",
         "FR-03",
-        "FIT-6"
+        "FIT-6",
+        "NFR-01"
       ],
       "invariant": null,
-      "summary": "Everything the game screen draws, the same for every variant. boardHidden copies the rule of the variant (CapabilitySet.hidesBoardWhilePaused(), FIT-6) while paused; canUndo, canRedo and elapsedSeconds come from the capabilities. The screen only obeys."
+      "summary": "Everything the game screen draws, the same for every variant. boardHidden copies the rule of the variant (CapabilitySet.hidesBoardWhilePaused(), FIT-6) while paused; canUndo, canRedo and elapsedSeconds come from the capabilities. The screen only obeys. trayUse and hintKeys come from the presenter of the variant: how the tray is used (TrayUse) and the translation keys of the hint under the board, so the screen never infers them from the number of tray pieces."
     },
     {
       "name": "BoardView",
@@ -18095,6 +18173,12 @@
           "type": "String",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "notice",
+          "type": "Notice",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -18112,6 +18196,10 @@
             {
               "name": "rejection",
               "type": "String"
+            },
+            {
+              "name": "notice",
+              "type": "Notice"
             }
           ],
           "returns": null,
@@ -18146,6 +18234,15 @@
           "static": false,
           "abstract": false,
           "kind": "query"
+        },
+        {
+          "name": "notice",
+          "parameters": [],
+          "returns": "Notice",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -18167,7 +18264,7 @@
         "C-20"
       ],
       "invariant": null,
-      "summary": "What a session sends after each change: the new view (with its phase), one effect per event (kind and positions, for sound and animation), and the translation key of a rejected move (empty otherwise)."
+      "summary": "What a session sends after each change: the new view (with its phase), one effect per event (kind and positions, for sound and animation), the translation key of a rejected move (empty otherwise) and the Notice of the variant for that change (IVariantPresenter.noticeOf; an empty key otherwise)."
     },
     {
       "name": "GameSummary",
@@ -18530,12 +18627,6 @@
           "static": false
         },
         {
-          "name": "view",
-          "type": "SessionView",
-          "visibility": "private",
-          "static": false
-        },
-        {
           "name": "gameId",
           "type": "String",
           "visibility": "private",
@@ -18544,6 +18635,12 @@
         {
           "name": "levelId",
           "type": "String",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "view",
+          "type": "SessionView",
           "visibility": "private",
           "static": false
         }
@@ -18557,16 +18654,16 @@
               "type": "bool"
             },
             {
-              "name": "view",
-              "type": "SessionView"
-            },
-            {
               "name": "gameId",
               "type": "String"
             },
             {
               "name": "levelId",
               "type": "String"
+            },
+            {
+              "name": "view",
+              "type": "SessionView"
             }
           ],
           "returns": null,
@@ -18585,15 +18682,6 @@
           "kind": "query"
         },
         {
-          "name": "view",
-          "parameters": [],
-          "returns": "SessionView",
-          "visibility": "public",
-          "static": false,
-          "abstract": false,
-          "kind": "query"
-        },
-        {
           "name": "gameId",
           "parameters": [],
           "returns": "String",
@@ -18606,6 +18694,15 @@
           "name": "levelId",
           "parameters": [],
           "returns": "String",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "view",
+          "parameters": [],
+          "returns": "SessionView",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -18633,7 +18730,7 @@
         "FR-19"
       ],
       "invariant": null,
-      "summary": "The answer of a use case that opens a game (start, continue, retry, next level): whether the level asked for is still locked (LEVEL-1) and, when it is not, the first view of the game. A locked level is a state of the player's progress, not an invalid value, so it is an answer and never an InvalidValueError (decision of 2026-12-02). view is read only when isLocked is false; a locked answer starts no session. Primitives and response models only (Martin, ch. 22)."
+      "summary": "The answer of a use case that opens a game (start, continue, retry, next level): whether the level asked for is still locked (LEVEL-1) and, when it is not, the game and the level that actually started (levelId empty for an endless game; FR-19) and the first view of the game. The view model shows the game and level of the answer, never the ones it asked for. A locked level is a state of the player's progress, not an invalid value, so it is an answer and never an InvalidValueError (decision of 2026-12-02). gameId, levelId and view are read only when isLocked is false; a locked answer starts no session. Primitives and response models only (Martin, ch. 22)."
     },
     {
       "name": "LevelSummary",
@@ -20090,6 +20187,20 @@
           "static": false,
           "abstract": true,
           "kind": "query"
+        },
+        {
+          "name": "pathsIn",
+          "parameters": [
+            {
+              "name": "folder",
+              "type": "String"
+            }
+          ],
+          "returns": "Future<List<String>>",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -20100,7 +20211,7 @@
         "NFR-02"
       ],
       "invariant": null,
-      "summary": "Output port declared in layer 3: reads a bundled text asset. The Flutter app implements it, so this package does not import Flutter (the technique D-4 applies to the repositories)."
+      "summary": "Output port declared in layer 3: reads a bundled text asset (readText) and lists the assets bundled in a folder (pathsIn), so the level files and the Lines catalog are found from data. The Flutter app implements it, so this package does not import Flutter (the technique D-4 applies to the repositories)."
     },
     {
       "name": "DriftLevelRepository",
@@ -20130,6 +20241,12 @@
           "type": "LevelMapper",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "levelsFolder",
+          "type": "String",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -20147,6 +20264,10 @@
             {
               "name": "mapper",
               "type": "LevelMapper"
+            },
+            {
+              "name": "levelsFolder",
+              "type": "String"
             }
           ],
           "returns": null,
@@ -20285,10 +20406,12 @@
         "FR-14",
         "FR-15",
         "NFR-02",
-        "ADR-0007"
+        "ADR-0007",
+        "NFR-01",
+        "C-31"
       ],
       "invariant": null,
-      "summary": "Bundled level assets (through IAssetReader) and downloaded definitions in the drift database (ADR-0007), with the sync cursor. It returns both catalogs and decides nothing (MD-12). Adapter of AppDatabase to ILevelRepository."
+      "summary": "Bundled level assets (through IAssetReader) and downloaded definitions in the drift database (ADR-0007), with the sync cursor. The bundled levels of a game are every .json asset in <levelsFolder>/<gameId>/ (IAssetReader.pathsIn; assets/levels unless the composition root says otherwise), so a new level file or a new level game needs no change here and the repository names no variant. It returns both catalogs and decides nothing (MD-12). Adapter of AppDatabase to ILevelRepository."
     },
     {
       "name": "DriftProgressRepository",
@@ -22298,6 +22421,18 @@
           "type": "bool",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "noticeKey",
+          "type": "String",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "noticeArgs",
+          "type": "Map<String, Object>",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -22379,6 +22514,24 @@
           "kind": "query"
         },
         {
+          "name": "noticeKey",
+          "parameters": [],
+          "returns": "String",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "noticeArgs",
+          "parameters": [],
+          "returns": "Map<String, Object>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
           "name": "start",
           "parameters": [
             {
@@ -22397,8 +22550,13 @@
           "kind": "command"
         },
         {
-          "name": "continueLast",
-          "parameters": [],
+          "name": "continueGame",
+          "parameters": [
+            {
+              "name": "gameId",
+              "type": "String"
+            }
+          ],
           "returns": "Future<void>",
           "visibility": "public",
           "static": false,
@@ -22627,7 +22785,7 @@
         "FR-09"
       ],
       "invariant": null,
-      "summary": "The game screen and its victory and defeat panels for any variant: the view the session sends (as an ISessionListener, the output boundary it passes to start, continueLast, onRetry and onNextLevel), which buttons to show (canUndo, canRedo and the timer come in the view), and the MoveResult of the last move, with retry, next level (only when hasNextLevel) and leave. It forwards every gesture to a use case and decides no rule (the board hidden while paused comes in the view, MD-22). When a start, retry or next level answers a locked level (StartResult.isLocked()), it keeps no view and answers levelLocked, and the screen returns to the level selector."
+      "summary": "The game screen and its victory and defeat panels for any variant: the view the session sends (as an ISessionListener, the output boundary it passes to start, continueGame, onRetry and onNextLevel), which buttons to show (canUndo, canRedo and the timer come in the view), and the MoveResult of the last move, with retry, next level (only when hasNextLevel) and leave. It forwards every gesture to a use case and decides no rule (the board hidden while paused comes in the view, MD-22). When a start, retry or next level answers a locked level (StartResult.isLocked()), it keeps no view and answers levelLocked, and the screen returns to the level selector. The game and level it shows are the ones each StartResult names (StartResult.gameId(), StartResult.levelId()), so Continue shows the game that really started. The notice it shows is the rejection of a move or else the Notice of the variant (SessionUpdate.notice()), key and values, never a key of its own."
     },
     {
       "name": "LeaderboardViewModel",
@@ -23574,6 +23732,24 @@
           "static": false,
           "abstract": false,
           "kind": "query"
+        },
+        {
+          "name": "noticeOf",
+          "parameters": [
+            {
+              "name": "events",
+              "type": "List<GameEvent>"
+            },
+            {
+              "name": "state",
+              "type": "LinesState"
+            }
+          ],
+          "returns": "Notice",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -23615,7 +23791,7 @@
         "FR-34"
       ],
       "invariant": null,
-      "summary": "Hexa Lines: understands a drop, which becomes a LinesMove (the slot and the Coordinate of the cell); presents the board colors, the three tray pieces, score and streak."
+      "summary": "Hexa Lines: understands a drop, which becomes a LinesMove (the slot and the Coordinate of the cell); presents the board colors, the three tray pieces, score and streak. Its tray is pick; it tells no notice."
     },
     {
       "name": "AssetLinesCatalog",
@@ -23639,6 +23815,12 @@
           "type": "ITopology",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "path",
+          "type": "String",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -23652,6 +23834,10 @@
             {
               "name": "topology",
               "type": "ITopology"
+            },
+            {
+              "name": "path",
+              "type": "String"
             }
           ],
           "returns": null,
@@ -23667,7 +23853,10 @@
           "visibility": "public",
           "static": false,
           "abstract": false,
-          "kind": "query"
+          "kind": "query",
+          "exceptions": [
+            "InvalidValueError"
+          ]
         }
       ],
       "literals": [],
@@ -23694,8 +23883,8 @@
         "LINES-5",
         "C-31"
       ],
-      "invariant": null,
-      "summary": "Loads the Hexa Lines piece catalog from its configuration asset (LINES-5) through IAssetReader and builds its LinesPieces: it reads, so it is named after where the catalog comes from, not as a mapper (AM-77). The composition root loads it once and gives the catalog to HexaLinesModule."
+      "invariant": "Refuses an empty catalog (catalog-empty), an unknown color (lines-piece-color) and, through LinesPiece, a shape outside 1 to 5 cells (lines-piece-size).",
+      "summary": "Loads the Hexa Lines piece catalog from its configuration asset (assets/catalogs/hexa-lines.json, LINES-5) through IAssetReader and builds its LinesPieces, in the order of the asset, which the random draws index (a saved game keeps its tray; after a catalog change its next draws come from the new catalog): it reads, so it is named after where the catalog comes from, not as a mapper (AM-77). It checks the asset when it reads it. The composition root loads it once and gives the catalog to HexaLinesModule."
     },
     {
       "name": "LinesStateMapper",
@@ -24300,6 +24489,24 @@
           "static": false,
           "abstract": false,
           "kind": "query"
+        },
+        {
+          "name": "noticeOf",
+          "parameters": [
+            {
+              "name": "events",
+              "type": "List<GameEvent>"
+            },
+            {
+              "name": "state",
+              "type": "FitState"
+            }
+          ],
+          "returns": "Notice",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -24342,7 +24549,7 @@
         "FR-44"
       ],
       "invariant": null,
-      "summary": "Hexa Fit: understands drop (PlaceFitPiece), lift (RemoveFitPiece of the piece at that cell) and rotate (RotateFitPiece by one step); presents covered cells by piece, the free pieces in their orientation (FitPiece.cells()) and the moves."
+      "summary": "Hexa Fit: understands drop (PlaceFitPiece), lift (RemoveFitPiece of the piece at that cell) and rotate (RotateFitPiece by one step); presents covered cells by piece, the free pieces in their orientation (FitPiece.cells()) and the moves. Its tray is pickAndRotate, also with one piece left; it tells no notice."
     },
     {
       "name": "FitLevelMapper",
@@ -24909,6 +25116,24 @@
           "static": false,
           "abstract": false,
           "kind": "query"
+        },
+        {
+          "name": "noticeOf",
+          "parameters": [
+            {
+              "name": "events",
+              "type": "List<GameEvent>"
+            },
+            {
+              "name": "state",
+              "type": "SortState"
+            }
+          ],
+          "returns": "Notice",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -24950,7 +25175,7 @@
         "FR-54"
       ],
       "invariant": null,
-      "summary": "Hexa Sort: understands a tap, which becomes a SortMove; presents the stacks as fills bottom to top, the offered stack, goals and moves."
+      "summary": "Hexa Sort: understands a tap, which becomes a SortMove; presents the stacks as fills bottom to top, the offered stack, goals and moves. Its tray is given, with the hint sortTapEmpty; it tells no notice."
     },
     {
       "name": "SortLevelMapper",
@@ -25134,6 +25359,12 @@
           "type": "IStateCodec<MergeState>",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "fourPerHundred",
+          "type": "int",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -25159,6 +25390,10 @@
             {
               "name": "codec",
               "type": "IStateCodec<MergeState>"
+            },
+            {
+              "name": "fourPerHundred",
+              "type": "int"
             }
           ],
           "returns": null,
@@ -25336,7 +25571,7 @@
         "NFR-01"
       ],
       "invariant": null,
-      "summary": "The Hexa Merge module: builds HexaMergeFactory with the seed, the configured radius, target 2048 and spawn odds, assembles the engine and wraps it in a GameSession with its presenter and codec. It saves games (FR-16) and has no levels; isBetter is the high-score order."
+      "summary": "The Hexa Merge module: builds HexaMergeFactory with the seed, the configured radius, target 2048 and the spawn odds it receives (fourPerHundred, 10 by default), assembles the engine and wraps it in a GameSession with its presenter and codec. It saves games (FR-16) and has no levels; isBetter is the high-score order."
     },
     {
       "name": "MergePresenter",
@@ -25408,6 +25643,24 @@
           "static": false,
           "abstract": false,
           "kind": "query"
+        },
+        {
+          "name": "noticeOf",
+          "parameters": [
+            {
+              "name": "events",
+              "type": "List<GameEvent>"
+            },
+            {
+              "name": "state",
+              "type": "MergeState"
+            }
+          ],
+          "returns": "Notice",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -25447,10 +25700,11 @@
         "C-20",
         "FR-61",
         "FR-64",
-        "FR-65"
+        "FR-65",
+        "MERGE-1"
       ],
       "invariant": null,
-      "summary": "Hexa Merge: understands a swipe, which becomes a MergeMove; presents tile values as labels and fills, the score and the target notice."
+      "summary": "Hexa Merge: understands a swipe, which becomes a MergeMove; presents tile values as labels and fills, no tray (TrayUse none) with the hints mergeSwipe and mergeRule, the score and, once reached, the target. The first time the target tile forms (its event target-reached), noticeOf answers mergeReachedTitle with the target the factory configures (MergeState.target()), never a fixed 2048 (MERGE-1, FR-64)."
     },
     {
       "name": "MergeStateMapper",
@@ -26762,6 +27016,20 @@
           "static": false,
           "abstract": false,
           "kind": "query"
+        },
+        {
+          "name": "pathsIn",
+          "parameters": [
+            {
+              "name": "folder",
+              "type": "String"
+            }
+          ],
+          "returns": "Future<List<String>>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -26786,7 +27054,7 @@
         "FR-04"
       ],
       "invariant": null,
-      "summary": "Reads bundled assets with rootBundle."
+      "summary": "Reads bundled assets with rootBundle and lists them with the asset manifest (AssetManifest.loadFromAssetBundle, listAssets), so a file added to a folder declared in pubspec.yaml is found without a code change."
     },
     {
       "name": "SharedPreferencesStore",
@@ -27244,6 +27512,38 @@
       ],
       "invariant": null,
       "summary": "The Main component (Martin, ch. 26): creates every object with a single scope (the topology registry with HexTopology, the Mulberry32 generator, the clock, the variant registry, SessionManager, CurrentPlayer, AudioManager with the sound entries of every variant, the database, the repositories, gateways and use cases), loads the Lines catalog (AssetLinesCatalog), picks the board renderer of the registered topology, registers the four variant modules with their configuration (radius, target, odds, catalog), wires the view models and starts the SyncController. The only place that names the variants, the topologies and the generator."
+    },
+    {
+      "name": "TrayUse",
+      "kind": "enum",
+      "stereotypes": [],
+      "layer": "application",
+      "port": null,
+      "package": "hexablock_application",
+      "folder": "session",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [],
+      "literals": [
+        "none",
+        "pick",
+        "pickAndRotate",
+        "given"
+      ],
+      "relations": [],
+      "patterns": [],
+      "traces": [
+        "C-20",
+        "NFR-01",
+        "FR-32",
+        "FR-41",
+        "FR-42",
+        "FR-51",
+        "FR-61"
+      ],
+      "invariant": null,
+      "summary": "How the player uses the tray of a variant, which the game screen obeys without naming the variant: none (no tray, Merge), pick (pick a piece, then a cell; Lines), pickAndRotate (pick, and a picked piece turns; Fit) and given (the piece is given and a tap on a cell plays it; Sort)."
     }
   ],
   "records": [
@@ -27430,6 +27730,19 @@
       ]
     },
     {
+      "name": "SpawnedState",
+      "fields": "({MergeState state, Coordinate at})",
+      "layer": "domain",
+      "package": "hexablock_engine",
+      "folder": "variants/hexa_merge",
+      "scope": "hexa-merge",
+      "checkedBy": "`MergeState.withTileSpawned`: `at` was an empty cell before the spawn and holds the new tile in `state`",
+      "summary": "The state after one tile spawned and the cell where it appeared. The Dart code writes this record inline as the return type of withTileSpawned.",
+      "traces": [
+        "FR-63"
+      ]
+    },
+    {
       "name": "SavedGame",
       "fields": "({String gameId, String levelId, String payload})",
       "layer": "application",
@@ -27536,6 +27849,21 @@
       "summary": "One effect to animate and to sound: the event kind and the positions of its cells (the numbers of each `Coordinate`).",
       "traces": [
         "FR-09",
+        "C-20"
+      ]
+    },
+    {
+      "name": "Notice",
+      "fields": "({String key, Map<String, Object> args})",
+      "layer": "application",
+      "package": "hexablock_application",
+      "folder": "session",
+      "scope": "generic",
+      "checkedBy": "the presenter of the variant that builds it (`IVariantPresenter.noticeOf`)",
+      "summary": "A message the variant tells the player once, after a move: the translation key and the values of its placeholders; an empty key means none (Hexa Merge: `mergeReachedTitle` with its configured target).",
+      "traces": [
+        "FR-64",
+        "MERGE-1",
         "C-20"
       ]
     },

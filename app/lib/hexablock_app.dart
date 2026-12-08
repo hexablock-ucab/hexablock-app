@@ -83,7 +83,6 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
     String levelId = '',
     int? levelNumber,
     bool continueSaved = false,
-    String continueGameId = '',
   }) async {
     await _push(
       GameScreen(
@@ -93,7 +92,6 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
         levelId: levelId,
         levelNumber: levelNumber,
         continueSaved: continueSaved,
-        continueGameId: continueGameId,
         symbols: widget.settings.current.tileSymbols,
         howTo: widget.howTo[gameId],
         showHowToFirst: !widget.settings.current.hasSeenHowTo(gameId),
@@ -127,7 +125,6 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
         gameId: game.gameId,
         nameKey: game.nameKey,
         continueSaved: resume,
-        continueGameId: resume ? game.gameId : '',
       );
       return;
     }
@@ -143,7 +140,6 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
             gameId: game.gameId,
             nameKey: game.nameKey,
             continueSaved: true,
-            continueGameId: game.gameId,
           );
           await widget.levelSelect.load(game.gameId);
         },
@@ -172,7 +168,6 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
             levelId: level.levelId,
             levelNumber: level.number,
             continueSaved: resume,
-            continueGameId: resume ? game.gameId : '',
           );
           await widget.levelSelect.load(game.gameId);
         },
