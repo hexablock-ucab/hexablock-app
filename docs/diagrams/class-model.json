@@ -19330,6 +19330,12 @@
           "type": "bool",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "howToSeen",
+          "type": "Set<String>",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -19355,6 +19361,10 @@
             {
               "name": "tileSymbols",
               "type": "bool"
+            },
+            {
+              "name": "howToSeen",
+              "type": "Set<String>"
             }
           ],
           "returns": null,
@@ -19417,6 +19427,43 @@
           "name": "tileSymbols",
           "parameters": [],
           "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "howToSeen",
+          "parameters": [],
+          "returns": "Set<String>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "hasSeenHowTo",
+          "parameters": [
+            {
+              "name": "gameId",
+              "type": "String"
+            }
+          ],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "withHowToSeen",
+          "parameters": [
+            {
+              "name": "gameId",
+              "type": "String"
+            }
+          ],
+          "returns": "Preferences",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -19499,10 +19546,11 @@
       "traces": [
         "FR-09",
         "FR-10",
+        "FR-17",
         "FR-18"
       ],
       "invariant": null,
-      "summary": "Sound, music, language, theme and tile-symbol preferences (MD-11). Immutable: each with… answers a copy with one value changed. firstLaunch holds the rule of the first launch: the phone's language when it is Spanish or English, else Spanish; the theme as the system; music and effects on; symbols off. Every combination of values is valid."
+      "summary": "Sound, music, language, theme and tile-symbol preferences, and the games whose How to play the player has already seen, so it opens by itself only the first time (FR-17) (MD-11). Immutable: each with… answers a copy with one value changed. firstLaunch holds the rule of the first launch: the phone's language when it is Spanish or English, else Spanish; the theme as the system; music and effects on; symbols off; no How to play seen. Every combination of values is valid."
     },
     {
       "name": "SyncStatus",
@@ -22656,6 +22704,20 @@
           "static": false,
           "abstract": false,
           "kind": "command"
+        },
+        {
+          "name": "markHowToSeen",
+          "parameters": [
+            {
+              "name": "gameId",
+              "type": "String"
+            }
+          ],
+          "returns": "Future<void>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
         }
       ],
       "literals": [],
@@ -22697,10 +22759,11 @@
       "traces": [
         "FR-09",
         "FR-10",
+        "FR-17",
         "FR-18"
       ],
       "invariant": null,
-      "summary": "Sound, music, language, theme (light, dark or as the system) and tile-symbol settings. Each change asks the current Preferences for a copy (with…) and hands it to the use case."
+      "summary": "Sound, music, language, theme (light, dark or as the system) and tile-symbol settings, and the How to play already seen (markHowToSeen, FR-17). Each change asks the current Preferences for a copy (with…) and hands it to the use case."
     },
     {
       "name": "AccountViewModel",

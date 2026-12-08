@@ -64,6 +64,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-03 | [Level select, end-of-level panel and pause in the game preview (E4 and E5)](#2026-12-03--level-select-end-of-level-panel-and-pause-in-the-game-preview-e4-and-e5-oddtasks0013-game-viewsmd) |
 | 2026-12-03 | [How to play for the four games (FR-17)](#2026-12-03--how-to-play-for-the-four-games-fr-17-oddtasks0016-how-to-playmd) |
 | 2026-12-04 | [Progress kept on disk and cleanup after the four playable variants](#2026-12-04--progress-kept-on-disk-and-cleanup-after-the-four-playable-variants-oddtasks0017-after-playable-variantsmd) |
+| 2026-12-04 | [How to play opens by itself the first time (FR-17)](#2026-12-04--how-to-play-opens-by-itself-the-first-time-fr-17-oddtasks0018-how-to-play-first-timemd) |
 | 2026-12-01 | [Home, settings, themes and languages (E1)](#2026-12-01--home-settings-themes-and-languages-e1-oddtasks0008-home-settings-navigationmd) |
 | 2026-12-02 | [Home and settings on the final class model (E1)](#2026-12-02--home-and-settings-on-the-final-class-model-e1-oddtasks0008-home-settings-navigationmd) |
 | 2026-11-25 | [App skeleton: pub workspace, composition root and CI](#2026-11-25--app-skeleton-pub-workspace-composition-root-and-ci-oddtasks0001-bootstrap-workspacemd) |
@@ -612,6 +613,19 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** `dart format`, `check-architecture`, `check-test-names` and `generate-ui --check` pass in the workspace; the rest in CI.
 - **Lessons:** Reviewing the composition root shows where a dependency is only faked.
 
+### 2026-12-04 — How to play opens by itself the first time (FR-17) ([odd/tasks/0018-how-to-play-first-time.md](odd/tasks/0018-how-to-play-first-time.md))
+
+- **Author:** Valentina Maza
+- **Tool / model:** Claude (claude.ai agent session, configured model Claude Opus 5.5); the application tests and the format, architecture, test-name, UI and class-model checks in the workspace; the drift, adapters and widget tests in CI.
+- **Task:** Open How to play by itself the first time a game is played, and check that the two copies of the Fit and Sort result order agree.
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - "Anything else?" — then "yes" to both proposals.
+- **Result:** `Preferences` remembers the games whose How to play was seen (stored by `KeyValuePreferencesRepository`); `GameScreen` pauses, shows it and marks the game; tests for the preferences, the repository, the view model, the screen and the order of the modules. The class model and its generated files are updated.
+- **Team modifications:** Pending review.
+- **Errors and corrections:** The AI edited the generated section of `docs/domain-model.md` and the generator overwrote it; `class-model.json` is the source. A `const` missing in a test — `dart analyze`; fixed. 15 widget tests failed in CI because the first launch stores the preferences and erased the "seen" mark the test API had written; the test API now stores the first-launch preferences with every game seen.
+- **Verification:** The application tests pass and `dart analyze --fatal-infos` reports no issues there; `check-test-names`, `check-architecture`, `generate-ui --check` and `class-model --check` pass. The rest runs in CI.
+- **Lessons:** Check which file is the source of truth before editing a generated document.
+
 ## Critical evaluation
 
 - **Approximate share of code with AI assistance:** TODO (updated at the end of the project).
@@ -643,6 +657,8 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-03 | An import out of alphabetical order | `dart analyze` in the workspace | Code |
 | 2026-12-03 | Proposed the key-value store for the progress, against ADR-0007 | The AI read ADR-0007 before writing code | Design |
 | 2026-12-03 | `BuildContext` used across an async gap in the pause loop | `dart analyze` in the workspace | Code |
+| 2026-12-04 | Edited a generated section of the domain model instead of `class-model.json` | The generator overwrote the edit | Process |
+| 2026-12-04 | The test API's "seen" mark was erased by the first-launch save, so How to play covered the board in 15 widget tests | The `quality` check of PR #43 | Code |
 | 2026-12-02 | The adapters rule matched `hexablock_application` as if it were `hexablock_app`; E1 was pushed without running `check-architecture.mjs` | The `quality` check of PR #33 | Tooling |
 | 2026-12-02 | Part 2 worker wrote engine code before tests instead of RED → GREEN; `TileColor` doc comment named variants in `core/`; `IUndoable.undo()` as `void` made `CapabilitySet.undo()` answer `true` on refused restores | Reported in task log and validated with 3 deliberate mutations (5 tests failed); grep check; review and T9 RED → GREEN fix | Process / Design |
 | 2026-12-04 | One test in `game_engine_test.dart` performed a second Act inside Assert and another called a `when*` helper in Arrange | T9 audit of `packages/hexablock_engine/test/` against AAA rules | Testing |

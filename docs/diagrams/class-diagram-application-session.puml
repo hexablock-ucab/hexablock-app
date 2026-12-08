@@ -307,14 +307,18 @@ package "hexablock_application / session" {
     -language : Language
     -theme : ThemeChoice
     -tileSymbols : bool
+    -howToSeen : Set<String>
     --
-    +Preferences(musicOn : bool, effectsOn : bool, language : Language, theme : ThemeChoice, tileSymbols : bool)
+    +Preferences(musicOn : bool, effectsOn : bool, language : Language, theme : ThemeChoice, tileSymbols : bool, howToSeen : Set<String>)
     {static} +firstLaunch(deviceLanguage : String) : Preferences
     +musicOn() : bool
     +effectsOn() : bool
     +language() : Language
     +theme() : ThemeChoice
     +tileSymbols() : bool
+    +howToSeen() : Set<String>
+    +hasSeenHowTo(gameId : String) : bool
+    +withHowToSeen(gameId : String) : Preferences
     +withMusic(on : bool) : Preferences
     +withEffects(on : bool) : Preferences
     +withLanguage(language : Language) : Preferences

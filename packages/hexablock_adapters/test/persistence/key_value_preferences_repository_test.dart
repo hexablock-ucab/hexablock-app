@@ -42,4 +42,15 @@ void main() {
 
     expect(loaded, Preferences.firstLaunch('es'));
   });
+
+  test('should_read_back_the_games_whose_how_to_play_was_seen_when_they_are_stored', () async {
+    final repository = KeyValuePreferencesRepository(InMemoryKeyValueStore());
+    final saved = Preferences.firstLaunch('es')
+        .withHowToSeen('hexa-sort')
+        .withHowToSeen('hexa-fit');
+
+    await repository.save(saved);
+
+    expect(await repository.load(), saved);
+  });
 }

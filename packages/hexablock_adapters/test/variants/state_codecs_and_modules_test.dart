@@ -337,6 +337,74 @@ void main() {
       expect(better, isTrue);
     });
   });
+
+  group('IVariantModule.isBetter', () {
+    final earlier = DateTime.utc(2026, 12, 4, 10, 0);
+    final later = DateTime.utc(2026, 12, 4, 11, 0);
+    final fitResults = <GameResult>[
+      for (final stars in const [1, 3])
+        for (final moves in const [6, 9])
+          for (final seconds in const [20, 40])
+            for (final at in [earlier, later])
+              (
+                stats: {'stars': stars, 'moves': moves, 'seconds': seconds},
+                achievedAt: at,
+              ),
+    ];
+    final sortResults = <GameResult>[
+      for (final stars in const [1, 3])
+        for (final moves in const [12, 15])
+          for (final at in [earlier, later])
+            (stats: {'stars': stars, 'moves': moves}, achievedAt: at),
+    ];
+
+    List<bool> orderOf(
+      bool Function(GameResult, GameResult) isBetter,
+      List<GameResult> results,
+    ) => [
+      for (final candidate in results)
+        for (final best in results) isBetter(candidate, best),
+    ];
+
+    test(
+      'should_order_results_like_the_level_progress_when_comparing_fit_results',
+      () {
+        final module = HexaFitModule(
+          FitLevelMapper(topologies, levelMapper),
+          _FakeClock(earlier),
+          const FitPresenter(),
+        );
+        final progress = FitLevelProgress(
+          FitLevelMapper(
+            topologies,
+            levelMapper,
+          ).toLevel(readBundledLevel('hexa-fit', 1)),
+        );
+
+        final moduleOrder = orderOf(module.isBetter, fitResults);
+
+        expect(moduleOrder, orderOf(progress.isBetter, fitResults));
+      },
+    );
+
+    test('should_order_results_like_the_level_progress_when_comparing_sort_results', () {
+      final module = HexaSortModule(
+        SortLevelMapper(topologies, levelMapper),
+        Mulberry32(0),
+        const SortPresenter(),
+      );
+      final progress = SortLevelProgress(
+        SortLevelMapper(
+          topologies,
+          levelMapper,
+        ).toLevel(readBundledLevel('hexa-sort', 1)),
+      );
+
+      final moduleOrder = orderOf(module.isBetter, sortResults);
+
+      expect(moduleOrder, orderOf(progress.isBetter, sortResults));
+    });
+  });
 }
 
 class _FakeClock implements IClock {
