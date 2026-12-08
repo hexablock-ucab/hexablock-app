@@ -116,6 +116,11 @@ class GameSession<TCell, TMove, TState>
   }
 
   @override
+  bool accepts(PlayerIntent intent) =>
+      _presenter.understands(intent) &&
+      _engine.accepts(_presenter.toMove(intent, _engine.state));
+
+  @override
   bool submit(PlayerIntent intent) {
     if (!_presenter.understands(intent)) {
       return false;

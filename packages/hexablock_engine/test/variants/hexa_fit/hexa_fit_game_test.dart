@@ -26,6 +26,9 @@ class _FitGame {
   bool place(int piece, int q, int r) =>
       _submit(PlaceFitPiece(piece, LevelMother.at(q, r)));
 
+  bool relocate(int piece, int q, int r) =>
+      _submit(RelocateFitPiece(piece, LevelMother.at(q, r)));
+
   bool remove(int piece) => _submit(RemoveFitPiece(piece));
 
   bool rotate(int piece, int steps) => _submit(RotateFitPiece(piece, steps));
@@ -155,6 +158,85 @@ void main() {
           ),
         ),
       );
+    });
+
+    test('should_turn_counter_clockwise_and_add_one_move_when_rotation_step_is_negative', () {
+      final game = _FitGame();
+
+      final turned = game.rotate(0, -1);
+
+      expect(turned, isTrue);
+      expect(game.engine.state.moves, 1);
+      expect(game.engine.state.pieces, hasLength(2));
+      expect(game.engine.state.freePieces.first.cells, {
+        LevelMother.at(0, 0),
+        LevelMother.at(1, -1),
+      });
+    });
+
+    test('should_relocate_a_placed_piece_in_one_move_and_undo_in_one_step_when_another_spot_is_free', () {
+      final level = LevelMother.fitLevel(
+        pieces: const [
+          [
+            [0, 0],
+            [1, 0],
+          ],
+          [
+            [0, 0],
+          ],
+          [
+            [0, 0],
+          ],
+        ],
+        parMoves: 4,
+      );
+      final assembled = const GameAssembler().newGame(
+        HexaFitFactory(level, FakeClock()),
+      );
+      final engine = assembled.engine;
+      final capabilities = assembled.capabilities;
+      engine.submit(PlaceFitPiece(0, LevelMother.at(0, 0)));
+      engine.submit(PlaceFitPiece(1, LevelMother.at(0, 1)));
+
+      final relocated = engine.submit(
+        RelocateFitPiece(0, LevelMother.at(1, 0)),
+      );
+      final movesAfterRelocate = engine.state.moves;
+      final boardAfterRelocate = engine.state.board;
+      final undone = capabilities.undo();
+      final boardAfterUndo = engine.state.board;
+      final redone = capabilities.redo();
+
+      expect(relocated, isTrue);
+      expect(movesAfterRelocate, 3);
+      expect(boardAfterRelocate.isEmptyAt(LevelMother.at(0, 0)), isTrue);
+      expect(boardAfterRelocate.cellAt(LevelMother.at(1, 0)), 0);
+      expect(boardAfterRelocate.cellAt(LevelMother.at(2, 0)), 0);
+      expect(boardAfterRelocate.cellAt(LevelMother.at(0, 1)), 1);
+      expect(undone, isTrue);
+      expect(boardAfterUndo.cellAt(LevelMother.at(0, 0)), 0);
+      expect(boardAfterUndo.cellAt(LevelMother.at(1, 0)), 0);
+      expect(boardAfterUndo.isEmptyAt(LevelMother.at(2, 0)), isTrue);
+      expect(boardAfterUndo.cellAt(LevelMother.at(0, 1)), 1);
+      expect(redone, isTrue);
+      expect(engine.state.board.cellAt(LevelMother.at(2, 0)), 0);
+      expect(engine.state.moves, 3);
+    });
+
+    test('should_refuse_to_relocate_when_target_is_same_origin_or_blocked_or_piece_is_free', () {
+      final game = _FitGame()..place(0, 0, 0);
+
+      final sameSpot = game.relocate(0, 0, 0);
+      final offFigure = game.relocate(0, 2, 0);
+      final freePiece = game.relocate(1, 1, 0);
+
+      expect(sameSpot, isFalse);
+      expect(offFigure, isFalse);
+      expect(freePiece, isFalse);
+      expect(game.rejection, 'hexa-fit-cannot-place');
+      expect(game.engine.state.moves, 1);
+      expect(game.engine.state.board.cellAt(LevelMother.at(0, 0)), 0);
+      expect(game.engine.state.board.cellAt(LevelMother.at(1, 0)), 0);
     });
   });
 

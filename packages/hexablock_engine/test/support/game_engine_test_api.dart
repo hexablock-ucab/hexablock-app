@@ -105,6 +105,10 @@ class GameEngineTestApi {
   /// Places the next piece on `[q, r]`; answers whether it was accepted.
   bool whenPlacing(int q, int r) => _engine.submit((at: BoardMother.at(q, r)));
 
+  /// Queries whether placing on `[q, r]` would be accepted without applying it.
+  bool whenCheckingPlacement(int q, int r) =>
+      _engine.accepts((at: BoardMother.at(q, r)));
+
   /// Places one piece on each cell of [pairs] (`[q, r]`), in order.
   void whenPlayingMoves(List<List<int>> pairs) => givenPlacedAt(pairs);
 

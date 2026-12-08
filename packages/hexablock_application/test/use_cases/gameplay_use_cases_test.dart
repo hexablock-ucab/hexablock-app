@@ -133,6 +133,42 @@ void main() {
       expect(replay.end, GameEnd.won);
       expect(replay.isNewBest, isFalse);
     });
+
+    test(
+      'should_answer_whether_a_drop_or_lift_fits_without_applying_when_queried',
+      () async {
+        final api = ApplyMoveTestApi();
+        expect(api.canApplyMove.execute(PlayerIntent.drop(0, [0, 0])), isFalse);
+        await api.whenPlayerStarts('hexa-fit', levelId: 'hexa-fit-001');
+        final updatesBefore = api.screenListener.updates.length;
+
+        final fitsInitial = api.canApplyMove.execute(
+          PlayerIntent.drop(0, [0, 0]),
+        );
+        final outsideInitial = api.canApplyMove.execute(
+          PlayerIntent.drop(0, [5, 5]),
+        );
+        final swipeIgnored = api.canApplyMove.execute(PlayerIntent.swipe(0));
+        await api.whenPlayerActs(PlayerIntent.drop(0, [0, 0]));
+        final canLiftOccupied = api.canApplyMove.execute(
+          PlayerIntent.lift([0, 0]),
+        );
+        final secondFitsFreeCell = api.canApplyMove.execute(
+          PlayerIntent.drop(1, [0, 1]),
+        );
+        final secondBlockedOnOccupied = api.canApplyMove.execute(
+          PlayerIntent.drop(1, [0, 0]),
+        );
+
+        expect(fitsInitial, isTrue);
+        expect(outsideInitial, isFalse);
+        expect(swipeIgnored, isFalse);
+        expect(canLiftOccupied, isTrue);
+        expect(secondFitsFreeCell, isTrue);
+        expect(secondBlockedOnOccupied, isFalse);
+        expect(api.screenListener.updates.length, updatesBefore + 1);
+      },
+    );
   });
 
   group('Hexa Sort sessions and use cases', () {

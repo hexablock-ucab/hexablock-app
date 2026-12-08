@@ -27,7 +27,7 @@ package "hexablock_adapters (adapters)" as hexablock_adapters #E3EEFB {
   }
 }
 package "hexablock_application (application)" as hexablock_application #EFE6FA {
-  package "generic\n80 classes" as hexablock_application_generic #EFE6FA {
+  package "generic\n82 classes" as hexablock_application_generic #EFE6FA {
   }
 }
 package "hexablock_engine (domain)" as hexablock_engine #FFF4C2 {
@@ -35,7 +35,7 @@ package "hexablock_engine (domain)" as hexablock_engine #FFF4C2 {
   }
   package "hexa-lines\n9 classes" as hexablock_engine_hexa_lines #FFF4C2 {
   }
-  package "hexa-fit\n13 classes" as hexablock_engine_hexa_fit #FFF4C2 {
+  package "hexa-fit\n14 classes" as hexablock_engine_hexa_fit #FFF4C2 {
   }
   package "hexa-sort\n14 classes" as hexablock_engine_hexa_sort #FFF4C2 {
   }

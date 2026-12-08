@@ -3,13 +3,14 @@ import 'package:hexablock_engine/hexablock_engine.dart';
 
 import '../drop_anchor.dart';
 
-/// Hexa Fit for the game screen (C-20, FR-41, FR-42, FR-44).
+/// Hexa Fit for the game screen (C-20, FR-40, FR-41, FR-42, FR-44, FIT-8).
 ///
-/// A drop places the tray piece of that slot with its middle on the chosen
-/// cell ([dropAnchor]), a lift removes the piece on
-/// that cell and a rotate turns the piece of that slot one step. Covered
-/// cells are presented by piece (`piece-<id>`), the free pieces in their
-/// orientation, and the moves as a statistic. The slot of a piece is its id.
+/// A drop places a free tray piece or relocates a placed piece with its middle
+/// on the chosen cell ([dropAnchor]), a lift removes the piece on that cell,
+/// and a rotate turns the piece of that slot by signed steps. Covered cells
+/// are presented by piece (`piece-<id>`), all level pieces appear in the tray
+/// in their current orientation (placed ones marked `isPlaced`), and the moves
+/// appear as a statistic. The slot of a piece is its id.
 class FitPresenter implements IVariantPresenter<FitMove, FitState> {
   /// The presenter; it holds no state.
   const FitPresenter();
@@ -26,11 +27,17 @@ class FitPresenter implements IVariantPresenter<FitMove, FitState> {
   @override
   FitMove toMove(PlayerIntent intent, FitState state) =>
       switch (intent.gesture) {
-        Gesture.drop => PlaceFitPiece(
-          intent.slot,
-          _anchor(state, intent.slot, intent.cell),
-        ),
-        Gesture.rotate => RotateFitPiece(intent.slot, 1),
+        Gesture.drop =>
+          state.isPlaced(intent.slot)
+              ? RelocateFitPiece(
+                  intent.slot,
+                  _anchor(state, intent.slot, intent.cell),
+                )
+              : PlaceFitPiece(
+                  intent.slot,
+                  _anchor(state, intent.slot, intent.cell),
+                ),
+        Gesture.rotate => RotateFitPiece(intent.slot, intent.steps),
         _ => RemoveFitPiece(_pieceAt(state, intent.cell)),
       };
 
@@ -48,10 +55,14 @@ class FitPresenter implements IVariantPresenter<FitMove, FitState> {
           ),
       ]),
       [
-        for (final piece in state.freePieces)
-          PieceView(piece.id, [
-            for (final cell in piece.cells) _numbers(cell),
-          ], _key(piece.id)),
+        for (final piece in state.pieces)
+          PieceView(
+            piece.id,
+            [for (final cell in piece.cells) _numbers(cell)],
+            _key(piece.id),
+            state.isPlaced(piece.id),
+            !state.isPlaced(piece.id),
+          ),
       ],
       [(labelKey: 'statMoves', value: '${state.moves}')],
       phase,
@@ -71,7 +82,7 @@ class FitPresenter implements IVariantPresenter<FitMove, FitState> {
   }
 
   static Coordinate _anchor(FitState state, int slot, List<int> cell) {
-    for (final piece in state.freePieces) {
+    for (final piece in state.pieces) {
       if (piece.id == slot) {
         return dropAnchor(piece.cells, cell);
       }

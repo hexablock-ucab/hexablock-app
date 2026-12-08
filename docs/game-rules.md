@@ -197,7 +197,7 @@ Hexa Lines is endless; its result is the score (RANK-1).
 
 ### FIT-2 — Pieces
 
-- **Decision:** a piece rotates by the topology's rotation step (60° **[hex]**), only while it is off the board (FIT-7), and never mirrors.
+- **Decision:** a piece rotates by the topology's rotation step (60° **[hex]**, in either direction), only while it is off the board (FIT-7), and never mirrors.
   A level may contain the same piece more than once. Equal pieces are interchangeable: the win check looks only at which cells are covered, not at which copy covers them.
 - **Reason:** FR-42 asks for rotation and says nothing about mirroring; leaving mirroring out keeps the level design under control. FR-43 defines victory by coverage only.
 - **Example:** a level has two identical 3-cell pieces. The player places them in either order and wins the same way. A piece whose mirror image differs cannot be flipped to fit.
@@ -211,16 +211,16 @@ Hexa Lines is endless; its result is the score (RANK-1).
 
 ### FIT-4 — Counting moves
 
-- **Decision:** place, remove and rotate each add 1 to the move count. A rotation adds 1 per rotation step of the topology (60° **[hex]**), so turning a piece 180° adds 3.
+- **Decision:** place, relocate, remove and rotate each add 1 to the move count. A rotation adds 1 per rotation step of the topology (60° **[hex]**, left or right), so turning a piece 180° adds 3 and turning it one step in either direction adds 1.
   Undo and redo add nothing and subtract nothing: the move count only grows.
-- **Reason:** FR-44 counts moves and FR-45 offers unlimited undo and redo. If undo subtracted moves, the player could rewind for free; a count that only grows keeps the par meaningful.
+- **Reason:** FR-44 counts moves and FR-45 offers unlimited undo and redo. Relocating a placed piece to another position on the figure is one atomic action (FIT-8), so it adds 1 move. If undo subtracted moves, the player could rewind for free; a count that only grows keeps the par meaningful.
 - **Example:** place, undo, place again = 2 moves.
-  A longer one: place A (1), rotate B by one step (2), place B (3), undo (3), redo (3), remove A (4) = 4 moves.
-  Turning a piece 180° adds 3 moves, one per 60° step.
+  A longer one: place A (1), rotate B by one step (2), place B (3), relocate A to another position (4), undo (4), redo (4), remove A (5) = 5 moves.
+  Turning a piece 180° adds 3 moves, one per 60° step; turning one step left (−60°) adds 1 move.
 
 ### FIT-5 — Counting time
 
-- **Decision:** the time starts at the player's first action, which is any place, remove or rotate (the actions that count as moves, FIT-4). It pauses while the app is in the background or the game is paused (FIT-6), and stops on victory.
+- **Decision:** the time starts at the player's first action, which is any place, relocate, remove or rotate (the actions that count as moves, FIT-4). It pauses while the app is in the background or the game is paused (FIT-6), and stops on victory.
   It is counted in whole seconds: the total is truncated to the second below.
   It comes from an injected `Clock`, never from the system clock directly.
 - **Reason:** FR-44 counts time. The player should not lose time for reading the level before acting, or for leaving the app. NFR-05 requires an injectable, testable source, so tests use a fake clock.
@@ -238,6 +238,19 @@ Hexa Lines is endless; its result is the score (RANK-1).
 - **Decision:** a piece rotates only while it is off the board. A piece on the board does not rotate: to turn it, the player removes it, rotates it and places it again, and each of those actions counts (FIT-4).
 - **Reason:** FR-42 asks for rotation but not where. A piece rotated on the board would need a pivot and a rule for every case where the turned piece overlaps another one or leaves the figure (FR-41). Rotating off the board leaves one check, at placement, and matches the example of FIT-4 (rotate B, then place B) and the level format's solution, which turns a piece and then places it.
 - **Example:** piece A is on the board. The player wants it turned one step: remove A (1), rotate A by one step (2), place A (3) = 3 moves. Asking to rotate A while it is on the board is not a valid action: the board and the move count stay the same.
+
+### FIT-8 — Relocating a placed piece
+
+- **Decision:** a placed piece can be moved straight to another position on the figure in its current orientation, without removing it first and without undoing later moves.
+  Relocating counts as 1 move (FIT-4) and records one undo snapshot: one undo puts the piece back where it was before the relocation, and one redo relocates it again.
+  Moving a placed piece to its own current origin, or to a position where it overlaps another piece or leaves the figure, is not a valid move: the board and the move count stay the same.
+  Releasing a dragged placed piece off the figure (or over the tray) removes it (1 move, FIT-4), returning it to the tray.
+  Level move pars do not change, because a level's reference solution never relocates a piece.
+- **Reason:** FR-41 lets the player "remove and reposition" pieces freely, and FR-45 offers unlimited undo and redo. Moving a placed piece in one drag avoids a two-move remove-and-place penalty and lets the player adjust an earlier piece while keeping later placements on the board, with one atomic undo step.
+- **Example:** piece A covers `(0, 0)` and `(1, 0)` (move 1), and piece B covers `(0, 1)` (move 2).
+  The player relocates A to `(1, 0)` and `(2, 0)`: A vacates `(0, 0)` and covers `(1, 0)` and `(2, 0)` in one step, B stays at `(0, 1)`, and moves = 3.
+  One undo puts A back on `(0, 0)` and `(1, 0)` (moves = 3); one redo moves A back to `(1, 0)` and `(2, 0)` (moves = 3).
+  Trying to relocate A onto `(0, 1)` (overlapping B) or to `(1, 0)` (its own current origin) is refused: A stays at `(1, 0)` and `(2, 0)`, and moves stay 3.
 
 ### What a Hexa Fit level file must provide
 
@@ -369,6 +382,7 @@ The leaderboard exists per `gameId` and, for level-based variants (Hexa Fit and 
 | FIT-5 | Counting time | FR-44, NFR-05 |
 | FIT-6 | Pause | FR-44, FR-17 |
 | FIT-7 | Rotation off the board | FR-41, FR-42, FR-44 |
+| FIT-8 | Relocating a placed piece | FR-41, FR-44, FR-45 |
 | MERGE-1 | Target tile and end of game | FR-64, FR-67 |
 | MERGE-2 | Merge order | FR-62 |
 | MERGE-3 | New tiles | FR-63, NFR-05 |

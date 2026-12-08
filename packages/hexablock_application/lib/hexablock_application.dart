@@ -2,6 +2,7 @@
 library;
 
 export 'src/ports/input/apply_move_use_case.dart';
+export 'src/ports/input/can_apply_move_use_case.dart';
 export 'src/ports/input/change_preferences_use_case.dart';
 export 'src/ports/input/continue_game_use_case.dart';
 export 'src/ports/input/get_preferences_use_case.dart';
@@ -48,6 +49,7 @@ export 'src/session/session_view.dart';
 export 'src/session/start_result.dart';
 export 'src/session/theme_choice.dart';
 export 'src/use_cases/apply_move_use_case.dart';
+export 'src/use_cases/can_apply_move_use_case.dart';
 export 'src/use_cases/change_preferences_use_case.dart';
 export 'src/use_cases/continue_game_use_case.dart';
 export 'src/use_cases/get_preferences_use_case.dart';

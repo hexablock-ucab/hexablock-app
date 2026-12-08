@@ -51,6 +51,10 @@ package "hexablock_application / ports/input" {
     --
     +execute(intent : PlayerIntent) : Future<MoveResult>
   }
+  interface ICanApplyMoveUseCase << (◄,#7E57C2) interface >> #ECE2F7 {
+    --
+    +execute(intent : PlayerIntent) : bool
+  }
   interface IUndoMoveUseCase << (◄,#7E57C2) interface >> #ECE2F7 {
     --
     +execute() : bool
@@ -140,6 +144,11 @@ package "hexablock_application / use_cases" {
     --
     +ApplyMoveUseCase(sessions : SessionManager, progress : IProgressRepository, savedGames : ISavedGameRepository, levels : ILevelRepository, player : CurrentPlayer, clock : IClock)
     +execute(intent : PlayerIntent) : Future<MoveResult>
+  }
+  class CanApplyMoveUseCase << (■,#7E57C2) Use Case >> #ECE2F7 {
+    --
+    +CanApplyMoveUseCase(sessions : SessionManager)
+    +execute(intent : PlayerIntent) : bool
   }
   class UndoMoveUseCase << (■,#7E57C2) Use Case >> #ECE2F7 {
     --
@@ -328,6 +337,8 @@ ApplyMoveUseCase --> "1" CurrentPlayer : player
 ApplyMoveUseCase --> "1" IClock : clock
 ApplyMoveUseCase --> LevelCatalog : uses >
 ApplyMoveUseCase --> MoveResult : creates >
+CanApplyMoveUseCase ..|> ICanApplyMoveUseCase
+CanApplyMoveUseCase --> "1" SessionManager : sessions
 UndoMoveUseCase ..|> IUndoMoveUseCase
 UndoMoveUseCase --> "1" SessionManager : sessions
 RedoMoveUseCase ..|> IRedoMoveUseCase

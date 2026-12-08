@@ -66,10 +66,13 @@ package "hexablock_engine / variants/hexa_fit" {
     +toSnapshot() : FitSnapshot
     +restoredFrom(snapshot : FitSnapshot) : FitState
     +isPlaced(piece : int) : bool
+    +pieces() : List<FitPiece>
     +freePieces() : List<FitPiece>
     +isCovered() : bool
     +canPlace(piece : int, at : Coordinate) : bool
+    +canRelocate(piece : int, at : Coordinate) : bool
     +withPlaced(piece : int, at : Coordinate) : FitState
+    +withRelocated(piece : int, at : Coordinate) : FitState
     +withLifted(piece : int) : FitState
     +withRotated(piece : int, steps : int) : FitState
   }
@@ -93,6 +96,13 @@ package "hexablock_engine / variants/hexa_fit" {
     -at : Coordinate
     --
     +PlaceFitPiece(piece : int, at : Coordinate)
+    +validate(state : FitState) : Validation
+    +applyTo(state : FitState) : FitState
+  }
+  class RelocateFitPiece << (▲,#D4A300) >> #FFF4C2 {
+    -at : Coordinate
+    --
+    +RelocateFitPiece(piece : int, at : Coordinate)
     +validate(state : FitState) : Validation
     +applyTo(state : FitState) : FitState
   }
@@ -265,6 +275,7 @@ FitState --> FitSnapshot : creates >
 FitSnapshot --> "1" Board : board
 FitSnapshot o--> "*" FitPiece : pieces
 PlaceFitPiece --|> FitMove
+RelocateFitPiece --|> FitMove
 RemoveFitPiece --|> FitMove
 RotateFitPiece --|> FitMove
 HexaFitRules ..|> IGameRules : <TCell -> int, TMove -> FitMove, TState -> FitState>

@@ -1619,6 +1619,20 @@
           "kind": "query"
         },
         {
+          "name": "accepts",
+          "parameters": [
+            {
+              "name": "move",
+              "type": "TMove"
+            }
+          ],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
           "name": "submit",
           "parameters": [
             {
@@ -7176,6 +7190,15 @@
           "kind": "query"
         },
         {
+          "name": "pieces",
+          "parameters": [],
+          "returns": "List<FitPiece>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
           "name": "freePieces",
           "parameters": [],
           "returns": "List<FitPiece>",
@@ -7212,7 +7235,43 @@
           "kind": "query"
         },
         {
+          "name": "canRelocate",
+          "parameters": [
+            {
+              "name": "piece",
+              "type": "int"
+            },
+            {
+              "name": "at",
+              "type": "Coordinate"
+            }
+          ],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
           "name": "withPlaced",
+          "parameters": [
+            {
+              "name": "piece",
+              "type": "int"
+            },
+            {
+              "name": "at",
+              "type": "Coordinate"
+            }
+          ],
+          "returns": "FitState",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "withRelocated",
           "parameters": [
             {
               "name": "piece",
@@ -7318,6 +7377,7 @@
         "FR-42",
         "FR-43",
         "FIT-4",
+        "FIT-8",
         "FR-45"
       ],
       "invariant": null,
@@ -7517,10 +7577,11 @@
       "traces": [
         "FR-41",
         "FR-42",
-        "FIT-4"
+        "FIT-4",
+        "FIT-8"
       ],
       "invariant": null,
-      "summary": "A Hexa Fit move (Dart sealed class): place, remove or rotate one piece. Each kind validates itself against the state (place only where state.canPlace; remove only a placed piece; rotate only a free piece, FIT-7) and applies itself through the state's transition, so HexaFitRules delegates instead of switching over the kinds. It is not a Command: undo is the Memento of FR-45."
+      "summary": "A Hexa Fit move (Dart sealed class): place, relocate, remove or rotate one piece. Each kind validates itself against the state (place only where state.canPlace; relocate only a placed piece to another valid origin; remove only a placed piece; rotate only a free piece, FIT-7) and applies itself through the state's transition, so HexaFitRules delegates instead of switching over the kinds. It is not a Command: undo is the Memento of FR-45."
     },
     {
       "name": "PlaceFitPiece",
@@ -7607,6 +7668,93 @@
       ],
       "invariant": null,
       "summary": "Place a free piece, in its current orientation, with its origin at a cell: valid when state.canPlace(piece, at); applies state.withPlaced(piece, at)."
+    },
+    {
+      "name": "RelocateFitPiece",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "domain",
+      "port": null,
+      "package": "hexablock_engine",
+      "folder": "variants/hexa_fit",
+      "scope": "hexa-fit",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "at",
+          "type": "Coordinate",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "RelocateFitPiece",
+          "parameters": [
+            {
+              "name": "piece",
+              "type": "int"
+            },
+            {
+              "name": "at",
+              "type": "Coordinate"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "validate",
+          "parameters": [
+            {
+              "name": "state",
+              "type": "FitState"
+            }
+          ],
+          "returns": "Validation",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "applyTo",
+          "parameters": [
+            {
+              "name": "state",
+              "type": "FitState"
+            }
+          ],
+          "returns": "FitState",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "generalization",
+          "target": "FitMove",
+          "targetType": "FitMove",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "FR-41",
+        "FIT-4",
+        "FIT-8"
+      ],
+      "invariant": null,
+      "summary": "Move an already placed piece, in its current orientation, to another origin cell on the figure in one atomic move (FIT-8): valid when state.canRelocate(piece, at); applies state.withRelocated(piece, at)."
     },
     {
       "name": "RemoveFitPiece",
@@ -7770,8 +7918,8 @@
         "FIT-2",
         "FIT-4"
       ],
-      "invariant": "steps >= 1.",
-      "summary": "Turn a free piece by some rotation steps (each step counts one move): valid when the piece is free; applies state.withRotated(piece, steps)."
+      "invariant": "steps != 0.",
+      "summary": "Turn a free piece by some non-zero signed rotation steps (each step counts one move, left or right): valid when the piece is free; applies state.withRotated(piece, steps)."
     },
     {
       "name": "HexaFitRules",
@@ -13255,6 +13403,130 @@
       "summary": "Submits the intent to the active session. When the move ends the game and the session earns a result (IPlayableSession.earnsResult(): a lost level earns none, SORT-7, LEVEL-1), it takes the result at the clock's time (resultAt), keeps it when it beats the current player's saved best (IProgressRepository.hasBest, IPlayableSession.beats, RANK-1), which marks the game pending sync (ADR-0009), discards the saved game, and answers a MoveResult with the next level when there is one (FR-06). While the game goes on, the MoveResult only says so (isOver() is false)."
     },
     {
+      "name": "ICanApplyMoveUseCase",
+      "kind": "interface",
+      "stereotypes": [
+        "interface"
+      ],
+      "layer": "application",
+      "port": "input",
+      "package": "hexablock_application",
+      "folder": "ports/input",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "execute",
+          "parameters": [
+            {
+              "name": "intent",
+              "type": "PlayerIntent"
+            }
+          ],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [],
+      "patterns": [],
+      "traces": [
+        "FR-32",
+        "FR-41",
+        "FIT-8",
+        "C-20",
+        "C-22"
+      ],
+      "invariant": null,
+      "summary": "Answers whether a player intent fits and would be accepted by the active game right now without applying it."
+    },
+    {
+      "name": "CanApplyMoveUseCase",
+      "kind": "class",
+      "stereotypes": [
+        "Use Case"
+      ],
+      "layer": "application",
+      "port": null,
+      "package": "hexablock_application",
+      "folder": "use_cases",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "sessions",
+          "type": "SessionManager",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "CanApplyMoveUseCase",
+          "parameters": [
+            {
+              "name": "sessions",
+              "type": "SessionManager"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "execute",
+          "parameters": [
+            {
+              "name": "intent",
+              "type": "PlayerIntent"
+            }
+          ],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "realization",
+          "target": "ICanApplyMoveUseCase",
+          "targetType": "ICanApplyMoveUseCase",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "SessionManager",
+          "targetType": "SessionManager",
+          "label": null,
+          "multiplicity": "1",
+          "role": "sessions",
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "FR-32",
+        "FR-41",
+        "FIT-8",
+        "C-20",
+        "C-22"
+      ],
+      "invariant": null,
+      "summary": "Queries the active session whether a player intent would be accepted right now, without mutating state or emitting effects."
+    },
+    {
       "name": "IUndoMoveUseCase",
       "kind": "interface",
       "stereotypes": [
@@ -16582,6 +16854,20 @@
           "kind": "command"
         },
         {
+          "name": "accepts",
+          "parameters": [
+            {
+              "name": "intent",
+              "type": "PlayerIntent"
+            }
+          ],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        },
+        {
           "name": "submit",
           "parameters": [
             {
@@ -16871,6 +17157,20 @@
           "kind": "command"
         },
         {
+          "name": "accepts",
+          "parameters": [
+            {
+              "name": "intent",
+              "type": "PlayerIntent"
+            }
+          ],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
           "name": "submit",
           "parameters": [
             {
@@ -17106,6 +17406,12 @@
           "type": "int",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "steps",
+          "type": "int",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -17167,6 +17473,10 @@
             {
               "name": "slot",
               "type": "int"
+            },
+            {
+              "name": "steps",
+              "type": "int"
             }
           ],
           "returns": "PlayerIntent",
@@ -17221,6 +17531,15 @@
         },
         {
           "name": "direction",
+          "parameters": [],
+          "returns": "int",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "steps",
           "parameters": [],
           "returns": "int",
           "visibility": "public",
@@ -17696,6 +18015,18 @@
           "type": "String",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "isPlaced",
+          "type": "bool",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "canRotate",
+          "type": "bool",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -17713,6 +18044,14 @@
             {
               "name": "fill",
               "type": "String"
+            },
+            {
+              "name": "isPlaced",
+              "type": "bool"
+            },
+            {
+              "name": "canRotate",
+              "type": "bool"
             }
           ],
           "returns": null,
@@ -17743,6 +18082,24 @@
           "name": "fill",
           "parameters": [],
           "returns": "String",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "isPlaced",
+          "parameters": [],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "canRotate",
+          "parameters": [],
+          "returns": "bool",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -21848,6 +22205,12 @@
           "static": false
         },
         {
+          "name": "canApplyMove",
+          "type": "ICanApplyMoveUseCase",
+          "visibility": "private",
+          "static": false
+        },
+        {
           "name": "undoMove",
           "type": "IUndoMoveUseCase",
           "visibility": "private",
@@ -21925,6 +22288,10 @@
               "type": "IApplyMoveUseCase"
             },
             {
+              "name": "canApplyMove",
+              "type": "ICanApplyMoveUseCase"
+            },
+            {
               "name": "undoMove",
               "type": "IUndoMoveUseCase"
             },
@@ -21980,6 +22347,38 @@
         {
           "name": "levelLocked",
           "parameters": [],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "pieceFitsAt",
+          "parameters": [
+            {
+              "name": "slot",
+              "type": "int"
+            },
+            {
+              "name": "cell",
+              "type": "List<int>"
+            }
+          ],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "canLiftPieceAt",
+          "parameters": [
+            {
+              "name": "cell",
+              "type": "List<int>"
+            }
+          ],
           "returns": "bool",
           "visibility": "public",
           "static": false,
@@ -22150,6 +22549,15 @@
           "label": null,
           "multiplicity": "1",
           "role": "applyMove",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ICanApplyMoveUseCase",
+          "targetType": "ICanApplyMoveUseCase",
+          "label": null,
+          "multiplicity": "1",
+          "role": "canApplyMove",
           "bindings": null
         },
         {
@@ -23782,12 +24190,14 @@
       ],
       "traces": [
         "C-20",
+        "FR-40",
         "FR-41",
         "FR-42",
-        "FR-44"
+        "FR-44",
+        "FIT-8"
       ],
       "invariant": null,
-      "summary": "Hexa Fit: understands drop (PlaceFitPiece), lift (RemoveFitPiece of the piece at that cell) and rotate (RotateFitPiece by one step); presents covered cells by piece, the free pieces in their orientation (FitPiece.cells()) and the moves."
+      "summary": "Hexa Fit: understands drop (PlaceFitPiece for a free piece, RelocateFitPiece for a placed piece), lift (RemoveFitPiece of the piece at that cell) and rotate (RotateFitPiece by signed steps); presents covered cells by piece, all level pieces in their current orientation (placed ones marked isPlaced) and the moves."
     },
     {
       "name": "FitLevelMapper",

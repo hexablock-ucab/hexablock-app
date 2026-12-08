@@ -160,10 +160,64 @@ void main() {
         afterDrop.board.cells.where((c) => c.fills.isNotEmpty),
         hasLength(free.size),
       );
-      expect(afterDrop.tray.map((p) => p.slot), isNot(contains(slot)));
-      expect(afterLift.tray.map((p) => p.slot), contains(slot));
+      expect(afterDrop.tray, hasLength(game.state.pieces.length));
+      final placedSlot = afterDrop.tray.firstWhere((p) => p.slot == slot);
+      expect([placedSlot.isPlaced, placedSlot.canRotate], [isTrue, isFalse]);
+      final liftedSlot = afterLift.tray.firstWhere((p) => p.slot == slot);
+      expect([liftedSlot.isPlaced, liftedSlot.canRotate], [isFalse, isTrue]);
       expect(afterLift.stats.single.value, '3');
     });
+
+    test(
+      'should_turn_left_and_relocate_a_placed_piece_in_one_move_when_requested',
+      () {
+        final game = _fitGame();
+        final slot = presenter.present(game.state, game.phase).tray.first.slot;
+
+        final turnedLeft = game.submit(
+          presenter.toMove(PlayerIntent.rotate(slot, -1), game.state),
+        );
+        final validCells = [
+          for (final position in game.state.board.coordinates)
+            if (presenter
+                .toMove(
+                  PlayerIntent.drop(slot, [
+                    position.component(0),
+                    position.component(1),
+                  ]),
+                  game.state,
+                )
+                .validate(game.state)
+                .accepted)
+              [position.component(0), position.component(1)],
+        ];
+        final firstSpot = validCells.first;
+        game.submit(
+          presenter.toMove(PlayerIntent.drop(slot, firstSpot), game.state),
+        );
+        final secondSpot = [
+          for (final position in game.state.board.coordinates)
+            if (presenter
+                .toMove(
+                  PlayerIntent.drop(slot, [
+                    position.component(0),
+                    position.component(1),
+                  ]),
+                  game.state,
+                )
+                .validate(game.state)
+                .accepted)
+              [position.component(0), position.component(1)],
+        ].first;
+        final relocated = game.submit(
+          presenter.toMove(PlayerIntent.drop(slot, secondSpot), game.state),
+        );
+
+        expect(turnedLeft, isTrue);
+        expect(relocated, isTrue);
+        expect(game.state.moves, 3);
+      },
+    );
 
     test('should_refuse_to_lift_when_the_cell_holds_no_piece', () {
       final game = _fitGame();
@@ -242,6 +296,24 @@ void main() {
       final anchor = dropAnchor(dot, const [1, 2]);
 
       expect(anchor, Coordinate(const [1, 2]));
+    });
+
+    test('should_cover_the_same_cells_in_drop_footprint_as_the_anchored_piece_when_dropped', () {
+      const shape = [
+        [0, 0],
+        [1, 0],
+        [2, 0],
+      ];
+
+      final middle = dropMiddleCell(shape);
+      final footprint = dropFootprint(shape, const [3, -1]);
+
+      expect(middle, const [1, 0]);
+      expect(footprint, const [
+        [2, -1],
+        [3, -1],
+        [4, -1],
+      ]);
     });
   });
 

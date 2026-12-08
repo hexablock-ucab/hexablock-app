@@ -50,6 +50,9 @@ class FitState implements ISnapshotable<FitState, FitSnapshot> {
   /// Whether [piece] is on the board.
   bool isPlaced(int piece) => _placements.containsKey(piece);
 
+  /// Every piece of the level, in its current orientation (FR-40, FIT-2).
+  List<FitPiece> get pieces => _pieces;
+
   /// The pieces off the board, in their current orientation.
   List<FitPiece> get freePieces =>
       List.unmodifiable(_pieces.where((p) => !isPlaced(p.id)));
@@ -66,6 +69,17 @@ class FitState implements ISnapshotable<FitState, FitSnapshot> {
         _board.canPlace(found.cellsAt(at));
   }
 
+  /// Whether [piece] is on the board and fits at a different origin [at] once
+  /// vacated from its current cells (FR-41, FIT-8).
+  bool canRelocate(int piece, Coordinate at) {
+    final found = _find(piece);
+    final current = _placements[piece];
+    return found != null &&
+        current != null &&
+        current != at &&
+        _board.withoutCells(found.cellsAt(current)).canPlace(found.cellsAt(at));
+  }
+
   /// [piece] placed with its origin at [at]; one move.
   FitState withPlaced(int piece, Coordinate at) => FitState._(
     _board.withCells({
@@ -75,6 +89,19 @@ class FitState implements ISnapshotable<FitState, FitSnapshot> {
     {..._placements, piece: at},
     _moves + 1,
   );
+
+  /// [piece] moved from its current placement to [at]; one move (FIT-8).
+  FitState withRelocated(int piece, Coordinate at) {
+    final current = _placements[piece]!;
+    final p = _piece(piece);
+    final vacated = _board.withoutCells(p.cellsAt(current));
+    return FitState._(
+      vacated.withCells({for (final cell in p.cellsAt(at)) cell: piece}),
+      _pieces,
+      {..._placements, piece: at},
+      _moves + 1,
+    );
+  }
 
   /// [piece] taken off the board; one move.
   FitState withLifted(int piece) {
@@ -87,12 +114,12 @@ class FitState implements ISnapshotable<FitState, FitSnapshot> {
     );
   }
 
-  /// [piece] turned by [steps]; one move per step (FIT-4).
+  /// [piece] turned by [steps]; one move per step in either direction (FIT-4).
   FitState withRotated(int piece, int steps) => FitState._(
     _board,
     [for (final p in _pieces) p.id == piece ? p.rotated(steps) : p],
     _placements,
-    _moves + steps,
+    _moves + steps.abs(),
   );
 
   @override

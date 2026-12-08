@@ -264,5 +264,21 @@ void main() {
         uninterrupted.thenOffered.map((k, v) => MapEntry(k, v.cells)),
       );
     });
+
+    test('should_place_a_piece_near_the_edge_when_its_cells_fit_even_if_its_origin_is_off_board', () {
+      final shiftedDomino = LinesMother.piece(const [
+        [1, 0],
+        [2, 0],
+      ], color: TileColor.green);
+      final game = LinesTestApi.onBoard(
+        pieces: [shiftedDomino, LinesMother.monomino(), LinesMother.domino()],
+      );
+
+      final accepted = game.whenPlacing(0, -5, 0);
+
+      expect(accepted, isTrue);
+      expect(game.thenColorAt(-4, 0), TileColor.green);
+      expect(game.thenColorAt(-3, 0), TileColor.green);
+    });
   });
 }

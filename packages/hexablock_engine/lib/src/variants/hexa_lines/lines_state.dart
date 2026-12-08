@@ -98,7 +98,6 @@ class LinesState {
   /// Whether [slot] holds a piece that fits completely on empty board cells
   /// with its origin at [at] (FR-32).
   bool canPlace(int slot, Coordinate at) =>
-      _board.contains(at) &&
       _tray.hasPieceAt(slot) &&
       _board.canPlace(_tray.pieceAt(slot).cellsAt(at));
 

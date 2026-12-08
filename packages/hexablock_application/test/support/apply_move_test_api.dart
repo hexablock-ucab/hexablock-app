@@ -78,6 +78,7 @@ class ApplyMoveTestApi {
       player,
       clock,
     );
+    canApplyMove = CanApplyMoveUseCase(sessions);
     undoMove = UndoMoveUseCase(sessions);
     redoMove = RedoMoveUseCase(sessions);
     pauseGame = PauseGameUseCase(sessions, savedGames);
@@ -123,6 +124,7 @@ class ApplyMoveTestApi {
   late final IPlayNextLevelUseCase playNextLevel;
   late final ILeaveGameUseCase leaveGame;
   late final IApplyMoveUseCase applyMove;
+  late final ICanApplyMoveUseCase canApplyMove;
   late final IUndoMoveUseCase undoMove;
   late final IRedoMoveUseCase redoMove;
   late final IPauseGameUseCase pauseGame;
@@ -185,8 +187,11 @@ class _FitTestPresenter implements IVariantPresenter<FitMove, FitState> {
   @override
   FitMove toMove(PlayerIntent intent, FitState state) =>
       switch (intent.gesture) {
-        Gesture.drop => PlaceFitPiece(intent.slot, Coordinate(intent.cell)),
-        Gesture.rotate => RotateFitPiece(intent.slot, 1),
+        Gesture.drop =>
+          state.isPlaced(intent.slot)
+              ? RelocateFitPiece(intent.slot, Coordinate(intent.cell))
+              : PlaceFitPiece(intent.slot, Coordinate(intent.cell)),
+        Gesture.rotate => RotateFitPiece(intent.slot, intent.steps),
         Gesture.lift => RemoveFitPiece(
           state.board.cellAt(Coordinate(intent.cell)),
         ),
