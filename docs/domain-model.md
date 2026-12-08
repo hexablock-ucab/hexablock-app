@@ -371,6 +371,7 @@ Participants by pattern (generated):
 | Memento | `ISnapshotable` (originator), `SnapshotHistory` (caretaker), `RedoableSnapshotHistory` (caretaker), `FitState` (originator), `FitSnapshot` (memento), `MergeState` (originator), `MergeSnapshot` (memento) |
 | Facade | `GetPreferencesUseCase` (client), `ChangePreferencesUseCase` (client), `IAudioOutput` (facade interface), `AudioManager` (facade), `ISoundPlayer` (subsystem) |
 | Singleton | `SessionManager` (singleton), `AudioManager` (singleton) |
+| Null Object | `SilentAudioOutput` (null object) |
 
 <!-- END GENERATED PATTERNS -->
 
@@ -430,6 +431,8 @@ Every group of values without behavior is a named record (a Dart `typedef` with 
 | `StatLine` | `({String labelKey, String value})` | application · `session` | the presenter that builds the view | One statistic of the game screen: the translation key of its label and its value as text. | C-20 |
 | `Effect` | `({String kind, List<List<int>> cells})` | application · `session` | `GameSession`, from the kind and the cells of each event | One effect to animate and to sound: the event kind and the positions of its cells (the numbers of each `Coordinate`). | FR-09, C-20 |
 | `Notice` | `({String key, Map<String, Object> args})` | application · `session` | the presenter of the variant that builds it (`IVariantPresenter.noticeOf`) | A message the variant tells the player once, after a move: the translation key and the values of its placeholders; an empty key means none (Hexa Merge: `mergeReachedTitle` with its configured target). | FR-64, MERGE-1, C-20 |
+| `HowToPlay` | `({String gameId, String nameKey, List<String> stepKeys, String starsKey, bool stopsClock})` | frameworks · `common` | `showHowToPlay`, which shows it as given | How to play one game: its name, its steps, the stars rule when the game shows one (an empty starsKey means none) and whether the modal stops a clock. The screens build it from the module they show. | FR-17 |
+| `ApplicationGraph` | `({AppDatabase database, VariantRegistry variants, IProgressRepository progress, ISavedGameRepository savedGames, ILevelRepository levels, ISessionStore sessions, CurrentPlayer player, SessionManager sessionManager, IListGamesUseCase listGames, IListLevelsUseCase listLevels, IStartGameUseCase startGame, IContinueGameUseCase continueGame, IRetryGameUseCase retryGame, IPlayNextLevelUseCase playNextLevel, ILeaveGameUseCase leaveGame, IApplyMoveUseCase applyMove, IUndoMoveUseCase undoMove, IRedoMoveUseCase redoMove, IPauseGameUseCase pauseGame, IResumeGameUseCase resumeGame})` | frameworks · `composition` | `CompositionRoot.buildGraph`, which creates every member | Everything CompositionRoot.buildGraph wires, handed to HexaBlockApp and to the tests in one value: the database, the registry, the repositories, the player, the session manager and the use cases. | ADR-0003, ADR-0012 |
 
 <!-- END GENERATED RECORDS -->
 
@@ -2180,7 +2183,7 @@ adapters · `hexablock_adapters` · `levels` · Traces: FR-04, FR-14
 Level document (JSON) → LevelDto → LevelHeader. The variant level mappers start from parse.
 
 - **Operations:** `+LevelMapper()`, `+parse(document : String) : LevelDto`, `+toHeader(dto : LevelDto) : LevelHeader`
-- **Relations:** association `LevelDto` (creates); association `LevelHeader` (creates)
+- **Relations:** association `LevelDto` (creates); association `LevelHeader` (creates); association `JsonFields` [1] (reads)
 
 #### `IAssetReader` — interface (output port)
 
@@ -2199,6 +2202,15 @@ Bundled level assets (through IAssetReader) and downloaded definitions in the dr
 - **Attributes:** `-assets: IAssetReader`, `-database: AppDatabase`, `-mapper: LevelMapper`, `-levelsFolder: String`
 - **Operations:** `+DriftLevelRepository(assets : IAssetReader, database : AppDatabase, mapper : LevelMapper, levelsFolder : String)`, `+bundled(gameId : String) : Future<LevelCatalog>`, `+downloaded(gameId : String) : Future<LevelCatalog>`, `+documentOf(header : LevelHeader) : Future<String>`, `+store(levels : List<LevelDocument>) : Future<void>`, `+syncCursor() : Future<DateTime>`, `+keepSyncCursor(at : DateTime) : Future<void>`
 - **Relations:** realization `ILevelRepository`; association `IAssetReader` [1] assets; association `LevelMapper` [1] mapper; association `AppDatabase` [1] database
+
+#### `JsonFields` — class
+
+adapters · `hexablock_adapters` · `levels` · Traces: FR-35, ADR-0012
+
+Typed reading of one decoded JSON object of a level or catalog file. Each query returns the field of its type or throws Dart's FormatException naming the field by its path (board.cells[3]), so the mappers report where a file is wrong; object and objects return the nested objects with their path. It knows no game: LevelMapper, FitLevelMapper, SortLevelMapper and AssetLinesCatalog read their fields through it.
+
+- **Attributes:** `-json: Map<String, Object>`, `-path: String`
+- **Operations:** `+JsonFields(json : Map<String, Object>, path : String)`, `+string(key : String) : String`, `+integer(key : String) : int`, `+object(key : String) : JsonFields`, `+list(key : String) : List<Object>`, `+objects(key : String) : List<JsonFields>`, `+strings(key : String) : List<String>`, `+integers(key : String) : List<int>`, `+integerLists(key : String) : List<List<int>>`
 
 **Folder `persistence`**
 
@@ -2466,7 +2478,7 @@ Loads the Hexa Lines piece catalog from its configuration asset (assets/catalogs
 - **Invariant:** Refuses an empty catalog (catalog-empty), an unknown color (lines-piece-color) and, through LinesPiece, a shape outside 1 to 5 cells (lines-piece-size).
 - **Attributes:** `-assets: IAssetReader`, `-topology: ITopology`, `-path: String`
 - **Operations:** `+AssetLinesCatalog(assets : IAssetReader, topology : ITopology, path : String)`, `+load() : Future<List<LinesPiece>> {exception InvalidValueError}`
-- **Relations:** association `IAssetReader` [1] assets; association `LinesPiece` (creates)
+- **Relations:** association `IAssetReader` [1] assets; association `LinesPiece` (creates); association `JsonFields` [1] (reads)
 
 #### `LinesStateMapper` — mapper
 
@@ -2510,7 +2522,7 @@ Level document → FitLevel through a new FitLevelBuilder per level, so every ch
 
 - **Attributes:** `-topologies: TopologyRegistry`, `-levels: LevelMapper`
 - **Operations:** `+FitLevelMapper(topologies : TopologyRegistry, levels : LevelMapper)`, `+toLevel(document : String) : FitLevel {exception InvalidValueError}`
-- **Relations:** association `TopologyRegistry` [1] topologies; association `LevelMapper` [1] levels; association `FitLevelBuilder` (creates)
+- **Relations:** association `TopologyRegistry` [1] topologies; association `LevelMapper` [1] levels; association `FitLevelBuilder` (creates); association `JsonFields` [1] (reads)
 
 ### Hexa Sort (adapters)
 
@@ -2543,7 +2555,7 @@ Level document → SortLevel through a new SortLevelBuilder per level, so every 
 
 - **Attributes:** `-topologies: TopologyRegistry`, `-levels: LevelMapper`
 - **Operations:** `+SortLevelMapper(topologies : TopologyRegistry, levels : LevelMapper)`, `+toLevel(document : String) : SortLevel {exception InvalidValueError}`
-- **Relations:** association `TopologyRegistry` [1] topologies; association `LevelMapper` [1] levels; association `SortLevelBuilder` (creates)
+- **Relations:** association `TopologyRegistry` [1] topologies; association `LevelMapper` [1] levels; association `SortLevelBuilder` (creates); association `JsonFields` [1] (reads)
 
 ### Hexa Merge (adapters)
 
@@ -2602,7 +2614,17 @@ The home screen with the suite's name, the access to the settings and the game s
 
 - **Attributes:** `-viewModel: HomeViewModel`
 - **Operations:** `+HomeScreen(viewModel : HomeViewModel)`, `+build(context : BuildContext) : Widget`
-- **Relations:** association `HomeViewModel` [1] viewModel
+- **Relations:** association `HomeViewModel` [1] viewModel; association `GameEntryScreen` [1] (opens)
+
+#### `GameEntryScreen` — class
+
+frameworks · `app` · `home` · Traces: FR-17, FR-19
+
+The screen of an endless game before it starts, with its name and the how-to-play button; howTo may be absent.
+
+- **Attributes:** `-nameKey: String`, `-howTo: HowToPlay`
+- **Operations:** `+GameEntryScreen(nameKey : String, howTo : HowToPlay)`, `+build(context : BuildContext) : Widget`
+- **Relations:** association `HowToPlayButton` [1] (creates)
 
 **Folder `levels`**
 
@@ -2614,7 +2636,7 @@ The level selector of a level-based game, with progress and locks (§5.1.2), obs
 
 - **Attributes:** `-viewModel: LevelSelectViewModel`
 - **Operations:** `+LevelSelectScreen(viewModel : LevelSelectViewModel)`, `+build(context : BuildContext) : Widget`
-- **Relations:** association `LevelSelectViewModel` [1] viewModel
+- **Relations:** association `LevelSelectViewModel` [1] viewModel; association `HowToPlayButton` [1] (creates)
 
 **Folder `settings`**
 
@@ -2626,7 +2648,16 @@ Sound, music, language, theme and symbols, observer of SettingsViewModel. A scre
 
 - **Attributes:** `-viewModel: SettingsViewModel`
 - **Operations:** `+SettingsScreen(viewModel : SettingsViewModel)`, `+build(context : BuildContext) : Widget`
-- **Relations:** association `SettingsViewModel` [1] viewModel
+- **Relations:** association `SettingsViewModel` [1] viewModel; association `CreditsScreen` [1] (opens)
+
+#### `CreditsScreen` — class
+
+frameworks · `app` · `settings` · Traces: S20, FR-09, FR-10
+
+Credits and licenses (S20, mockup 23), in the language of AppStrings like every screen: the team, the sounds and music the app ships, the references its algorithms follow, Flutter's page of open-source licenses, the course and the version of app/pubspec.yaml.
+
+- **Operations:** `+CreditsScreen()`, `+build(context : BuildContext) : Widget`
+- **Relations:** association `AppStrings` [1] (uses)
 
 **Folder `account`**
 
@@ -2671,6 +2702,15 @@ Renders a hexagonal board: axial ⇄ pixel conversion for pointy hexagons (a pos
 - **Attributes:** `-cellSize: double`, `-origin: Offset`
 - **Operations:** `+HexBoardRenderer(cellSize : double, origin : Offset)`, `+paint(canvas : Canvas, board : BoardView, palette : Map<String, Color>, symbols : bool) : void`, `+paintPiece(canvas : Canvas, piece : PieceView, at : Offset, palette : Map<String, Color>) : void`, `+hitsCell(position : Offset, board : BoardView) : bool`, `+cellAt(position : Offset, board : BoardView) : List<int>`, `+isSwipe(gesture : Offset) : bool`, `+directionOf(gesture : Offset) : int`
 - **Relations:** realization `IBoardRenderer`
+
+#### `BoardPalette` — class
+
+frameworks · `app` · `rendering` · Traces: FR-31, FR-50, NFR-03
+
+Maps the palette keys of the board views (the six tile colors by name, piece-<id> for Hexa Fit pieces, the Merge values, the empty cell, the outline and the ink) to the colors of the current theme, so the presenters name colors and never pick them. Only static: it keeps no state.
+
+- **Operations:** `static +of(context : BuildContext, pieces : int) : Map<String, Color>`
+- **Relations:** association `DesignColors` [1] (uses)
 
 **Folder `platform`**
 
@@ -2741,6 +2781,15 @@ The connectivity_plus plugin behind IConnectivity (ADR-0009): whether a network 
 - **Operations:** `+ConnectivityPlusMonitor(connectivity : Connectivity)`, `+isOnline() : Future<bool>`, `+whenOnline(action : void Function()) : void`
 - **Relations:** realization `IConnectivity`
 
+#### `SilentAudioOutput` — class
+
+frameworks · `app` · `platform` · Null Object (null object) · Traces: FR-09, C-24
+
+The IAudioOutput of the widget tests and of the root when no audio is passed: it receives the switches and plays nothing, so no test needs the audio plugin. The app passes AudioManager.
+
+- **Operations:** `+SilentAudioOutput()`, `+applyPreferences(preferences : Preferences) : void`
+- **Relations:** realization `IAudioOutput`
+
 **Folder `composition`**
 
 #### `CompositionRoot` — class
@@ -2750,8 +2799,41 @@ frameworks · `app` · `composition` · Traces: C-20, C-22, NFR-01, NFR-02
 The Main component (Martin, ch. 26): creates every object with a single scope (the topology registry with HexTopology, the Mulberry32 generator, the clock, the variant registry, SessionManager, CurrentPlayer, AudioManager with the sound entries of every variant, the database, the repositories, gateways and use cases), loads the Lines catalog (AssetLinesCatalog), picks the board renderer of the registered topology, registers the four variant modules with their configuration (radius, target, odds, catalog), wires the view models and starts the SyncController. The only place that names the variants, the topologies and the generator.
 
 - **Attributes:** `-registry: VariantRegistry`
-- **Operations:** `+CompositionRoot()`, `+build() : Future<void>`
-- **Relations:** association `VariantRegistry` [1] registry; association `HexTopology` (creates); association `TopologyRegistry` (creates); association `Mulberry32` (creates); association `SystemClock` (creates); association `AudioManager` (creates); association `HexBoardRenderer` (creates); association `HexaLinesModule` (creates); association `HexaFitModule` (creates); association `HexaSortModule` (creates); association `HexaMergeModule` (creates); association `SessionManager` (creates); association `AssetLinesCatalog` (creates); association `SyncController` (creates)
+- **Operations:** `+CompositionRoot()`, `+buildGraph() : Future<ApplicationGraph>`
+- **Relations:** association `VariantRegistry` [1] registry; association `HexTopology` (creates); association `TopologyRegistry` (creates); association `Mulberry32` (creates); association `SystemClock` (creates); association `AudioManager` (creates); association `HexBoardRenderer` (creates); association `HexaLinesModule` (creates); association `HexaFitModule` (creates); association `HexaSortModule` (creates); association `HexaMergeModule` (creates); association `SessionManager` (creates); association `AssetLinesCatalog` (creates); association `SyncController` (creates); association `SilentAudioOutput` [1] (creates)
+
+**Folder `theme`**
+
+#### `DesignColors` — class
+
+frameworks · `app` · `theme` · Traces: FR-10, NFR-03
+
+The colors of one theme by token name, read from the constants that tool/generate-ui.mjs writes from docs/ui/tokens.json (design_tokens.g.dart, designColorsByTheme); a theme extension, so every widget asks of(context). The generated file is data, not a class, and is checked by generate-ui --check in CI.
+
+- **Attributes:** `-name: String`, `-colors: Map<String, int>`
+- **Operations:** `+DesignColors(name : String)`, `+color(token : String) : Color`, `+variantColor(gameId : String) : Color`, `static +of(context : BuildContext) : DesignColors`
+
+**Folder `l10n`**
+
+#### `AppStrings` — class
+
+frameworks · `app` · `l10n` · Traces: FR-10, NFR-06
+
+The texts of the app in one language, read from the constants that tool/generate-ui.mjs writes from docs/ui/l10n/ (app_strings.g.dart, appStringsByLanguage); text replaces each {name} with its argument. Every screen asks of(context), which a StringsScope above the screens answers. The generated file is data, not a class, and is checked by generate-ui --check in CI.
+
+- **Attributes:** `-language: Language`
+- **Operations:** `+AppStrings(language : Language)`, `+text(key : String, args : Map<String, Object>) : String`, `static +of(context : BuildContext) : AppStrings`
+
+**Folder `common`**
+
+#### `HowToPlayButton` — class
+
+frameworks · `app` · `common` · Traces: FR-17
+
+The ? button of the app bars that opens how to play for one game (showHowToPlay). It knows no game: the screen passes the HowToPlay of the module it shows.
+
+- **Attributes:** `-howTo: HowToPlay`
+- **Operations:** `+HowToPlayButton(howTo : HowToPlay)`, `+build(context : BuildContext) : Widget`
 
 
 <!-- END GENERATED CLASS-REFERENCE -->
