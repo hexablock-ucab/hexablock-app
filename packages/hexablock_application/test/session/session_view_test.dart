@@ -5,10 +5,16 @@ import 'package:test/test.dart';
 void main() {
   test('should_give_back_every_value_when_the_screen_reads_the_view', () {
     final cell = CellView([0, 1], ['red', 'cyan'], '1', ['locked']);
-    final piece = PieceView(2, [
-      [0, 0],
-      [1, 0],
-    ], 'piece-2');
+    final piece = PieceView(
+      2,
+      [
+        [0, 0],
+        [1, 0],
+      ],
+      'piece-2',
+      true,
+      false,
+    );
 
     final view = SessionView(
       BoardView([cell]),
@@ -33,7 +39,15 @@ void main() {
         ['locked'],
       ],
     );
-    expect([view.tray.single.slot, view.tray.single.fill], [2, 'piece-2']);
+    expect(
+      [
+        view.tray.single.slot,
+        view.tray.single.fill,
+        view.tray.single.isPlaced,
+        view.tray.single.canRotate,
+      ],
+      [2, 'piece-2', true, false],
+    );
     expect(view.tray.single.cells, [
       [0, 0],
       [1, 0],

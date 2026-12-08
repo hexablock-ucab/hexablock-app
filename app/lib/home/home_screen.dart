@@ -202,9 +202,46 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                           const SizedBox(width: 16),
                           Expanded(
-                            child: Text(
-                              strings.text(game.nameKey),
-                              style: theme.textTheme.titleLarge,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    strings.text(game.nameKey),
+                                    style: theme.textTheme.titleLarge,
+                                  ),
+                                  if (game.hasSavedGame) ...[
+                                    const SizedBox(height: 4),
+                                    Row(
+                                      key: ScreenKeys.savedGameBadge(
+                                        game.gameId,
+                                      ),
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.bookmark,
+                                          size: 16,
+                                          color: colors.gameColor(game.gameId),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Flexible(
+                                          child: Text(
+                                            _savedLabel(strings, game),
+                                            style: theme.textTheme.labelMedium
+                                                ?.copyWith(
+                                                  color:
+                                                      theme.colorScheme.primary,
+                                                ),
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ],
+                              ),
                             ),
                           ),
                           const Icon(Icons.chevron_right),
@@ -219,5 +256,15 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
     );
+  }
+
+  static String _savedLabel(AppStrings strings, GameSummary game) {
+    if (game.savedLevelId.isNotEmpty) {
+      final level = int.tryParse(game.savedLevelId.split('-').last);
+      if (level != null) {
+        return strings.text('savedGameLevelBadge', {'level': level});
+      }
+    }
+    return strings.text('savedGameBadge');
   }
 }

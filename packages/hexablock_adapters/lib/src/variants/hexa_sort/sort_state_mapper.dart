@@ -3,12 +3,16 @@ import 'dart:convert';
 import 'package:hexablock_application/hexablock_application.dart';
 import 'package:hexablock_engine/hexablock_engine.dart';
 
-/// Encodes and decodes [SortState] as JSON (C-22, NFR-05).
+/// Encodes and decodes [SortState] (including its seeded generator cursor) as
+/// JSON for saved games (FR-16, C-22, NFR-05).
 class SortStateMapper implements IStateCodec<SortState> {
-  /// Creates the codec over [topology].
-  const SortStateMapper(ITopology topology) : _topology = topology;
+  /// Creates the codec over [topology] and the level's tray [source].
+  const SortStateMapper(ITopology topology, IPieceSource<ColorStack> source)
+    : _topology = topology,
+      _source = source;
 
   final ITopology _topology;
+  final IPieceSource<ColorStack> _source;
 
   @override
   String encode(SortState state) => jsonEncode({
@@ -21,6 +25,7 @@ class SortStateMapper implements IStateCodec<SortState> {
         },
     ],
     'offered': [for (final color in state.offered.tiles) color.name],
+    'cursor': state.sourceCursor,
     'goals': state.goals,
     'moves': state.moves,
     'score': state.score,
@@ -35,36 +40,29 @@ class SortStateMapper implements IStateCodec<SortState> {
       throw InvalidValueError('stacks must be a JSON list', 'sort-state');
     }
     final offered = ColorStack(_decodeColors(map['offered']));
+    final cursor = _requireInt(map['cursor'], 'cursor');
     final goals = _requireNonNegativeInt(map['goals'], 'goals');
     final moves = _requireNonNegativeInt(map['moves'], 'moves');
     final score = _requireNonNegativeInt(map['score'], 'score');
 
-    final emptyBoard = BoardBuilder<ColorStack>(_topology).cells(cells).build();
-    final targetBuilder = BoardBuilder<ColorStack>(_topology).cells(cells);
+    final builder = BoardBuilder<ColorStack>(_topology).cells(cells);
     for (final entry in rawStacks) {
       if (entry is! Map<String, Object?>) {
         throw InvalidValueError('stack entry must be an object', 'sort-state');
       }
       final at = _decodeCoord(entry['at']);
       final tiles = _decodeColors(entry['tiles']);
-      targetBuilder.withCell(at, ColorStack(tiles));
+      builder.withCell(at, ColorStack(tiles));
     }
-    final targetBoard = targetBuilder.build();
 
-    final source = _RepeatingStackSource(offered);
-    final anchor = emptyBoard.coordinates.first;
-    var state = SortState.start(emptyBoard, source);
-    for (var i = 0; i < moves; i++) {
-      state = state.withStackPlaced(anchor).withCascade(emptyBoard, const []);
-    }
-    final removed = [
-      for (var i = 0; i < goals; i++) TopBlock(TileColor.red, 1),
-    ];
-    state = state.withCascade(targetBoard, removed);
-    if (score > 0) {
-      state = state.withPointsAdded(score);
-    }
-    return state;
+    return SortState.restore(
+      builder.build(),
+      offered,
+      _source.restoredAt(cursor),
+      goals,
+      moves,
+      score,
+    );
   }
 
   static List<int> _encodeCoord(Coordinate c) => [
@@ -133,34 +131,21 @@ class SortStateMapper implements IStateCodec<SortState> {
     throw InvalidValueError('unknown tile color "$raw"', 'sort-state');
   }
 
+  static int _requireInt(Object? raw, String field) {
+    if (raw is! int) {
+      throw InvalidValueError('$field must be an int', 'sort-state');
+    }
+    return raw;
+  }
+
   static int _requireNonNegativeInt(Object? raw, String field) {
-    if (raw is! int || raw < 0) {
+    final value = _requireInt(raw, field);
+    if (value < 0) {
       throw InvalidValueError(
         '$field must be a non-negative int',
         'sort-state',
       );
     }
-    return raw;
+    return value;
   }
-}
-
-class _RepeatingStackSource implements IPieceSource<ColorStack> {
-  const _RepeatingStackSource(this._stack, [this._cursor = 0]);
-
-  final ColorStack _stack;
-  final int _cursor;
-
-  @override
-  bool get isExhausted => false;
-
-  @override
-  int get cursor => _cursor;
-
-  @override
-  PieceDraw<ColorStack> next() =>
-      (piece: _stack, rest: _RepeatingStackSource(_stack, _cursor + 1));
-
-  @override
-  IPieceSource<ColorStack> restoredAt(int cursor) =>
-      _RepeatingStackSource(_stack, cursor);
 }

@@ -18,14 +18,15 @@ abstract interface class IVariantModule {
   /// Whether it is played by levels.
   bool get hasLevels;
 
-  /// Whether it saves games in progress (FR-16; Lines and Merge).
+  /// Whether it saves games in progress (FR-16).
   bool get savesGames;
 
   /// Starts a new session for [levelDocument] (empty for endless) and [seed].
   IPlayableSession startSession(String levelDocument, int seed);
 
-  /// Resumes a previously saved game; only where [savesGames].
-  IPlayableSession resumeSession(SavedGame saved);
+  /// Resumes a previously saved game with [levelDocument] (empty for endless
+  /// variants); only where [savesGames].
+  IPlayableSession resumeSession(SavedGame saved, [String levelDocument = '']);
 
   /// Checks whether a downloaded level [document] is valid for this variant.
   bool checkLevel(String document);

@@ -127,6 +127,14 @@ class GameSession<TCell, TMove, TState>
   }
 
   @override
+  bool accepts(PlayerIntent intent) {
+    if (!_presenter.understands(intent)) {
+      return false;
+    }
+    return _engine.accepts(_presenter.toMove(intent, _engine.state));
+  }
+
+  @override
   void pause() => _engine.pause();
 
   @override
@@ -145,7 +153,7 @@ class GameSession<TCell, TMove, TState>
         'saved-game-payload',
       );
     }
-    return (gameId: _gameId, payload: payload);
+    return (gameId: _gameId, levelId: _levelId, payload: payload);
   }
 
   @override

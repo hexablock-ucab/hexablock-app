@@ -61,11 +61,25 @@ package "hexablock_adapters / levels" {
     +syncCursor() : Future<DateTime>
     +keepSyncCursor(at : DateTime) : Future<void>
   }
+  class JsonFields << (●,#2F6DB5) >> #DCEBFA {
+    -json : Map<String, Object>
+    -path : String
+    --
+    +JsonFields(json : Map<String, Object>, path : String)
+    +string(key : String) : String
+    +integer(key : String) : int
+    +object(key : String) : JsonFields
+    +list(key : String) : List<Object>
+    +objects(key : String) : List<JsonFields>
+    +strings(key : String) : List<String>
+    +integers(key : String) : List<int>
+    +integerLists(key : String) : List<List<int>>
+  }
 }
 package "hexablock_adapters / persistence" {
   class DriftProgressRepository << (●,#2F6DB5) >> #DCEBFA {
     --
-    +DriftProgressRepository(database : AppDatabase, mapper : ProgressRowMapper)
+    +DriftProgressRepository(database : AppDatabase, mapper : ProgressRowMapper, variants : VariantRegistry)
     +hasBest(owner : ProgressOwner, gameId : String, levelId : String) : Future<bool>
     +bestOf(owner : ProgressOwner, gameId : String, levelId : String) : Future<ProgressRecord>
     +allOf(owner : ProgressOwner, gameId : String) : Future<List<ProgressRecord>>
@@ -233,6 +247,7 @@ package "hexablock_adapters / presentation" {
     +LevelSelectViewModel(listLevels : IListLevelsUseCase)
     +levels() : List<LevelSummary>
     +load(gameId : String) : Future<void>
+    +savedLevel() : LevelSummary
   }
   class GameViewModel << (●,#2F6DB5) ViewModel >> #DCEBFA {
     -view : SessionView
@@ -241,10 +256,12 @@ package "hexablock_adapters / presentation" {
     -noticeKey : String
     -noticeArgs : Map<String, Object>
     --
-    +GameViewModel(startGame : IStartGameUseCase, continueGame : IContinueGameUseCase, applyMove : IApplyMoveUseCase, undoMove : IUndoMoveUseCase, redoMove : IRedoMoveUseCase, pauseGame : IPauseGameUseCase, resumeGame : IResumeGameUseCase, retryGame : IRetryGameUseCase, playNextLevel : IPlayNextLevelUseCase, leaveGame : ILeaveGameUseCase)
+    +GameViewModel(startGame : IStartGameUseCase, continueGame : IContinueGameUseCase, applyMove : IApplyMoveUseCase, canApplyMove : ICanApplyMoveUseCase, undoMove : IUndoMoveUseCase, redoMove : IRedoMoveUseCase, pauseGame : IPauseGameUseCase, resumeGame : IResumeGameUseCase, retryGame : IRetryGameUseCase, playNextLevel : IPlayNextLevelUseCase, leaveGame : ILeaveGameUseCase)
     +view() : SessionView
     +result() : MoveResult
     +levelLocked() : bool
+    +pieceFitsAt(slot : int, cell : List<int>) : bool
+    +canLiftPieceAt(cell : List<int>) : bool
     +noticeKey() : String
     +noticeArgs() : Map<String, Object>
     +start(gameId : String, levelId : String) : Future<void>
@@ -313,6 +330,9 @@ package "hexablock_application / ports/output" {
   interface ISessionListener << (►,#7E57C2) interface >> #ECE2F7
   interface IConnectivity << (►,#7E57C2) interface >> #ECE2F7
 }
+package "hexablock_application / variants" {
+  class VariantRegistry << (■,#7E57C2) >> #ECE2F7
+}
 package "hexablock_engine / core/time" {
   interface IClock << (►,#D4A300) interface >> #FFF4C2
 }
@@ -326,6 +346,7 @@ package "hexablock_application / ports/input" {
   interface IStartGameUseCase << (◄,#7E57C2) interface >> #ECE2F7
   interface IContinueGameUseCase << (◄,#7E57C2) interface >> #ECE2F7
   interface IApplyMoveUseCase << (◄,#7E57C2) interface >> #ECE2F7
+  interface ICanApplyMoveUseCase << (◄,#7E57C2) interface >> #ECE2F7
   interface IUndoMoveUseCase << (◄,#7E57C2) interface >> #ECE2F7
   interface IRedoMoveUseCase << (◄,#7E57C2) interface >> #ECE2F7
   interface IPauseGameUseCase << (◄,#7E57C2) interface >> #ECE2F7
@@ -348,6 +369,7 @@ package "hexablock_application / session" {
 hide LevelHeader members
 hide ILevelRepository members
 hide IProgressRepository members
+hide VariantRegistry members
 hide ISavedGameRepository members
 hide IPreferencesRepository members
 hide ISessionStore members
@@ -364,6 +386,7 @@ hide ISessionListener members
 hide IStartGameUseCase members
 hide IContinueGameUseCase members
 hide IApplyMoveUseCase members
+hide ICanApplyMoveUseCase members
 hide IUndoMoveUseCase members
 hide IRedoMoveUseCase members
 hide IPauseGameUseCase members
@@ -382,6 +405,7 @@ hide Credentials members
 hide IConnectivity members
 LevelMapper --> LevelDto : creates >
 LevelMapper --> LevelHeader : creates >
+LevelMapper --> "1" JsonFields : reads >
 DriftLevelRepository ..|> ILevelRepository
 DriftLevelRepository --> "1" IAssetReader : assets
 DriftLevelRepository --> "1" LevelMapper : mapper
@@ -389,6 +413,7 @@ DriftLevelRepository --> "1" AppDatabase : database
 DriftProgressRepository ..|> IProgressRepository
 DriftProgressRepository --> "1" ProgressRowMapper : mapper
 DriftProgressRepository --> "1" AppDatabase : database
+DriftProgressRepository --> "1" VariantRegistry : variants
 DriftSavedGameRepository ..|> ISavedGameRepository
 DriftSavedGameRepository --> "1" AppDatabase : database
 ProgressRowMapper --> ProgressDto : creates >
@@ -418,6 +443,7 @@ GameViewModel ..|> ISessionListener
 GameViewModel --> "1" IStartGameUseCase : startGame
 GameViewModel --> "1" IContinueGameUseCase : continueGame
 GameViewModel --> "1" IApplyMoveUseCase : applyMove
+GameViewModel --> "1" ICanApplyMoveUseCase : canApplyMove
 GameViewModel --> "1" IUndoMoveUseCase : undoMove
 GameViewModel --> "1" IRedoMoveUseCase : redoMove
 GameViewModel --> "1" IPauseGameUseCase : pauseGame

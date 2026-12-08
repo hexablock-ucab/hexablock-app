@@ -18,12 +18,43 @@ class FitTestApi {
 
   /// Starts a new game of the default level through [GameAssembler.newGame]
   /// and [HexaFitFactory].
-  factory FitTestApi.newGame({int parMoves = 3, int parSeconds = 30}) {
+  factory FitTestApi.newGame({int parMoves = 3, int parSeconds = 30}) =>
+      FitTestApi._start(
+        FitMother.level(parMoves: parMoves, parSeconds: parSeconds),
+      );
+
+  /// A new game on a line of six cells with three dominoes, which has room to
+  /// relocate a piece onto another one.
+  factory FitTestApi.onALine() => FitTestApi._start(
+    FitMother.level(
+      figure: const [
+        [0, 0],
+        [1, 0],
+        [2, 0],
+        [3, 0],
+        [4, 0],
+        [5, 0],
+      ],
+      pieces: const [
+        [
+          [0, 0],
+          [1, 0],
+        ],
+        [
+          [0, 0],
+          [1, 0],
+        ],
+        [
+          [0, 0],
+          [1, 0],
+        ],
+      ],
+    ),
+  );
+
+  factory FitTestApi._start(FitLevel level) {
     final clock = FakeClock();
-    final factory = FitMother.factory(
-      level: FitMother.level(parMoves: parMoves, parSeconds: parSeconds),
-      clock: clock,
-    );
+    final factory = FitMother.factory(level: level, clock: clock);
     return FitTestApi._(clock, const GameAssembler().newGame(factory));
   }
 
@@ -38,6 +69,10 @@ class FitTestApi {
   /// Places [piece] with its origin at `[q, r]` in Arrange.
   FitTestApi givenPlaced(int piece, int q, int r) =>
       _given(whenPlacing(piece, q, r), 'place piece $piece at ($q, $r)');
+
+  /// Relocates [piece] to `[q, r]` in Arrange (FIT-8).
+  FitTestApi givenRelocated(int piece, int q, int r) =>
+      _given(whenRelocating(piece, q, r), 'relocate piece $piece to ($q, $r)');
 
   /// Turns [piece] by [steps] in Arrange.
   FitTestApi givenRotated(int piece, int steps) =>
@@ -84,6 +119,10 @@ class FitTestApi {
   /// Places [piece] with its origin at `[q, r]`; answers whether accepted.
   bool whenPlacing(int piece, int q, int r) =>
       _engine.submit(PlaceFitPiece(piece, FitMother.at(q, r)));
+
+  /// Moves placed [piece] to `[q, r]` (FIT-8); answers whether accepted.
+  bool whenRelocating(int piece, int q, int r) =>
+      _engine.submit(RelocateFitPiece(piece, FitMother.at(q, r)));
 
   /// Takes [piece] off the board; answers whether accepted.
   bool whenRemoving(int piece) => _engine.submit(RemoveFitPiece(piece));

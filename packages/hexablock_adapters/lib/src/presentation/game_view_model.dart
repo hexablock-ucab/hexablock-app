@@ -16,6 +16,7 @@ class GameViewModel extends ViewModel implements ISessionListener {
     IPlayNextLevelUseCase playNextLevel,
     ILeaveGameUseCase leaveGame,
     IApplyMoveUseCase applyMove,
+    ICanApplyMoveUseCase canApplyMove,
     IUndoMoveUseCase undoMove,
     IRedoMoveUseCase redoMove,
     IPauseGameUseCase pauseGame,
@@ -27,6 +28,7 @@ class GameViewModel extends ViewModel implements ISessionListener {
        _playNextLevel = playNextLevel,
        _leaveGame = leaveGame,
        _applyMove = applyMove,
+       _canApplyMove = canApplyMove,
        _undoMove = undoMove,
        _redoMove = redoMove,
        _pauseGame = pauseGame,
@@ -38,6 +40,7 @@ class GameViewModel extends ViewModel implements ISessionListener {
   final IPlayNextLevelUseCase _playNextLevel;
   final ILeaveGameUseCase _leaveGame;
   final IApplyMoveUseCase _applyMove;
+  final ICanApplyMoveUseCase _canApplyMove;
   final IUndoMoveUseCase _undoMove;
   final IRedoMoveUseCase _redoMove;
   final IPauseGameUseCase _pauseGame;
@@ -102,6 +105,18 @@ class GameViewModel extends ViewModel implements ISessionListener {
       }
     }
   }
+
+  /// Whether dropping tray or board piece [slot] onto [cell] would be accepted
+  /// by the active session without modifying it (FR-32, FR-41, FIT-8).
+  bool pieceFitsAt(int slot, List<int> cell) =>
+      _view != null &&
+      slot >= 0 &&
+      _canApplyMove.execute(PlayerIntent.drop(slot, cell));
+
+  /// Whether a placed piece can be lifted from [cell] in the active session
+  /// without modifying it (FR-42, FIT-8).
+  bool canLiftPieceAt(List<int> cell) =>
+      _view != null && _canApplyMove.execute(PlayerIntent.lift(cell));
 
   /// Undoes the last move when supported and allowed.
   void undo() {

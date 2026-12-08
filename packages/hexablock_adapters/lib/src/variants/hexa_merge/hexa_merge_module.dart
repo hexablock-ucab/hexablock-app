@@ -61,7 +61,7 @@ class HexaMergeModule implements IVariantModule {
   }
 
   @override
-  IPlayableSession resumeSession(SavedGame saved) {
+  IPlayableSession resumeSession(SavedGame saved, [String levelDocument = '']) {
     final state = _codec.decode(saved.payload);
     final factory = HexaMergeFactory(
       state.sourceCursor,

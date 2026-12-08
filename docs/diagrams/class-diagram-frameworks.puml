@@ -21,7 +21,15 @@ title Frameworks and drivers — generic (app)
 package "app / game" {
   class GameScreen << (◆,#5F6B7A) >> #E6E9ED {
     --
-    +GameScreen(viewModel : GameViewModel, renderer : IBoardRenderer)
+    +GameScreen(viewModel : GameViewModel, renderer : IBoardRenderer, topology : ITopology)
+    +build(context : BuildContext) : Widget
+  }
+  class DraggedPiece << (◆,#5F6B7A) >> #E6E9ED {
+    -center : Offset
+    -palette : Map<String, Color>
+    -symbols : bool
+    --
+    +DraggedPiece(piece : PieceView, center : Offset, renderer : IBoardRenderer, palette : Map<String, Color>, symbols : bool)
     +build(context : BuildContext) : Widget
   }
 }
@@ -29,6 +37,13 @@ package "app / home" {
   class HomeScreen << (◆,#5F6B7A) >> #E6E9ED {
     --
     +HomeScreen(viewModel : HomeViewModel)
+    +build(context : BuildContext) : Widget
+  }
+  class GameEntryScreen << (◆,#5F6B7A) >> #E6E9ED {
+    -nameKey : String
+    -howTo : HowToPlay
+    --
+    +GameEntryScreen(nameKey : String, howTo : HowToPlay)
     +build(context : BuildContext) : Widget
   }
 }
@@ -43,6 +58,11 @@ package "app / settings" {
   class SettingsScreen << (◆,#5F6B7A) >> #E6E9ED {
     --
     +SettingsScreen(viewModel : SettingsViewModel)
+    +build(context : BuildContext) : Widget
+  }
+  class CreditsScreen << (◆,#5F6B7A) >> #E6E9ED {
+    --
+    +CreditsScreen()
     +build(context : BuildContext) : Widget
   }
 }
@@ -69,6 +89,12 @@ package "app / rendering" {
     +cellAt(position : Offset, board : BoardView) : List<int>
     +isSwipe(gesture : Offset) : bool
     +directionOf(gesture : Offset) : int
+    +cellSize() : double
+    +fitted(board : BoardView, space : Size) : IBoardRenderer
+    +sized(cellSize : double, origin : Offset) : IBoardRenderer
+    +centreOf(position : List<int>) : Offset
+    +pieceCellOffset(piece : PieceView, cell : List<int>) : Offset
+    +paintPreview(canvas : Canvas, cells : Iterable<List<int>>, valid : bool, palette : Map<String, Color>) : void
   }
   class HexBoardRenderer << (◆,#5F6B7A) >> #E6E9ED {
     -cellSize : double
@@ -81,6 +107,16 @@ package "app / rendering" {
     +cellAt(position : Offset, board : BoardView) : List<int>
     +isSwipe(gesture : Offset) : bool
     +directionOf(gesture : Offset) : int
+    +cellSize() : double
+    +fitted(board : BoardView, space : Size) : HexBoardRenderer
+    +sized(cellSize : double, origin : Offset) : HexBoardRenderer
+    +centreOf(position : List<int>) : Offset
+    +pieceCellOffset(piece : PieceView, cell : List<int>) : Offset
+    +paintPreview(canvas : Canvas, cells : Iterable<List<int>>, valid : bool, palette : Map<String, Color>) : void
+  }
+  class BoardPalette << (◆,#5F6B7A) >> #E6E9ED {
+    --
+    {static} +of(context : BuildContext, pieces : int) : Map<String, Color>
   }
 }
 package "app / platform" {
@@ -141,12 +177,46 @@ package "app / platform" {
     +isOnline() : Future<bool>
     +whenOnline(action : void Function()) : void
   }
+  class SilentAudioOutput << (◆,#5F6B7A) >> #E6E9ED {
+    --
+    +SilentAudioOutput()
+    +applyPreferences(preferences : Preferences) : void
+  }
 }
 package "app / composition" {
   class CompositionRoot << (◆,#5F6B7A) >> #E6E9ED {
+    -topology : ITopology
     --
-    +CompositionRoot()
-    +build() : Future<void>
+    +CompositionRoot(database : AppDatabase, store : IKeyValueStore, secureStorage : ISecureStorage, assets : IAssetReader, audio : IAudioOutput, clock : IClock, random : IRandomSource, deviceLanguage : String)
+    +buildGraph() : Future<ApplicationGraph>
+  }
+}
+package "app / theme" {
+  class DesignColors << (◆,#5F6B7A) >> #E6E9ED {
+    -name : String
+    -colors : Map<String, int>
+    --
+    +DesignColors(name : String)
+    +color(token : String) : Color
+    +variantColor(gameId : String) : Color
+    {static} +of(context : BuildContext) : DesignColors
+  }
+}
+package "app / l10n" {
+  class AppStrings << (◆,#5F6B7A) >> #E6E9ED {
+    -language : Language
+    --
+    +AppStrings(language : Language)
+    +text(key : String, args : Map<String, Object>) : String
+    {static} +of(context : BuildContext) : AppStrings
+  }
+}
+package "app / common" {
+  class HowToPlayButton << (◆,#5F6B7A) >> #E6E9ED {
+    -howTo : HowToPlay
+    --
+    +HowToPlayButton(howTo : HowToPlay)
+    +build(context : BuildContext) : Widget
   }
 }
 package "hexablock_adapters / presentation" {
@@ -156,6 +226,14 @@ package "hexablock_adapters / presentation" {
   class SettingsViewModel << (●,#2F6DB5) ViewModel >> #DCEBFA
   class AccountViewModel << (●,#2F6DB5) ViewModel >> #DCEBFA
   class LeaderboardViewModel << (●,#2F6DB5) ViewModel >> #DCEBFA
+}
+package "hexablock_engine / core/geometry" {
+  interface ITopology << (▲,#D4A300) interface >> #FFF4C2
+  class HexTopology << (▲,#D4A300) >> #FFF4C2
+  class TopologyRegistry << (▲,#D4A300) >> #FFF4C2
+}
+package "hexablock_application / session" {
+  class PieceView << (■,#7E57C2) Response Model >> #ECE2F7
 }
 package "hexablock_application / ports/output" {
   interface IAudioOutput << (►,#7E57C2) interface >> #ECE2F7
@@ -168,13 +246,10 @@ package "hexablock_adapters / levels" {
 package "hexablock_adapters / persistence" {
   interface IKeyValueStore << (►,#2F6DB5) interface >> #DCEBFA
   interface ISecureStorage << (►,#2F6DB5) interface >> #DCEBFA
+  class AppDatabase << (●,#2F6DB5) >> #DCEBFA
 }
 package "hexablock_application / variants" {
   class VariantRegistry << (■,#7E57C2) >> #ECE2F7
-}
-package "hexablock_engine / core/geometry" {
-  class HexTopology << (▲,#D4A300) >> #FFF4C2
-  class TopologyRegistry << (▲,#D4A300) >> #FFF4C2
 }
 package "hexablock_adapters / random" {
   class Mulberry32 << (●,#2F6DB5) >> #DCEBFA
@@ -203,6 +278,8 @@ package "hexablock_adapters / controllers" {
 }
 
 hide GameViewModel members
+hide ITopology members
+hide PieceView members
 hide HomeViewModel members
 hide LevelSelectViewModel members
 hide SettingsViewModel members
@@ -214,6 +291,7 @@ hide IAssetReader members
 hide IKeyValueStore members
 hide ISecureStorage members
 hide IConnectivity members
+hide AppDatabase members
 hide VariantRegistry members
 hide HexTopology members
 hide TopologyRegistry members
@@ -228,9 +306,16 @@ hide AssetLinesCatalog members
 hide SyncController members
 GameScreen --> "1" GameViewModel : viewModel
 GameScreen --> "1" IBoardRenderer : renderer
+GameScreen --> "1" ITopology : topology
+GameScreen --> DraggedPiece : creates >
+DraggedPiece --> "1" IBoardRenderer : renderer
+DraggedPiece --> "1" PieceView : piece
 HomeScreen --> "1" HomeViewModel : viewModel
+HomeScreen --> "1" GameEntryScreen : opens >
 LevelSelectScreen --> "1" LevelSelectViewModel : viewModel
+LevelSelectScreen --> "1" HowToPlayButton : creates >
 SettingsScreen --> "1" SettingsViewModel : viewModel
+SettingsScreen --> "1" CreditsScreen : opens >
 AccountScreen --> "1" AccountViewModel : viewModel
 LeaderboardScreen --> "1" LeaderboardViewModel : viewModel
 HexBoardRenderer ..|> IBoardRenderer
@@ -243,6 +328,7 @@ FlutterAssetReader ..|> IAssetReader
 SharedPreferencesStore ..|> IKeyValueStore
 FlutterSecureStore ..|> ISecureStorage
 ConnectivityPlusMonitor ..|> IConnectivity
+CompositionRoot --> "1" AppDatabase : database
 CompositionRoot --> "1" VariantRegistry : registry
 CompositionRoot --> HexTopology : creates >
 CompositionRoot --> TopologyRegistry : creates >
@@ -257,6 +343,11 @@ CompositionRoot --> HexaMergeModule : creates >
 CompositionRoot --> SessionManager : creates >
 CompositionRoot --> AssetLinesCatalog : creates >
 CompositionRoot --> SyncController : creates >
+CompositionRoot --> "1" SilentAudioOutput : creates >
+SilentAudioOutput ..|> IAudioOutput
+BoardPalette --> "1" DesignColors : uses >
+GameEntryScreen --> "1" HowToPlayButton : creates >
+CreditsScreen --> "1" AppStrings : uses >
 
 note right of GameScreen : Strategy: context\nObserver: concrete observer
 note right of HomeScreen : Observer: concrete observer
@@ -273,6 +364,7 @@ note right of FlutterAssetReader : Adapter: adapter
 note right of SharedPreferencesStore : Adapter: adapter
 note right of FlutterSecureStore : Adapter: adapter
 note right of ConnectivityPlusMonitor : Adapter: adapter
+note right of SilentAudioOutput : Null Object: null object
 
 legend right
   <b>Layer</b> (docs/diagrams/README.md)

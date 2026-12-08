@@ -15,6 +15,16 @@ class LevelSelectViewModel extends ViewModel {
   /// The levels of the active game in number order.
   List<LevelSummary> get levels => _levels;
 
+  /// The level that currently has a saved game in progress, or null.
+  LevelSummary? get savedLevel {
+    for (final level in _levels) {
+      if (level.hasSavedGame) {
+        return level;
+      }
+    }
+    return null;
+  }
+
   /// Whether the levels are currently loading.
   bool get isLoading => _loading;
 

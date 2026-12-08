@@ -1,3 +1,4 @@
+import 'package:hexablock_application/hexablock_application.dart';
 import 'package:test/test.dart';
 
 import '../support/game_view_model_test_api.dart';
@@ -47,4 +48,33 @@ void main() {
 
     api.thenTheNoticeIs('rejectOccupied', const {});
   });
+
+  test('should_answer_false_when_queried_whether_a_piece_fits_before_a_game_starts', () {
+    final fits = api.whenCheckingPieceFitsAt(0, const [0, 0]);
+
+    expect(fits, isFalse);
+  });
+
+  test(
+    'should_answer_whether_a_piece_fits_the_board_cell_when_fit_is_playing',
+    () async {
+      await api.givenStarted('hexa-fit', levelId: 'hexa-fit-001');
+
+      final fits = api.whenCheckingPieceFitsAt(0, const [0, -1]);
+
+      expect(fits, isTrue);
+    },
+  );
+
+  test(
+    'should_answer_whether_a_placed_piece_can_be_lifted_when_fit_is_playing',
+    () async {
+      await api.givenStarted('hexa-fit', levelId: 'hexa-fit-001');
+      await api.givenApplied(PlayerIntent.drop(0, const [0, -1]));
+
+      final liftable = api.whenCheckingCanLiftAt(const [0, -1]);
+
+      expect(liftable, isTrue);
+    },
+  );
 }

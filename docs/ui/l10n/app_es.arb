@@ -104,6 +104,52 @@
       }
     }
   },
+  "savedGameBadge": "Partida guardada",
+  "@savedGameBadge": {
+    "description": "Badge on a home card with an in-progress saved game."
+  },
+  "savedGameLevelBadge": "Guardada · Nivel {level}",
+  "@savedGameLevelBadge": {
+    "description": "Badge on a home card of a level game with a saved level.",
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "resumeTitle": "¿Continuar partida?",
+  "@resumeTitle": {
+    "description": "Dialog title when opening a variant with a saved game."
+  },
+  "resumeBody": "Tienes una partida guardada en {game}.",
+  "@resumeBody": {
+    "description": "Dialog body for an endless variant with a saved game.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "resumeLevelBody": "Tienes el nivel {level} guardado en {game}.",
+  "@resumeLevelBody": {
+    "description": "Dialog body for a level variant with a saved level.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      },
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "resumeContinue": "Continuar",
+  "@resumeContinue": {
+    "description": "Button that resumes the saved game."
+  },
+  "resumeNewGame": "Nueva partida",
+  "@resumeNewGame": {
+    "description": "Button that discards the saved game and starts fresh."
+  },
   "homeLinesDescription": "Completa líneas en los 3 ejes.",
   "@homeLinesDescription": {
     "description": "Card text of Hexa Lines."

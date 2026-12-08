@@ -29,7 +29,16 @@
       "id": "adapters-do-not-import-the-app",
       "paths": ["packages/hexablock_adapters/lib"],
       "forbidden": [
-        { "pattern": "import\\s+['\"]package:hexablock_app/", "reason": "Dependency Rule: adapters must not import the framework layer." }
+        { "pattern": "import\\s+['\"]package:hexablock_app/", "reason": "Dependency Rule: adapters must not import the framework layer." },
+        { "pattern": "import\\s+['\"](dart:(io|ffi)|package:drift/(native|wasm)\\.dart)", "reason": "Adapters run on every platform: app/ opens the database and passes its executor (ADR-0007)." }
+      ]
+    },
+    {
+      "id": "the-composition-root-picks-the-board-shape",
+      "paths": ["app/lib"],
+      "except": ["app/lib/composition_root.dart", "app/lib/rendering"],
+      "forbidden": [
+        { "pattern": "\\b(HexTopology|HexBoardRenderer)\\b|hex_board_renderer\\.dart", "reason": "A screen receives the topology and the renderer, so another cell shape needs no edit in it (C-31, ADR-0004)." }
       ]
     },
     {

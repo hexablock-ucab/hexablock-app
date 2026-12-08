@@ -14,8 +14,9 @@ class DriftSavedGameRepository implements ISavedGameRepository {
   @override
   Future<void> save(SavedGame game) async {
     await _database.customStatement(
-      'INSERT OR REPLACE INTO saved_games (game_id, payload) VALUES (?, ?)',
-      [game.gameId, game.payload],
+      'INSERT OR REPLACE INTO saved_games (game_id, level_id, payload) '
+      'VALUES (?, ?, ?)',
+      [game.gameId, game.levelId, game.payload],
     );
   }
 
@@ -34,7 +35,8 @@ class DriftSavedGameRepository implements ISavedGameRepository {
   Future<SavedGame> load(String gameId) async {
     final row = await _database
         .customSelect(
-          'SELECT game_id, payload FROM saved_games WHERE game_id = ? LIMIT 1',
+          'SELECT game_id, level_id, payload FROM saved_games '
+          'WHERE game_id = ? LIMIT 1',
           variables: [Variable.withString(gameId)],
         )
         .getSingleOrNull();
@@ -43,6 +45,7 @@ class DriftSavedGameRepository implements ISavedGameRepository {
     }
     return (
       gameId: row.read<String>('game_id'),
+      levelId: row.read<String>('level_id'),
       payload: row.read<String>('payload'),
     );
   }

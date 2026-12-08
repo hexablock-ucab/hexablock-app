@@ -1,0 +1,14 @@
+{
+  "sqlite3.wasm": {
+    "package": "sqlite3",
+    "version": "3.9.2",
+    "url": "https://github.com/simolus3/sqlite3.dart/releases/download/sqlite3-3.9.2/sqlite3.wasm",
+    "sha256": "e7451780e78c56ff864fe9317a0fbcd6aeb2e8de3beba7f5efd963202f7ec3d9"
+  },
+  "drift_worker.js": {
+    "package": "drift",
+    "version": "2.35.4",
+    "url": "https://github.com/simolus3/drift/releases/download/drift-2.35.4/drift_worker.js",
+    "sha256": "48c950cd8e3bc3cddb34816c860e228be8832bef07a297c27e9907c057ff8162"
+  }
+}

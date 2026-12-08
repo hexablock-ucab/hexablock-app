@@ -15,6 +15,7 @@ import 'platform/shared_preferences_store.dart';
 import 'platform/silent_audio_output.dart';
 import 'platform/sound_player.dart';
 import 'platform/system_clock.dart';
+import 'rendering/hex_board_renderer.dart';
 
 /// The wired Layer 2/3 graph assembled by [CompositionRoot] (ADR-0003,
 /// ADR-0009, ADR-0012).
@@ -35,6 +36,7 @@ typedef ApplicationGraph = ({
   IPlayNextLevelUseCase playNextLevel,
   ILeaveGameUseCase leaveGame,
   IApplyMoveUseCase applyMove,
+  ICanApplyMoveUseCase canApplyMove,
   IUndoMoveUseCase undoMove,
   IRedoMoveUseCase redoMove,
   IPauseGameUseCase pauseGame,
@@ -54,11 +56,12 @@ typedef ApplicationGraph = ({
 /// management library (ADR-0003, ADR-0007, ADR-0012). Tests pass in-memory
 /// ports.
 class CompositionRoot {
-  /// Creates the root; optional ports replace the device's defaults for tests.
+  /// Creates the root over [database], which each platform opens its own way;
+  /// optional ports replace the device's defaults for tests.
   CompositionRoot({
+    required this.database,
     this.store,
     this.secureStorage,
-    this.database,
     IAssetReader? assets,
     IAudioOutput? audio,
     IClock? clock,
@@ -88,8 +91,8 @@ class CompositionRoot {
   /// Where auth sessions are kept; null means `flutter_secure_storage`.
   final ISecureStorage? secureStorage;
 
-  /// Local SQLite database; null opens an in-memory database.
-  final AppDatabase? database;
+  /// Local SQLite database.
+  final AppDatabase database;
 
   /// The phone's language code; null means the device's.
   final String? deviceLanguage;
@@ -162,12 +165,14 @@ class CompositionRoot {
     ),
   };
 
+  // The cell shape of every board: the rules and the screen share it (C-31).
+  final ITopology _topology = HexTopology();
+
   /// Assembles Layer 3 repositories, all four variant modules and Layer 2
   /// gameplay use cases (ADR-0012); it reads the Lines catalog asset first
   /// (LINES-5).
   Future<ApplicationGraph> buildGraph() async {
-    final db = database ?? AppDatabase.inMemory();
-    final hexTopology = HexTopology();
+    final hexTopology = _topology;
     final topologies = TopologyRegistry()..register(hexTopology);
     const levelMapper = LevelMapper();
     final linesCatalog = await AssetLinesCatalog(_assets, hexTopology).load();
@@ -207,10 +212,10 @@ class CompositionRoot {
         ),
       );
 
-    final levels = DriftLevelRepository(_assets, db, levelMapper);
-    final savedGames = DriftSavedGameRepository(db);
+    final levels = DriftLevelRepository(_assets, database, levelMapper);
+    final savedGames = DriftSavedGameRepository(database);
     final progress = DriftProgressRepository(
-      db,
+      database,
       const ProgressRowMapper(),
       variants: registry,
     );
@@ -250,7 +255,7 @@ class CompositionRoot {
     );
 
     return (
-      database: db,
+      database: database,
       variants: registry,
       progress: progress,
       savedGames: savedGames,
@@ -264,7 +269,12 @@ class CompositionRoot {
         savedGames: savedGames,
         player: player,
       ),
-      listLevels: ListLevelsUseCase(levels, progress, player),
+      listLevels: ListLevelsUseCase(
+        levels,
+        progress,
+        player,
+        savedGames: savedGames,
+      ),
       startGame: startGame,
       continueGame: ContinueGameUseCase(
         savedGames,
@@ -284,6 +294,7 @@ class CompositionRoot {
         player,
         _clock,
       ),
+      canApplyMove: CanApplyMoveUseCase(sessionManager),
       undoMove: UndoMoveUseCase(sessionManager),
       redoMove: RedoMoveUseCase(sessionManager),
       pauseGame: PauseGameUseCase(sessionManager, savedGames),
@@ -334,6 +345,7 @@ class CompositionRoot {
         graph.playNextLevel,
         graph.leaveGame,
         graph.applyMove,
+        graph.canApplyMove,
         graph.undoMove,
         graph.redoMove,
         graph.pauseGame,
@@ -357,6 +369,8 @@ class CompositionRoot {
       },
       howTo: _howTo,
       timedGameIds: const {'hexa-fit'},
+      renderer: HexBoardRenderer(1, Offset.zero),
+      topology: _topology,
     );
   }
 }

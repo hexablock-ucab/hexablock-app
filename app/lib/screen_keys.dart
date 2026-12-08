@@ -43,8 +43,26 @@ abstract final class ScreenKeys {
   static ValueKey<String> gameCard(String gameId) =>
       ValueKey<String>('home.game.$gameId');
 
+  /// The saved-game badge on the home card of [gameId] (FR-16, FR-19).
+  static ValueKey<String> savedGameBadge(String gameId) =>
+      ValueKey<String>('home.game.$gameId.saved');
+
   /// The Continue card on the home screen (FR-19).
   static const continueCard = ValueKey<String>('home.continue');
+
+  /// The Continue saved-level card on level select (FR-16).
+  static const levelSelectContinueCard = ValueKey<String>(
+    'level-select.continue',
+  );
+
+  /// The resume-or-new-game dialog when entering a variant with a save (FR-16).
+  static const resumeDialog = ValueKey<String>('dialog.resume');
+
+  /// The Continue button of the resume-or-new-game dialog.
+  static const resumeContinue = ValueKey<String>('dialog.resume.continue');
+
+  /// The New game button of the resume-or-new-game dialog.
+  static const resumeNewGame = ValueKey<String>('dialog.resume.new-game');
 
   /// The undo button on the game screen.
   static const undoButton = ValueKey<String>('game.undo');
@@ -107,6 +125,17 @@ abstract final class ScreenKeys {
 
   /// The tile of tray [slot] on the game screen.
   static ValueKey<String> traySlot(int slot) => ValueKey<String>('tray.$slot');
+
+  /// The rotate-left button of tray [slot] on the game screen (FIT-2).
+  static ValueKey<String> trayRotateLeft(int slot) =>
+      ValueKey<String>('tray.$slot.rotate-left');
+
+  /// The rotate-right button of tray [slot] on the game screen (FIT-2).
+  static ValueKey<String> trayRotateRight(int slot) =>
+      ValueKey<String>('tray.$slot.rotate-right');
+
+  /// The floating piece rendered above the finger during a drag (FR-32).
+  static const draggedPiece = ValueKey<String>('game.dragged-piece');
 
   /// The leave confirmation.
   static const leaveConfirmation = ValueKey<String>('dialog.leave');

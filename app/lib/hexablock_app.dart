@@ -2,15 +2,18 @@ import 'dart:async';
 
 import 'package:hexablock_adapters/hexablock_adapters.dart';
 import 'package:hexablock_application/hexablock_application.dart';
+import 'package:hexablock_engine/hexablock_engine.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'account/account_screen.dart';
 import 'common/how_to_play.dart';
+import 'common/pause_menu.dart';
 import 'game/game_screen.dart';
 import 'game/level_select_screen.dart';
 import 'home/home_screen.dart';
 import 'l10n/app_strings.dart';
 import 'leaderboard/leaderboard_screen.dart';
+import 'rendering/board_renderer.dart';
 import 'settings/settings_screen.dart';
 import 'theme/hexablock_theme.dart';
 
@@ -25,6 +28,8 @@ class HexaBlockApp extends StatefulWidget {
     required this.game,
     this.account,
     this.leaderboard,
+    required this.renderer,
+    required this.topology,
     this.levelSelectHints = const {},
     this.howTo = const {},
     this.timedGameIds = const {},
@@ -57,6 +62,12 @@ class HexaBlockApp extends StatefulWidget {
 
   /// Optional leaderboard view model (FR-13).
   final LeaderboardViewModel? leaderboard;
+
+  /// Draws the board's cells.
+  final IBoardRenderer renderer;
+
+  /// The geometry of the board.
+  final ITopology topology;
 
   @override
   State<HexaBlockApp> createState() => _HexaBlockAppState();
@@ -136,6 +147,8 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
     await _push(
       GameScreen(
         viewModel: widget.game,
+        renderer: widget.renderer,
+        topology: widget.topology,
         gameId: gameId,
         nameKey: nameKey,
         levelId: levelId,
@@ -153,10 +166,27 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
 
   Future<void> _openGame(GameSummary game) async {
     if (!game.hasLevels) {
+      var resume = false;
+      if (game.hasSavedGame) {
+        final navContext = _navigator.currentContext;
+        if (navContext == null) {
+          return;
+        }
+        final gameName = AppStrings(widget.settings.current.language)
+            .text(game.nameKey);
+        final choice = await showResumeOrNewDialog(
+          navContext,
+          gameName: gameName,
+        );
+        if (choice == null) {
+          return;
+        }
+        resume = choice == ResumeChoice.continueSaved;
+      }
       await _openGameSession(
         gameId: game.gameId,
         nameKey: game.nameKey,
-        continueSaved: game.hasSavedGame,
+        continueSaved: resume,
       );
       return;
     }
@@ -167,12 +197,39 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
         hintKey: widget.levelSelectHints[game.gameId] ?? '',
         viewModel: widget.levelSelect,
         howTo: widget.howTo[game.gameId],
+        onContinueSaved: () async {
+          await _openGameSession(
+            gameId: game.gameId,
+            nameKey: game.nameKey,
+            continueSaved: true,
+          );
+          await widget.levelSelect.load(game.gameId);
+        },
         onPlay: (level) async {
+          var resume = false;
+          if (level.hasSavedGame) {
+            final navContext = _navigator.currentContext;
+            if (navContext == null) {
+              return;
+            }
+            final gameName = AppStrings(widget.settings.current.language)
+                .text(game.nameKey);
+            final choice = await showResumeOrNewDialog(
+              navContext,
+              gameName: gameName,
+              levelNumber: level.number,
+            );
+            if (choice == null) {
+              return;
+            }
+            resume = choice == ResumeChoice.continueSaved;
+          }
           await _openGameSession(
             gameId: game.gameId,
             nameKey: game.nameKey,
             levelId: level.levelId,
             levelNumber: level.number,
+            continueSaved: resume,
           );
           await widget.levelSelect.load(game.gameId);
         },

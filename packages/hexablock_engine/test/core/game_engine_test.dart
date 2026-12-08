@@ -124,6 +124,27 @@ void main() {
       expect(game.thenMoves, 1);
       expect(game.thenChanges, isEmpty);
     });
+
+    test('should_answer_whether_a_move_fits_without_changing_state_or_notifying_when_queried', () {
+      final game = GameEngineTestApi.newGame(pieces: [2, 4]).givenPlacedAt([
+        [0, 0],
+      ]);
+
+      final fitsEmpty = game.whenCheckingPlacement(1, 0);
+      final fitsTaken = game.whenCheckingPlacement(0, 0);
+      game.whenPausing();
+      final fitsWhilePaused = game.whenCheckingPlacement(1, 0);
+
+      expect(fitsEmpty, isTrue);
+      expect(fitsTaken, isFalse);
+      expect(fitsWhilePaused, isFalse);
+      expect(game.thenMoves, 1);
+      expect(game.thenBoard, {BoardMother.at(0, 0): BoardMother.tile(2)});
+      expect(game.thenChanges.map((c) => c.cause), [
+        ChangeCause.moveApplied,
+        ChangeCause.paused,
+      ]);
+    });
   });
 
   group('the assembler (S12)', () {

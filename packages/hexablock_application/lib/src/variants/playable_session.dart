@@ -41,6 +41,9 @@ abstract interface class IPlayableSession {
   /// Redoes an undone move while playing; answers whether state was restored.
   bool redo();
 
+  /// Answers whether [intent] would be accepted right now without applying it.
+  bool accepts(PlayerIntent intent);
+
   /// Submits a player [intent]; answers whether a valid move was applied.
   bool submit(PlayerIntent intent);
 

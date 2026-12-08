@@ -45,6 +45,10 @@ abstract final class BoardPalette {
       HexBoardRenderer.emptyKey: colors.color('cell-empty'),
       HexBoardRenderer.lineKey: colors.color('line-strong'),
       HexBoardRenderer.inkKey: colors.color('ink-on-tile'),
+      HexBoardRenderer.dropValidKey: colors.color('drop-valid'),
+      HexBoardRenderer.dropValidFillKey: colors.color('drop-valid-fill'),
+      HexBoardRenderer.dropInvalidKey: colors.color('drop-invalid'),
+      HexBoardRenderer.dropInvalidFillKey: colors.color('drop-invalid-fill'),
     };
   }
 }

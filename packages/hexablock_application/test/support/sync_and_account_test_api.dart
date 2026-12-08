@@ -239,7 +239,10 @@ class StubVariantModule implements IVariantModule {
       throw UnimplementedError();
 
   @override
-  IPlayableSession resumeSession(SavedGame saved) => throw UnimplementedError();
+  IPlayableSession resumeSession(
+    SavedGame saved, [
+    String levelDocument = '',
+  ]) => throw UnimplementedError();
 }
 
 /// Testing API for [SyncWithServerUseCase].

@@ -9,25 +9,25 @@ top to bottom direction
 title HexaBlock Suite — packages and their dependencies
 
 package "app (frameworks)" as app #E6E9ED {
-  package "generic\n15 classes" as app_generic #E6E9ED {
+  package "generic\n23 classes" as app_generic #E6E9ED {
   }
   package "composition root\n1 class" as app_composition #E6E9ED {
   }
 }
 package "hexablock_adapters (adapters)" as hexablock_adapters #E3EEFB {
-  package "generic\n31 classes" as hexablock_adapters_generic #E3EEFB {
+  package "generic\n32 classes" as hexablock_adapters_generic #E3EEFB {
   }
   package "hexa-lines\n4 classes" as hexablock_adapters_hexa_lines #E3EEFB {
   }
-  package "hexa-fit\n3 classes" as hexablock_adapters_hexa_fit #E3EEFB {
+  package "hexa-fit\n5 classes" as hexablock_adapters_hexa_fit #E3EEFB {
   }
-  package "hexa-sort\n3 classes" as hexablock_adapters_hexa_sort #E3EEFB {
+  package "hexa-sort\n4 classes" as hexablock_adapters_hexa_sort #E3EEFB {
   }
   package "hexa-merge\n3 classes" as hexablock_adapters_hexa_merge #E3EEFB {
   }
 }
 package "hexablock_application (application)" as hexablock_application #EFE6FA {
-  package "generic\n83 classes" as hexablock_application_generic #EFE6FA {
+  package "generic\n85 classes" as hexablock_application_generic #EFE6FA {
   }
 }
 package "hexablock_engine (domain)" as hexablock_engine #FFF4C2 {
@@ -35,7 +35,7 @@ package "hexablock_engine (domain)" as hexablock_engine #FFF4C2 {
   }
   package "hexa-lines\n9 classes" as hexablock_engine_hexa_lines #FFF4C2 {
   }
-  package "hexa-fit\n13 classes" as hexablock_engine_hexa_fit #FFF4C2 {
+  package "hexa-fit\n14 classes" as hexablock_engine_hexa_fit #FFF4C2 {
   }
   package "hexa-sort\n14 classes" as hexablock_engine_hexa_sort #FFF4C2 {
   }
@@ -53,6 +53,7 @@ app_composition ..> hexablock_application_generic
 app_composition ..> hexablock_engine_generic
 app_generic ..> hexablock_adapters_generic
 app_generic ..> hexablock_application_generic
+app_generic ..> hexablock_engine_generic
 hexablock_adapters_generic ..> hexablock_application_generic
 hexablock_adapters_generic ..> hexablock_engine_generic
 hexablock_adapters_hexa_fit ..> hexablock_adapters_generic
