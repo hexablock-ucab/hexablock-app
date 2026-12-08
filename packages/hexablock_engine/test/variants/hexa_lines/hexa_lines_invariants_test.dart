@@ -64,9 +64,9 @@ void main() {
         LinesMother.monomino(),
         LinesMother.domino(),
         LinesMother.bar3(),
-      ]);
+      ]).taken(0);
 
-      final afterTwo = tray.taken(0).taken(2);
+      final afterTwo = tray.taken(2);
 
       expect(afterTwo.hasPieceAt(0), isFalse);
       expect(afterTwo.hasPieceAt(1), isTrue);
