@@ -84,6 +84,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-08 | [Drag-and-drop piece placement, Fit relocation and full Fit tray](#2026-12-08--drag-and-drop-piece-placement-fit-relocation-and-full-fit-tray-oddtasks0024-drag-and-dropmd) |
 | 2026-12-08 | [Client API integration, offline sync, accounts, and leaderboards (N5)](#2026-12-08--client-api-integration-offline-sync-accounts-and-leaderboards-n5-oddtasks0023-api-client-syncmd) |
 | 2026-12-08 | [Client API branch updated with `main`](#2026-12-08--client-api-branch-updated-with-main-oddtasks0023-api-client-syncmd) |
+| 2026-12-08 | [Review and merge of #47, #51, #52 and #46, and the diagram images](#2026-12-08--review-and-merge-of-47-51-52-and-46-and-the-diagram-images-oddtasks0029-render-diagramsmd) |
 
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
@@ -804,6 +805,19 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** `dart format`, `flutter analyze --fatal-infos --fatal-warnings`, `node tool/run-tests.mjs` (582 tests), `check-coverage`, `check-architecture`, `check-test-names`, `generate-ui --check` and `class-model/generate.mjs --check`.
 - **Lessons:** After a stack is merged by squash, the merge of a branch built on it needs the old tip of the stack as base.
 
+
+### 2026-12-08 — Review and merge of #47, #51, #52 and #46, and the diagram images ([odd/tasks/0029-render-diagrams.md](odd/tasks/0029-render-diagrams.md))
+
+- **Author:** Eduard Velasco
+- **Tool / model:** Claude Code (CLI), model Claude Sonnet 5.5.
+- **Task:** Review the four open pull requests against the assignment and the rules of `main`, fix what blocks them, merge them in order and render the diagram images.
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - "Read and run the instructions of prompts/2026-12-08-noche/E-revisar-y-fusionar.md" (review each diff for a single generic engine, no condition per variant, the Dependency Rule, SOLID, tests and real logic errors; prove the Gemini code with tests; fix only what blocks; merge by squash with green CI).
+- **Result:** The four pull requests are in `main`, with api #39. Blocking defects fixed, each with a test: a saved Hexa Fit game lost the fraction of a second; the game screen created the hexagonal topology and renderer itself; Hexa Lines missed placements whose origin falls outside the board; a drag could pick the wrong cell or survive a cancelled pointer; the release build had no internet permission; the sync retried only once; a late leaderboard answer replaced a newer one.
+- **Team modifications:** Pending review.
+- **Errors and corrections:** A first widget test of the cancelled drag passed although the drag never started; it showed the wrong starting cell. A script edited the wrong entry of this file; the diff showed it before the merge.
+- **Verification:** For each pull request, every check of the CI locally and in GitHub; a smoke test of the app's adapters against the deployed API (accounts, levels, progress and leaderboards).
+- **Lessons:** A test that expects nothing to happen needs a companion that shows the action would otherwise happen.
 
 ## Critical evaluation
 
