@@ -28,7 +28,7 @@ No tool beyond a browser is needed to read the model; PlantUML and Java are need
 | Generic engine: capabilities, undo history (Memento), randomness, pieces and time | [class-diagram-engine-capabilities.puml](class-diagram-engine-capabilities.puml) | [PNG](class-diagram-engine-capabilities.png) | [SVG](class-diagram-engine-capabilities.svg) |
 | Generic engine: scoring, progress and levels | [class-diagram-engine-progress.puml](class-diagram-engine-progress.puml) | [PNG](class-diagram-engine-progress.png) | [SVG](class-diagram-engine-progress.svg) |
 | Use cases: input ports, use cases and shared services | [class-diagram-application.puml](class-diagram-application.puml) | [PNG](class-diagram-application.png) | [SVG](class-diagram-application.svg) |
-| Use cases: output ports | [class-diagram-application-ports.puml](class-diagram-application-ports.puml) | — | — |
+| Use cases: output ports | [class-diagram-application-ports.puml](class-diagram-application-ports.puml) | [PNG](class-diagram-application-ports.png) | [SVG](class-diagram-application-ports.svg) |
 | Use cases: the variant contract, request and response models | [class-diagram-application-session.puml](class-diagram-application-session.puml) | [PNG](class-diagram-application-session.png) | [SVG](class-diagram-application-session.svg) |
 | Interface adapters, generic part | [class-diagram-adapters.puml](class-diagram-adapters.puml) | [PNG](class-diagram-adapters.png) | [SVG](class-diagram-adapters.svg) |
 | Frameworks and drivers, generic part | [class-diagram-frameworks.puml](class-diagram-frameworks.puml) | [PNG](class-diagram-frameworks.png) | [SVG](class-diagram-frameworks.svg) |
