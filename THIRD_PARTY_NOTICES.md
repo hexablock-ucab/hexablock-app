@@ -30,6 +30,11 @@ The team cites every source of code, algorithms, assets and tools that it did no
 | [amannn/action-semantic-pull-request](https://github.com/amannn/action-semantic-pull-request) | MIT | Checks pull request titles in CI |
 | [Cytoscape.js](https://js.cytoscape.org) 3.30.2, The Cytoscape Consortium | MIT (its license header is kept inside the file) | Draws the graph of `docs/diagrams/class-explorer.html`, embedded in that file so it opens offline |
 | [PlantUML](https://plantuml.com) 1.2025.2 | GPL-3.0 (the tool only; the generated images are ours) | Renders the class diagrams in `docs/diagrams/` |
+| [json_schema](https://pub.dev/packages/json_schema) 5.2.2, Workiva Inc. | Boost Software License (Workiva header; Apache-style text) and MIT notice of JSON-Schema-Test-Suite | Direct dev dependency in `hexablock_adapters`; validates HTTP gateway payloads, parameters and contract examples against OpenAPI 3.1 JSON Schema 2020-12 (C-26) |
+| [yaml](https://pub.dev/packages/yaml) 3.1.4, the Dart project authors | MIT | Direct dev dependency in `hexablock_adapters`; parses `packages/hexablock_adapters/test/contract/openapi.yaml` in contract tests |
+| [quiver](https://pub.dev/packages/quiver) 3.2.2, Google | Apache-2.0 | Transitive dev dependency of `json_schema` |
+| [rfc_6901](https://pub.dev/packages/rfc_6901) 0.2.1 | MIT | Transitive dev dependency of `json_schema` (JSON Pointer resolution) |
+| [uri](https://pub.dev/packages/uri) 1.0.0, the Dart project authors | BSD-3-Clause | Transitive dev dependency of `json_schema` (URI template/resolution) |
 
 ## Assets
 
