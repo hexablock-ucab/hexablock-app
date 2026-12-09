@@ -11,10 +11,21 @@ import 'credits_screen.dart';
 /// The credits open from the last row (S20).
 class SettingsScreen extends StatefulWidget {
   /// Creates the screen.
-  const SettingsScreen({required this.viewModel, super.key});
+  const SettingsScreen({
+    required this.viewModel,
+    this.account,
+    this.onOpenAccount,
+    super.key,
+  });
 
   /// The preferences shown and changed.
   final SettingsViewModel viewModel;
+
+  /// Optional account view model to show sign-in and sync state (FR-11, FR-15).
+  final AccountViewModel? account;
+
+  /// Opens the account screen.
+  final VoidCallback? onOpenAccount;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -25,11 +36,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void initState() {
     super.initState();
     widget.viewModel.addListener(_redraw);
+    widget.account?.addListener(_redraw);
   }
 
   @override
   void dispose() {
     widget.viewModel.removeListener(_redraw);
+    widget.account?.removeListener(_redraw);
     super.dispose();
   }
 
@@ -58,6 +71,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
       body: ListView(
         children: [
+          if (widget.onOpenAccount != null) ...[
+            header('settingsAccount'),
+            ListTile(
+              key: ScreenKeys.settingsAccountRow,
+              leading: const Icon(Icons.sync),
+              title: Text(
+                widget.account?.account.isSignedIn ?? false
+                    ? widget.account!.account.username
+                    : strings.text('accountSignIn'),
+              ),
+              subtitle: Text(strings.text('settingsAccountBody')),
+              trailing: Chip(
+                label: Text(
+                  !(widget.account?.account.isSignedIn ?? false)
+                      ? strings.text('accountTitle')
+                      : switch (widget.account!.syncStatus) {
+                          SyncStatus.synced => strings.text(
+                            'syncUpToDateShort',
+                          ),
+                          SyncStatus.pending => strings.text('syncFailed'),
+                          SyncStatus.offline => strings.text('syncOffline'),
+                        },
+                ),
+              ),
+              onTap: widget.onOpenAccount,
+            ),
+          ],
           header('settingsSound'),
           SwitchListTile(
             key: ScreenKeys.musicSwitch,

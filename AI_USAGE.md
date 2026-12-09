@@ -82,6 +82,8 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-08 | [README without TODOs and the classes missing from the class model](#2026-12-08--readme-without-todos-and-the-classes-missing-from-the-class-model-oddtasks0028-readme-and-class-modelmd) |
 | 2026-12-08 | [Save and resume games in progress for all four variants](#2026-12-08--save-and-resume-games-in-progress-for-all-four-variants-oddtasks0025-save-all-variantsmd) |
 | 2026-12-08 | [Drag-and-drop piece placement, Fit relocation and full Fit tray](#2026-12-08--drag-and-drop-piece-placement-fit-relocation-and-full-fit-tray-oddtasks0024-drag-and-dropmd) |
+| 2026-12-08 | [Client API integration, offline sync, accounts, and leaderboards (N5)](#2026-12-08--client-api-integration-offline-sync-accounts-and-leaderboards-n5-oddtasks0023-api-client-syncmd) |
+| 2026-12-08 | [Client API branch updated with `main`](#2026-12-08--client-api-branch-updated-with-main-oddtasks0023-api-client-syncmd) |
 
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
@@ -768,6 +770,40 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** `dart format --output=none --set-exit-if-changed .`, `flutter analyze --fatal-infos`, `node tool/run-tests.mjs` (571 tests passing), `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, `node tool/generate-ui.mjs --check`, `node tool/check-coverage.mjs` (`98.3%` in `hexablock_engine`, `99.1%` in `hexablock_application`), `node tool/class-model/generate.mjs --check`, and `node --test "tool/**/*.test.mjs"`.
 - **Lessons:** Widget tests of endless seeded games must inject a deterministic `IClock` double into `CompositionRoot` because `StartGameUseCase` derives the session seed from `IClock.now`; and aligning `HexBoardRenderer.paintPiece` (centered on cell centroid) with `dropAnchor` (anchored on the BFS middle cell over `ITopology`) requires compensating by `pieceCellOffset(piece, middleCell)` so the floating preview matches the shaded footprint pixel-for-pixel.
 
+### 2026-12-08 — Client API integration, offline sync, accounts, and leaderboards (N5) ([odd/tasks/0023-api-client-sync.md](odd/tasks/0023-api-client-sync.md))
+
+- **Author:** Eduard Velasco / Ali Dahouk
+- **Pull request:** `feat/api-sync` (#46, draft, targets `main`)
+- **Tool / model:** Antigravity — Gemini 4 Neon (High).
+- **Task:** Build the complete client-side integration with `hexablock-api` across layers 2, 3, and 4 (accounts, offline-first progress synchronization with never-worsen merge, global and per-level leaderboards, incremental level download, OpenAPI 3.1 contract tests, Drift in-memory sync integration tests, class model update, and README offline sync section) while preserving full guest and offline playability (FR-11 to FR-15, FR-20 to FR-23, FR-25, NFR-02, NFR-03, NFR-06, NFR-07, C-05, C-22 to C-26, ADR-0009).
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - "Read and execute `N5-cliente-api.md` and `00-comun.md` on branch `feat/api-sync` (base `origin/fix/place-pieces`): add Layer 2 ports and one-class use cases for auth, progress sync, leaderboards, and incremental levels; Layer 3 pure-Dart HTTP adapters behind an injected HTTP client port matching `hexablock-api` `origin/main` `openapi.yaml` (P-1 `stats` map) and PR #38 with `--dart-define=API_BASE_URL`, 60 s cold-start timeout, `ISessionStore`, and domain error translation; sync triggers on sign-in, connectivity recovery, and game completion; Layer 4 Account and Leaderboard screens following mockups `20`, `21`, `22`, and `22b` with logic in Layer 3 view models; client-side contract tests, adapter unit tests, Drift in-memory sync integration tests, and widget tests; update `class-model.json` and README *Offline play and sync*; note any contract gaps under Open questions for Eduard."
+- **Result:**
+  - Layer 2 (`packages/hexablock_application`): added `IAccountGateway`, `IProgressGateway`, `ILeaderboardGateway`, `ILevelGateway`, `IConnectivity`, `Credentials`, `AccountView`, `LeaderboardEntry`, `SyncStatus`, `SyncAnswer`, `LevelPage`, `RemoteError`, `RemoteErrorKind`, `RemoteErrorDetail`, and one-class use cases (`RegisterUseCase`, `SignInUseCase`, `SignOutUseCase`, `GetAccountUseCase`, `SyncWithServerUseCase`, `GetLeaderboardUseCase`) with unit tests.
+  - Layer 3 (`packages/hexablock_adapters`): added pure-Dart `IHttpClient` transport port and `PackageHttpClient` adapter, FR-25 envelope/error mapper, `HttpAccountGateway`, `HttpProgressGateway`, `HttpLeaderboardGateway`, `HttpLevelGateway`, `SyncController`, `AccountViewModel`, `LeaderboardViewModel`, updated `HomeViewModel` and `GameViewModel` background sync hooks, plus unit, OpenAPI 3.1 client contract, and Drift in-memory integration tests.
+  - Layer 4 (`app/`): added `AccountScreen`, `LeaderboardScreen`, `ConnectivityPlusMonitor` (`connectivity_plus`), `HomeScreen` sync chip and leaderboard entry, `SettingsScreen` account row, `CompositionRoot` wiring with `--dart-define=API_BASE_URL`, updated `docs/ui/l10n/` strings regenerated via `tool/generate-ui.mjs`, and widget tests.
+  - Docs: updated `docs/diagrams/class-model.json` (regenerated 16 files), `README.md` (*Offline play and sync*), and `odd/tasks/0023-api-client-sync.md`.
+- **Team modifications:** Approved in review in pull request #46. Before the merge, a Claude Code session (Claude Sonnet 5.5) reviewed the diff and corrected three defects, each with a test that shows it: the release build had no internet permission; a sync retried only once although the API names one rejected level per request; and a late leaderboard answer replaced a newer selection. It also smoke-tested the adapters against the deployed API (accounts, levels and progress pass; the leaderboard module is not deployed yet). The username availability mark of mockup 21 stays out: the API contract has no endpoint for it.
+- **Errors and corrections:**
+  - The local `../hexablock-api` checkout was on an older branch using pre-P-1 `highScore`/`highScoreAt` fields instead of `origin/main`'s generic `stats` map — caught by checking `git log origin/main` and `gh pr diff 38`; implemented against `origin/main` `openapi.yaml` P-1 `stats` maps.
+  - Dart 3.13 record literals with untyped `const {}` / `List.unmodifiable(...)` failed type inference against typed `HttpResponse` / `LevelPage` / `SyncAnswer` records — caught by `flutter test` and fixed with explicit type arguments.
+  - Adding the Account section to `SettingsScreen` shifted the Theme selector below `y = 600` in widget tests, causing `AppTestApi._tap` to miss hit-testing after `ensureVisible` without settling — caught by `settings_test.dart` and fixed by calling `pumpAndSettle()` after `ensureVisible()`.
+- **Verification:** `dart format --output=none --set-exit-if-changed .`, `flutter analyze --fatal-infos --fatal-warnings`, `node tool/run-tests.mjs`, `node tool/check-coverage.mjs`, `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, `node tool/generate-ui.mjs --check`, `node tool/class-model/generate.mjs --check`, and `node --test "tool/**/*.test.mjs"`.
+- **Lessons:** Always check `origin/main` of the paired contract repository rather than assuming the sibling working tree is on `main`; isolating HTTP behind a small Layer-3 `IHttpClient` port lets unit, OpenAPI contract, Drift integration, and Flutter widget tests run fast and deterministically with zero live sockets.
+
+### 2026-12-08 — Client API branch updated with `main` ([odd/tasks/0023-api-client-sync.md](odd/tasks/0023-api-client-sync.md))
+
+- **Author:** Eduard Velasco
+- **Tool / model:** Claude Code (CLI), model Claude Sonnet 5.5.
+- **Task:** Bring #46 up to date with `main` after the stack was squash-merged, without a rebase, and renumber its task document to 0023.
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - "Read and run the instructions of prompts/2026-12-08-noche/C-actualizar-46.md" (merge the default branch, keep every `AI_USAGE.md` entry, renumber the task, run every check, publish the branch, note the `/leaderboards` endpoints in the PR).
+- **Result:** Merge commit with `main`; task renumbered; the sync integration test moved to the audited API; class diagrams generated again; PR description updated.
+- **Team modifications:** Approved in review in pull request #46.
+- **Errors and corrections:** A plain merge reported about 80 conflicts, because the branch holds the unsquashed commits of the stack. Computing the merge with the tip of the stack as base (`git merge-tree --merge-base`) left 7 real ones; `class-model.json` was merged by element name and the diagrams generated from it.
+- **Verification:** `dart format`, `flutter analyze --fatal-infos --fatal-warnings`, `node tool/run-tests.mjs` (582 tests), `check-coverage`, `check-architecture`, `check-test-names`, `generate-ui --check` and `class-model/generate.mjs --check`.
+- **Lessons:** After a stack is merged by squash, the merge of a branch built on it needs the old tip of the stack as base.
+
 
 ## Critical evaluation
 
@@ -811,6 +847,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-08 | A merge pushed with four failing tests because the output was filtered; a commit that swallowed the staged files of a rejected one | Reading the full test output; `git show --stat` before pushing | Process |
 | 2026-12-08 | Assumed `TopologyRegistry.byId`, `0..1` multiplicity in `class-model.json`, and public `level.header` getter in test doubles; asserted widget frames while `AppLifecycleState.paused` | `flutter analyze`, `class-model/generate.mjs --check`, and `flutter test` in the workspace | Code / Tooling |
 | 2026-12-08 | One drag widget test lacked `_when_` in its name; `AppTestApi` defaulted to `SystemClock` and caused wall-clock seed flakiness in Hexa Lines drag tests | `check-test-names.mjs`; full `node tool/run-tests.mjs` run | Testing |
+| 2026-12-08 | Initial read of sibling `../hexablock-api/docs/openapi.yaml` saw a stale local branch before checking `origin/main` P-1 `stats` schema; untyped collection literals in Dart 3.13 records; `SettingsScreen` account header shifted theme picker past 600 px in widget test before scroll settle | `git -C ../hexablock-api log origin/main`, `gh pr diff 38`, and local `flutter test` runs | Process / Code |
 
 - **Impact on productivity and quality:** TODO.
 

@@ -186,8 +186,9 @@ package "app / platform" {
 package "app / composition" {
   class CompositionRoot << (◆,#5F6B7A) >> #E6E9ED {
     -topology : ITopology
+    -apiBaseUrl : Uri
     --
-    +CompositionRoot(database : AppDatabase, store : IKeyValueStore, secureStorage : ISecureStorage, assets : IAssetReader, audio : IAudioOutput, clock : IClock, random : IRandomSource, deviceLanguage : String)
+    +CompositionRoot(database : AppDatabase, store : IKeyValueStore, secureStorage : ISecureStorage, assets : IAssetReader, audio : IAudioOutput, clock : IClock, random : IRandomSource, deviceLanguage : String, httpClient : IHttpClient, connectivity : IConnectivity, apiBaseUrl : Uri)
     +buildGraph() : Future<ApplicationGraph>
   }
 }
@@ -276,6 +277,9 @@ package "hexablock_application / services" {
 package "hexablock_adapters / controllers" {
   class SyncController << (●,#2F6DB5) >> #DCEBFA
 }
+package "hexablock_adapters / remote" {
+  interface IHttpClient << (►,#2F6DB5) >> #DCEBFA
+}
 
 hide GameViewModel members
 hide ITopology members
@@ -304,6 +308,7 @@ hide HexaMergeModule members
 hide SessionManager members
 hide AssetLinesCatalog members
 hide SyncController members
+hide IHttpClient members
 GameScreen --> "1" GameViewModel : viewModel
 GameScreen --> "1" IBoardRenderer : renderer
 GameScreen --> "1" ITopology : topology
@@ -344,6 +349,8 @@ CompositionRoot --> SessionManager : creates >
 CompositionRoot --> AssetLinesCatalog : creates >
 CompositionRoot --> SyncController : creates >
 CompositionRoot --> "1" SilentAudioOutput : creates >
+CompositionRoot --> "1" IHttpClient : httpClient
+CompositionRoot --> "1" IConnectivity : connectivity
 SilentAudioOutput ..|> IAudioOutput
 BoardPalette --> "1" DesignColors : uses >
 GameEntryScreen --> "1" HowToPlayButton : creates >

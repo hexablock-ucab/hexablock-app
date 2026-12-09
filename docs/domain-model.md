@@ -366,7 +366,7 @@ Participants by pattern (generated):
 | Builder | `BoardBuilder` (builder), `HexaLinesFactory` (director), `FitLevel` (product), `FitLevel` (director), `FitLevelBuilder` (builder), `SortLevel` (product), `SortLevel` (director), `SortLevelBuilder` (builder), `HexaMergeFactory` (director), `FitLevelMapper` (director), `SortLevelMapper` (director) |
 | State | `GameEngine` (context), `GamePhase` (state), `PlayingPhase` (concrete state), `PausedPhase` (concrete state), `WonPhase` (concrete state), `LostPhase` (concrete state) |
 | Observer | `GameEngine` (concrete subject), `IStateListener` (observer), `SnapshotHistory` (concrete observer), `GameStopwatch` (concrete observer), `ISessionListener` (observer), `GameSession` (concrete observer), `GameSession` (concrete subject), `ViewModel` (subject), `HomeViewModel` (concrete subject), `LevelSelectViewModel` (concrete subject), `GameViewModel` (concrete observer), `GameViewModel` (concrete subject), `LeaderboardViewModel` (concrete subject), `SettingsViewModel` (concrete subject), `AccountViewModel` (concrete subject), `GameScreen` (concrete observer), `HomeScreen` (concrete observer), `LevelSelectScreen` (concrete observer), `SettingsScreen` (concrete observer), `AccountScreen` (concrete observer), `LeaderboardScreen` (concrete observer), `AudioManager` (concrete observer) |
-| Adapter | `GameEngine` (adaptee), `ApplyMoveUseCase` (client), `SessionManager` (client), `IPlayableSession` (target), `GameSession` (adapter), `DriftLevelRepository` (adapter), `DriftProgressRepository` (adapter), `DriftSavedGameRepository` (adapter), `AppDatabase` (adaptee), `KeyValuePreferencesRepository` (adapter), `SecureSessionStore` (adapter), `HttpProgressGateway` (adapter), `HttpLeaderboardGateway` (adapter), `HttpAccountGateway` (adapter), `HttpLevelGateway` (adapter), `AudioplayersSoundPlayer` (adapter), `FlutterAssetReader` (adapter), `SharedPreferencesStore` (adapter), `FlutterSecureStore` (adapter), `ConnectivityPlusMonitor` (adapter) |
+| Adapter | `GameEngine` (adaptee), `ApplyMoveUseCase` (client), `SessionManager` (client), `IPlayableSession` (target), `GameSession` (adapter), `DriftLevelRepository` (adapter), `DriftProgressRepository` (adapter), `DriftSavedGameRepository` (adapter), `AppDatabase` (adaptee), `KeyValuePreferencesRepository` (adapter), `SecureSessionStore` (adapter), `HttpProgressGateway` (adapter), `HttpLeaderboardGateway` (adapter), `HttpAccountGateway` (adapter), `HttpLevelGateway` (adapter), `AudioplayersSoundPlayer` (adapter), `FlutterAssetReader` (adapter), `SharedPreferencesStore` (adapter), `FlutterSecureStore` (adapter), `ConnectivityPlusMonitor` (adapter), `PackageHttpClient` (adapter) |
 | Abstract Factory | `IGameFactory` (abstract factory), `GameAssembler` (client), `HexaLinesFactory` (concrete factory), `HexaFitFactory` (concrete factory), `HexaSortFactory` (concrete factory), `HexaMergeFactory` (concrete factory) |
 | Memento | `ISnapshotable` (originator), `SnapshotHistory` (caretaker), `RedoableSnapshotHistory` (caretaker), `FitState` (originator), `FitSnapshot` (memento), `MergeState` (originator), `MergeSnapshot` (memento) |
 | Facade | `GetPreferencesUseCase` (client), `ChangePreferencesUseCase` (client), `IAudioOutput` (facade interface), `AudioManager` (facade), `ISoundPlayer` (subsystem) |
@@ -431,6 +431,9 @@ Every group of values without behavior is a named record (a Dart `typedef` with 
 | `StatLine` | `({String labelKey, String value})` | application · `session` | the presenter that builds the view | One statistic of the game screen: the translation key of its label and its value as text. | C-20 |
 | `Effect` | `({String kind, List<List<int>> cells})` | application · `session` | `GameSession`, from the kind and the cells of each event | One effect to animate and to sound: the event kind and the positions of its cells (the numbers of each `Coordinate`). | FR-09, C-20 |
 | `Notice` | `({String key, Map<String, Object> args})` | application · `session` | the presenter of the variant that builds it (`IVariantPresenter.noticeOf`) | A message the variant tells the player once, after a move: the translation key and the values of its placeholders; an empty key means none (Hexa Merge: `mergeReachedTitle` with its configured target). | FR-64, MERGE-1, C-20 |
+| `RemoteErrorDetail` | `({String field, String issue})` | application · `session` | Http*Gateway error parser from the FR-25 error envelope | One field-level validation or domain failure detail returned by the API. | FR-25, FR-11, FR-12 |
+| `HttpRequest` | `({String method, Uri uri, Map<String, String> headers, String body, Duration timeout})` | adapters · `remote` | Http*Gateway adapters when sending a REST request | Outbound HTTP request passed to IHttpClient (body is empty when omitted). | NFR-02, FR-25 |
+| `HttpResponse` | `({int statusCode, String body, Map<String, String> headers})` | adapters · `remote` | IHttpClient implementations returning an HTTP response | Inbound HTTP response parsed by the layer-3 remote gateways. | NFR-02, FR-25 |
 | `DecodedFitSession` | `({FitState state, Duration elapsed, List<FitSnapshot> past, List<FitSnapshot> future})` | adapters · `variants/hexa_fit` | `FitStateMapper.decodeSession` and `FitState.restore` | A decoded Hexa Fit saved session: board state, elapsed time and undo/redo stacks (FR-16, FR-45, FIT-5). | FR-16, FR-45, FIT-5 |
 | `HowToPlay` | `({String gameId, String nameKey, List<String> stepKeys, String starsKey, bool stopsClock})` | frameworks · `common` | `showHowToPlay`, which shows it as given | How to play one game: its name, its steps, the stars rule when the game shows one (an empty starsKey means none) and whether the modal stops a clock. The screens build it from the module they show. | FR-17 |
 | `ApplicationGraph` | `({AppDatabase database, VariantRegistry variants, IProgressRepository progress, ISavedGameRepository savedGames, ILevelRepository levels, ISessionStore sessions, CurrentPlayer player, SessionManager sessionManager, IListGamesUseCase listGames, IListLevelsUseCase listLevels, IStartGameUseCase startGame, IContinueGameUseCase continueGame, IRetryGameUseCase retryGame, IPlayNextLevelUseCase playNextLevel, ILeaveGameUseCase leaveGame, IApplyMoveUseCase applyMove, IUndoMoveUseCase undoMove, IRedoMoveUseCase redoMove, IPauseGameUseCase pauseGame, IResumeGameUseCase resumeGame})` | frameworks · `composition` | `CompositionRoot.buildGraph`, which creates every member | Everything CompositionRoot.buildGraph wires, handed to HexaBlockApp and to the tests in one value: the database, the registry, the repositories, the player, the session manager and the use cases. | ADR-0003, ADR-0012 |
@@ -446,7 +449,7 @@ The types of external packages that the model names. They are adaptees or subsys
 
 | Type | From | Used by |
 |---|---|---|
-| `Client` | `package:http` (HTTP client) | the `Http…Gateway` adapters (Adapter: adaptee) |
+| `Client` | `package:http` (HTTP client) | PackageHttpClient (Adapter: adaptee behind IHttpClient) |
 | `QueryExecutor` | `package:drift` (ADR-0007) | `AppDatabase`: tests pass `NativeDatabase.memory()`, the app the native opener of `drift_flutter` |
 | `SharedPreferencesAsync` | `package:shared_preferences` (ADR-0007) | `SharedPreferencesStore` (Adapter: adaptee) |
 | `FlutterSecureStorage` | `package:flutter_secure_storage` (ADR-0007) | `FlutterSecureStore` (Adapter: adaptee) |
@@ -1901,7 +1904,7 @@ application · `hexablock_application` · `ports/output` · Traces: FR-12, FR-21
 
 Remote progress, as the contract offers it: PUT /progress/sync for one game id, which answers the merged progress (openapi.yaml, MD-05), or that the token was refused (401).
 
-- **Operations:** `+sync(gameId : String, local : List<ProgressRecord>, session : AuthSession) : Future<SyncAnswer>`
+- **Operations:** `+sync(gameId : String, local : List<ProgressRecord>, session : AuthSession) : Future<SyncAnswer> {exception RemoteError}`
 
 #### `ILeaderboardGateway` — interface (output port)
 
@@ -1909,7 +1912,7 @@ application · `hexablock_application` · `ports/output` · Traces: FR-13, FR-22
 
 Remote leaderboards: GET /leaderboards/{gameId} and /leaderboards/{gameId}/levels/{levelId}, paginated.
 
-- **Operations:** `+fetch(gameId : String, levelId : String, limit : int, offset : int) : Future<List<LeaderboardEntry>>`
+- **Operations:** `+fetch(gameId : String, levelId : String, limit : int, offset : int) : Future<List<LeaderboardEntry>> {exception RemoteError}`
 
 #### `IAccountGateway` — interface (output port)
 
@@ -1917,7 +1920,7 @@ application · `hexablock_application` · `ports/output` · Traces: FR-11, FR-20
 
 Remote accounts: POST /auth/register (email, username, password) and POST /auth/login (email, password).
 
-- **Operations:** `+register(credentials : Credentials) : Future<AuthSession>`, `+signIn(credentials : Credentials) : Future<AuthSession>`
+- **Operations:** `+register(credentials : Credentials) : Future<AuthSession> {exception RemoteError}`, `+signIn(credentials : Credentials) : Future<AuthSession> {exception RemoteError}`
 
 #### `ILevelGateway` — interface (output port)
 
@@ -1925,7 +1928,7 @@ application · `hexablock_application` · `ports/output` · Traces: FR-14, FR-23
 
 Remote levels: GET /levels?updatedAfter=cursor (no cursor before the first sync), which answers the levels and the new cursor syncedAt.
 
-- **Operations:** `+fetchSince(cursor : DateTime) : Future<LevelPage>`
+- **Operations:** `+fetchSince(cursor : DateTime) : Future<LevelPage> {exception RemoteError}`
 
 #### `IAudioOutput` — interface (output port)
 
@@ -2193,6 +2196,23 @@ How the player uses the tray of a variant, which the game screen obeys without n
 
 - **Literals:** `none`, `pick`, `pickAndRotate`, `given`
 
+#### `RemoteErrorKind` — enum
+
+application · `hexablock_application` · `session` · Traces: FR-11, FR-15, FR-25
+
+Categories of remote API and transport failures translated into domain outcomes.
+
+- **Literals:** `offline`, `timeout`, `unauthorized`, `invalidCredentials`, `emailTaken`, `usernameTaken`, `validation`, `notFound`, `conflict`, `server`
+
+#### `RemoteError` — error
+
+application · `hexablock_application` · `session` · Traces: FR-11, FR-15, FR-25, ADR-0009
+
+Application error raised by remote gateways when an API call returns an FR-25 error envelope or fails at the transport layer.
+
+- **Attributes:** `-kind: RemoteErrorKind`, `-code: String`, `-message: String`, `-details: List<RemoteErrorDetail>`
+- **Operations:** `+RemoteError(kind : RemoteErrorKind, code : String, message : String, details : List<RemoteErrorDetail>)`, `+kind() : RemoteErrorKind`, `+code() : String`, `+message() : String`, `+details() : List<RemoteErrorDetail>`
+
 ### Interface adapters, generic (`hexablock_adapters`)
 
 **Folder `levels`**
@@ -2334,9 +2354,9 @@ adapters · `hexablock_adapters` · `remote` · Adapter (adapter) · Traces: FR-
 
 PUT /progress/sync with the bearer token; maps the SyncProgressRequest body and the GameProgress answer itself (each gateway maps its own resource of the contract, AM-81), and answers authorized false on 401. A request timeout above the cold start of the server (ADR-0009 §1).
 
-- **Attributes:** `-client: Client`, `-baseUrl: Uri`
-- **Operations:** `+HttpProgressGateway(client : Client, baseUrl : Uri)`, `+sync(gameId : String, local : List<ProgressRecord>, session : AuthSession) : Future<SyncAnswer>`
-- **Relations:** realization `IProgressGateway`
+- **Attributes:** `-client: IHttpClient`, `-baseUrl: Uri`, `-timeout: Duration`
+- **Operations:** `+HttpProgressGateway(client : IHttpClient, baseUrl : Uri, timeout : Duration)`, `+sync(gameId : String, local : List<ProgressRecord>, session : AuthSession) : Future<SyncAnswer> {exception RemoteError}`
+- **Relations:** realization `IProgressGateway`; association `IHttpClient` [1] client
 
 #### `HttpLeaderboardGateway` — class
 
@@ -2344,9 +2364,9 @@ adapters · `hexablock_adapters` · `remote` · Adapter (adapter) · Traces: FR-
 
 GET /leaderboards/{gameId}[/levels/{levelId}]?limit&offset; maps each entry of the contract to a LeaderboardEntry.
 
-- **Attributes:** `-client: Client`, `-baseUrl: Uri`
-- **Operations:** `+HttpLeaderboardGateway(client : Client, baseUrl : Uri)`, `+fetch(gameId : String, levelId : String, limit : int, offset : int) : Future<List<LeaderboardEntry>>`
-- **Relations:** realization `ILeaderboardGateway`
+- **Attributes:** `-client: IHttpClient`, `-baseUrl: Uri`, `-timeout: Duration`
+- **Operations:** `+HttpLeaderboardGateway(client : IHttpClient, baseUrl : Uri, timeout : Duration)`, `+fetch(gameId : String, levelId : String, limit : int, offset : int) : Future<List<LeaderboardEntry>> {exception RemoteError}`
+- **Relations:** realization `ILeaderboardGateway`; association `IHttpClient` [1] client
 
 #### `HttpAccountGateway` — class
 
@@ -2354,9 +2374,9 @@ adapters · `hexablock_adapters` · `remote` · Adapter (adapter) · Traces: FR-
 
 POST /auth/register and /auth/login; maps AuthData (user, accessToken, expiresIn) to AuthSession.
 
-- **Attributes:** `-client: Client`, `-baseUrl: Uri`
-- **Operations:** `+HttpAccountGateway(client : Client, baseUrl : Uri)`, `+register(credentials : Credentials) : Future<AuthSession>`, `+signIn(credentials : Credentials) : Future<AuthSession>`
-- **Relations:** realization `IAccountGateway`
+- **Attributes:** `-client: IHttpClient`, `-baseUrl: Uri`, `-clock: IClock`, `-timeout: Duration`
+- **Operations:** `+HttpAccountGateway(client : IHttpClient, baseUrl : Uri, clock : IClock, timeout : Duration)`, `+register(credentials : Credentials) : Future<AuthSession> {exception RemoteError}`, `+signIn(credentials : Credentials) : Future<AuthSession> {exception RemoteError}`
+- **Relations:** realization `IAccountGateway`; association `IHttpClient` [1] client; association `IClock` [1] clock
 
 #### `HttpLevelGateway` — class
 
@@ -2364,9 +2384,44 @@ adapters · `hexablock_adapters` · `remote` · Adapter (adapter) · Traces: FR-
 
 GET /levels?updatedAfter=cursor; reads each level document with LevelMapper (the same format as the bundled levels, so one mapper serves both) and returns data.syncedAt as the new cursor.
 
-- **Attributes:** `-client: Client`, `-baseUrl: Uri`, `-mapper: LevelMapper`
-- **Operations:** `+HttpLevelGateway(client : Client, baseUrl : Uri, mapper : LevelMapper)`, `+fetchSince(cursor : DateTime) : Future<LevelPage>`
-- **Relations:** realization `ILevelGateway`; association `LevelMapper` [1] mapper
+- **Attributes:** `-client: IHttpClient`, `-baseUrl: Uri`, `-mapper: LevelMapper`, `-timeout: Duration`
+- **Operations:** `+HttpLevelGateway(client : IHttpClient, baseUrl : Uri, mapper : LevelMapper, timeout : Duration)`, `+fetchSince(cursor : DateTime) : Future<LevelPage> {exception RemoteError}`
+- **Relations:** realization `ILevelGateway`; association `LevelMapper` [1] mapper; association `IHttpClient` [1] client
+
+#### `HttpTransportFailure` — enum
+
+adapters · `hexablock_adapters` · `remote` · Traces: FR-15, NFR-02, ADR-0009
+
+Transport-level failure kind before an HTTP response arrives.
+
+- **Literals:** `offline`, `timeout`
+
+#### `HttpTransportException` — error
+
+adapters · `hexablock_adapters` · `remote` · Traces: FR-15, NFR-02, ADR-0009
+
+Raised by IHttpClient when connectivity is lost or the request times out.
+
+- **Attributes:** `-failure: HttpTransportFailure`, `-message: String`
+- **Operations:** `+HttpTransportException(failure : HttpTransportFailure, message : String)`, `+failure() : HttpTransportFailure`, `+message() : String`
+
+#### `IHttpClient` — interface (output port)
+
+adapters · `hexablock_adapters` · `remote` · Traces: NFR-02, C-23, ADR-0009
+
+Layer-3 HTTP transport port so the remote gateways stay pure Dart and unit-testable with a fake client.
+
+- **Operations:** `+send(request : HttpRequest) : Future<HttpResponse> {exception HttpTransportException}`
+
+#### `PackageHttpClient` — class
+
+adapters · `hexablock_adapters` · `remote` · Adapter (adapter) · Traces: NFR-02, ADR-0009
+
+Adapter wrapping package:http Client behind IHttpClient with timeout and offline error translation.
+
+- **Attributes:** `-client: Client`
+- **Operations:** `+PackageHttpClient(client : Client)`, `+send(request : HttpRequest) : Future<HttpResponse> {exception HttpTransportException}`, `+close() : void`
+- **Relations:** realization `IHttpClient`
 
 **Folder `system`**
 
@@ -2409,9 +2464,9 @@ adapters · `hexablock_adapters` · `presentation` · Observer (concrete subject
 
 The home screen: the game cards, Continue (shown when a card is the last played, canContinue), and the sync indicator. load lists the games and starts a sync in the background when the app opens (ADR-0009 §1). Continue navigates to the game screen, whose view model continues the game.
 
-- **Attributes:** `-listGames: IListGamesUseCase`, `-sync: ISyncWithServerUseCase`, `-games: List<GameSummary>`, `-syncStatus: SyncStatus`
-- **Operations:** `+HomeViewModel(listGames : IListGamesUseCase, sync : ISyncWithServerUseCase)`, `+games() : List<GameSummary>`, `+canContinue() : bool`, `+syncStatus() : SyncStatus`, `+load() : Future<void>`
-- **Relations:** generalization `ViewModel`; association `IListGamesUseCase` [1] listGames; association `ISyncWithServerUseCase` [1] sync
+- **Attributes:** `-listGames: IListGamesUseCase`, `-sync: ISyncWithServerUseCase`, `-games: List<GameSummary>`, `-syncStatus: SyncStatus`, `-getAccount: IGetAccountUseCase`
+- **Operations:** `+HomeViewModel(listGames : IListGamesUseCase, sync : ISyncWithServerUseCase, getAccount : IGetAccountUseCase)`, `+games() : List<GameSummary>`, `+canContinue() : bool`, `+syncStatus() : SyncStatus`, `+load() : Future<void>`
+- **Relations:** generalization `ViewModel`; association `IListGamesUseCase` [1] listGames; association `ISyncWithServerUseCase` [1] sync; association `IGetAccountUseCase` [1] getAccount
 
 #### `LevelSelectViewModel` — viewmodel
 
@@ -2429,9 +2484,9 @@ adapters · `hexablock_adapters` · `presentation` · Observer (concrete observe
 
 The game screen and its victory and defeat panels for any variant: the view the session sends (as an ISessionListener, the output boundary it passes to start, continueGame, onRetry and onNextLevel), which buttons to show (canUndo, canRedo and the timer come in the view), and the MoveResult of the last move, with retry, next level (only when hasNextLevel) and leave. It forwards every gesture to a use case and decides no rule (the board hidden while paused comes in the view, MD-22). When a start, retry or next level answers a locked level (StartResult.isLocked()), it keeps no view and answers levelLocked, and the screen returns to the level selector. The game and level it shows are the ones each StartResult names (StartResult.gameId(), StartResult.levelId()), so Continue shows the game that really started. The notice it shows is the rejection of a move or else the Notice of the variant (SessionUpdate.notice()), key and values, never a key of its own.
 
-- **Attributes:** `-startGame: IStartGameUseCase`, `-continueGame: IContinueGameUseCase`, `-applyMove: IApplyMoveUseCase`, `-canApplyMove: ICanApplyMoveUseCase`, `-undoMove: IUndoMoveUseCase`, `-redoMove: IRedoMoveUseCase`, `-pauseGame: IPauseGameUseCase`, `-resumeGame: IResumeGameUseCase`, `-retryGame: IRetryGameUseCase`, `-playNextLevel: IPlayNextLevelUseCase`, `-leaveGame: ILeaveGameUseCase`, `-view: SessionView`, `-result: MoveResult`, `-levelLocked: bool`, `-noticeKey: String`, `-noticeArgs: Map<String, Object>`
-- **Operations:** `+GameViewModel(startGame : IStartGameUseCase, continueGame : IContinueGameUseCase, applyMove : IApplyMoveUseCase, canApplyMove : ICanApplyMoveUseCase, undoMove : IUndoMoveUseCase, redoMove : IRedoMoveUseCase, pauseGame : IPauseGameUseCase, resumeGame : IResumeGameUseCase, retryGame : IRetryGameUseCase, playNextLevel : IPlayNextLevelUseCase, leaveGame : ILeaveGameUseCase)`, `+view() : SessionView`, `+result() : MoveResult`, `+levelLocked() : bool`, `+pieceFitsAt(slot : int, cell : List<int>) : bool`, `+canLiftPieceAt(cell : List<int>) : bool`, `+noticeKey() : String`, `+noticeArgs() : Map<String, Object>`, `+start(gameId : String, levelId : String) : Future<void>`, `+continueGame(gameId : String) : Future<void>`, `+onIntent(intent : PlayerIntent) : Future<void>`, `+onUndo() : void`, `+onRedo() : void`, `+onPause() : Future<void>`, `+onResume() : void`, `+onRetry() : Future<void>`, `+onNextLevel() : Future<void>`, `+onLeave() : Future<void>`, `+onSessionUpdated(update : SessionUpdate) : void`
-- **Relations:** generalization `ViewModel`; realization `ISessionListener`; association `IStartGameUseCase` [1] startGame; association `IContinueGameUseCase` [1] continueGame; association `IApplyMoveUseCase` [1] applyMove; association `ICanApplyMoveUseCase` [1] canApplyMove; association `IUndoMoveUseCase` [1] undoMove; association `IRedoMoveUseCase` [1] redoMove; association `IPauseGameUseCase` [1] pauseGame; association `IResumeGameUseCase` [1] resumeGame; association `IRetryGameUseCase` [1] retryGame; association `IPlayNextLevelUseCase` [1] playNextLevel; association `ILeaveGameUseCase` [1] leaveGame
+- **Attributes:** `-startGame: IStartGameUseCase`, `-continueGame: IContinueGameUseCase`, `-applyMove: IApplyMoveUseCase`, `-canApplyMove: ICanApplyMoveUseCase`, `-undoMove: IUndoMoveUseCase`, `-redoMove: IRedoMoveUseCase`, `-pauseGame: IPauseGameUseCase`, `-resumeGame: IResumeGameUseCase`, `-retryGame: IRetryGameUseCase`, `-playNextLevel: IPlayNextLevelUseCase`, `-leaveGame: ILeaveGameUseCase`, `-view: SessionView`, `-result: MoveResult`, `-levelLocked: bool`, `-noticeKey: String`, `-noticeArgs: Map<String, Object>`, `-sync: ISyncWithServerUseCase`
+- **Operations:** `+GameViewModel(startGame : IStartGameUseCase, continueGame : IContinueGameUseCase, applyMove : IApplyMoveUseCase, canApplyMove : ICanApplyMoveUseCase, undoMove : IUndoMoveUseCase, redoMove : IRedoMoveUseCase, pauseGame : IPauseGameUseCase, resumeGame : IResumeGameUseCase, retryGame : IRetryGameUseCase, playNextLevel : IPlayNextLevelUseCase, leaveGame : ILeaveGameUseCase, sync : ISyncWithServerUseCase)`, `+view() : SessionView`, `+result() : MoveResult`, `+levelLocked() : bool`, `+pieceFitsAt(slot : int, cell : List<int>) : bool`, `+canLiftPieceAt(cell : List<int>) : bool`, `+noticeKey() : String`, `+noticeArgs() : Map<String, Object>`, `+start(gameId : String, levelId : String) : Future<void>`, `+continueGame(gameId : String) : Future<void>`, `+onIntent(intent : PlayerIntent) : Future<void>`, `+onUndo() : void`, `+onRedo() : void`, `+onPause() : Future<void>`, `+onResume() : void`, `+onRetry() : Future<void>`, `+onNextLevel() : Future<void>`, `+onLeave() : Future<void>`, `+onSessionUpdated(update : SessionUpdate) : void`
+- **Relations:** generalization `ViewModel`; realization `ISessionListener`; association `IStartGameUseCase` [1] startGame; association `IContinueGameUseCase` [1] continueGame; association `IApplyMoveUseCase` [1] applyMove; association `ICanApplyMoveUseCase` [1] canApplyMove; association `IUndoMoveUseCase` [1] undoMove; association `IRedoMoveUseCase` [1] redoMove; association `IPauseGameUseCase` [1] pauseGame; association `IResumeGameUseCase` [1] resumeGame; association `IRetryGameUseCase` [1] retryGame; association `IPlayNextLevelUseCase` [1] playNextLevel; association `ILeaveGameUseCase` [1] leaveGame; association `ISyncWithServerUseCase` [1] sync
 
 #### `LeaderboardViewModel` — viewmodel
 
@@ -2439,9 +2494,9 @@ adapters · `hexablock_adapters` · `presentation` · Observer (concrete subject
 
 A leaderboard table, the player's row highlighted.
 
-- **Attributes:** `-getLeaderboard: IGetLeaderboardUseCase`, `-entries: List<LeaderboardEntry>`
-- **Operations:** `+LeaderboardViewModel(getLeaderboard : IGetLeaderboardUseCase)`, `+entries() : List<LeaderboardEntry>`, `+load(gameId : String, levelId : String, page : int) : Future<void>`
-- **Relations:** generalization `ViewModel`; association `IGetLeaderboardUseCase` [1] getLeaderboard
+- **Attributes:** `-getLeaderboard: IGetLeaderboardUseCase`, `-entries: List<LeaderboardEntry>`, `-listLevels: IListLevelsUseCase`, `-pageSize: int`
+- **Operations:** `+LeaderboardViewModel(getLeaderboard : IGetLeaderboardUseCase, listLevels : IListLevelsUseCase, pageSize : int)`, `+entries() : List<LeaderboardEntry>`, `+load(gameId : String, levelId : String, page : int) : Future<void>`
+- **Relations:** generalization `ViewModel`; association `IGetLeaderboardUseCase` [1] getLeaderboard; association `IListLevelsUseCase` [1] listLevels
 
 #### `SettingsViewModel` — viewmodel
 
@@ -2459,9 +2514,9 @@ adapters · `hexablock_adapters` · `presentation` · Observer (concrete subject
 
 Register, sign in and sign out; a refused field shows the message of InvalidValueError, and an expired session reads as signed out with an invitation to sign in again (ADR-0009 §5).
 
-- **Attributes:** `-register: IRegisterUseCase`, `-signIn: ISignInUseCase`, `-signOut: ISignOutUseCase`, `-getAccount: IGetAccountUseCase`, `-account: AccountView`
-- **Operations:** `+AccountViewModel(register : IRegisterUseCase, signIn : ISignInUseCase, signOut : ISignOutUseCase, getAccount : IGetAccountUseCase)`, `+account() : AccountView`, `+load() : Future<void>`, `+submitRegister(email : String, username : String, password : String) : Future<void>`, `+submitSignIn(email : String, password : String) : Future<void>`, `+submitSignOut() : Future<void>`
-- **Relations:** generalization `ViewModel`; association `IRegisterUseCase` [1] register; association `ISignInUseCase` [1] signIn; association `ISignOutUseCase` [1] signOut; association `IGetAccountUseCase` [1] getAccount; association `Credentials` (creates)
+- **Attributes:** `-register: IRegisterUseCase`, `-signIn: ISignInUseCase`, `-signOut: ISignOutUseCase`, `-getAccount: IGetAccountUseCase`, `-account: AccountView`, `-sync: ISyncWithServerUseCase`
+- **Operations:** `+AccountViewModel(register : IRegisterUseCase, signIn : ISignInUseCase, signOut : ISignOutUseCase, getAccount : IGetAccountUseCase, sync : ISyncWithServerUseCase)`, `+account() : AccountView`, `+load() : Future<void>`, `+submitRegister(email : String, username : String, password : String) : Future<void>`, `+submitSignIn(email : String, password : String) : Future<void>`, `+submitSignOut() : Future<void>`
+- **Relations:** generalization `ViewModel`; association `IRegisterUseCase` [1] register; association `ISignInUseCase` [1] signIn; association `ISignOutUseCase` [1] signOut; association `IGetAccountUseCase` [1] getAccount; association `Credentials` (creates); association `ISyncWithServerUseCase` [1] sync
 
 **Folder `controllers`**
 
@@ -2471,8 +2526,8 @@ adapters · `hexablock_adapters` · `controllers` · Traces: FR-15, FR-12, FR-14
 
 A controller of layer 3 (assignment §3.4): it turns an event of the device into a use case. start, called once by the composition root, asks the connectivity port to run ISyncWithServerUseCase each time the connection returns (FR-15, ADR-0009 §1). Whether there is anything to send is the use case's rule.
 
-- **Attributes:** `-connectivity: IConnectivity`, `-sync: ISyncWithServerUseCase`
-- **Operations:** `+SyncController(connectivity : IConnectivity, sync : ISyncWithServerUseCase)`, `+start() : void`
+- **Attributes:** `-connectivity: IConnectivity`, `-sync: ISyncWithServerUseCase`, `-onStatusChanged: void Function(SyncStatus)`
+- **Operations:** `+SyncController(connectivity : IConnectivity, sync : ISyncWithServerUseCase, onStatusChanged : void Function(SyncStatus))`, `+start() : void`
 - **Relations:** association `IConnectivity` [1] connectivity; association `ISyncWithServerUseCase` [1] sync
 
 ### Hexa Lines (adapters)
@@ -2868,9 +2923,9 @@ frameworks · `app` · `composition` · Traces: C-20, C-22, NFR-01, NFR-02
 
 The Main component (Martin, ch. 26): creates every object with a single scope (the topology registry with HexTopology, the Mulberry32 generator, the clock, the variant registry, SessionManager, CurrentPlayer, AudioManager with the sound entries of every variant, the database, the repositories, gateways and use cases), loads the Lines catalog (AssetLinesCatalog), picks the board renderer of the registered topology, registers the four variant modules with their configuration (radius, target, odds, catalog), wires the view models and starts the SyncController. The only place that names the variants, the topologies and the generator.
 
-- **Attributes:** `-database: AppDatabase`, `-registry: VariantRegistry`, `-topology: ITopology`
-- **Operations:** `+CompositionRoot(database : AppDatabase, store : IKeyValueStore, secureStorage : ISecureStorage, assets : IAssetReader, audio : IAudioOutput, clock : IClock, random : IRandomSource, deviceLanguage : String)`, `+buildGraph() : Future<ApplicationGraph>`
-- **Relations:** association `AppDatabase` [1] database; association `VariantRegistry` [1] registry; association `HexTopology` (creates); association `TopologyRegistry` (creates); association `Mulberry32` (creates); association `SystemClock` (creates); association `AudioManager` (creates); association `HexBoardRenderer` (creates); association `HexaLinesModule` (creates); association `HexaFitModule` (creates); association `HexaSortModule` (creates); association `HexaMergeModule` (creates); association `SessionManager` (creates); association `AssetLinesCatalog` (creates); association `SyncController` (creates); association `SilentAudioOutput` [1] (creates)
+- **Attributes:** `-database: AppDatabase`, `-registry: VariantRegistry`, `-topology: ITopology`, `-httpClient: IHttpClient`, `-connectivity: IConnectivity`, `-apiBaseUrl: Uri`
+- **Operations:** `+CompositionRoot(database : AppDatabase, store : IKeyValueStore, secureStorage : ISecureStorage, assets : IAssetReader, audio : IAudioOutput, clock : IClock, random : IRandomSource, deviceLanguage : String, httpClient : IHttpClient, connectivity : IConnectivity, apiBaseUrl : Uri)`, `+buildGraph() : Future<ApplicationGraph>`
+- **Relations:** association `AppDatabase` [1] database; association `VariantRegistry` [1] registry; association `HexTopology` (creates); association `TopologyRegistry` (creates); association `Mulberry32` (creates); association `SystemClock` (creates); association `AudioManager` (creates); association `HexBoardRenderer` (creates); association `HexaLinesModule` (creates); association `HexaFitModule` (creates); association `HexaSortModule` (creates); association `HexaMergeModule` (creates); association `SessionManager` (creates); association `AssetLinesCatalog` (creates); association `SyncController` (creates); association `SilentAudioOutput` [1] (creates); association `IHttpClient` [1] httpClient; association `IConnectivity` [1] connectivity
 
 **Folder `theme`**
 

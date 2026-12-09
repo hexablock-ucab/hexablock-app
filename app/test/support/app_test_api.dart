@@ -29,6 +29,8 @@ class AppTestApi {
   final WidgetTester _tester;
   final InMemoryKeyValueStore _store = InMemoryKeyValueStore();
   final InMemorySecureStorage _secureStorage = InMemorySecureStorage();
+  IHttpClient _httpClient = _OfflineHttpClient();
+  IConnectivity _connectivity = _StaticConnectivity(online: false);
   Preferences? _saved;
   bool _newToTheGames = false;
   Map<String, String> _testLevels = const {};
@@ -56,6 +58,17 @@ class AppTestApi {
   }
 }
 ''';
+
+  /// Configures a scripted HTTP client and online connectivity for API widget
+  /// tests.
+  AppTestApi givenBackend(
+    Future<HttpResponse> Function(HttpRequest request) handler, {
+    bool online = true,
+  }) {
+    _httpClient = _ScriptedHttpClient(handler);
+    _connectivity = _StaticConnectivity(online: online);
+    return this;
+  }
 
   KeyValuePreferencesRepository get _preferences =>
       KeyValuePreferencesRepository(_store);
@@ -194,6 +207,8 @@ class AppTestApi {
         store: _store,
         secureStorage: _secureStorage,
         database: db,
+        httpClient: _httpClient,
+        connectivity: _connectivity,
         assets: _testLevels.isEmpty ? null : TestLevelAssetReader(_testLevels),
         clock: FixedClock(DateTime.utc(2026, 12, 8, 12)),
         deviceLanguage: 'es',
@@ -612,6 +627,7 @@ class AppTestApi {
       await _tester.pumpAndSettle();
     }
     await _tester.ensureVisible(find.byKey(key));
+    await _tester.pumpAndSettle();
     await _tester.tap(find.byKey(key));
     await _tester.pumpAndSettle();
   }
@@ -915,4 +931,65 @@ class AppTestApi {
     expect(size.width, greaterThanOrEqualTo(48));
     expect(size.height, greaterThanOrEqualTo(48));
   }
+
+  /// Opens the account screen from the home sync chip.
+  Future<void> whenThePlayerOpensTheAccount() => _tap(ScreenKeys.homeSyncChip);
+
+  /// Opens the leaderboard screen from the home screen.
+  Future<void> whenThePlayerOpensTheLeaderboard() =>
+      _tap(ScreenKeys.leaderboardButton);
+
+  /// Switches the account screen to create-account mode.
+  Future<void> whenThePlayerPicksCreateAccount() =>
+      _tap(ScreenKeys.accountCreateTab);
+
+  /// Submits the account form.
+  Future<void> whenThePlayerSubmitsTheAccountForm() =>
+      _tap(ScreenKeys.accountSubmitButton);
+
+  /// Enters [text] into the field with [key].
+  Future<void> whenThePlayerEnters(Key key, String text) async {
+    await _tester.ensureVisible(find.byKey(key));
+    await _tester.enterText(find.byKey(key), text);
+    await _tester.pumpAndSettle();
+  }
+
+  /// Switches leaderboard variant tab to [gameId].
+  Future<void> whenThePlayerPicksLeaderboardGame(String gameId) =>
+      _tap(ScreenKeys.leaderboardGameTab(gameId));
+
+  /// The account screen is shown.
+  void thenTheAccountScreenIsShown() {
+    expect(find.byKey(ScreenKeys.account), findsOneWidget);
+  }
+
+  /// The leaderboard screen is shown.
+  void thenTheLeaderboardScreenIsShown() {
+    expect(find.byKey(ScreenKeys.leaderboard), findsOneWidget);
+  }
+}
+
+class _OfflineHttpClient implements IHttpClient {
+  @override
+  Future<HttpResponse> send(HttpRequest request) async =>
+      throw const HttpTransportException(
+        HttpTransportFailure.offline,
+        'Offline test stub',
+      );
+}
+
+class _ScriptedHttpClient implements IHttpClient {
+  _ScriptedHttpClient(this._handler);
+  final Future<HttpResponse> Function(HttpRequest request) _handler;
+  @override
+  Future<HttpResponse> send(HttpRequest request) => _handler(request);
+}
+
+class _StaticConnectivity implements IConnectivity {
+  _StaticConnectivity({required this._online});
+  final bool _online;
+  @override
+  Future<bool> isOnline() async => _online;
+  @override
+  void whenOnline(void Function() action) {}
 }

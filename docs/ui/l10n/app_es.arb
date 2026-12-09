@@ -80,6 +80,10 @@
   "@actionClose": {
     "description": "Close button (accessibility label)."
   },
+  "actionLeaderboard": "Ranking",
+  "@actionLeaderboard": {
+    "description": "Leaderboard button (accessibility label)."
+  },
   "homeSuite": "SUITE",
   "@homeSuite": {
     "description": "Under the logo."
@@ -631,6 +635,43 @@
   "@accountMergeNote": {
     "description": "Note under the sign-in form."
   },
+  "accountSignOut": "Cerrar sesión",
+  "@accountSignOut": {
+    "description": "Button that signs out of the active account."
+  },
+  "accountSignedInAs": "Sesión iniciada como {username}",
+  "@accountSignedInAs": {
+    "description": "Signed-in heading on the account screen.",
+    "placeholders": {
+      "username": {
+        "type": "String"
+      }
+    }
+  },
+  "accountUsernameTaken": "Este nombre ya está en uso.",
+  "@accountUsernameTaken": {
+    "description": "Error under the display name field on 409 USERNAME_TAKEN."
+  },
+  "accountUsernameInvalid": "Usa de 3 a 30 letras, números o guion bajo.",
+  "@accountUsernameInvalid": {
+    "description": "Validation help for the display name field."
+  },
+  "accountEmailInvalid": "Ingresa un correo válido.",
+  "@accountEmailInvalid": {
+    "description": "Validation error under the email field."
+  },
+  "accountSessionExpired": "Tu sesión venció. Inicia sesión de nuevo para seguir sincronizando.",
+  "@accountSessionExpired": {
+    "description": "Notice shown after a 401 or expired session."
+  },
+  "accountOfflineError": "No se pudo conectar con el servidor. Intenta más tarde.",
+  "@accountOfflineError": {
+    "description": "Error shown when an auth request cannot reach the server."
+  },
+  "accountSyncNow": "Sincronizar ahora",
+  "@accountSyncNow": {
+    "description": "Button that triggers an on-demand sync."
+  },
   "leaderboardTitle": "Ranking",
   "@leaderboardTitle": {
     "description": "Screen title."
@@ -671,6 +712,22 @@
   "leaderboardOffline": "El ranking necesita conexión.",
   "@leaderboardOffline": {
     "description": "Shown offline."
+  },
+  "leaderboardEmpty": "Todavía no hay resultados registrados.",
+  "@leaderboardEmpty": {
+    "description": "Shown when a leaderboard has no entries yet."
+  },
+  "leaderboardError": "No se pudo cargar el ranking.",
+  "@leaderboardError": {
+    "description": "Shown when loading the leaderboard fails."
+  },
+  "leaderboardLevelsHeader": "Niveles",
+  "@leaderboardLevelsHeader": {
+    "description": "Column header for completed levels on global level-based boards."
+  },
+  "leaderboardLoadMore": "Cargar más",
+  "@leaderboardLoadMore": {
+    "description": "Button that loads the next page of leaderboard rows."
   },
   "creditsTitle": "Créditos",
   "@creditsTitle": {

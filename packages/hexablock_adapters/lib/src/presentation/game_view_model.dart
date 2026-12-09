@@ -1,11 +1,14 @@
+import 'dart:async';
+
 import 'package:hexablock_application/hexablock_application.dart';
 
 import 'view_model.dart';
 
 /// Drives the unified game screen for every variant through Layer 2 use cases
-/// (ADR-0007, C-20, C-22, FR-03 to FR-08, FR-16, FR-19).
+/// (ADR-0007, ADR-0009, C-20, C-22, FR-03 to FR-08, FR-15, FR-16, FR-19).
 class GameViewModel extends ViewModel implements ISessionListener {
-  /// Creates the view model over the gameplay use cases.
+  /// Creates the view model over the gameplay use cases and optional
+  /// background [sync] triggered on game completion (ADR-0009 §1).
   GameViewModel(
     IStartGameUseCase startGame,
     IContinueGameUseCase continueGame,
@@ -17,18 +20,19 @@ class GameViewModel extends ViewModel implements ISessionListener {
     IUndoMoveUseCase undoMove,
     IRedoMoveUseCase redoMove,
     IPauseGameUseCase pauseGame,
-    IResumeGameUseCase resumeGame,
-  ) : _startGame = startGame,
-      _continueGame = continueGame,
-      _retryGame = retryGame,
-      _playNextLevel = playNextLevel,
-      _leaveGame = leaveGame,
-      _applyMove = applyMove,
-      _canApplyMove = canApplyMove,
-      _undoMove = undoMove,
-      _redoMove = redoMove,
-      _pauseGame = pauseGame,
-      _resumeGame = resumeGame;
+    IResumeGameUseCase resumeGame, {
+    this._sync,
+  }) : _startGame = startGame,
+       _continueGame = continueGame,
+       _retryGame = retryGame,
+       _playNextLevel = playNextLevel,
+       _leaveGame = leaveGame,
+       _applyMove = applyMove,
+       _canApplyMove = canApplyMove,
+       _undoMove = undoMove,
+       _redoMove = redoMove,
+       _pauseGame = pauseGame,
+       _resumeGame = resumeGame;
 
   final IStartGameUseCase _startGame;
   final IContinueGameUseCase _continueGame;
@@ -41,6 +45,7 @@ class GameViewModel extends ViewModel implements ISessionListener {
   final IRedoMoveUseCase _redoMove;
   final IPauseGameUseCase _pauseGame;
   final IResumeGameUseCase _resumeGame;
+  final ISyncWithServerUseCase? _sync;
 
   SessionView? _view;
   MoveResult? _lastResult;
@@ -95,6 +100,9 @@ class GameViewModel extends ViewModel implements ISessionListener {
     if (result.isOver) {
       _lastResult = result;
       notifyListeners();
+      if (_sync != null) {
+        unawaited(_sync.execute());
+      }
     }
   }
 

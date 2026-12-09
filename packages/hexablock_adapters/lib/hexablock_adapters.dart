@@ -2,6 +2,7 @@
 /// view models (layer 3, ADR-0003).
 library;
 
+export 'src/controllers/sync_controller.dart';
 export 'src/levels/asset_reader.dart';
 export 'src/levels/drift_level_repository.dart';
 export 'src/levels/level_dto.dart';
@@ -15,12 +16,21 @@ export 'src/persistence/progress_dto.dart';
 export 'src/persistence/progress_row_mapper.dart';
 export 'src/persistence/secure_session_store.dart';
 export 'src/persistence/secure_storage.dart';
+export 'src/presentation/account_view_model.dart';
 export 'src/presentation/game_view_model.dart';
 export 'src/presentation/home_view_model.dart';
+export 'src/presentation/leaderboard_view_model.dart';
 export 'src/presentation/level_select_view_model.dart';
 export 'src/presentation/settings_view_model.dart';
 export 'src/presentation/view_model.dart';
 export 'src/random/mulberry32.dart';
+export 'src/remote/api_envelope.dart';
+export 'src/remote/http_account_gateway.dart';
+export 'src/remote/http_client.dart';
+export 'src/remote/http_leaderboard_gateway.dart';
+export 'src/remote/http_level_gateway.dart';
+export 'src/remote/http_progress_gateway.dart';
+export 'src/remote/package_http_client.dart';
 export 'src/variants/drop_anchor.dart';
 export 'src/variants/hexa_fit/fit_level_mapper.dart';
 export 'src/variants/hexa_fit/fit_presenter.dart';
