@@ -1,365 +1,506 @@
-import 'dart:convert';
-
-import 'package:hexablock_adapters/hexablock_adapters.dart';
 import 'package:hexablock_application/hexablock_application.dart';
-import 'package:hexablock_engine/hexablock_engine.dart';
 import 'package:test/test.dart';
 
-/// Client-side contract tests verifying that every outbound request and inbound
-/// response of the Layer-3 HTTP gateways conforms strictly to
-/// `hexablock-api/docs/openapi.yaml` (`origin/main`, decision P-1; C-26, FR-25).
+import '../support/openapi_contract_mother.dart';
+import '../support/openapi_contract_test_api.dart';
+
+/// Shared OpenAPI 3.1 contract tests for the Layer-3 HTTP gateways (C-26,
+/// decision P-3). Every outbound request body and parameter is validated with
+/// JSON Schema 2020-12 directly against `test/contract/openapi.yaml`, and every
+/// gateway decodes the verbatim response examples from the same contract file.
 void main() {
-  final baseUrl = Uri.parse('https://api.hexablock.example/api/v1');
-  final clock = _FixedClock(DateTime.utc(2026, 11, 28, 18));
-  final gameIdPattern = RegExp(r'^[a-z][a-z0-9-]{1,31}$');
-  final levelIdPattern = RegExp(r'^[a-z][a-z0-9-]+-[0-9]{3}$');
-  final usernamePattern = RegExp(r'^[A-Za-z0-9_]{3,30}$');
-  final statKeyPattern = RegExp(r'^[a-z][a-zA-Z0-9_]{0,31}$');
-
-  void assertStatsMapSchema(Object? raw) {
-    expect(raw, isA<Map<String, Object?>>());
-    final map = raw! as Map<String, Object?>;
-    expect(map, isNotEmpty);
-    for (final entry in map.entries) {
-      expect(statKeyPattern.hasMatch(entry.key), isTrue);
-      expect(entry.value, isA<int>());
-      expect(entry.value! as int, greaterThanOrEqualTo(0));
-    }
-  }
-
-  void assertUtcIso8601(Object? raw) {
-    expect(raw, isA<String>());
-    final parsed = DateTime.parse(raw! as String);
-    expect(parsed.isUtc, isTrue);
-  }
-
-  group('OpenAPI 3.1 client contract', () {
-    test('should_emit_register_and_login_payloads_matching_openapi_schemas_when_authenticating', () async {
-      final requests = <HttpRequest>[];
-      final client = _ScriptedHttpClient((req) async {
-        requests.add(req);
-        final status = req.uri.path.endsWith('/register') ? 201 : 200;
-        return (
-          statusCode: status,
-          headers: const {'content-type': 'application/json'},
-          body: jsonEncode({
-            'success': true,
-            'data': {
-              'user': {
-                'userId': '550e8400-e29b-41d4-a716-446655440000',
-                'email': 'player@example.com',
-                'username': 'hexa_master',
-                'role': 'PLAYER',
-              },
-              'accessToken': 'eyJhbGciOiJIUzI1NiJ9.payload.sig',
-              'tokenType': 'Bearer',
-              'expiresIn': 604800,
-            },
-            'meta': {'timestamp': '2026-11-28T18:00:00.000Z'},
-          }),
-        );
-      });
-      final gateway = HttpAccountGateway(client, baseUrl, clock);
-
-      await gateway.register(
-        Credentials.forRegistration(
-          'player@example.com',
-          'hexa_master',
-          'correct horse battery staple',
-        ),
-      );
-      await gateway.signIn(
-        Credentials.forSignIn(
-          'player@example.com',
-          'correct horse battery staple',
-        ),
+  group('OpenAPI 3.1 shared schema contract — HttpAccountGateway', () {
+    test('should_match_register_request_schema_and_parse_registered_example_when_registering_player', () async {
+      final api = OpenApiContractTestApi.create().givenContractResponseExample(
+        path: '/auth/register',
+        method: 'post',
+        statusCode: '201',
+        exampleName: 'registered',
       );
 
-      // RegisterRequest: additionalProperties: false, required: email, username, password
-      final registerBody =
-          jsonDecode(requests[0].body!) as Map<String, Object?>;
-      expect(registerBody.keys.toSet(), {'email', 'username', 'password'});
-      expect(registerBody.containsKey('role'), isFalse);
-      expect(
-        usernamePattern.hasMatch(registerBody['username']! as String),
-        isTrue,
-      );
-      expect(
-        (registerBody['password']! as String).length,
-        inInclusiveRange(12, 128),
+      await api.whenRegistering(
+        OpenApiContractMother.registrationCredentials(),
       );
 
-      // LoginRequest: additionalProperties: false, required: email, password
-      final loginBody = jsonDecode(requests[1].body!) as Map<String, Object?>;
-      expect(loginBody.keys.toSet(), {'email', 'password'});
-      expect(requests[0].headers['Authorization'], isNull);
-      expect(requests[1].headers['Authorization'], isNull);
+      api.thenOutboundRequestMatchesContract(
+        path: '/auth/register',
+        method: 'post',
+      );
+      api.thenSessionWasParsed(
+        userId: '550e8400-e29b-41d4-a716-446655440000',
+        username: 'hexa_master',
+        expectedLifetime: const Duration(seconds: 604800),
+      );
     });
 
-    test('should_emit_sync_progress_requests_matching_p1_openapi_schema_when_syncing_all_modes', () async {
-      final requests = <HttpRequest>[];
-      final client = _ScriptedHttpClient((req) async {
-        requests.add(req);
-        final body = jsonDecode(req.body!) as Map<String, Object?>;
-        final gameId = body['gameId']! as String;
-        if (gameId == 'hexa-lines' || gameId == 'hexa-merge') {
-          return (
-            statusCode: 200,
-            headers: const <String, String>{},
-            body: jsonEncode({
-              'success': true,
-              'data': {
-                'gameId': gameId,
-                'progressMode': 'ENDLESS',
-                'stats': body['stats'],
-                'achievedAt': body['achievedAt'],
-              },
-              'meta': {'timestamp': '2026-11-28T18:00:00.000Z'},
-            }),
-          );
-        }
-        return (
-          statusCode: 200,
-          headers: const <String, String>{},
-          body: jsonEncode({
-            'success': true,
-            'data': {
-              'gameId': gameId,
-              'progressMode': 'LEVELS',
-              'levels': body['levels'] ?? const <Object>[],
-            },
-            'meta': {'timestamp': '2026-11-28T18:00:00.000Z'},
-          }),
+    test(
+      'should_map_validation_error_contract_example_when_register_returns_400',
+      () async {
+        final api = OpenApiContractTestApi.create()
+            .givenContractResponseExample(
+              path: '/auth/register',
+              method: 'post',
+              statusCode: '400',
+              exampleName: 'shortPassword',
+            );
+
+        await api.whenRegistering(
+          OpenApiContractMother.registrationCredentials(),
         );
-      });
-      final gateway = HttpProgressGateway(client, baseUrl);
-      final session = AuthSession(
-        '550e8400-e29b-41d4-a716-446655440000',
-        'hexa_master',
-        'jwt-token',
-        DateTime.utc(2026, 12, 5),
+
+        api.thenOutboundRequestMatchesContract(
+          path: '/auth/register',
+          method: 'post',
+        );
+        api.thenRemoteErrorWasThrown(
+          kind: RemoteErrorKind.validation,
+          code: 'VALIDATION_ERROR',
+        );
+      },
+    );
+
+    test(
+      'should_map_email_taken_contract_example_when_register_returns_409',
+      () async {
+        final api = OpenApiContractTestApi.create()
+            .givenContractResponseExample(
+              path: '/auth/register',
+              method: 'post',
+              statusCode: '409',
+              exampleName: 'emailTaken',
+            );
+
+        await api.whenRegistering(
+          OpenApiContractMother.registrationCredentials(),
+        );
+
+        api.thenOutboundRequestMatchesContract(
+          path: '/auth/register',
+          method: 'post',
+        );
+        api.thenRemoteErrorWasThrown(
+          kind: RemoteErrorKind.emailTaken,
+          code: 'EMAIL_TAKEN',
+        );
+      },
+    );
+
+    test(
+      'should_map_username_taken_contract_example_when_register_returns_409',
+      () async {
+        final api = OpenApiContractTestApi.create()
+            .givenContractResponseExample(
+              path: '/auth/register',
+              method: 'post',
+              statusCode: '409',
+              exampleName: 'usernameTaken',
+            );
+
+        await api.whenRegistering(
+          OpenApiContractMother.registrationCredentials(),
+        );
+
+        api.thenOutboundRequestMatchesContract(
+          path: '/auth/register',
+          method: 'post',
+        );
+        api.thenRemoteErrorWasThrown(
+          kind: RemoteErrorKind.usernameTaken,
+          code: 'USERNAME_TAKEN',
+        );
+      },
+    );
+
+    test('should_match_login_request_schema_and_parse_signed_in_example_when_signing_in', () async {
+      final api = OpenApiContractTestApi.create().givenContractResponseExample(
+        path: '/auth/login',
+        method: 'post',
+        statusCode: '200',
+        exampleName: 'signedIn',
       );
 
-      // 1. Endless sync (Hexa Lines)
-      await gateway.sync('hexa-lines', [
-        (
-          gameId: 'hexa-lines',
-          levelId: '',
-          best: (
-            stats: const {'score': 4250},
-            achievedAt: DateTime.utc(2026, 11, 28, 17, 40),
-          ),
-        ),
-      ], session);
-      // 2. Pull-only sync (Hexa Merge)
-      await gateway.sync('hexa-merge', const [], session);
-      // 3. Level-based sync (Hexa Fit)
-      await gateway.sync('hexa-fit', [
-        (
-          gameId: 'hexa-fit',
-          levelId: 'hexa-fit-001',
-          best: (
-            stats: const {'stars': 3, 'moves': 4, 'seconds': 22},
-            achievedAt: DateTime.utc(2026, 11, 28, 16, 10),
-          ),
-        ),
-      ], session);
-      // 4. Level-based sync (Hexa Sort)
-      await gateway.sync('hexa-sort', [
-        (
-          gameId: 'hexa-sort',
-          levelId: 'hexa-sort-001',
-          best: (
-            stats: const {'stars': 3, 'moves': 10, 'score': 130},
-            achievedAt: DateTime.utc(2026, 11, 28, 16, 25),
-          ),
-        ),
-      ], session);
+      await api.whenSigningIn(OpenApiContractMother.signInCredentials());
 
-      for (final req in requests) {
-        expect(req.method, 'PUT');
-        expect(req.uri.path, '/api/v1/progress/sync');
-        expect(req.headers['Authorization'], 'Bearer jwt-token');
-        final body = jsonDecode(req.body!) as Map<String, Object?>;
-        expect(
-          body.keys.every(
-            const {'gameId', 'stats', 'achievedAt', 'levels'}.contains,
-          ),
-          isTrue,
-        );
-        expect(gameIdPattern.hasMatch(body['gameId']! as String), isTrue);
-        // dependentRequired: stats <-> achievedAt
-        expect(
-          body.containsKey('stats'),
-          equals(body.containsKey('achievedAt')),
-        );
-        // Mutual exclusion: endless fields vs levels
-        expect(
-          body.containsKey('stats') && body.containsKey('levels'),
-          isFalse,
-        );
-        if (body.containsKey('stats')) {
-          assertStatsMapSchema(body['stats']);
-          assertUtcIso8601(body['achievedAt']);
-        }
-        if (body.containsKey('levels')) {
-          final levels = body['levels']! as List<Object?>;
-          for (final item in levels.cast<Map<String, Object?>>()) {
-            expect(item.keys.toSet(), {'levelId', 'stats', 'achievedAt'});
-            expect(levelIdPattern.hasMatch(item['levelId']! as String), isTrue);
-            assertStatsMapSchema(item['stats']);
-            assertUtcIso8601(item['achievedAt']);
-          }
-        }
-      }
+      api.thenOutboundRequestMatchesContract(
+        path: '/auth/login',
+        method: 'post',
+      );
+      api.thenSessionWasParsed(
+        userId: '550e8400-e29b-41d4-a716-446655440000',
+        username: 'hexa_master',
+        expectedLifetime: const Duration(seconds: 604800),
+      );
     });
 
-    test('should_parse_all_openapi_leaderboard_and_level_examples_when_responses_follow_contract', () async {
-      final client = _ScriptedHttpClient((req) async {
-        if (req.uri.path == '/api/v1/leaderboards/hexa-lines') {
-          return (
-            statusCode: 200,
-            headers: const <String, String>{},
-            body: jsonEncode({
-              'success': true,
-              'data': {
-                'gameId': 'hexa-lines',
-                'progressMode': 'ENDLESS',
-                'entries': [
-                  {
-                    'rank': 1,
-                    'userId': '550e8400-e29b-41d4-a716-446655440000',
-                    'username': 'hexa_master',
-                    'stats': {'score': 12480},
-                    'achievedAt': '2026-11-26T14:20:00.000Z',
-                  },
-                ],
-              },
-              'meta': {
-                'timestamp': '2026-11-28T18:00:00.000Z',
-                'pagination': {'limit': 50, 'offset': 0, 'total': 1},
-              },
-            }),
-          );
-        }
-        if (req.uri.path ==
-            '/api/v1/leaderboards/hexa-sort/levels/hexa-sort-001') {
-          return (
-            statusCode: 200,
-            headers: const <String, String>{},
-            body: jsonEncode({
-              'success': true,
-              'data': {
-                'gameId': 'hexa-sort',
-                'levelId': 'hexa-sort-001',
-                'entries': [
-                  {
-                    'rank': 1,
-                    'userId': '550e8400-e29b-41d4-a716-446655440000',
-                    'username': 'hexa_master',
-                    'stats': {'stars': 3, 'moves': 10, 'score': 130},
-                    'achievedAt': '2026-11-28T16:25:00.000Z',
-                  },
-                ],
-              },
-              'meta': {
-                'timestamp': '2026-11-28T18:00:00.000Z',
-                'pagination': {'limit': 50, 'offset': 0, 'total': 1},
-              },
-            }),
-          );
-        }
-        return (
-          statusCode: 200,
-          headers: const <String, String>{},
-          body: jsonEncode({
-            'success': true,
-            'data': {
-              'syncedAt': '2026-11-28T18:00:00.000Z',
-              'levels': [
-                {
-                  'formatVersion': 1,
-                  'gameId': 'hexa-fit',
-                  'levelId': 'hexa-fit-001',
-                  'number': 1,
-                  'version': 2,
-                  'difficulty': 1,
-                  'board': {
-                    'topology': 'hex',
-                    'shape': {
-                      'kind': 'cells',
-                      'cells': [
-                        [0, 0],
-                        [1, 0],
-                        [1, -1],
-                        [0, -1],
-                        [-1, 0],
-                        [-1, 1],
-                        [0, 1],
-                      ],
-                    },
-                  },
-                  'payload': {
-                    'pieces': [
-                      {
-                        'cells': [
-                          [0, 0],
-                          [1, -1],
-                          [0, -1],
-                        ],
-                      },
-                      {
-                        'cells': [
-                          [0, 0],
-                          [0, 1],
-                          [1, 1],
-                          [2, 0],
-                        ],
-                      },
-                    ],
-                    'par': {'moves': 5, 'seconds': 30},
-                  },
-                },
-              ],
-            },
-            'meta': {'timestamp': '2026-11-28T18:00:00.000Z'},
-          }),
+    test(
+      'should_map_invalid_credentials_contract_example_when_login_returns_401',
+      () async {
+        final api = OpenApiContractTestApi.create()
+            .givenContractResponseExample(
+              path: '/auth/login',
+              method: 'post',
+              statusCode: '401',
+              exampleName: 'invalidCredentials',
+            );
+
+        await api.whenSigningIn(OpenApiContractMother.signInCredentials());
+
+        api.thenOutboundRequestMatchesContract(
+          path: '/auth/login',
+          method: 'post',
         );
-      });
+        api.thenRemoteErrorWasThrown(
+          kind: RemoteErrorKind.invalidCredentials,
+          code: 'INVALID_CREDENTIALS',
+        );
+      },
+    );
+  });
 
-      final leaderboard = HttpLeaderboardGateway(client, baseUrl);
-      final levels = HttpLevelGateway(client, baseUrl, const LevelMapper());
+  group('OpenAPI 3.1 shared schema contract — HttpProgressGateway', () {
+    test('should_match_sync_request_schema_and_parse_endless_merged_example_when_syncing_hexa_lines', () async {
+      final api = OpenApiContractTestApi.create().givenContractResponseExample(
+        path: '/progress/sync',
+        method: 'put',
+        statusCode: '200',
+        exampleName: 'endlessMerged',
+      );
 
-      final linesBoard = await leaderboard.fetch('hexa-lines', '', 50, 0);
-      final sortLevelBoard = await leaderboard.fetch(
+      await api.whenSyncingProgress(
+        'hexa-lines',
+        OpenApiContractMother.endlessProgress(),
+        OpenApiContractMother.activeSession(),
+      );
+
+      api.thenOutboundRequestMatchesContract(
+        path: '/progress/sync',
+        method: 'put',
+      );
+      api.thenSyncSucceededWithRecords(
+        count: 1,
+        firstGameId: 'hexa-lines',
+        firstLevelId: '',
+        firstStats: const {'score': 5100},
+      );
+    });
+
+    test('should_match_sync_request_schema_when_pulling_hexa_merge_without_local_records', () async {
+      final api = OpenApiContractTestApi.create().givenContractResponseExample(
+        path: '/progress/sync',
+        method: 'put',
+        statusCode: '200',
+        exampleName: 'endlessMerged',
+      );
+
+      await api.whenSyncingProgress(
+        'hexa-merge',
+        const [],
+        OpenApiContractMother.activeSession(),
+      );
+
+      api.thenOutboundRequestMatchesContract(
+        path: '/progress/sync',
+        method: 'put',
+      );
+      api.thenSyncSucceededWithRecords(count: 1);
+    });
+
+    test('should_match_sync_request_schema_and_parse_fit_merged_example_when_syncing_hexa_fit', () async {
+      final api = OpenApiContractTestApi.create().givenContractResponseExample(
+        path: '/progress/sync',
+        method: 'put',
+        statusCode: '200',
+        exampleName: 'hexaFitMerged',
+      );
+
+      await api.whenSyncingProgress(
+        'hexa-fit',
+        OpenApiContractMother.fitProgress(),
+        OpenApiContractMother.activeSession(),
+      );
+
+      api.thenOutboundRequestMatchesContract(
+        path: '/progress/sync',
+        method: 'put',
+      );
+      api.thenSyncSucceededWithRecords(
+        count: 2,
+        firstGameId: 'hexa-fit',
+        firstLevelId: 'hexa-fit-001',
+        firstStats: const {'stars': 3, 'moves': 4, 'seconds': 22},
+      );
+    });
+
+    test('should_match_sync_request_schema_and_parse_sort_merged_example_when_syncing_hexa_sort', () async {
+      final api = OpenApiContractTestApi.create().givenContractResponseExample(
+        path: '/progress/sync',
+        method: 'put',
+        statusCode: '200',
+        exampleName: 'hexaSortMerged',
+      );
+
+      await api.whenSyncingProgress(
         'hexa-sort',
-        'hexa-sort-001',
-        50,
-        0,
+        OpenApiContractMother.sortProgress(),
+        OpenApiContractMother.activeSession(),
       );
-      final levelPage = await levels.fetchSince(null);
 
-      expect(linesBoard.single.score, 12480);
-      expect(sortLevelBoard.single.stars, 3);
-      expect(sortLevelBoard.single.moves, 10);
-      expect(sortLevelBoard.single.score, 130);
-      expect(levelPage.levels.single.header.id, 'hexa-fit-001');
-      expect(levelPage.levels.single.header.version, 2);
-      expect(levelPage.syncedAt, DateTime.utc(2026, 11, 28, 18));
+      api.thenOutboundRequestMatchesContract(
+        path: '/progress/sync',
+        method: 'put',
+      );
+      api.thenSyncSucceededWithRecords(
+        count: 1,
+        firstGameId: 'hexa-sort',
+        firstLevelId: 'hexa-sort-001',
+        firstStats: const {'stars': 3, 'moves': 10, 'score': 130},
+      );
+    });
+
+    test('should_map_future_timestamp_contract_example_when_progress_sync_returns_400', () async {
+      final api = OpenApiContractTestApi.create().givenContractResponseExample(
+        path: '/progress/sync',
+        method: 'put',
+        statusCode: '400',
+        exampleName: 'futureTimestamp',
+      );
+
+      await api.whenSyncingProgress(
+        'hexa-lines',
+        OpenApiContractMother.endlessProgress(),
+        OpenApiContractMother.activeSession(),
+      );
+
+      api.thenOutboundRequestMatchesContract(
+        path: '/progress/sync',
+        method: 'put',
+      );
+      api.thenRemoteErrorWasThrown(
+        kind: RemoteErrorKind.validation,
+        code: 'VALIDATION_ERROR',
+      );
+    });
+
+    test('should_map_level_not_found_contract_example_when_progress_sync_returns_404', () async {
+      final api = OpenApiContractTestApi.create().givenContractResponseExample(
+        path: '/progress/sync',
+        method: 'put',
+        statusCode: '404',
+        exampleName: 'levelNotFound',
+      );
+
+      await api.whenSyncingProgress(
+        'hexa-fit',
+        OpenApiContractMother.fitProgress(),
+        OpenApiContractMother.activeSession(),
+      );
+
+      api.thenOutboundRequestMatchesContract(
+        path: '/progress/sync',
+        method: 'put',
+      );
+      api.thenRemoteErrorWasThrown(
+        kind: RemoteErrorKind.notFound,
+        code: 'LEVEL_NOT_FOUND',
+      );
     });
   });
-}
 
-class _FixedClock implements IClock {
-  const _FixedClock(this._now);
-  final DateTime _now;
-  @override
-  DateTime get now => _now;
-}
+  group('OpenAPI 3.1 shared schema contract — HttpLeaderboardGateway', () {
+    test('should_match_global_leaderboard_parameters_and_parse_endless_example_when_fetching_hexa_lines', () async {
+      final api = OpenApiContractTestApi.create().givenContractResponseExample(
+        path: '/leaderboards/{gameId}',
+        method: 'get',
+        statusCode: '200',
+        exampleName: 'endlessLeaderboard',
+      );
 
-class _ScriptedHttpClient implements IHttpClient {
-  _ScriptedHttpClient(this._handler);
-  final Future<HttpResponse> Function(HttpRequest request) _handler;
-  @override
-  Future<HttpResponse> send(HttpRequest request) => _handler(request);
+      await api.whenFetchingLeaderboard('hexa-lines');
+
+      api.thenOutboundRequestMatchesContract(
+        path: '/leaderboards/{gameId}',
+        method: 'get',
+      );
+      api.thenLeaderboardWasParsed(
+        entryCount: 2,
+        topUsername: 'hexa_master',
+        topScore: 12480,
+      );
+    });
+
+    test('should_match_global_leaderboard_parameters_and_parse_fit_example_when_fetching_hexa_fit', () async {
+      final api = OpenApiContractTestApi.create().givenContractResponseExample(
+        path: '/leaderboards/{gameId}',
+        method: 'get',
+        statusCode: '200',
+        exampleName: 'hexaFitLeaderboard',
+      );
+
+      await api.whenFetchingLeaderboard('hexa-fit');
+
+      api.thenOutboundRequestMatchesContract(
+        path: '/leaderboards/{gameId}',
+        method: 'get',
+      );
+      api.thenLeaderboardWasParsed(
+        entryCount: 1,
+        topUsername: 'hexa_master',
+        topLevelsCompleted: 15,
+        topStars: 45,
+        topMoves: 150,
+        topSeconds: 412,
+      );
+    });
+
+    test('should_match_global_leaderboard_parameters_and_parse_sort_example_when_fetching_hexa_sort', () async {
+      final api = OpenApiContractTestApi.create().givenContractResponseExample(
+        path: '/leaderboards/{gameId}',
+        method: 'get',
+        statusCode: '200',
+        exampleName: 'hexaSortLeaderboard',
+      );
+
+      await api.whenFetchingLeaderboard('hexa-sort');
+
+      api.thenOutboundRequestMatchesContract(
+        path: '/leaderboards/{gameId}',
+        method: 'get',
+      );
+      api.thenLeaderboardWasParsed(
+        entryCount: 1,
+        topUsername: 'hexa_master',
+        topLevelsCompleted: 10,
+        topStars: 28,
+        topMoves: 112,
+        topScore: 1450,
+      );
+    });
+
+    test('should_match_level_leaderboard_parameters_and_parse_fit_example_when_fetching_hexa_fit_level', () async {
+      final api = OpenApiContractTestApi.create().givenContractResponseExample(
+        path: '/leaderboards/{gameId}/levels/{levelId}',
+        method: 'get',
+        statusCode: '200',
+        exampleName: 'hexaFitLevel',
+      );
+
+      await api.whenFetchingLeaderboard('hexa-fit', levelId: 'hexa-fit-001');
+
+      api.thenOutboundRequestMatchesContract(
+        path: '/leaderboards/{gameId}/levels/{levelId}',
+        method: 'get',
+      );
+      api.thenLeaderboardWasParsed(
+        entryCount: 2,
+        topUsername: 'puzzle_pro',
+        topStars: 3,
+        topMoves: 4,
+        topSeconds: 18,
+      );
+    });
+
+    test('should_match_level_leaderboard_parameters_and_parse_sort_example_when_fetching_hexa_sort_level', () async {
+      final api = OpenApiContractTestApi.create().givenContractResponseExample(
+        path: '/leaderboards/{gameId}/levels/{levelId}',
+        method: 'get',
+        statusCode: '200',
+        exampleName: 'hexaSortLevel',
+      );
+
+      await api.whenFetchingLeaderboard('hexa-sort', levelId: 'hexa-sort-001');
+
+      api.thenOutboundRequestMatchesContract(
+        path: '/leaderboards/{gameId}/levels/{levelId}',
+        method: 'get',
+      );
+      api.thenLeaderboardWasParsed(
+        entryCount: 1,
+        topUsername: 'hexa_master',
+        topStars: 3,
+        topMoves: 10,
+        topScore: 130,
+      );
+    });
+
+    test('should_map_game_has_no_levels_contract_example_when_level_leaderboard_returns_400', () async {
+      final api = OpenApiContractTestApi.create().givenContractResponseExample(
+        path: '/leaderboards/{gameId}/levels/{levelId}',
+        method: 'get',
+        statusCode: '400',
+        exampleName: 'gameHasNoLevels',
+      );
+
+      await api.whenFetchingLeaderboard('hexa-lines', levelId: 'hexa-fit-001');
+
+      api.thenOutboundRequestMatchesContract(
+        path: '/leaderboards/{gameId}/levels/{levelId}',
+        method: 'get',
+      );
+      api.thenRemoteErrorWasThrown(
+        kind: RemoteErrorKind.validation,
+        code: 'GAME_HAS_NO_LEVELS',
+      );
+    });
+  });
+
+  group('OpenAPI 3.1 shared schema contract — HttpLevelGateway', () {
+    test('should_match_list_levels_parameters_and_parse_hexa_fit_levels_example_when_fetching_levels', () async {
+      final api = OpenApiContractTestApi.create().givenContractResponseExample(
+        path: '/levels',
+        method: 'get',
+        statusCode: '200',
+        exampleName: 'hexaFitLevels',
+      );
+
+      await api.whenFetchingLevels(
+        cursor: OpenApiContractMother.levelSyncCursor(),
+      );
+
+      api.thenOutboundRequestMatchesContract(path: '/levels', method: 'get');
+      api.thenLevelPageWasParsed(
+        levelCount: 1,
+        firstLevelId: 'hexa-fit-001',
+        firstVersion: 2,
+        syncedAt: DateTime.utc(2026, 11, 28, 18),
+      );
+    });
+
+    test('should_map_invalid_timestamp_contract_example_when_list_levels_returns_400', () async {
+      final api = OpenApiContractTestApi.create().givenContractResponseExample(
+        path: '/levels',
+        method: 'get',
+        statusCode: '400',
+        exampleName: 'invalidTimestamp',
+      );
+
+      await api.whenFetchingLevels(
+        cursor: OpenApiContractMother.levelSyncCursor(),
+      );
+
+      api.thenOutboundRequestMatchesContract(path: '/levels', method: 'get');
+      api.thenRemoteErrorWasThrown(
+        kind: RemoteErrorKind.validation,
+        code: 'VALIDATION_ERROR',
+      );
+    });
+  });
+
+  group('OpenAPI 3.1 JSON Schema 2020-12 validator strictness', () {
+    test('should_reject_disallowed_property_when_validated_against_register_request_schema', () {
+      final api = OpenApiContractTestApi.create();
+
+      api.whenValidatingPayloadAgainstRequestBody(
+        path: '/auth/register',
+        method: 'post',
+        payload: const {
+          'email': 'player@example.com',
+          'username': 'hexa_master',
+          'password': 'correct horse battery staple',
+          'role': 'ADMIN',
+        },
+      );
+
+      api.thenSchemaRejectedPayload();
+    });
+  });
 }
