@@ -819,6 +819,21 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** For each pull request, every check of the CI locally and in GitHub; a smoke test of the app's adapters against the deployed API (accounts, levels, progress and leaderboards).
 - **Lessons:** A test that expects nothing to happen needs a companion that shows the action would otherwise happen.
 
+### 2026-12-09 — Shared OpenAPI 3.1 JSON Schema contract tests and CI drift check ([odd/tasks/0030-openapi-schema-contract.md](odd/tasks/0030-openapi-schema-contract.md))
+
+- **Author:** Eduard Velasco
+- **Tool / model:** Antigravity (Google) — Gemini 4 Neon (implementation, tests, CI drift check, and documentation).
+- **Task:** Implement the client side of the C-26 shared OpenAPI contract (decision P-3) without editing `lib/`: copy `docs/openapi.yaml` from `hexablock-api` `main` to `packages/hexablock_adapters/test/contract/openapi.yaml`, rewrite `openapi_contract_test.dart` using `yaml` and `json_schema` (Draft 2020-12) with `OpenApiContractMother` and `OpenApiContractTestApi` covering all four HTTP gateways, and add a Node.js CI drift check (`tool/check-openapi-sync.mjs`) to `.github/workflows/ci.yml`.
+- **Prompts (faithful paraphrase; original in Spanish):**
+  - "In `hexablock-app-contract` on `test/openapi-contract`: copy `docs/openapi.yaml` from `hexablock-api` `main` verbatim to `packages/hexablock_adapters/test/contract/openapi.yaml`; rewrite `openapi_contract_test.dart` using `yaml` and `json_schema` (JSON Schema 2020-12 dev dependency, justified in the PR) to validate every outbound request of all four HTTP gateways against their OpenAPI `requestBody`/parameter schemas and decode every contract response example without hand-written regexes, following Testing API, Object Mother, AAA, and naming rules; add a `tool/` script that fetches `hexablock-api` `main`'s `docs/openapi.yaml` and fails CI if the copy drifts."
+- **Result:** Copied `openapi.yaml` verbatim; added `yaml` (`^3.1.4`) and `json_schema` (`^5.2.2`) dev dependencies in `packages/hexablock_adapters/pubspec.yaml`; created `OpenApiContractMother` and `OpenApiContractTestApi` in `packages/hexablock_adapters/test/support/` and replaced the 3 regex tests in `openapi_contract_test.dart` with 21 JSON Schema 2020-12 contract tests covering `HttpAccountGateway`, `HttpProgressGateway`, `HttpLeaderboardGateway`, `HttpLevelGateway`, and negative schema rejection; added `tool/check-openapi-sync.mjs`, `tool/check-openapi-sync.test.mjs`, npm scripts (`sync:openapi`, `check:openapi-sync`), CI workflow step in `.github/workflows/ci.yml`, and `odd/tasks/0030-openapi-schema-contract.md`.
+- **Team modifications:** Pending draft PR review.
+- **Errors and corrections:**
+  - Initial `JsonSchema.create` call omitted `fetchedFromUri`, causing `json_schema` to resolve `./schemas/level.schema.json` against `/` instead of invoking `RefProvider.sync`; passing `fetchedFromUri: Uri.parse('https://hexablock.local/docs/openapi.yaml')` fixed external ref resolution without network calls.
+  - Initial hand-written assertions in `openapi_contract_test.dart` guessed `Hexa_Master` and single-entry leaderboards instead of the verbatim `openapi.yaml` examples (`hexa_master`, 2 entries in `endlessLeaderboard` and `hexaFitLevel`) — caught immediately by `flutter test` and updated to the exact contract values.
+- **Verification:** `node tool/check-openapi-sync.mjs` (in sync with `hexablock-api` `main`), `node --test "tool/**/*.test.mjs"`, `node tool/check-architecture.mjs` (5/5 OK), `node tool/check-test-names.mjs` (644 tests OK), `dart format --output=none --set-exit-if-changed .`, `flutter analyze --fatal-infos` (0 issues), and `flutter test` in `packages/hexablock_adapters` (141 passed, up from 123).
+- **Lessons:** Passing `fetchedFromUri` with a synthetic base URI lets Dart's `json_schema` route relative external `$ref`s to a deterministic offline `RefProvider.sync`, and feeding verbatim OpenAPI examples directly into gateway tests immediately exposes any assumed fixture mismatch.
+
 ## Critical evaluation
 
 - **Approximate share of code with AI assistance:** TODO (updated at the end of the project).
