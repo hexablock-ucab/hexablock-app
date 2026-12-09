@@ -12,6 +12,8 @@
     "test:tool": "node --test \"tool/**/*.test.mjs\"",
     "sync:levels": "node tool/sync-levels.mjs",
     "check:levels-sync": "node tool/sync-levels.mjs --check",
+    "sync:openapi": "node tool/check-openapi-sync.mjs --update",
+    "check:openapi-sync": "node tool/check-openapi-sync.mjs",
     "generate:ui": "node tool/generate-ui.mjs",
     "check:ui": "node tool/generate-ui.mjs --check"
   },

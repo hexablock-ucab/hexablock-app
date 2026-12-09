@@ -45,6 +45,11 @@ jobs:
         if: hashFiles('app/assets/levels/source.json') != ''
         run: node tool/sync-levels.mjs --check
 
+      # docs/openapi.yaml in hexablock-api is the single source of the API contract (C-26, decision P-3).
+      # The build fails when the app's copy differs from hexablock-api main.
+      - name: OpenAPI contract in sync with hexablock-api
+        run: node tool/check-openapi-sync.mjs
+
       - name: Detect Dart workspace
         id: detect
         run: echo "present=$([ -f pubspec.yaml ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
