@@ -393,11 +393,12 @@ export function generate(json, { domainModel, template, cytoscape } = {}) {
     return `note right of ${c.name} : ${text}`;
   }
 
+  // Arial, the default font, has no black diamond: the logical font Dialog falls back to one that does.
   const LEGEND = [
     'legend right',
     '  <b>Layer</b> (docs/diagrams/README.md)',
     '  <color:#D4A300>▲</color> domain   <color:#7E57C2>■</color> application',
-    '  <color:#2F6DB5>●</color> interface adapters   <color:#5F6B7A>◆</color> frameworks and drivers',
+    '  <color:#2F6DB5>●</color> interface adapters   <color:#5F6B7A><font:Dialog>◆</font></color> frameworks and drivers',
     '  ◄ input port   ► output port (in the color of its layer)',
     '  {exception E}: the operation raises E. An attribute drawn as a line is not repeated.',
     '  A class without members belongs to another view.',

@@ -63,6 +63,15 @@ test('should_draw_every_constructor_without_create_or_return_type_when_generated
   for (const [file, text] of files) assert.doesNotMatch(text, /«create»|\{readOnly\}|\[0\.\.1\]/, file);
 });
 
+test('should_write_the_frameworks_mark_in_a_font_that_has_it_when_a_view_draws_the_legend', () => {
+  const { files } = generateRepo(ROOT);
+
+  const views = [...files].filter(([file, text]) => file.endsWith('.puml') && text.includes('frameworks and drivers'));
+
+  assert.ok(views.length > 0);
+  for (const [file, text] of views) assert.match(text, /<font:Dialog>◆<\/font>/, file);
+});
+
 test('should_show_void_when_an_operation_returns_nothing', () => {
   const model = loadModel();
 
