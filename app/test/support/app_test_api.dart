@@ -679,6 +679,13 @@ class AppTestApi {
     );
   }
 
+  /// The label of the statistic [labelKey] reads as written in the strings,
+  /// without capitals (spec §2.3, §12 e).
+  void thenTheStatLabelReads(String labelKey) {
+    final label = const AppStrings(Language.es).text(labelKey);
+    expect(find.text(label), findsOneWidget);
+  }
+
   /// The statistic [labelKey] of the game screen does not show [value].
   void thenTheStatIsNot(String labelKey, String value) {
     final label = const AppStrings(Language.es).text(labelKey).toUpperCase();
