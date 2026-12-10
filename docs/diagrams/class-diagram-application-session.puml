@@ -153,13 +153,15 @@ package "hexablock_application / session" {
     -fill : String
     -isPlaced : bool
     -canRotate : bool
+    -layers : List<String>
     --
-    +PieceView(slot : int, cells : List<List<int>>, fill : String, isPlaced : bool, canRotate : bool)
+    +PieceView(slot : int, cells : List<List<int>>, fill : String, isPlaced : bool, canRotate : bool, layers : List<String>)
     +slot() : int
     +cells() : List<List<int>>
     +fill() : String
     +isPlaced() : bool
     +canRotate() : bool
+    +fills() : List<String>
   }
   class SessionUpdate << (■,#7E57C2) Response Model >> #ECE2F7 {
     -effects : List<Effect>
