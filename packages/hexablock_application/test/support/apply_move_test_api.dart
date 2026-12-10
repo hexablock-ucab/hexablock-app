@@ -403,7 +403,9 @@ class ApplyMoveTestApi {
   }
 }
 
-/// In-memory state codec storing live states behind opaque string keys.
+/// In-memory state codec storing live states behind opaque string keys; it
+/// refuses a payload it never encoded, as a real codec refuses a payload of
+/// an older format (check `saved-game`).
 class InMemoryStateCodec<TState> implements IStateCodec<TState> {
   final Map<String, TState> _store = {};
   var _nextId = 0;
@@ -417,7 +419,8 @@ class InMemoryStateCodec<TState> implements IStateCodec<TState> {
 
   @override
   TState decode(String payload) =>
-      _store[payload] ?? (throw StateError('unknown payload "$payload"'));
+      _store[payload] ??
+      (throw InvalidValueError('unknown payload "$payload"', 'saved-game'));
 }
 
 /// Codec that always returns an empty payload, for testing invariants.
@@ -494,9 +497,10 @@ class _SortTestPresenter implements IVariantPresenter<SortMove, SortState> {
   @override
   bool understands(PlayerIntent intent) => intent.gesture == Gesture.tap;
 
+  // A tap places the stack of the first slot that holds one.
   @override
   SortMove toMove(PlayerIntent intent, SortState state) =>
-      (at: Coordinate(intent.cell));
+      (slot: state.offered.keys.first, at: Coordinate(intent.cell));
 
   @override
   SessionView present(SortState state, PhaseKind phase) => SessionView(
@@ -748,14 +752,8 @@ class SortTestModule implements IVariantModule {
     const c = TileColor.values;
     final source = isLose
         ? FixedPieceSource<ColorStack>([
-            ColorStack([c[0]]),
-            ColorStack([c[1]]),
-            ColorStack([c[2]]),
-            ColorStack([c[3]]),
-            ColorStack([c[4]]),
-            ColorStack([c[5]]),
-            ColorStack([c[0]]),
-            ColorStack([c[1]]),
+            // Three trays of three stacks fill the board of 7 cells.
+            for (var i = 0; i < 9; i++) ColorStack([c[i % 6]]),
           ])
         : FixedPieceSource<ColorStack>([
             ColorStack(List.filled(5, c[0])),
