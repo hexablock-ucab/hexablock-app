@@ -1,5 +1,5 @@
 {
   "repository": "https://github.com/hexablock-ucab/hexablock-api.git",
-  "ref": "main",
-  "commit": "41eec01055b2f96de2dee8106087c88310a0e26a"
+  "ref": "feat/sort-three-stacks",
+  "commit": "c2543da2457094e4b22e7e4dd7a3dba4d4533997"
 }
