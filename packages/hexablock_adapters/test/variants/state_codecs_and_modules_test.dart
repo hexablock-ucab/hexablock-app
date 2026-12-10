@@ -212,6 +212,30 @@ void main() {
       expect(resumed.view.elapsedSeconds, 61);
     });
 
+    test('should_refuse_a_sort_save_when_it_offers_one_stack_as_before_the_tray_of_three', () {
+      final level = SortLevelMapper(
+        topologies,
+        levelMapper,
+      ).toLevel(readBundledLevel('hexa-sort', 1));
+      final codec = SortStateMapper(hexTopology, level.trayFrom(Mulberry32(0)));
+      const oldFormat =
+          '{"cells":[[0,0]],"stacks":[],"offered":["red"],'
+          '"cursor":0,"goals":0,"moves":0,"score":0}';
+
+      SortState decoding() => codec.decode(oldFormat);
+
+      expect(
+        decoding,
+        throwsA(
+          isA<InvalidValueError>().having(
+            (e) => e.check,
+            'check',
+            'sort-state',
+          ),
+        ),
+      );
+    });
+
     test(
       'should_round_trip_sort_state_and_seeded_tray_sequence_when_decoded',
       () {
@@ -223,9 +247,11 @@ void main() {
         final factory = HexaSortFactory(level, random);
         final original = const GameAssembler().newGame(factory);
         original.engine.submit((
+          slot: 0,
           at: original.engine.state.board.coordinates[0],
         ));
         original.engine.submit((
+          slot: 2,
           at: original.engine.state.board.coordinates[1],
         ));
         final before = original.engine.state;
@@ -238,20 +264,24 @@ void main() {
         expect(restored.goals, before.goals);
         expect(restored.score, before.score);
         expect(restored.sourceCursor, before.sourceCursor);
-        expect(restored.offered.tiles, before.offered.tiles);
+        expect(restored.tray.capacity, 3);
+        expect(restored.offered.keys, [1]);
+        expect(restored.offered[1]!.tiles, before.offered[1]!.tiles);
         expect(
           restored.board.occupied.map((k, v) => MapEntry(k, v.tiles)),
           before.board.occupied.map((k, v) => MapEntry(k, v.tiles)),
         );
 
-        // Next 4 moves produce the exact same tray sequence and board state.
+        // The next 4 moves use the last stack and a refilled tray: both
+        // games offer the same stacks and keep the same cursor.
         for (var i = 2; i < 6; i++) {
           final target = original.engine.state.board.coordinates[i];
-          original.engine.submit((at: target));
-          resumed.engine.submit((at: target));
+          final slot = original.engine.state.offered.keys.first;
+          original.engine.submit((slot: slot, at: target));
+          resumed.engine.submit((slot: slot, at: target));
           expect(
-            resumed.engine.state.offered.tiles,
-            original.engine.state.offered.tiles,
+            resumed.engine.state.offered.map((k, v) => MapEntry(k, v.tiles)),
+            original.engine.state.offered.map((k, v) => MapEntry(k, v.tiles)),
           );
           expect(
             resumed.engine.state.sourceCursor,
@@ -364,8 +394,8 @@ void main() {
         // 1. Play Sort level 1, make 2 moves, and leave.
         await startGame.execute('hexa-sort', 'hexa-sort-001', listener);
         final sortCells = sessions.active.view.board.cells;
-        await applyMove.execute(PlayerIntent.tap(sortCells[0].position));
-        await applyMove.execute(PlayerIntent.tap(sortCells[1].position));
+        await applyMove.execute(PlayerIntent.drop(0, sortCells[0].position));
+        await applyMove.execute(PlayerIntent.drop(1, sortCells[1].position));
         final sortMovesBeforeLeave = sessions.active.view.stats;
         final sortTrayBeforeLeave = sessions.active.view.tray.single.cells;
         await leaveGame.execute();
