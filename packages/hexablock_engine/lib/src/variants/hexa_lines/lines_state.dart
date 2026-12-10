@@ -3,8 +3,8 @@ import '../../core/board/tile_color.dart';
 import '../../core/errors/invalid_value_error.dart';
 import '../../core/geometry/coordinate.dart';
 import '../../core/pieces/piece_source.dart';
+import '../../core/pieces/tray.dart';
 import 'lines_piece.dart';
-import 'tray.dart';
 
 /// Place the piece of [slot] with its origin at [at] (FR-32).
 typedef LinesMove = ({int slot, Coordinate at});
@@ -16,13 +16,13 @@ typedef LinesMove = ({int slot, Coordinate at});
 /// new state while preserving invariants. Saved whole for FR-16 through the
 /// unnamed constructor and [sourceCursor].
 class LinesState {
-  /// Builds or restores a state from every field; refuses negative `score`
-  /// (`lines-score`), negative `streak` (`lines-streak`),
+  /// Builds or restores a state from every field; refuses a tray without
+  /// three slots (`tray-slots`, FR-31), negative `score` (`lines-score`), negative `streak` (`lines-streak`),
   /// `cellsPlacedLastMove` outside `0 .. 5` (`lines-cells-placed`), or
   /// negative `linesClearedLastMove` (`lines-cleared`).
   LinesState(
     Board<TileColor> board,
-    Tray tray,
+    Tray<LinesPiece> tray,
     int score,
     int streak,
     IPieceSource<LinesPiece> source,
@@ -35,6 +35,12 @@ class LinesState {
       _source = source,
       _cellsPlacedLastMove = cellsPlacedLastMove,
       _linesClearedLastMove = linesClearedLastMove {
+    if (tray.capacity != _traySlots) {
+      throw InvalidValueError(
+        'a Hexa Lines tray has $_traySlots slots, not ${tray.capacity}',
+        'tray-slots',
+      );
+    }
     if (score < 0) {
       throw InvalidValueError('score $score is below 0', 'lines-score');
     }
@@ -57,17 +63,20 @@ class LinesState {
 
   static const int _maxCellsPerMove = 5;
 
+  /// The pieces the tray offers at once (FR-31).
+  static const int _traySlots = 3;
+
   /// A new game on [board], drawing its first tray from [source].
   static LinesState start(
     Board<TileColor> board,
     IPieceSource<LinesPiece> source,
   ) {
-    final refill = Tray(const [null, null, null]).refilled(source);
+    final refill = Tray<LinesPiece>.empty(_traySlots).refilled(source);
     return LinesState(board, refill.tray, 0, 0, refill.source, 0, 0);
   }
 
   final Board<TileColor> _board;
-  final Tray _tray;
+  final Tray<LinesPiece> _tray;
   final int _score;
   final int _streak;
   final IPieceSource<LinesPiece> _source;
