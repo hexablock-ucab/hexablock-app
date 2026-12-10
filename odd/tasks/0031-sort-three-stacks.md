@@ -90,10 +90,32 @@ node --test "tool/**/*.test.mjs"
 
 | Spec | Evidence | Verdict |
 |---|---|---|
+| S1 | `test/core/tray_test.dart`: `should_offer_one_piece_per_slot_in_draw_order_when_an_empty_tray_is_refilled`, `should_be_empty_when_every_slot_was_taken`, `should_keep_the_other_pieces_offered_when_one_slot_is_taken` and the `tray-slots` refusals | Pass |
+| S2 | Every Hexa Lines test passes unchanged; `should_refuse_a_tray_when_it_does_not_have_three_slots` | Pass |
+| S3 | `should_place_the_chosen_stack_and_keep_the_other_two_offered_when_the_player_picks_a_slot`, `should_keep_the_last_stack_offered_when_two_of_the_three_are_used` | Pass |
+| S4 | Empty-slot and taken-cell tests in `hexa_sort_game_test.dart`; `sort-slot` in `sort_state_test.dart` | Pass |
+| S5 | `should_offer_three_new_stacks_when_the_three_offered_are_used`, `should_refill_the_tray_after_the_cascade_when_the_last_stack_completes_a_block` | Pass |
+| S6 | `should_offer_the_same_three_stacks_when_two_games_start_with_the_same_seed`, `should_give_the_same_trays_when_two_sources_have_the_same_seed`; bundled-levels test vector | Pass |
+| S7 | `should_lose_when_the_board_is_full_and_the_goal_is_not_met` and the win tests, unchanged | Pass |
+| S8 | `should_refuse_a_sort_save_when_it_offers_one_stack_as_before_the_tray_of_three`, `should_discard_the_save_and_start_its_level_again_when_the_saved_game_cannot_be_read`, slot round trip in `state_codecs_and_modules_test.dart` | Pass |
+| S9 | `should_let_the_player_pick_or_drag_a_stack_when_sort_is_presented`, `should_place_the_chosen_stack_when_the_screen_drops_its_slot_on_an_empty_cell`; widget test `should_place_the_picked_stack_when_the_player_taps_the_middle_of_the_sort_board` | Pass |
+| S10 | `hexablock-api` `tool/simulate-sort.mjs` and its test "stored thresholds equal suggestions"; levels copied with `node tool/sync-levels.mjs --ref feat/sort-three-stacks` | Pass; see Q1 |
+
+Every command above ran green on each commit, alone, in a separate worktree: 640 tests, engine coverage 98.1 %, application 97.1 %.
 
 ## Open questions
+
+- **Q1.** Task 0003 of `hexablock-api` asks the greedy player to win 75 % of each level. Levels 9 and 10 were at 46 % and 34 % with one stack; with three they reach 70 % and 60 %. The API dropped that check in its own commit. Keep the levels, lower the bar for the last two, or make them easier?
+- **Q2.** A2 and A3 above are proposals, not changes: replace `Board.occupied` (`Map`) with a query and add `withContentsReplaced`; one JSON helper for the four state mappers; hint and timed-game maps of `composition_root` moved into `IVariantModule`.
+- **Q3.** `TrayUse.given` has no user now. Remove it here or in the game-screen rework?
+- **Q4.** The app CI compares the levels with `hexablock-api` `main`; it fails until the API pull request merges, then the levels are synced again from `main`.
+- **Q5.** Differences with the demo `ronda-2.html`: the target silhouette G3 (color at 30 %, ivory outline with halo), the lift to ×1.04, the 120 ms fade back to the tray and the refill animation are not built; the drop uses the existing valid and invalid shading. A stack in the tray is one hex cell that shows its tiles as layers, not a drawn pile.
+- **Q6.** The retune changed the seeds of levels 1, 4, 6, 8 and 10 (every version raised by 1); a player's best result of those levels was made on another board.
 
 ## Log
 
 - 2026-12-10 — Request from Eduard (prompt 1 of 6, original in Spanish): "Antes de empezar, prepara el entorno tú mismo: junto a este repositorio deben estar hexablock-api y hexablock-workspace (si falta alguno, clónalo de https://github.com/hexablock-ucab/<nombre>). En hexablock-workspace haz git fetch, git checkout docs/trabajo-nocturno-2026-12-01 y git pull; si tiene cambios sin guardar, no los toques y avísame. Si falta alguna herramienta (Flutter, un navegador), instálala o dime qué hace falta. Después lee y ejecuta ../hexablock-workspace/prompts/2026-12-08-noche/F-sort-tres-pilas.md y respeta ../hexablock-workspace/prompts/2026-12-08-noche/00-comun.md. Trabaja en una rama nueva desde origin/main. Haz commit y push al cerrar cada paso. No uses AskUserQuestion ni subagentes."
 - 2026-12-10 — Phase 1 audit written (above). A1 is fixed in this branch; A2 and A3 are proposals for Eduard.
+- 2026-12-10 — Eduard also asked, through Valentina, that the result look like the demo `ronda-2.html` (three stacks with all their tiles, dragged to any empty cell, a new tray after the three and the cascade). Q5 lists what is not built.
+- 2026-12-10 — Steps closed, each with its commits pushed: generic tray (S1, S2); Sort tray of three (S3 to S7, S9); old saves discarded (S8); thresholds retuned in `hexablock-api` and synced (S10); FR-51, SORT-5, SORT-6, class model and diagram images. Flutter 3.47.8 ran in Docker because macOS 13 cannot run it.
+- 2026-12-10 — Verdict: all specs pass. Open questions Q1 to Q6 go to Eduard in the pull request.
