@@ -13,6 +13,7 @@ import '../l10n/app_strings.dart';
 import '../rendering/board_palette.dart';
 import '../rendering/board_renderer.dart';
 import '../screen_keys.dart';
+import '../theme/hexablock_theme.dart';
 import 'dragged_piece.dart';
 
 /// The unified game screen for every registered variant (FR-03 to FR-08,
@@ -1282,7 +1283,12 @@ class _Stat extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(label.toUpperCase(), style: theme.textTheme.labelMedium),
-        Text(value, style: theme.textTheme.headlineSmall),
+        Text(
+          value,
+          style: theme.textTheme.headlineSmall?.copyWith(
+            fontFeatures: HexaBlockTheme.tabularFigures,
+          ),
+        ),
       ],
     );
   }

@@ -3,7 +3,7 @@
  * Every mockup in docs/ui/src imports this file, so a change of color, type or
  * shape is made once here (the same "one engine" idea, applied to the UI).
  * Token names are meant to map one to one to the Flutter ThemeData later.
- * Fonts: Fredoka and Nunito, SIL Open Font License 1.1 (see fonts/OFL-*.txt).
+ * Fonts: Geist, SIL Open Font License 1.1 (see app/assets/fonts/OFL-Geist.txt).
  */
 
 @font-face { font-family: "Fredoka"; font-weight: 500; src: url("fonts/fredoka-latin-500-normal.woff2") format("woff2"); }
@@ -78,9 +78,9 @@
   --variant-sort: #ECEAE6;
   --variant-merge: #ECEAE6;
 
-  /* Type */
-  --font-display: "Fredoka", system-ui, sans-serif;
-  --font-body: "Nunito", system-ui, sans-serif;
+  /* Type (spec §2.3) */
+  --font-display: "Geist", system-ui, sans-serif;
+  --font-body: "Geist", system-ui, sans-serif;
 
   /* Shape and spacing */
   --radius-s: 12px;

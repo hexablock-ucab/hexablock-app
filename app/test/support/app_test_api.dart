@@ -255,8 +255,11 @@ class AppTestApi {
       _tap(ScreenKeys.language(languageCode));
 
   /// The player picks the light theme.
-  Future<void> whenThePlayerPicksTheLightTheme() =>
-      _tap(ScreenKeys.theme(ThemeChoice.light.name));
+  Future<void> whenThePlayerPicksTheLightTheme() async {
+    final target = ScreenKeys.theme(ThemeChoice.light.name);
+    await _scrollTo(ScreenKeys.settings, target);
+    await _tap(target);
+  }
 
   /// The player picks level [level] on the level select.
   Future<void> whenThePlayerPicksTheLevel(int level) =>

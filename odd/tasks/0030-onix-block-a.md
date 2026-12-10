@@ -37,7 +37,7 @@ The app currently uses the earlier neon-arcade palette, Fredoka/Nunito font toke
 ## Tasks
 
 - [x] **T1** (S1) Step 1 — Ónix dark and light tokens in `tokens.css`, regenerate `tokens.json` and `design_tokens.g.dart`, verify NFR-07(a) contrast, commit & push.
-- [ ] **T2** (S2) Step 2 — Bundle Geist fonts, wire `pubspec.yaml`, `HexaBlockTheme`, HUD tabular figures, credits and `LicenseRegistry`, commit & push.
+- [x] **T2** (S2) Step 2 — Bundle Geist fonts, wire `pubspec.yaml`, `HexaBlockTheme`, HUD tabular figures, credits and `LicenseRegistry`, commit & push.
 - [ ] **T3** (S3) Step 3 — Create `OnixMotion`, replace literal durations in `app/lib/`, add tests/checks, update `AI_USAGE.md`, commit & push.
 - [ ] **T4** Visual comparison at 390 and 360 width against `ronda-2.html` and open draft PR.
 
@@ -46,7 +46,7 @@ The app currently uses the earlier neon-arcade palette, Fredoka/Nunito font toke
 | Spec | Evidence | Verdict |
 |---|---|---|
 | S1 | `app/test/theme/design_tokens_test.dart`, `tool/generate-ui.test.mjs`, `node tool/generate-ui.mjs --check` (631 Dart + 71 tool tests pass) | PASS |
-| S2 | `app/test/theme/typography_test.dart`, `app/test/settings/credits_test.dart` | Pending |
+| S2 | `app/test/theme/typography_test.dart`, `app/test/settings/credits_test.dart` | PASS |
 | S3 | `app/test/theme/onix_motion_test.dart` | Pending |
 
 ## Open questions
