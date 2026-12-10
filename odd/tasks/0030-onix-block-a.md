@@ -1,6 +1,6 @@
 # 0030 — Ónix UI Block A (steps 1, 2 and 3: tokens, Geist font and motion constants)
 
-- **Status:** In progress
+- **Status:** Verifying
 - **Owner:** Eduard Velasco
 - **Branch / PR:** `feat/onix-a` · draft PR
 - **Requirements:** FR-10, FR-18, NFR-07, C-31
@@ -36,18 +36,18 @@ The app currently uses the earlier neon-arcade palette, Fredoka/Nunito font toke
 
 ## Tasks
 
-- [x] **T1** (S1) Step 1 — Ónix dark and light tokens in `tokens.css`, regenerate `tokens.json` and `design_tokens.g.dart`, verify NFR-07(a) contrast, commit & push.
-- [x] **T2** (S2) Step 2 — Bundle Geist fonts, wire `pubspec.yaml`, `HexaBlockTheme`, HUD tabular figures, credits and `LicenseRegistry`, commit & push.
-- [ ] **T3** (S3) Step 3 — Create `OnixMotion`, replace literal durations in `app/lib/`, add tests/checks, update `AI_USAGE.md`, commit & push.
+- [x] **T1** (S1) Step 1 — Ónix dark and light tokens in `tokens.css`, regenerate `tokens.json` and `design_tokens.g.dart`, verify NFR-07(a) contrast, commit & push (`e726674`).
+- [x] **T2** (S2) Step 2 — Bundle Geist fonts, wire `pubspec.yaml`, `HexaBlockTheme`, HUD tabular figures, credits and `LicenseRegistry`, commit & push (`da5b6bc`).
+- [x] **T3** (S3) Step 3 — Create `OnixMotion`, replace literal durations in `app/lib/`, add tests/checks, update `AI_USAGE.md`, commit & push.
 - [ ] **T4** Visual comparison at 390 and 360 width against `ronda-2.html` and open draft PR.
 
 ## Verification
 
 | Spec | Evidence | Verdict |
 |---|---|---|
-| S1 | `app/test/theme/design_tokens_test.dart`, `tool/generate-ui.test.mjs`, `node tool/generate-ui.mjs --check` (631 Dart + 71 tool tests pass) | PASS |
+| S1 | `app/test/theme/design_tokens_test.dart`, `tool/generate-ui.test.mjs`, `node tool/generate-ui.mjs --check` | PASS |
 | S2 | `app/test/theme/typography_test.dart`, `app/test/settings/credits_test.dart` | PASS |
-| S3 | `app/test/theme/onix_motion_test.dart` | Pending |
+| S3 | `app/test/theme/onix_motion_test.dart`, `tool/architecture-rules.json`, `tool/check-architecture.mjs` | PASS |
 
 ## Open questions
 

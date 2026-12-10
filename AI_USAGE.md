@@ -85,6 +85,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-08 | [Client API integration, offline sync, accounts, and leaderboards (N5)](#2026-12-08--client-api-integration-offline-sync-accounts-and-leaderboards-n5-oddtasks0023-api-client-syncmd) |
 | 2026-12-08 | [Client API branch updated with `main`](#2026-12-08--client-api-branch-updated-with-main-oddtasks0023-api-client-syncmd) |
 | 2026-12-08 | [Review and merge of #47, #51, #52 and #46, and the diagram images](#2026-12-08--review-and-merge-of-47-51-52-and-46-and-the-diagram-images-oddtasks0029-render-diagramsmd) |
+| 2026-12-10 | [Ónix UI Block A: design tokens, Geist font and motion constants](#2026-12-10--ónix-ui-block-a-design-tokens-geist-font-and-motion-constants-oddtasks0030-onix-block-amd) |
 
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
@@ -819,6 +820,36 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** For each pull request, every check of the CI locally and in GitHub; a smoke test of the app's adapters against the deployed API (accounts, levels, progress and leaderboards).
 - **Lessons:** A test that expects nothing to happen needs a companion that shows the action would otherwise happen.
 
+### 2026-12-10 — Ónix UI Block A: design tokens, Geist font and motion constants ([odd/tasks/0030-onix-block-a.md](odd/tasks/0030-onix-block-a.md))
+
+- **Author:** Eduard Velasco
+- **Tool / model:** Google Antigravity — Gemini 4 Neon (main agent), Gemini Flash (browser subagent for prototype and app visual comparison).
+- **Task:** Implement Block A (steps 1, 2 and 3 of `ESPECIFICACION-IMPLEMENTACION.md` §15) of the Ónix visual direction on branch `feat/onix-a`: dark and light tokens in `tokens.css` regenerated to `tokens.json` and `design_tokens.g.dart` with NFR-07(a) WCAG contrast checks; bundled Geist Regular/SemiBold fonts with tabular numerals in the HUD, credits and `LicenseRegistry`; and `OnixMotion` holding every animation curve and duration with zero literal `Duration(...)` outside it (FR-10, FR-18, NFR-07, C-31).
+- **Prompt (verbatim, Spanish):**
+  > Construye el bloque A (pasos 1, 2 y 3) de la interfaz Ónix de HexaBlock.
+  >
+  > Lee primero, enteros: ../hexablock-workspace/design/ESPECIFICACION-IMPLEMENTACION.md y AGENTS.md de este repositorio. La referencia visual y sonora es ../hexablock-workspace/design/2026-12-08-direcciones/claude/ronda-2.html: ábrela en un navegador y lee su código para copiar los valores. La especificación manda sobre tu criterio y sobre el prototipo donde ella lo diga. No inventes colores, tamaños, tiempos, textos ni sonidos: si falta un valor, tómalo del prototipo y anótalo en el PR.
+  >
+  > Reglas:
+  > - Un commit por paso, y push al terminar cada uno. Un paso está hecho solo si cumple su condición «Hecho cuando» de la sección 15.
+  > - Rama feat/onix-a, desde main. Un PR en borrador por bloque; esto sustituye al «un PR por paso» de la sección 15.
+  > - Restiliza sin quitar funciones, accesos ni textos que la app ya tiene (6.7). No copies del prototipo tableros iniciales, piezas ni datos de ejemplo.
+  > - No cambies las reglas del motor. Si un paso necesita que el motor devuelva algo más, hazlo genérico, sin nada específico de una variante en el núcleo, y respeta las capas de AGENTS.md.
+  > - No debilites pruebas ni chequeos. Antes de cada push: flutter analyze --fatal-infos, dart format, las pruebas y los chequeos de tool/.
+  > - Tarea ODD y AI_USAGE.md según AGENTS.md, con este prompt copiado tal cual.
+  > - Al terminar, di qué quedó, qué no pudiste igualar al prototipo y adjunta capturas a 390 y 360 de ancho. No digas que algo se ve igual si no lo comparaste.
+- **Result:** Three granular commits on `feat/onix-a` (one per step) and one draft PR:
+  - Step 1: Ónix dark (§2.2, §3.2) and light (§14.1) color tokens in `docs/ui/src/tokens.css`; `tool/generate-ui.mjs` extended to parse `tokens.css` → `docs/ui/tokens.json` → `app/lib/theme/design_tokens.g.dart`; `HexaBlockTheme` container colors aligned (`primaryContainer`/`surfaceContainerHigh`/`errorContainer` mapped to `surface-2`); `BoardPalette` updated for `merge-4096..16384`; WCAG 2.x contrast test suite (`design_tokens_test.dart`) covering every Table 12 pair and tile ink contrast.
+  - Step 2: Official `Geist-Regular.ttf`, `Geist-SemiBold.ttf` and `OFL-Geist.txt` (SIL OFL 1.1) added to `app/assets/fonts/` and declared in `app/pubspec.yaml` and `tokens.css`; `HexaBlockTheme` configured with `Geist` and `FontFeature.tabularFigures()`; HUD figures, board labels and leaderboard numbers updated with tabular figures; Geist credited in `THIRD_PARTY_NOTICES.md`, `CreditsScreen` (ES/EN), and registered in `LicenseRegistry`; `typography_test.dart` added.
+  - Step 3: `OnixMotion` created in `app/lib/theme/onix_motion.dart` with all §4.1 curves and §4.2 timings; literal `Duration(...)` replaced in `game_screen.dart`; `no-literal-durations-outside-onix-motion` rule added to `tool/architecture-rules.json` and `onix_motion_test.dart` added.
+- **Team modifications:** Pending review on the draft pull request.
+- **Errors and corrections:**
+  - Setting `primary` to ivory (`#F3EEE4` dark) / charcoal (`#17181B` light) would have caused Flutter's default `ColorScheme.primaryContainer` to equal `primary`, producing unreadable ivory-on-ivory text on `HomeScreen` and `LeaderboardScreen` — caught during pre-edit inspection of `colorScheme.*` usages and prevented by setting explicit `primaryContainer`, `onPrimaryContainer`, `surfaceContainerHigh`, `errorContainer`, and `onErrorContainer` in `HexaBlockTheme`.
+  - First Step 1 commit failed in `commitlint` because `npm install` had not been run in the new worktree — resolved by running `npm install` and removing the untracked `package-lock.json`.
+  - Applying Geist's 15 px / 1.45 body scale pushed the theme segmented button in `SettingsScreen` below the lazy `ListView` fold in the 600 px test viewport, failing `should_keep_the_light_theme_when_the_player_picks_it` — caught by `node tool/run-tests.mjs` and fixed by scrolling to the target in `AppTestApi.whenThePlayerPicksTheLightTheme()`, matching the existing pattern of `whenThePlayerOpensTheCredits()`.
+- **Verification:** `dart format --output=none --set-exit-if-changed .`, `flutter analyze --fatal-infos --fatal-warnings`, `node tool/generate-ui.mjs --check`, `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, `node tool/class-model/generate.mjs --check`, `node --test "tool/**/*.test.mjs"`, `node tool/run-tests.mjs`, `node tool/check-coverage.mjs`, and visual comparison of the web build against `ronda-2.html` at 390 and 360 width.
+- **Lessons:** Auditing all `ColorScheme` slot consumers before swapping a theme's `primary` luminance catches contrast regressions before rendering; automating `tokens.css` → `tokens.json` → `design_tokens.g.dart` and enforcing `no-literal-durations-outside-onix-motion` in `architecture-rules.json` turns spec requirements into permanent CI gates.
+
 ## Critical evaluation
 
 - **Approximate share of code with AI assistance:** TODO (updated at the end of the project).
@@ -862,6 +893,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-08 | Assumed `TopologyRegistry.byId`, `0..1` multiplicity in `class-model.json`, and public `level.header` getter in test doubles; asserted widget frames while `AppLifecycleState.paused` | `flutter analyze`, `class-model/generate.mjs --check`, and `flutter test` in the workspace | Code / Tooling |
 | 2026-12-08 | One drag widget test lacked `_when_` in its name; `AppTestApi` defaulted to `SystemClock` and caused wall-clock seed flakiness in Hexa Lines drag tests | `check-test-names.mjs`; full `node tool/run-tests.mjs` run | Testing |
 | 2026-12-08 | Initial read of sibling `../hexablock-api/docs/openapi.yaml` saw a stale local branch before checking `origin/main` P-1 `stats` schema; untyped collection literals in Dart 3.13 records; `SettingsScreen` account header shifted theme picker past 600 px in widget test before scroll settle | `git -C ../hexablock-api log origin/main`, `gh pr diff 38`, and local `flutter test` runs | Process / Code |
+| 2026-12-10 | Geist body text metrics pushed `SettingsScreen` theme selector past the lazy `ListView` cache extent in the 600 px widget test viewport | `node tool/run-tests.mjs` (`settings_test.dart`) | Testing |
 
 - **Impact on productivity and quality:** TODO.
 
