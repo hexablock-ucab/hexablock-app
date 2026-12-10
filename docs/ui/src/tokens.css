@@ -45,7 +45,7 @@
   --success: #D6B983;
   --danger: #E07A62;
   --drop-valid: #F3EEE4;
-  --drop-valid-fill: rgba(243,238,228,0.30);
+  --drop-valid-fill: rgba(243,238,228,0.30); /* provisional: §2.2 computes it as the piece color at 30 % (prototype ghostG3); step 9 passes the piece color */
   --drop-invalid: #E07A62;
   --drop-invalid-fill: rgba(224,122,98,0.10);
   --plate: #17191C;

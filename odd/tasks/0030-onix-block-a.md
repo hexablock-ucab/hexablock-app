@@ -51,7 +51,7 @@ The app currently uses the earlier neon-arcade palette, Fredoka/Nunito font toke
 
 ## Open questions
 
-- `drop-valid-fill` in §2.2 is computed per dragged piece color (30 %); until Step 9 replaces the drag preview painter, `tokens.css` keeps `#F3EEE4` at 30 % (`rgba(243,238,228,0.30)`) — matching `ronda-2.html`'s `MARFIL` fallback — so `BoardPalette` continues to render a valid preview.
+- `drop-valid-fill` in §2.2 is computed per dragged piece color (30 %). The prototype (`ghostG3`) fills with the piece color at .3 and strokes in ivory; it has no ivory fill. `IBoardRenderer.paintPreview` does not receive the piece color yet, so `tokens.css` keeps a provisional `rgba(243,238,228,0.30)` until step 9 passes the piece color. Listed as a remaining difference in the PR.
 - In light theme (§14.1), `variant-lines`, `variant-fit`, `variant-sort`, `variant-merge` use `#17181B` (matching `text`, as §2.2 sets them to `text` `#ECEAE6` in dark theme), `divider` matches `line` (`rgba(0,0,0,0.09)`), and `success` matches gold (`#7A5D26`).
 
 ## Next step
@@ -73,3 +73,11 @@ Proceed to Block B (steps 4–6) once Block A draft PR is reviewed.
   > - No debilites pruebas ni chequeos. Antes de cada push: flutter analyze --fatal-infos, dart format, las pruebas y los chequeos de tool/.
   > - Tarea ODD y AI_USAGE.md según AGENTS.md, con este prompt copiado tal cual.
   > - Al terminar, di qué quedó, qué no pudiste igualar al prototipo y adjunta capturas a 390 y 360 de ancho. No digas que algo se ve igual si no lo comparaste.
+
+- 2026-12-10 — Valentina Maza, relaying Eduard's prompt 2 of 6 to Claude Code (Opus 5.5), verbatim:
+  > Después lee ../hexablock-workspace/prompts/2026-12-10/UI-onix.md y ejecuta el bloque A (pasos 1, 2 y 3) con las reglas de su sección «Prompt», incluida la de fidelidad. La rama feat/onix-a puede existir ya con un trabajo previo que no se ve fiel al prototipo ronda-2.html: no lo des por bueno. Compara cada color, tipografía, tamaño, tiempo y curva con la especificación y con el prototipo, corrige lo que no coincida (o rehazlo desde main si es más limpio) y completa lo que falte. Haz commit y push al cerrar cada paso. No uses AskUserQuestion ni subagentes.
+- 2026-12-10 — Audit of the earlier commits against the spec and `ronda-2.html` (Claude Code). Kept: every §2.2 and §14.1 color, every §4.1 curve and §4.2 time (checked against the prototype's `TOK` block), the Geist 1.800 files. To fix:
+  - Step 1: the open question on `drop-valid-fill` claimed an ivory fill in the prototype; it is the piece color (corrected above).
+  - Step 2: the theme maps only part of the §2.3 scale (no sheet title 26, combo label 34, `+N` 17, small button 14); HUD labels are uppercased although §2.3 and §12 (e) say no capitals; two texts ask for weights 700 and 800, which Geist does not ship here (400 and 600 only); the notice names the wrong authors (the font says "The Geist Project Authors").
+  - Step 3: complete; `AI_USAGE.md` has no entry for the task.
+  - Not done: the side-by-side comparison at 390 and 360. Local Flutter is 3.38.10, CI pins 3.47.8 (installed in `~/development/flutter-3.47.8`).
