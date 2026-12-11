@@ -109,6 +109,7 @@ class _ActiveDrag {
     required this.startPointerGlobal,
     required this.originStackCenter,
     required this.currentStackCenter,
+    this.originScale = 1,
     this.originCell,
     this.ownBoardCells = const {},
   });
@@ -117,12 +118,16 @@ class _ActiveDrag {
   final bool fromBoard;
   final Offset startPointerGlobal;
   final Offset originStackCenter;
+  final double originScale;
   final List<int>? originCell;
   final Set<String> ownBoardCells;
 
+  /// Where the held piece's centre goes once fully lifted: the finger,
+  /// raised by the renderer's lift rise.
   Offset currentStackCenter;
   List<int>? snappedTarget;
   List<List<int>> previewCells = const [];
+  List<List<int>> blockedCells = const [];
   bool fits = false;
   bool isOutsideBoard = true;
   bool isSameOrigin = false;
@@ -134,20 +139,24 @@ class _ReturningPiece {
     required this.fromStackCenter,
     required this.toStackCenter,
     required this.hiddenBoardCells,
+    this.fromScale = 1,
+    this.toScale = 1,
+    this.placing = false,
   });
 
   final PieceView piece;
   final Offset fromStackCenter;
   final Offset toStackCenter;
   final Set<String> hiddenBoardCells;
+  final double fromScale;
+  final double toScale;
+
+  /// Whether the piece is settling on its target rather than going back.
+  final bool placing;
 }
 
 class _GameScreenState extends State<GameScreen>
-    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
-  /// Upward shift applied while dragging so the player's finger does not hide
-  /// the piece or the board cells underneath it.
-  static const double _fingerLift = 44;
-
+    with TickerProviderStateMixin, WidgetsBindingObserver {
   /// Short magnet radius (in board hex radii) to snap to the nearest valid
   /// neighboring cell when slightly off-center.
   static const double _magnetRadiusFactor = 1.45;
@@ -159,6 +168,15 @@ class _GameScreenState extends State<GameScreen>
   final ScrollController _trayScroll = ScrollController();
 
   late final AnimationController _returnController;
+  late final AnimationController _liftController = AnimationController(
+    vsync: this,
+    duration: OnixMotion.lift,
+  )..addListener(_repaint);
+  late final AnimationController _hoverController = AnimationController(
+    vsync: this,
+    duration: OnixMotion.hover,
+  )..addListener(_repaint);
+  String _hoverKey = '';
   Timer? _ticker;
   final Stopwatch _displayClock = Stopwatch();
   int? _selectedSlot;
@@ -184,7 +202,9 @@ class _GameScreenState extends State<GameScreen>
             }
           })
           ..addStatusListener((status) {
-            if (status == AnimationStatus.completed && mounted) {
+            if (status == AnimationStatus.completed &&
+                mounted &&
+                !(_returning?.placing ?? false)) {
               setState(() => _returning = null);
             }
           });
@@ -283,6 +303,8 @@ class _GameScreenState extends State<GameScreen>
     _ticker?.cancel();
     _displayClock.stop();
     _returnController.dispose();
+    _liftController.dispose();
+    _hoverController.dispose();
     _trayScroll.dispose();
     widget.viewModel.removeListener(_redraw);
     widget.syncChanges?.removeListener(_syncChanged);
@@ -407,11 +429,25 @@ class _GameScreenState extends State<GameScreen>
     }
   }
 
+  void _repaint() {
+    if (mounted && _drag != null) {
+      setState(() {});
+    }
+  }
+
   void _cancelDrag() {
     _returnController.stop();
     _drag = null;
     _returning = null;
+    _hoverKey = '';
   }
+
+  /// How far the held piece has risen, eased (specification §7.1).
+  double get _lift => OnixMotion.easeOutCubic.transform(_liftController.value);
+
+  /// The tray cell size of [piece]: smaller cells for larger pieces.
+  static double _trayCellSize(PieceView piece) =>
+      13.0 / math.sqrt(math.max(1, piece.cells.length).toDouble()) + 5.5;
 
   GlobalKey _keyForSlot(int slot) => _slotKeys.putIfAbsent(slot, GlobalKey.new);
 
@@ -424,11 +460,6 @@ class _GameScreenState extends State<GameScreen>
   Offset _globalToStack(Offset global) {
     final stackBox = _boxOf(_stackKey);
     return stackBox == null ? global : stackBox.globalToLocal(global);
-  }
-
-  Offset _stackToGlobal(Offset stack) {
-    final stackBox = _boxOf(_stackKey);
-    return stackBox == null ? stack : stackBox.localToGlobal(stack);
   }
 
   Offset? _slotCenterInStack(int slot) {
@@ -476,8 +507,11 @@ class _GameScreenState extends State<GameScreen>
       fromBoard: false,
       startPointerGlobal: pointerGlobal,
       originStackCenter: origin,
+      originScale: _trayCellSize(piece) / _currentBoardCellSize(view),
       currentStackCenter: _globalToStack(pointerGlobal),
     );
+    _hoverKey = '';
+    unawaited(_liftController.forward(from: 0));
     _updateHover(drag, pointerGlobal, view);
     setState(() {
       _selectedSlot = piece.slot;
@@ -543,6 +577,8 @@ class _GameScreenState extends State<GameScreen>
       originCell: List<int>.unmodifiable(startCell),
       ownBoardCells: Set<String>.unmodifiable(ownKeys),
     );
+    _hoverKey = '';
+    unawaited(_liftController.forward(from: 0));
     _updateHover(drag, pointerGlobal, view);
     setState(() => _drag = drag);
     return true;
@@ -558,17 +594,29 @@ class _GameScreenState extends State<GameScreen>
   }
 
   void _updateHover(_ActiveDrag drag, Offset pointerGlobal, SessionView view) {
-    final moved = (pointerGlobal - drag.startPointerGlobal).distance;
-    final ramp = (moved / 20.0).clamp(0.0, 1.0);
-    final baseGlobal = drag.fromBoard
-        ? Offset.lerp(
-            _stackToGlobal(drag.originStackCenter),
-            pointerGlobal,
-            ramp,
-          )!
-        : pointerGlobal;
-    final visualGlobal = baseGlobal.translate(0, -_fingerLift * ramp);
-    drag.currentStackCenter = _globalToStack(visualGlobal);
+    _measureHover(drag, pointerGlobal, view);
+    final key = drag.previewCells.isEmpty
+        ? ''
+        : '${drag.fits}${drag.snappedTarget}';
+    if (key != _hoverKey) {
+      _hoverKey = key;
+      if (key.isNotEmpty) {
+        unawaited(_hoverController.forward(from: 0));
+      }
+    }
+  }
+
+  void _measureHover(_ActiveDrag drag, Offset pointerGlobal, SessionView view) {
+    // The piece is held liftRise above the finger, and its target is read
+    // 0.9 R below its centre, so the silhouette shows under the held piece
+    // (specification §7.1).
+    final held = widget.renderer.sized(_currentBoardCellSize(view));
+    final heldGlobal = pointerGlobal.translate(0, -held.liftRise);
+    drag.currentStackCenter = _globalToStack(heldGlobal);
+    final visualGlobal = heldGlobal.translate(
+      0,
+      held.cellSize * OnixMotion.liftElev,
+    );
 
     final boardBox = _boxOf(_boardKey);
     if (boardBox == null || _isOverTray(pointerGlobal)) {
@@ -591,6 +639,13 @@ class _GameScreenState extends State<GameScreen>
     final boardLookup = <String, List<int>>{
       for (final c in view.board.cells) _cellKey(c.position): c.position,
     };
+    final occupied = {
+      for (final c in view.board.cells)
+        if (c.fills.isNotEmpty &&
+            !drag.ownBoardCells.contains(_cellKey(c.position)))
+          _cellKey(c.position),
+    };
+    drag.blockedCells = const [];
 
     List<List<int>> boardCellsFor(List<int> target) => [
       for (final pos in dropFootprint(
@@ -666,6 +721,10 @@ class _GameScreenState extends State<GameScreen>
     drag
       ..snappedTarget = rawTarget
       ..previewCells = overlappingBoardCells
+      ..blockedCells = [
+        for (final cell in overlappingBoardCells)
+          if (occupied.contains(_cellKey(cell))) cell,
+      ]
       ..fits = false
       ..isOutsideBoard = false
       ..isSameOrigin = false;
@@ -676,11 +735,17 @@ class _GameScreenState extends State<GameScreen>
     if (drag == null) {
       return;
     }
+    final lift = _lift;
+    final heldCenter = _heldCenter(drag, lift);
+    final heldScale = _heldScale(drag, lift);
+    _liftController.stop();
+    _hoverKey = '';
     setState(() => _drag = null);
 
     if (!drag.fromBoard) {
       if (drag.fits && drag.snappedTarget != null) {
         final slot = drag.piece.slot;
+        await _settle(drag, heldCenter, heldScale);
         await widget.viewModel.apply(
           PlayerIntent.drop(slot, drag.snappedTarget!),
         );
@@ -691,8 +756,10 @@ class _GameScreenState extends State<GameScreen>
       }
       _animateReturn(
         piece: drag.piece,
-        from: drag.currentStackCenter,
+        from: heldCenter,
         to: _slotCenterInStack(drag.piece.slot) ?? drag.originStackCenter,
+        fromScale: heldScale,
+        toScale: drag.originScale,
       );
       return;
     }
@@ -709,6 +776,7 @@ class _GameScreenState extends State<GameScreen>
       return;
     }
     if (drag.fits && drag.snappedTarget != null) {
+      await _settle(drag, heldCenter, heldScale);
       await widget.viewModel.apply(
         PlayerIntent.drop(drag.piece.slot, drag.snappedTarget!),
       );
@@ -716,16 +784,71 @@ class _GameScreenState extends State<GameScreen>
     }
     _animateReturn(
       piece: drag.piece,
-      from: drag.currentStackCenter,
+      from: heldCenter,
       to: drag.originStackCenter,
+      fromScale: heldScale,
       hiddenBoardCells: drag.ownBoardCells,
     );
+  }
+
+  /// The centre of the held piece, [lift] of the way from its slot to above
+  /// the finger.
+  Offset _heldCenter(_ActiveDrag drag, double lift) =>
+      Offset.lerp(drag.originStackCenter, drag.currentStackCenter, lift)!;
+
+  /// The scale of the held piece, [lift] of the way from its slot's to the
+  /// board's.
+  double _heldScale(_ActiveDrag drag, double lift) {
+    final view = widget.viewModel.view;
+    final held = view == null
+        ? 1.0
+        : widget.renderer.sized(_currentBoardCellSize(view)).liftScale;
+    return drag.originScale + (held - drag.originScale) * lift;
+  }
+
+  /// Moves the released piece onto its target at the board's scale in
+  /// 0.73 × `drop` (the prototype's `place`), before the move is applied.
+  Future<void> _settle(_ActiveDrag drag, Offset from, double fromScale) async {
+    final view = widget.viewModel.view;
+    final boardBox = _boxOf(_boardKey);
+    final target = drag.snappedTarget;
+    if (view == null || boardBox == null || target == null || !mounted) {
+      return;
+    }
+    final renderer = widget.renderer.fitted(view.board, boardBox.size);
+    final middle = dropMiddleCell(widget.topology, drag.piece.cells);
+    final local =
+        renderer.centreOf(target) -
+        renderer.pieceCellOffset(drag.piece, middle);
+    final to = _globalToStack(boardBox.localToGlobal(local));
+    setState(() {
+      _returning = _ReturningPiece(
+        piece: drag.piece,
+        fromStackCenter: from,
+        toStackCenter: to,
+        hiddenBoardCells: drag.ownBoardCells,
+        fromScale: fromScale,
+        placing: true,
+      );
+    });
+    _returnController.value = 0;
+    await _returnController.animateTo(
+      1,
+      duration: OnixMotion.drop * .73,
+      curve: Curves.linear,
+    );
+    if (mounted) {
+      _returnController.value = 0;
+      setState(() => _returning = null);
+    }
   }
 
   void _animateReturn({
     required PieceView piece,
     required Offset from,
     required Offset to,
+    double fromScale = 1,
+    double toScale = 1,
     Set<String> hiddenBoardCells = const {},
   }) {
     if (!mounted) {
@@ -741,9 +864,18 @@ class _GameScreenState extends State<GameScreen>
         fromStackCenter: from,
         toStackCenter: to,
         hiddenBoardCells: hiddenBoardCells,
+        fromScale: fromScale,
+        toScale: toScale,
       );
     });
-    unawaited(_returnController.forward(from: 0));
+    _returnController.value = 0;
+    unawaited(
+      _returnController.animateTo(
+        1,
+        duration: OnixMotion.back,
+        curve: Curves.linear,
+      ),
+    );
   }
 
   Future<void> _onCell(List<int> cell, SessionView view) async {
@@ -903,9 +1035,15 @@ class _GameScreenState extends State<GameScreen>
     final returning = _returning;
     PieceView? floatingPiece;
     Offset? floatingCenter;
+    var floatingScale = 1.0;
+    var floatingLift = 0.0;
+    var floatingShadow = false;
     if (activeDrag != null) {
       floatingPiece = activeDrag.piece;
-      floatingCenter = activeDrag.currentStackCenter;
+      floatingLift = _lift;
+      floatingCenter = _heldCenter(activeDrag, floatingLift);
+      floatingScale = _heldScale(activeDrag, floatingLift);
+      floatingShadow = true;
     } else if (returning != null) {
       floatingPiece = returning.piece;
       final t = OnixMotion.easeOutCubic.transform(_returnController.value);
@@ -914,13 +1052,20 @@ class _GameScreenState extends State<GameScreen>
         returning.toStackCenter,
         t,
       );
+      floatingScale =
+          returning.fromScale + (returning.toScale - returning.fromScale) * t;
     }
 
-    final liftedTraySlot = activeDrag != null && !activeDrag.fromBoard
+    // A held piece leaves its slot outlined; one going back or settling
+    // leaves it empty (specification §7.1).
+    final outlinedTraySlot = activeDrag != null && !activeDrag.fromBoard
         ? activeDrag.piece.slot
-        : (returning != null && returning.hiddenBoardCells.isEmpty
-              ? returning.piece.slot
-              : null);
+        : null;
+    final liftedTraySlot =
+        outlinedTraySlot ??
+        (returning != null && returning.hiddenBoardCells.isEmpty
+            ? returning.piece.slot
+            : null);
 
     return SafeArea(
       // A touch the system cancels (a call, a system gesture) ends an accepted
@@ -1006,6 +1151,9 @@ class _GameScreenState extends State<GameScreen>
                           boardHidden: view.boardHidden,
                           previewCells: activeDrag?.previewCells ?? const [],
                           previewValid: activeDrag?.fits ?? false,
+                          previewFill: activeDrag?.piece.fill ?? '',
+                          previewBlocked: activeDrag?.blockedCells ?? const [],
+                          previewOpacity: _hoverController.value,
                           palette: palette,
                           symbols: widget.symbols,
                           onCell: (cell) => unawaited(_onCell(cell, view)),
@@ -1044,6 +1192,7 @@ class _GameScreenState extends State<GameScreen>
                                 palette: palette,
                                 selected: true,
                                 liftedFromTray: false,
+                                outlined: false,
                                 showRotateButtons: false,
                                 rotateTooltip: '',
                                 scrollController: _trayScroll,
@@ -1106,6 +1255,8 @@ class _GameScreenState extends State<GameScreen>
                                             tray[i].slot == selected,
                                         liftedFromTray:
                                             tray[i].slot == liftedTraySlot,
+                                        outlined:
+                                            tray[i].slot == outlinedTraySlot,
                                         showRotateButtons: showRotateButtons,
                                         rotateTooltip: strings.text(
                                           'actionRotate',
@@ -1172,6 +1323,9 @@ class _GameScreenState extends State<GameScreen>
                 renderer: widget.renderer.sized(_currentBoardCellSize(view)),
                 palette: palette,
                 symbols: widget.symbols,
+                scale: floatingScale,
+                lift: floatingLift,
+                shadow: floatingShadow,
               ),
           ],
         ),
@@ -1299,6 +1453,9 @@ class _BoardArea extends StatefulWidget {
     required this.boardHidden,
     required this.previewCells,
     required this.previewValid,
+    required this.previewFill,
+    required this.previewBlocked,
+    required this.previewOpacity,
     required this.palette,
     required this.symbols,
     required this.onCell,
@@ -1315,6 +1472,9 @@ class _BoardArea extends StatefulWidget {
   final bool boardHidden;
   final List<List<int>> previewCells;
   final bool previewValid;
+  final String previewFill;
+  final List<List<int>> previewBlocked;
+  final double previewOpacity;
   final Map<String, Color> palette;
   final bool symbols;
   final void Function(List<int> cell) onCell;
@@ -1405,6 +1565,9 @@ class _BoardAreaState extends State<_BoardArea> {
               boardHidden: widget.boardHidden,
               previewCells: widget.previewCells,
               previewValid: widget.previewValid,
+              previewFill: widget.previewFill,
+              previewBlocked: widget.previewBlocked,
+              previewOpacity: widget.previewOpacity,
               palette: widget.palette,
               symbols: widget.symbols,
             ),
@@ -1422,6 +1585,9 @@ class _BoardPainter extends CustomPainter {
     required this.boardHidden,
     required this.previewCells,
     required this.previewValid,
+    required this.previewFill,
+    required this.previewBlocked,
+    required this.previewOpacity,
     required this.palette,
     required this.symbols,
   });
@@ -1431,6 +1597,9 @@ class _BoardPainter extends CustomPainter {
   final bool boardHidden;
   final List<List<int>> previewCells;
   final bool previewValid;
+  final String previewFill;
+  final List<List<int>> previewBlocked;
+  final double previewOpacity;
   final Map<String, Color> palette;
   final bool symbols;
 
@@ -1439,7 +1608,15 @@ class _BoardPainter extends CustomPainter {
     if (!boardHidden) {
       renderer.paint(canvas, board, palette, symbols);
       if (previewCells.isNotEmpty) {
-        renderer.paintPreview(canvas, previewCells, previewValid, palette);
+        renderer.paintPreview(
+          canvas,
+          previewCells,
+          previewValid,
+          palette,
+          fill: previewFill,
+          blocked: previewBlocked,
+          opacity: previewOpacity,
+        );
       }
     }
   }
@@ -1459,6 +1636,7 @@ class _PieceTile extends StatefulWidget {
     required this.palette,
     required this.selected,
     required this.liftedFromTray,
+    required this.outlined,
     required this.showRotateButtons,
     required this.rotateTooltip,
     required this.scrollController,
@@ -1477,6 +1655,9 @@ class _PieceTile extends StatefulWidget {
   final Map<String, Color> palette;
   final bool selected;
   final bool liftedFromTray;
+
+  /// Whether the slot shows the dashed outline of its held piece.
+  final bool outlined;
   final bool showRotateButtons;
   final String rotateTooltip;
   final ScrollController scrollController;
@@ -1505,11 +1686,8 @@ class _PieceTileState extends State<_PieceTile> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final cells = math.max(1, widget.piece.cells.length);
-    final hexSize = 13.0 / math.sqrt(cells.toDouble()) + 5.5;
-    final opacity = widget.piece.isPlaced
-        ? 0.3
-        : (widget.liftedFromTray ? 0.25 : 1.0);
+    final hexSize = _GameScreenState._trayCellSize(widget.piece);
+    final opacity = widget.piece.isPlaced ? 0.3 : 1.0;
 
     return Opacity(
       opacity: opacity,
@@ -1594,6 +1772,8 @@ class _PieceTileState extends State<_PieceTile> {
                     widget.renderer.sized(hexSize),
                     widget.piece,
                     widget.palette,
+                    shown: !widget.liftedFromTray,
+                    outlined: widget.outlined,
                   ),
                 ),
               ),
@@ -1632,15 +1812,30 @@ class _PieceTileState extends State<_PieceTile> {
 }
 
 class _PiecePainter extends CustomPainter {
-  _PiecePainter(this.renderer, this.piece, this.palette);
+  _PiecePainter(
+    this.renderer,
+    this.piece,
+    this.palette, {
+    this.shown = true,
+    this.outlined = false,
+  });
 
   final IBoardRenderer renderer;
   final PieceView piece;
   final Map<String, Color> palette;
+  final bool shown;
+  final bool outlined;
 
   @override
-  void paint(Canvas canvas, Size size) =>
-      renderer.paintPiece(canvas, piece, size.center(Offset.zero), palette);
+  void paint(Canvas canvas, Size size) {
+    final at = size.center(Offset.zero);
+    if (outlined) {
+      renderer.paintSlotOutline(canvas, piece, at);
+    }
+    if (shown) {
+      renderer.paintPiece(canvas, piece, at, palette);
+    }
+  }
 
   @override
   bool shouldRepaint(_PiecePainter oldDelegate) => true;

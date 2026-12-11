@@ -21,6 +21,9 @@ abstract interface class ITileLook {
   /// Whether the board is a Sort board (its plate and wells differ).
   bool get stacks;
 
+  /// The radius of a tile as a share of the cell radius.
+  double get tileShare;
+
   /// Draws the content of [cell], whose cell of [radius] is centred on
   /// [centre]; [symbols] adds the color symbols (FR-18).
   void paintCell(
@@ -61,6 +64,9 @@ class StackTileLook implements ITileLook {
 
   @override
   double get squash => HexGeometry.sortSquash;
+
+  @override
+  double get tileShare => tileScale;
 
   @override
   bool get stacks => true;
@@ -170,6 +176,10 @@ class NumberTileLook implements ITileLook {
   @override
   bool get stacks => false;
 
+  // Merge tiles are never dragged; they fill the cell.
+  @override
+  double get tileShare => 1;
+
   @override
   void paintCell(
     Canvas canvas,
@@ -238,6 +248,9 @@ class OutlineTileLook implements ITileLook {
 
   @override
   bool get stacks => false;
+
+  @override
+  double get tileShare => tileScale;
 
   @override
   void paintCell(

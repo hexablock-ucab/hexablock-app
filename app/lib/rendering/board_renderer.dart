@@ -24,14 +24,39 @@ abstract interface class IBoardRenderer {
   /// its cell [cell].
   Offset pieceCellOffset(PieceView piece, List<int> cell);
 
-  /// Shades [cells] where a dragged piece would land, as [valid] or not
-  /// (FR-32, FR-41).
+  /// How much larger than a board cell a lifted piece is drawn (1.04 for a
+  /// Sort stack, 1 otherwise; specification §4.2 `liftScale`).
+  double get liftScale;
+
+  /// How far above the finger a lifted piece's centre sits: `liftY`, plus
+  /// one cell where the pieces are flat tiles (specification §7.1).
+  double get liftRise;
+
+  /// Marks [cells] where a dragged piece would land, [opacity] faded in
+  /// (FR-32, FR-41, specification §7.1): when [valid], the G3 silhouette in
+  /// the piece's [fill]; otherwise the dashed «does not fit» outline, with a
+  /// cross on each of the [blocked] cells.
   void paintPreview(
     Canvas canvas,
     Iterable<List<int>> cells,
     bool valid,
-    Map<String, Color> palette,
+    Map<String, Color> palette, {
+    String fill = '',
+    Iterable<List<int>> blocked = const [],
+    double opacity = 1,
+  });
+
+  /// Draws the blurred shadow of [piece] centred on [at], [opacity] strong.
+  void paintPieceShadow(
+    Canvas canvas,
+    PieceView piece,
+    Offset at,
+    double opacity,
   );
+
+  /// Draws the dashed outline a lifted [piece] leaves in its tray slot,
+  /// centred on [at].
+  void paintSlotOutline(Canvas canvas, PieceView piece, Offset at);
 
   /// Draws [board]; [symbols] adds a symbol per color (FR-18).
   void paint(

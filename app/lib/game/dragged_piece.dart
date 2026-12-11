@@ -17,6 +17,9 @@ class DraggedPiece extends StatelessWidget {
     required this.center,
     required this.renderer,
     required this.palette,
+    this.scale = 1,
+    this.lift = 1,
+    this.shadow = true,
     this.symbols = false,
     super.key,
   });
@@ -29,6 +32,18 @@ class DraggedPiece extends StatelessWidget {
 
   /// A renderer with cells as large as the board's.
   final IBoardRenderer renderer;
+
+  /// The size of the piece against the board's (the tray's scale while it
+  /// rises or returns, 1 or [IBoardRenderer.liftScale] when held).
+  final double scale;
+
+  /// How far the piece is lifted, 0 in the tray to 1 held: its shadow
+  /// separates as it rises (specification §7.1).
+  final double lift;
+
+  /// Whether the piece casts its held shadow (not while it settles or goes
+  /// back to the tray).
+  final bool shadow;
 
   /// The active theme's board palette.
   final Map<String, Color> palette;
@@ -44,9 +59,12 @@ class DraggedPiece extends StatelessWidget {
         painter: _DraggedPiecePainter(
           piece: piece,
           center: center,
-          renderer: renderer,
+          renderer: renderer.sized(renderer.cellSize * scale),
           palette: palette,
           symbols: symbols,
+          scale: scale,
+          lift: lift,
+          shadow: shadow,
         ),
       ),
     ),
@@ -60,6 +78,9 @@ class _DraggedPiecePainter extends CustomPainter {
     required this.renderer,
     required this.palette,
     required this.symbols,
+    required this.scale,
+    required this.lift,
+    required this.shadow,
   });
 
   final PieceView piece;
@@ -67,21 +88,26 @@ class _DraggedPiecePainter extends CustomPainter {
   final IBoardRenderer renderer;
   final Map<String, Color> palette;
   final bool symbols;
+  final double scale;
+  final double lift;
+  final bool shadow;
+
+  double _lerp(double a, double b) => a + (b - a) * lift;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (piece.cells.isEmpty) {
       return;
     }
-    // Subtle drop shadow underneath the floating piece so it separates from
-    // the board and preview shading below.
-    final shadowPalette = <String, Color>{
-      ...palette,
-      for (final fill in piece.fills) fill: const Color(0x44000000),
-    };
-    renderer
-      ..paintPiece(canvas, piece, center.translate(0, 6), shadowPalette)
-      ..paintPiece(canvas, piece, center, palette);
+    if (shadow) {
+      renderer.paintPieceShadow(
+        canvas,
+        piece,
+        center.translate(_lerp(3, 10), _lerp(3, 12)),
+        _lerp(.55, .4) * scale,
+      );
+    }
+    renderer.paintPiece(canvas, piece, center, palette);
     if (symbols) {
       final boardAsPiece = BoardView([
         for (final cell in piece.cells)
@@ -102,6 +128,9 @@ class _DraggedPiecePainter extends CustomPainter {
   bool shouldRepaint(_DraggedPiecePainter oldDelegate) =>
       oldDelegate.piece != piece ||
       oldDelegate.center != center ||
+      oldDelegate.scale != scale ||
+      oldDelegate.lift != lift ||
+      oldDelegate.shadow != shadow ||
       oldDelegate.renderer.cellSize != renderer.cellSize ||
       oldDelegate.symbols != symbols;
 }

@@ -571,7 +571,11 @@ class AppTestApi {
     final middle = dropMiddleCell(HexTopology(), pieceCells);
     final visualLocal =
         renderer.centreOf(cell) - renderer.pieceCellOffset(piece, middle);
-    return rect.topLeft + visualLocal.translate(0, 44);
+    // The piece is held liftY plus one cell above the finger and its target
+    // is read 0.9 cell below its centre (specification §7.1).
+    final below =
+        OnixMotion.liftY + renderer.cellSize * (1 - OnixMotion.liftElev);
+    return rect.topLeft + visualLocal.translate(0, below);
   }
 
   /// The player taps the undo button.

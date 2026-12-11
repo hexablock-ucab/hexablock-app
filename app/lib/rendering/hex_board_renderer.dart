@@ -3,8 +3,10 @@ import 'dart:math' as math;
 import 'package:hexablock_application/hexablock_application.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/onix_motion.dart';
 import 'board_renderer.dart';
 import 'onix/board_plate_painter.dart';
+import 'onix/drag_marks_painter.dart';
 import 'onix/hex_geometry.dart';
 import 'onix/tile_look.dart';
 import 'onix/tile_sprite_cache.dart';
@@ -232,53 +234,70 @@ class HexBoardRenderer implements IBoardRenderer {
     return (centreOf(relativeCell) - _origin) - _middleOf(piece);
   }
 
-  /// Shades [cells] on the board to preview where a dragged piece would land,
-  /// using the `drop-valid` or `drop-invalid` tokens (FR-32, FR-41, NFR-07c).
+  @override
+  double get liftScale => _look.stacks ? OnixMotion.liftScale : 1;
+
+  @override
+  double get liftRise => OnixMotion.liftY + (_look.stacks ? 0 : _cellSize);
+
+  DragMarksPainter get _marks => DragMarksPainter(_cellSize, _squash);
+
+  (int, int) _axial(List<int> cell) => (cell[0], cell[1]);
+
+  /// Marks where a dragged piece would land with the prototype's G3
+  /// silhouette, or where it does not fit with the dashed `drop-invalid`
+  /// outline and a cross on each blocked cell (FR-32, FR-41, NFR-07c).
   @override
   void paintPreview(
     Canvas canvas,
     Iterable<List<int>> cells,
     bool valid,
-    Map<String, Color> palette,
-  ) {
-    final stroke =
-        palette[valid ? dropValidKey : dropInvalidKey] ??
-        (valid ? const Color(0xFF3FE0E0) : const Color(0xFFFF7A5C));
-    final fill =
-        palette[valid ? dropValidFillKey : dropInvalidFillKey] ??
-        stroke.withValues(alpha: 0.28);
-    final fillPaint = Paint()..color = fill;
-    final strokePaint = Paint()
-      ..color = stroke
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.6;
-    for (final cell in cells) {
-      final centre = centreOf(cell);
-      final hexagon = HexGeometry.polygon(
-        HexGeometry.vertices(centre, _cellSize * 0.94, _squash),
+    Map<String, Color> palette, {
+    String fill = '',
+    Iterable<List<int>> blocked = const [],
+    double opacity = 1,
+  }) {
+    if (valid) {
+      _marks.paintFits(
+        canvas,
+        [for (final cell in cells) _axial(cell)],
+        (cell) => centreOf([cell.$1, cell.$2]),
+        palette[fill] ?? palette[dropValidKey] ?? DragMarksPainter.ivory,
+        opacity,
       );
-      canvas
-        ..drawPath(hexagon, fillPaint)
-        ..drawPath(hexagon, strokePaint);
-      if (!valid) {
-        final arm = _cellSize * 0.26;
-        final crossPaint = Paint()
-          ..color = stroke
-          ..strokeWidth = 2.4
-          ..strokeCap = StrokeCap.round;
-        canvas
-          ..drawLine(
-            centre + Offset(-arm, -arm * _squash),
-            centre + Offset(arm, arm * _squash),
-            crossPaint,
-          )
-          ..drawLine(
-            centre + Offset(arm, -arm * _squash),
-            centre + Offset(-arm, arm * _squash),
-            crossPaint,
-          );
-      }
+      return;
     }
+    _marks.paintDoesNotFit(
+      canvas,
+      [for (final cell in cells) centreOf(cell)],
+      [for (final cell in blocked) centreOf(cell)],
+      palette[dropInvalidFillKey] ?? const Color(0x1AE07A62),
+      opacity,
+    );
+  }
+
+  @override
+  void paintPieceShadow(
+    Canvas canvas,
+    PieceView piece,
+    Offset at,
+    double opacity,
+  ) => _marks.paintShadow(
+    canvas,
+    [for (final cell in piece.cells) at + pieceCellOffset(piece, cell)],
+    _cellSize * _look.tileShare,
+    opacity,
+  );
+
+  @override
+  void paintSlotOutline(Canvas canvas, PieceView piece, Offset at) {
+    // A Sort slot shows only its empty well (specification §7.1).
+    if (_look.stacks) {
+      return;
+    }
+    _marks.paintSlot(canvas, [
+      for (final cell in piece.cells) at + pieceCellOffset(piece, cell),
+    ]);
   }
 
   @override
