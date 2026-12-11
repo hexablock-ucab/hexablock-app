@@ -4,6 +4,8 @@ abstract interface class IStateCodec<TState> {
   /// Encodes [state] as an opaque non-empty string.
   String encode(TState state);
 
-  /// Decodes [payload] back into a state.
+  /// Decodes [payload] back into a state; refuses a payload it cannot read,
+  /// such as one of an older format, with an `InvalidValueError`, so the
+  /// game can be discarded instead of failing.
   TState decode(String payload);
 }

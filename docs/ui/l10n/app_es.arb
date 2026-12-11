@@ -313,8 +313,8 @@
   "@sortNextStack": {
     "description": "Tray label in Hexa Sort."
   },
-  "sortTapEmpty": "Toca una celda vacía",
-  "@sortTapEmpty": {
+  "sortDragStack": "Arrastra una pila a una celda vacía",
+  "@sortDragStack": {
     "description": "Tray text in Hexa Sort."
   },
   "sortCascade": "Cascada · ¡+{count} {color}!",
@@ -550,7 +550,7 @@
   "@howToLinesStep3": {
     "description": "Hexa Lines, step 3."
   },
-  "howToSortStep1": "Toca una casilla vacía para poner la pila de la bandeja.",
+  "howToSortStep1": "Arrastra cualquiera de las tres pilas de la bandeja a una casilla vacía. Al usar las tres llegan otras tres.",
   "@howToSortStep1": {
     "description": "Hexa Sort, step 1."
   },

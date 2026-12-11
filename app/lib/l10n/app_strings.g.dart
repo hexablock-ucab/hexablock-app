@@ -109,8 +109,7 @@ const Map<String, Map<String, String>> appStringsByLanguage = {
     'howToPlayTitle': "Cómo jugar",
     'howToPlayWhen':
         "Aparece la primera vez que juegas {game} y en Pausa → Cómo jugar.",
-    'howToSortStep1':
-        "Toca una casilla vacía para poner la pila de la bandeja.",
+    'howToSortStep1': "Arrastra cualquiera de las tres pilas de la bandeja a una casilla vacía. Al usar las tres llegan otras tres.",
     'howToSortStep2': "Las fichas iguales de arriba pasan a la pila vecina que tiene más, en cascada.",
     'howToSortStep3': "10 fichas iguales juntas cuentan una meta. Cumple las metas antes de llenar el tablero.",
     'hudBackHome': "Volver al inicio",
@@ -207,8 +206,8 @@ const Map<String, Map<String, String>> appStringsByLanguage = {
     'settingsThemeSystem': "Sistema",
     'settingsTitle': "Ajustes",
     'sortCascade': "Cascada · ¡+{count} {color}!",
+    'sortDragStack': "Arrastra una pila a una celda vacía",
     'sortNextStack': "Siguiente pila",
-    'sortTapEmpty': "Toca una celda vacía",
     'stampGameOver': "Fin de la partida",
     'stampLevelFailed': "Nivel no superado",
     'starTarget': "3★ con ≤ {moves} mov.",
@@ -345,7 +344,7 @@ const Map<String, Map<String, String>> appStringsByLanguage = {
     'howToPlayTitle': "How to play",
     'howToPlayWhen':
         "Shown the first time you play {game} and from Pause → How to play.",
-    'howToSortStep1': "Tap an empty cell to place the stack from the tray.",
+    'howToSortStep1': "Drag any of the three stacks of the tray to an empty cell. When the three are used, three new ones come.",
     'howToSortStep2': "Matching top tiles move to the neighboring stack with more, in a cascade.",
     'howToSortStep3': "10 matching tiles together make a goal. Reach the goals before the board fills up.",
     'hudBackHome': "Back to home",
@@ -442,8 +441,8 @@ const Map<String, Map<String, String>> appStringsByLanguage = {
     'settingsThemeSystem': "System",
     'settingsTitle': "Settings",
     'sortCascade': "Cascade · +{count} {color}!",
+    'sortDragStack': "Drag a stack to an empty cell",
     'sortNextStack': "Next stack",
-    'sortTapEmpty': "Tap an empty cell",
     'stampGameOver': "Game over",
     'stampLevelFailed': "Level failed",
     'starTarget': "3★ with ≤ {moves} moves",

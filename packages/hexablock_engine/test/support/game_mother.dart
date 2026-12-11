@@ -99,6 +99,13 @@ abstract final class GameMother {
   static IPieceSource<TestTile> fixedSource(List<int> values) =>
       FixedPieceSource([for (final v in values) TestTile(v)]);
 
+  /// A tray of [capacity] slots with no piece yet.
+  static Tray<TestTile> emptyTray(int capacity) => Tray.empty(capacity);
+
+  /// A tray whose slots hold tiles of [values]; null is an empty slot.
+  static Tray<TestTile> tray(List<int?> values) =>
+      Tray([for (final v in values) v == null ? null : TestTile(v)]);
+
   /// The phase a game starts in.
   static GamePhase playing() => const PlayingPhase();
 

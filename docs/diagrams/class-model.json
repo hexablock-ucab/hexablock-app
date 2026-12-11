@@ -5623,7 +5623,7 @@
         },
         {
           "name": "tray",
-          "type": "Tray",
+          "type": "Tray<LinesPiece>",
           "visibility": "private",
           "static": false
         },
@@ -5686,7 +5686,7 @@
             },
             {
               "name": "tray",
-              "type": "Tray"
+              "type": "Tray<LinesPiece>"
             },
             {
               "name": "score",
@@ -5882,7 +5882,7 @@
         {
           "type": "aggregation",
           "target": "Tray",
-          "targetType": "Tray",
+          "targetType": "Tray<LinesPiece>",
           "label": null,
           "multiplicity": "1",
           "role": "tray",
@@ -5909,7 +5909,7 @@
         "LINES-3"
       ],
       "invariant": "score >= 0; streak >= 0; 0 <= cellsPlacedLastMove <= 5; linesClearedLastMove >= 0.",
-      "summary": "The whole state of a Hexa Lines game. start draws the first tray from the source. Immutable; each transition returns a new state and keeps its own consistency (the placed cells are free; the slot held a piece). offered() gives the pieces of the tray by slot, so no reader reaches into the tray. cellsPlacedLastMove and linesClearedLastMove are what the last move did, for the scoring policy. Saved whole for FR-16 (the unnamed constructor is the codec's); sourceCursor is the generator state. It shares its Tray with the states that follow (aggregation, not composition: the tray outlives one state)."
+      "summary": "The whole state of a Hexa Lines game. start draws the first tray of three slots from the source; the constructor refuses a tray of another capacity (FR-31). Immutable; each transition returns a new state and keeps its own consistency (the placed cells are free; the slot held a piece). offered() gives the pieces of the tray by slot, so no reader reaches into the tray. cellsPlacedLastMove and linesClearedLastMove are what the last move did, for the scoring policy. Saved whole for FR-16 (the unnamed constructor is the codec's); sourceCursor is the generator state. It shares its Tray with the states that follow (aggregation, not composition: the tray outlives one state)."
     },
     {
       "name": "Tray",
@@ -5918,13 +5918,19 @@
       "layer": "domain",
       "port": null,
       "package": "hexablock_engine",
-      "folder": "variants/hexa_lines",
-      "scope": "hexa-lines",
-      "typeParameters": [],
+      "folder": "core/pieces",
+      "scope": "generic",
+      "typeParameters": [
+        {
+          "name": "TPiece",
+          "bound": null,
+          "boundReason": null
+        }
+      ],
       "attributes": [
         {
           "name": "slots",
-          "type": "List<LinesPiece>",
+          "type": "List<TPiece>",
           "visibility": "private",
           "static": false
         }
@@ -5935,7 +5941,7 @@
           "parameters": [
             {
               "name": "slots",
-              "type": "List<LinesPiece>"
+              "type": "List<TPiece>"
             }
           ],
           "returns": null,
@@ -5946,6 +5952,32 @@
           "exceptions": [
             "InvalidValueError"
           ]
+        },
+        {
+          "name": "empty",
+          "parameters": [
+            {
+              "name": "capacity",
+              "type": "int"
+            }
+          ],
+          "returns": "Tray<TPiece>",
+          "visibility": "public",
+          "static": true,
+          "abstract": false,
+          "kind": "factory",
+          "exceptions": [
+            "InvalidValueError"
+          ]
+        },
+        {
+          "name": "capacity",
+          "parameters": [],
+          "returns": "int",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
         },
         {
           "name": "hasPieceAt",
@@ -5969,7 +6001,7 @@
               "type": "int"
             }
           ],
-          "returns": "LinesPiece",
+          "returns": "TPiece",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -5978,7 +6010,7 @@
         {
           "name": "offered",
           "parameters": [],
-          "returns": "Map<int, LinesPiece>",
+          "returns": "Map<int, TPiece>",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -5992,7 +6024,7 @@
               "type": "int"
             }
           ],
-          "returns": "Tray",
+          "returns": "Tray<TPiece>",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -6012,10 +6044,10 @@
           "parameters": [
             {
               "name": "source",
-              "type": "IPieceSource<LinesPiece>"
+              "type": "IPieceSource<TPiece>"
             }
           ],
-          "returns": "TrayRefill",
+          "returns": "TrayRefill<TPiece>",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -6023,23 +6055,16 @@
         }
       ],
       "literals": [],
-      "relations": [
-        {
-          "type": "aggregation",
-          "target": "LinesPiece",
-          "targetType": "LinesPiece",
-          "label": null,
-          "multiplicity": "0..3",
-          "role": "slots",
-          "bindings": null
-        }
-      ],
+      "relations": [],
       "patterns": [],
       "traces": [
-        "FR-31"
+        "FR-31",
+        "SORT-6",
+        "NFR-04",
+        "C-19d"
       ],
-      "invariant": "exactly 3 slots; each holds a piece or nothing.",
-      "summary": "The three slots of offered pieces; a slot may be empty (the Dart list holds null there). A taken slot stays empty until the tray is empty; pieceAt answers only where hasPieceAt. refilled draws three pieces and returns the source after them."
+      "invariant": "at least one slot; each holds a piece or nothing.",
+      "summary": "The slots of pieces a variant offers at once; a slot may be empty (the Dart list holds null there). Generic over the piece, without a bound: it only stores and hands out pieces, as Board stores contents. Hexa Lines offers Tray<LinesPiece> and Hexa Sort Tray<ColorStack>, three slots each; each state chooses the capacity (empty(capacity)). A taken slot stays empty until the tray is empty; pieceAt answers only where hasPieceAt. refilled draws one piece per slot, slot 0 first, and returns the source after them, so the same source gives the same trays (NFR-05)."
     },
     {
       "name": "LinesPiece",
@@ -9741,8 +9766,8 @@
           "static": false
         },
         {
-          "name": "offered",
-          "type": "ColorStack",
+          "name": "tray",
+          "type": "Tray<ColorStack>",
           "visibility": "private",
           "static": false
         },
@@ -9808,7 +9833,30 @@
         {
           "name": "offered",
           "parameters": [],
-          "returns": "ColorStack",
+          "returns": "Map<int, ColorStack>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "tray",
+          "parameters": [],
+          "returns": "Tray<ColorStack>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "hasStackAt",
+          "parameters": [
+            {
+              "name": "slot",
+              "type": "int"
+            }
+          ],
+          "returns": "bool",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -9877,6 +9925,10 @@
           "name": "withStackPlaced",
           "parameters": [
             {
+              "name": "slot",
+              "type": "int"
+            },
+            {
               "name": "at",
               "type": "Coordinate"
             }
@@ -9889,6 +9941,15 @@
           "exceptions": [
             "InvalidValueError"
           ]
+        },
+        {
+          "name": "withTrayRefilled",
+          "parameters": [],
+          "returns": "SortState",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
         },
         {
           "name": "withCascade",
@@ -9933,8 +9994,8 @@
               "type": "Board<ColorStack>"
             },
             {
-              "name": "offered",
-              "type": "ColorStack"
+              "name": "tray",
+              "type": "Tray<ColorStack>"
             },
             {
               "name": "source",
@@ -9984,12 +10045,12 @@
           "bindings": null
         },
         {
-          "type": "association",
-          "target": "ColorStack",
-          "targetType": "ColorStack",
+          "type": "aggregation",
+          "target": "Tray",
+          "targetType": "Tray<ColorStack>",
           "label": null,
           "multiplicity": "1",
-          "role": "offered",
+          "role": "tray",
           "bindings": null
         },
         {
@@ -10023,7 +10084,7 @@
         "FR-16"
       ],
       "invariant": null,
-      "summary": "The state of a Hexa Sort game: the board of stacks, the offered stack, the tray source, goals, moves, score, and the blocks the last cascade removed (tilesRemovedLastMove, for the scoring policy). start draws the first offered stack. canPlaceAt answers whether a cell is on the board and empty, so the rules ask instead of reading the board (tell, don't ask). Each transition returns a new state; goals, moves and score only grow."
+      "summary": "The state of a Hexa Sort game: the board of stacks, the tray of three stacks and its source, goals, moves, score, and the blocks the last cascade removed (tilesRemovedLastMove, for the scoring policy). start fills the tray with the first three stacks. hasStackAt and canPlaceAt answer whether a slot still holds a stack and whether a cell is on the board and empty, so the rules ask instead of reading the board (tell, don't ask). withStackPlaced empties the slot; withTrayRefilled draws three new stacks once the three are used (SORT-6). offered() gives the stacks by slot; tray() is for the codec. Each transition returns a new state; goals, moves and score only grow. It shares its Tray with the states that follow (aggregation)."
     },
     {
       "name": "HexaSortRules",
@@ -10242,7 +10303,7 @@
         "C-19c"
       ],
       "invariant": null,
-      "summary": "Orchestrates; the level and the state hold the logic. validate: state.canPlaceAt(at), else \"hexa-sort-cell-taken\". apply: state.withStackPlaced(at) puts the offered stack there, counts the move and draws the next stack. resolve: CascadeTransferRule runs the cascade from the placed cell, state.withCascade applies it and counts the goals, the scoring policy gives the points, state.withPointsAdded adds them. evaluate: won when level.isGoalMet(state.goals()), else lost when not state.hasEmptyCell() (SORT-5). Strategy context of IScoringPolicy. outcomeOf: the end and the statistics \"score\" and \"moves\"."
+      "summary": "Orchestrates; the level and the state hold the logic. validate: state.hasStackAt(slot), else \"hexa-sort-slot-empty\"; state.canPlaceAt(at), else \"hexa-sort-cell-taken\". apply: state.withStackPlaced(slot, at) puts the stack of that slot there and counts the move. resolve: CascadeTransferRule runs the cascade from the placed cell, state.withCascade applies it and counts the goals, the scoring policy gives the points, state.withPointsAdded adds them, state.withTrayRefilled refills an empty tray. evaluate: won when level.isGoalMet(state.goals()), else lost when not state.hasEmptyCell() (SORT-5). Strategy context of IScoringPolicy. outcomeOf: the end and the statistics \"score\" and \"moves\"."
     },
     {
       "name": "CascadeTransferRule",
@@ -13157,7 +13218,7 @@
         "C-22"
       ],
       "invariant": null,
-      "summary": "Continues the game it is given (gameId): resumes that game's saved game when its variant saves games and one is stored (IVariantModule.savesGames(), ISavedGameRepository.hasSaved, IVariantModule.resumeSession, FR-16) and remembers it as the last game played; otherwise starts again, through IStartGameUseCase, the last level played when that game is the last one played (ISavedGameRepository.lastPlayed()), a new game when it is endless, or its first level (LevelCatalog.inOrder(), always unlocked by LEVEL-1) when another game was played last. Its answer is a StartResult that names the game and the level that actually started, locked only when the last level is no longer unlocked for the current player."
+      "summary": "Continues the game it is given (gameId): resumes that game's saved game when its variant saves games and one is stored (IVariantModule.savesGames(), ISavedGameRepository.hasSaved, IVariantModule.resumeSession, FR-16) and remembers it as the last game played; otherwise starts again, through IStartGameUseCase, the last level played when that game is the last one played (ISavedGameRepository.lastPlayed()), a new game when it is endless, or its first level (LevelCatalog.inOrder(), always unlocked by LEVEL-1) when another game was played last. Its answer is a StartResult that names the game and the level that actually started, locked only when the last level is no longer unlocked for the current player. A save whose level left the catalog, or that its codec refuses (InvalidValueError), is discarded and its level starts again."
     },
     {
       "name": "IRetryGameUseCase",
@@ -16996,7 +17057,7 @@
         "MD-02"
       ],
       "invariant": null,
-      "summary": "Output port: encodes a whole state, its piece source cursor included, as a saved-game payload and back. Every variant implements it in layer 3 (FR-16)."
+      "summary": "Output port: encodes a whole state, its piece source cursor included, as a saved-game payload and back. Every variant implements it in layer 3 (FR-16). decode refuses a payload it cannot read, such as one of an older format, with InvalidValueError, so ContinueGameUseCase discards it."
     },
     {
       "name": "IVariantModule",
@@ -18054,7 +18115,7 @@
         "FR-42"
       ],
       "invariant": "Each named constructor takes the values of its gesture: tap and lift a cell, drop a tray slot and a cell, swipe a direction, rotate a tray slot; a slot or a direction below 0 raises InvalidValueError. The values a gesture does not use are 0 and an empty cell, and no presenter reads them.",
-      "summary": "What the player did on screen, independent of the variant (a request model, Martin, ch. 22): tap a cell (Sort), drop a tray piece on a cell (Lines, Fit), swipe (Merge), rotate a piece (Fit) or lift a placed piece (Fit). A cell is the numbers of its position, as the renderer reads it; the presenter builds the Coordinate. slot is the tray position the screen got in PieceView.slot (the same name as LinesMove.slot). Each variant's presenter turns it into its move when it understands the gesture, so a new gesture does not break the other variants (MD-17)."
+      "summary": "What the player did on screen, independent of the variant (a request model, Martin, ch. 22): tap a cell, drop a tray piece on a cell (Lines, Fit, Sort), swipe (Merge), rotate a piece (Fit) or lift a placed piece (Fit). A cell is the numbers of its position, as the renderer reads it; the presenter builds the Coordinate. slot is the tray position the screen got in PieceView.slot (the same name as LinesMove.slot). Each variant's presenter turns it into its move when it understands the gesture, so a new gesture does not break the other variants (MD-17)."
     },
     {
       "name": "Gesture",
@@ -18596,6 +18657,12 @@
           "type": "bool",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "layers",
+          "type": "List<String>",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -18621,6 +18688,10 @@
             {
               "name": "canRotate",
               "type": "bool"
+            },
+            {
+              "name": "layers",
+              "type": "List<String>"
             }
           ],
           "returns": null,
@@ -18673,6 +18744,15 @@
           "static": false,
           "abstract": false,
           "kind": "query"
+        },
+        {
+          "name": "fills",
+          "parameters": [],
+          "returns": "List<String>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -18682,7 +18762,7 @@
         "C-20"
       ],
       "invariant": null,
-      "summary": "A tray piece to draw: its slot, which the drop and rotate intents send back (PlayerIntent.drop, PlayerIntent.rotate), the positions of its cells and its palette key."
+      "summary": "A tray piece to draw: its slot, which the drop and rotate intents send back (PlayerIntent.drop, PlayerIntent.rotate), the positions of its cells, its palette key and, for a Hexa Sort stack, the palette keys of the layers of its cell, bottom first; fills() answers the layers, or the palette key when it has none, so the renderer draws a tray piece as it draws a board cell."
     },
     {
       "name": "SessionUpdate",
@@ -26098,7 +26178,7 @@
         "NFR-05"
       ],
       "invariant": null,
-      "summary": "SortState ⇄ saved-game payload (JSON with board stacks, offered stack, goals, moves, score and seeded generator cursor). decode restores the seeded source via source.restoredAt(cursor)."
+      "summary": "SortState ⇄ saved-game payload (JSON with board stacks, the three tray slots (a list of stacks or null), goals, moves, score and seeded generator cursor). decode restores the seeded source via source.restoredAt(cursor). decode refuses a payload without \"tray\", such as one saved with one offered stack, with InvalidValueError (check sort-state)."
     },
     {
       "name": "HudFigure",
@@ -26405,10 +26485,11 @@
       "traces": [
         "C-20",
         "FR-51",
-        "FR-54"
+        "FR-54",
+        "SORT-6"
       ],
       "invariant": null,
-      "summary": "Hexa Sort: understands a tap, which becomes a SortMove; presents the stacks as fills bottom to top, the offered stack, and the blocks, score and moves; with its level (forLevel) the blocks read against the goal, the moves tell the next star limit and the stars in play are shown. Its tray is given, with the hint sortTapEmpty; it tells no notice. The level is absent until forLevel gives one."
+      "summary": "Hexa Sort: understands a drop, which becomes a SortMove of that slot and cell; presents the stacks as fills bottom to top, each offered stack as a tray piece of one cell that carries all its tiles, and the blocks, score and moves; with its level (forLevel) the blocks read against the goal, the moves tell the next star limit and the stars in play are shown. Its tray is pick, with the hint sortDragStack; it tells no notice. The level is absent until forLevel gives one."
     },
     {
       "name": "SortLevelMapper",
@@ -29309,7 +29390,7 @@
         "FR-61"
       ],
       "invariant": null,
-      "summary": "How the player uses the tray of a variant, which the game screen obeys without naming the variant: none (no tray, Merge), pick (pick a piece, then a cell; Lines), pickAndRotate (pick, and a picked piece turns; Fit) and given (the piece is given and a tap on a cell plays it; Sort)."
+      "summary": "How the player uses the tray of a variant, which the game screen obeys without naming the variant: none (no tray, Merge), pick (pick a piece, then a cell; Lines, Sort), pickAndRotate (pick, and a picked piece turns; Fit) and given (the piece is given and a tap on a cell plays it; no variant uses it since the Sort tray offers three stacks)."
     },
     {
       "name": "RemoteErrorKind",
@@ -30454,29 +30535,31 @@
       ]
     },
     {
-      "name": "TrayRefill",
-      "fields": "({Tray tray, IPieceSource<LinesPiece> source})",
+      "name": "TrayRefill<TPiece>",
+      "fields": "({Tray<TPiece> tray, IPieceSource<TPiece> source})",
       "layer": "domain",
       "package": "hexablock_engine",
-      "folder": "variants/hexa_lines",
-      "scope": "hexa-lines",
+      "folder": "core/pieces",
+      "scope": "generic",
       "checkedBy": "`Tray.refilled`",
-      "summary": "A refilled tray and the piece source after its three draws.",
+      "summary": "A refilled tray and the piece source after its draws, one per slot.",
       "traces": [
-        "FR-31"
+        "FR-31",
+        "SORT-6"
       ]
     },
     {
       "name": "SortMove",
-      "fields": "({Coordinate at})",
+      "fields": "({int slot, Coordinate at})",
       "layer": "domain",
       "package": "hexablock_engine",
       "folder": "variants/hexa_sort",
       "scope": "hexa-sort",
-      "checkedBy": "`HexaSortRules.validate`: the cell is on the board and empty",
-      "summary": "Place the offered stack on an empty cell.",
+      "checkedBy": "`HexaSortRules.validate`: the slot holds a stack and the cell is on the board and empty",
+      "summary": "Place the stack of one tray slot on an empty cell.",
       "traces": [
         "FR-51",
+        "SORT-6",
         "SORT-7"
       ]
     },

@@ -86,6 +86,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-08 | [Client API branch updated with `main`](#2026-12-08--client-api-branch-updated-with-main-oddtasks0023-api-client-syncmd) |
 | 2026-12-08 | [Review and merge of #47, #51, #52 and #46, and the diagram images](#2026-12-08--review-and-merge-of-47-51-52-and-46-and-the-diagram-images-oddtasks0029-render-diagramsmd) |
 | 2026-12-10 | [Ónix UI Block A: design tokens, Geist font and motion constants](#2026-12-10--ónix-ui-block-a-design-tokens-geist-font-and-motion-constants-oddtasks0030-onix-block-amd) |
+| 2026-12-10 | [Hexa Sort offers three stacks in a generic tray](#2026-12-10--hexa-sort-offers-three-stacks-in-a-generic-tray-oddtasks0031-sort-three-stacksmd) |
 
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
@@ -910,6 +911,24 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** `dart format --output=none --set-exit-if-changed .`, `flutter analyze --fatal-infos`, the tests of the four packages (engine 321, application 111, adapters 125, app 125), `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, `node tool/class-model/generate.mjs --check`, `node tool/generate-ui.mjs --check`, `node --test "tool/**/*.test.mjs"`, on Flutter 3.47.8 in Docker; captures of the web build next to the prototype at 390 × 844 and 360 × 640 in `docs/ui/compare/onix-c/`. The class diagram images were not rendered again (PlantUML is not installed); their sources are.
 - **Lessons:** A font without a glyph fails silently in a screenshot and never in a widget test; compare captures, not only keys. Giving the presenter the shape of each figure keeps the screen free of variant conditions while each game shows different columns.
 
+### 2026-12-10 — Hexa Sort offers three stacks in a generic tray ([odd/tasks/0031-sort-three-stacks.md](odd/tasks/0031-sort-three-stacks.md))
+
+- **Author:** Valentina Maza
+- **Pull request:** `feat/sort-three-stacks` (draft, targets `main`), paired with the branch of the same name in `hexablock-api`
+- **Tool / model:** Claude Code (desktop app), model Claude Opus 5.5. Flutter 3.47.8 ran in a Docker container, because macOS 13 cannot run it.
+- **Task:** Audit how Hexa Lines and Hexa Sort couple to the tray and the board, move the tray to the core as `Tray<TPiece>`, offer three Sort stacks that the player places in any order and that refill after the three are used, discard a saved game in the old format, and retune the Sort thresholds with the simulator (FR-51, FR-31, NFR-04, NFR-05, C-31).
+- **Prompts (verbatim in Spanish in the task log; English translation here):**
+  - Eduard, through Valentina (Valentina's chat), translated: "Before you start, prepare the environment yourself: hexablock-api and hexablock-workspace must sit next to this repository (if one is missing, clone it from https://github.com/hexablock-ucab/<name>). In hexablock-workspace run git fetch, git checkout docs/trabajo-nocturno-2026-12-01 and git pull; if it has unsaved changes, do not touch them and tell me. If a tool is missing (Flutter, a browser), install it or tell me what is needed. Then read and run ../hexablock-workspace/prompts/2026-12-08-noche/F-sort-tres-pilas.md and follow ../hexablock-workspace/prompts/2026-12-08-noche/00-comun.md. Work on a new branch from origin/main. Commit and push when you close each step. Do not use AskUserQuestion or subagents."
+  - Eduard also asked, in a faithful paraphrase, that the result look like the demo `design/2026-12-08-direcciones/claude/ronda-2.html` of the workspace: three stacks drawn with all their tiles, any of them dragged to an empty cell, and a new tray after the three are used and the cascade ends.
+- **Result:** Phase 1 audit in the task document. `Tray<TPiece>` in `core/pieces`, used by `LinesState` and `SortState`; `SortMove` names its slot and the rules refuse an empty slot (`hexa-sort-slot-empty`); the tray refills after the cascade. The Sort mapper saves the slots, and `ContinueGameUseCase` starts the level again when a save cannot be read. The Sort presenter offers one `PieceView` per stack with all its tiles (`layers`), and the renderer and drag shadow paint them; no condition per variant. Levels synced from `hexablock-api`; FR-51 and SORT-5, SORT-6 rewritten; class model and five diagram images rendered again with PlantUML 1.2026.10.
+- **Team modifications:** Pending review in the pull request.
+- **Errors and corrections:**
+  - The class-model generator refused the record `TrayRefill` because it used a type variable it did not declare; it is now `TrayRefill<TPiece>`.
+  - The shared test vector of level 001 broke when the retune changed that level's seed; the test document now keeps seed 1001 for the vector.
+  - Two widget tests tapped the board without picking a stack first; the Testing API now picks the first slot when the tray asks for it.
+- **Verification:** `flutter analyze --fatal-infos`, `node tool/run-tests.mjs` (640 tests), `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, `node tool/generate-ui.mjs --check`, `node tool/check-coverage.mjs` (engine 98.1 %, application 97.1 %), `node tool/class-model/generate.mjs --check`, `node --test "tool/**/*.test.mjs"` (69). Each commit ran alone in a separate worktree. The diagram images were opened and read.
+- **Lessons:** Moving a type to the core first, with its own tests, let the Sort change touch only the variant, its mapper and its presenter.
+
 ## Critical evaluation
 
 - **Approximate share of code with AI assistance:** TODO (updated at the end of the project).
@@ -955,6 +974,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-08 | Initial read of sibling `../hexablock-api/docs/openapi.yaml` saw a stale local branch before checking `origin/main` P-1 `stats` schema; untyped collection literals in Dart 3.13 records; `SettingsScreen` account header shifted theme picker past 600 px in widget test before scroll settle | `git -C ../hexablock-api log origin/main`, `gh pr diff 38`, and local `flutter test` runs | Process / Code |
 | 2026-12-10 | Geist body text metrics pushed `SettingsScreen` theme selector past the lazy `ListView` cache extent in the 600 px widget test viewport | `node tool/run-tests.mjs` (`settings_test.dart`) | Testing |
 | 2026-12-10 | Guessed the expected Merge color of 32768 and two ink-shadow colors in red tests; the board screen read the hex renderer's palette keys | Prototype's own `shade` and value table in node; `check-architecture.mjs` | Testing / Architecture |
+| 2026-12-10 | A record in the class model with a type variable it did not declare; two widget tests that tapped the board without picking a stack | The class-model generator; `flutter test` | Code / Tooling |
 
 - **Impact on productivity and quality:** TODO.
 

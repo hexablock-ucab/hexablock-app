@@ -77,7 +77,7 @@ class _DraggedPiecePainter extends CustomPainter {
     // the board and preview shading below.
     final shadowPalette = <String, Color>{
       ...palette,
-      piece.fill: const Color(0x44000000),
+      for (final fill in piece.fills) fill: const Color(0x44000000),
     };
     renderer
       ..paintPiece(canvas, piece, center.translate(0, 6), shadowPalette)
@@ -85,7 +85,7 @@ class _DraggedPiecePainter extends CustomPainter {
     if (symbols) {
       final boardAsPiece = BoardView([
         for (final cell in piece.cells)
-          CellView(cell, [piece.fill], '', const []),
+          CellView(cell, piece.fills, '', const []),
       ]);
       // Compute centroid shift so symbols sit on the exact floating hex cells.
       final first = piece.cells.first;
