@@ -175,19 +175,20 @@ class GameSession<TCell, TMove, TState>
                 for (var i = 0; i < cell.dimension; i++) cell.component(i),
               ]),
           ]),
+          amount: event.amount,
         ),
       if (change.cause == ChangeCause.moveApplied)
-        (kind: 'move-applied', cells: const <List<int>>[]),
+        (kind: 'move-applied', cells: const <List<int>>[], amount: 0),
       if (change.cause == ChangeCause.restored)
-        (kind: 'state-restored', cells: const <List<int>>[]),
+        (kind: 'state-restored', cells: const <List<int>>[], amount: 0),
       if (change.cause == ChangeCause.moveRejected)
-        (kind: 'move-rejected', cells: const <List<int>>[]),
+        (kind: 'move-rejected', cells: const <List<int>>[], amount: 0),
       if (change.cause == ChangeCause.moveApplied &&
           change.phase == PhaseKind.won)
-        (kind: 'game-won', cells: const <List<int>>[]),
+        (kind: 'game-won', cells: const <List<int>>[], amount: 0),
       if (change.cause == ChangeCause.moveApplied &&
           change.phase == PhaseKind.lost)
-        (kind: 'game-lost', cells: const <List<int>>[]),
+        (kind: 'game-lost', cells: const <List<int>>[], amount: 0),
     ];
     final update = SessionUpdate(
       view,

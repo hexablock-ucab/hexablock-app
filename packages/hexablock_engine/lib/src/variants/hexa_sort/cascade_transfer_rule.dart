@@ -51,8 +51,9 @@ class CascadeTransferRule {
         to = order[a]! < order[b]! ? a : b;
       }
       final from = to == a ? b : a;
+      final tiles = current.cellAt(from).topBlock.size;
       current = _transfer(current, from, to);
-      events.add(StackTransferred(from, to));
+      events.add(StackTransferred(from, to, tiles));
       recent = to;
       current = _removeIfFull(current, recent, removed, events);
     }
@@ -139,7 +140,7 @@ class CascadeTransferRule {
       return board;
     }
     removed.add(block);
-    events.add(BlockRemoved(at));
+    events.add(BlockRemoved(at, block.size));
     return stack.isSingleBlock
         ? board.withoutCells([at])
         : board.withCell(at, stack.withoutTopBlock());
