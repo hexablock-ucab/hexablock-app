@@ -140,6 +140,9 @@ abstract final class OnixMotion {
   /// Stagger between cells settling in Lines (15 ms).
   static const Duration lineLandStagger = Duration(milliseconds: 15);
 
+  /// Pause between the seat and the line clear in Lines (120 ms).
+  static const Duration lineWait = Duration(milliseconds: 120);
+
   /// Additive flash before clearing lines (80 ms).
   static const Duration lineFlash = Duration(milliseconds: 80);
 
