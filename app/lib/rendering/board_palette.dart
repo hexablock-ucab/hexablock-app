@@ -28,6 +28,9 @@ abstract final class BoardPalette {
     512,
     1024,
     2048,
+    4096,
+    8192,
+    16384,
   ];
 
   /// The palette of the theme of [context], for boards of up to
@@ -40,8 +43,6 @@ abstract final class BoardPalette {
         'piece-$id': colors.color('tile-${_tiles[(id + 4) % _tiles.length]}'),
       for (final value in _mergeValues)
         'merge-$value': colors.color('merge-$value'),
-      'merge-4096': colors.color('merge-2048'),
-      'merge-8192': colors.color('merge-2048'),
       HexBoardRenderer.emptyKey: colors.color('cell-empty'),
       HexBoardRenderer.lineKey: colors.color('line-strong'),
       HexBoardRenderer.inkKey: colors.color('ink-on-tile'),

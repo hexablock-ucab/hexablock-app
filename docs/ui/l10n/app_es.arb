@@ -737,9 +737,13 @@
   "@creditsTeam": {
     "description": "Section."
   },
-  "creditsAssets": "Sonidos y música",
+  "creditsAssets": "Fuentes, sonidos y música",
   "@creditsAssets": {
     "description": "Section."
+  },
+  "creditsGeistBody": "Tipografía · Vercel",
+  "@creditsGeistBody": {
+    "description": "Row under Geist."
   },
   "creditsReferences": "Referencias",
   "@creditsReferences": {
@@ -877,7 +881,7 @@
   "@settingsCredits": {
     "description": "Row."
   },
-  "settingsCreditsBody": "Sonidos, música y referencias",
+  "settingsCreditsBody": "Fuentes, sonidos, música y referencias",
   "@settingsCreditsBody": {
     "description": "Row subtitle."
   },

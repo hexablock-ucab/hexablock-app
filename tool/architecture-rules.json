@@ -48,6 +48,14 @@
         { "pattern": "\\bis\\s+Hexa(Lines|Fit|Sort|Merge)", "reason": "LSP/OCP: the engine never checks the concrete variant type (C-20)." },
         { "pattern": "Hexa(Lines|Fit|Sort|Merge)", "reason": "The generic engine must not mention a concrete variant (NFR-01)." }
       ]
+    },
+    {
+      "id": "no-literal-durations-outside-onix-motion",
+      "paths": ["app/lib"],
+      "except": ["app/lib/theme/onix_motion.dart"],
+      "forbidden": [
+        { "pattern": "\\bDuration\\s*\\(", "reason": "All UI durations live in OnixMotion (ESPECIFICACION-IMPLEMENTACION.md §4.2)." }
+      ]
     }
   ]
 }

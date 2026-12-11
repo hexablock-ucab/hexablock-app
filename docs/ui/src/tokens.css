@@ -3,7 +3,7 @@
  * Every mockup in docs/ui/src imports this file, so a change of color, type or
  * shape is made once here (the same "one engine" idea, applied to the UI).
  * Token names are meant to map one to one to the Flutter ThemeData later.
- * Fonts: Fredoka and Nunito, SIL Open Font License 1.1 (see fonts/OFL-*.txt).
+ * Fonts: Geist, SIL Open Font License 1.1 (see app/assets/fonts/OFL-Geist.txt).
  */
 
 @font-face { font-family: "Fredoka"; font-weight: 500; src: url("fonts/fredoka-latin-500-normal.woff2") format("woff2"); }
@@ -14,98 +14,100 @@
 @font-face { font-family: "Nunito"; font-weight: 800; src: url("fonts/nunito-latin-800-normal.woff2") format("woff2"); }
 
 :root {
-  /* Base */
-  --bg: #0B1026;
-  --bg-2: #121A40;
-  --surface: #19214F;
-  --surface-2: #232D68;
-  --line: #34408A;          /* decorative borders (cards, panels) */
-  --line-strong: #6B78C8;   /* borders that carry meaning: empty cells, toggles, empty stars; >= 3:1 on every surface (WCAG 1.4.11) */
-  --cell-empty: #121A40;
-  --well: rgba(10,14,40,0.6);          /* recessed areas: trays, chips, previews */
-  --well-strong: rgba(10,14,40,0.7);
-  --divider: rgba(52,64,138,0.6);
-  --scrim: rgba(4,6,18,0.72);
-  --text-disabled: #7A83B8;
-  --tile-edge: rgba(255,255,255,0.35);
-  --primary-text: #FFD23C;             /* the primary color when it is text, not a fill */
-  --primary-light: #FFE27A;
-  --star: #FFD23C;
-  --ink-on-tile: #1A1300;   /* dark text on bright tiles */
-  --ink-on-tile-cool: #0B1026;
-  --text: #F2F4FF;
-  --text-muted: #A3ABD9;
-  --text-on-accent: #1A1300;
+  /* Base — Ónix dark theme (spec §2.2) */
+  --bg: #0C0D0F;
+  --bg-2: #1B1D21;
+  --surface: #15171A;
+  --surface-2: #1A1C20;
+  --line: rgba(255,255,255,0.09);
+  --line-strong: rgba(255,255,255,0.16);
+  --cell-empty: #0B0C0E;
+  --well: #0E0F11;
+  --well-strong: #0A0B0C;
+  --divider: rgba(255,255,255,0.09);
+  --scrim: rgba(8,9,10,0.62);
+  --scrim-opaque: rgba(12,13,15,0.975);
+  --text-disabled: #6E6B66;
+  --tile-edge: rgba(0,0,0,0.55);
+  --primary-text: #D6B983;
+  --primary-light: #E2CCA2;
+  --star: #D6B983;
+  --ink-on-tile: #15161A;
+  --ink-on-tile-cool: #F3EEE4;
+  --text: #ECEAE6;
+  --text-muted: #A6A39C;
+  --text-on-accent: #15161A;
 
-  /* Accents */
-  --primary: #FFD23C;
-  --primary-deep: #E0A800;
-  --secondary: #3FE0E0;
-  /* State colors differ from the tile colors (review O5): an error or a success never reads as a red or green tile.
-     --primary stays the brand gold, shared on purpose with Hexa Merge's identity; it never signals a state. */
-  --success: #7DF0C4;
-  --danger: #FF7A5C;
-  --drop-valid: #3FE0E0;
-  --drop-valid-fill: rgba(63,224,224,0.28);
-  --drop-invalid: #FF7A5C;
-  --drop-invalid-fill: rgba(255,122,92,0.28);
+  /* Accents & surfaces (spec §2.2) */
+  --primary: #F3EEE4;
+  --primary-deep: #CFCCC5;
+  --secondary: #D6B983;
+  --success: #D6B983;
+  --danger: #E07A62;
+  --drop-valid: #F3EEE4;
+  --drop-valid-fill: rgba(243,238,228,0.30); /* provisional: §2.2 computes it as the piece color at 30 % (prototype ghostG3); step 9 passes the piece color */
+  --drop-invalid: #E07A62;
+  --drop-invalid-fill: rgba(224,122,98,0.10);
+  --plate: #17191C;
+  --plate-side-left: #0F1012;
+  --plate-side-right: #0A0B0C;
+  --icon-soft: #8C8881;
+  --sheet-bottom: #121316;
+  --toast-bg: rgba(21,23,26,0.94);
+  --toast-border: rgba(214,185,131,0.45);
+  --chip-border: rgba(214,185,131,0.42);
 
-  /* Tile colors (Hexa Lines pieces, Hexa Sort stacks) */
-  --tile-red: #FF4D6D;
-  --tile-orange: #FF9F43;
-  --tile-yellow: #FFD23C;
-  --tile-green: #3BE08B;
-  --tile-cyan: #3FC8FF;
-  --tile-violet: #B47CFF;
+  /* Tile colors: Granate, Ocre, Hueso, Abeto, Cobalto, Ciruela (spec §2.2, §3.1) */
+  --tile-red: #9C2F3F;
+  --tile-orange: #8A5E18;
+  --tile-yellow: #E4DCCB;
+  --tile-green: #294F2E;
+  --tile-cyan: #3450A6;
+  --tile-violet: #6B3F72;
 
-  /* Hexa Merge value ramp */
-  --merge-2: #3B4A8C;   --merge-4: #4F5FB8;   --merge-8: #3FC8FF;
-  --merge-16: #3BE08B;  --merge-32: #B6E84B;  --merge-64: #FFD23C;
-  --merge-128: #FF9F43; --merge-256: #FF6B4A; --merge-512: #FF4D6D;
-  --merge-1024: #FF6FD8; --merge-2048: #B47CFF;
+  /* Hexa Merge value ramp (spec §3.2) */
+  --merge-2: #E4DCCB;     --merge-4: #3450A6;     --merge-8: #8A5E18;
+  --merge-16: #294F2E;    --merge-32: #9C2F3F;    --merge-64: #6B3F72;
+  --merge-128: #E2D6BE;   --merge-256: #2A47A0;   --merge-512: #815611;
+  --merge-1024: #214826;  --merge-2048: #962636;  --merge-4096: #65356D;
+  --merge-8192: #E0D1B0;  --merge-16384: #213F9A;
 
-  /* Variant identity (accent of each game) */
-  --variant-lines: #3FC8FF;
-  --variant-fit: #B47CFF;
-  --variant-sort: #FF9F43;
-  --variant-merge: #FFD23C;
+  /* Variant identity: Ónix distinguishes games by name and thumbnail, not color (spec §2.2) */
+  --variant-lines: #ECEAE6;
+  --variant-fit: #ECEAE6;
+  --variant-sort: #ECEAE6;
+  --variant-merge: #ECEAE6;
 
-  /* Type */
-  --font-display: "Fredoka", system-ui, sans-serif;
-  --font-body: "Nunito", system-ui, sans-serif;
+  /* Type (spec §2.3) */
+  --font-display: "Geist", system-ui, sans-serif;
+  --font-body: "Geist", system-ui, sans-serif;
 
   /* Shape and spacing */
   --radius-s: 12px;
   --radius-m: 20px;
   --radius-pill: 999px;
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px;
-  --glow-primary: 0 0 24px rgba(255, 210, 60, 0.45);
-  --glow-cyan: 0 0 24px rgba(63, 200, 255, 0.45);
-  --shadow-card: 0 10px 30px rgba(3, 6, 20, 0.55);
+  --glow-primary: 0 0 24px rgba(214, 185, 131, 0.35);
+  --glow-cyan: 0 0 24px rgba(243, 238, 228, 0.25);
+  --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.55);
 }
 
 /*
- * Light theme (suggested in the review of PR #14). Only tokens change: no screen, component or board file is edited.
- * Export any mockup in this theme with ?theme=light. In the app this is a second ThemeData, chosen by one setting.
- * Accent colors are darker here so that every accent used as text keeps >= 4.5:1 on white.
+ * Light theme (FR-18, spec §14.1). Only surrounding chrome tokens change;
+ * board, tray and tiles stay graphite in both themes.
  */
 :root[data-theme="light"] {
-  --bg: #F4F1FB;  --bg-2: #E9E4F6;  --surface: #FFFFFF;  --surface-2: #F8F6FD;
-  --line: #DCD6EF;  --line-strong: #7D77AD;  --cell-empty: #E6E1F4;
-  --text: #1B1840;  --text-muted: #57537D;  --text-disabled: #8E8AAE;  --text-on-accent: #1A1300;
-  --well: rgba(27,24,64,0.05);  --well-strong: rgba(27,24,64,0.08);  --divider: rgba(27,24,64,0.10);  --scrim: rgba(27,24,64,0.42);
-  --primary: #FFC727;  --primary-deep: #E8A400;  --primary-light: #FFE07A;  --primary-text: #8A6300;
-  --star: #FFC727;  --star-edge: #A77800;
-  --secondary: #077275;  --success: #0E7744;  --danger: #C8233F;
-  --drop-valid: #077275;  --drop-valid-fill: rgba(7,114,117,0.22);
-  --drop-invalid: #C8233F;  --drop-invalid-fill: rgba(200,35,63,0.20);
-  --variant-lines: #0568A0;  --variant-fit: #7A3FD6;  --variant-sort: #B35300;  --variant-merge: #8A6300;
-  --tile-red: #F2445F;  --tile-orange: #F98A25;  --tile-yellow: #F6C21C;  --tile-green: #25C274;  --tile-cyan: #27A9EE;  --tile-violet: #9B5DF2;
-  --tile-edge: rgba(27,24,64,0.28);
-  --merge-2: #E3DDF5;  --merge-4: #CFC6F0;
-  --ink-on-tile-cool: #0B1026;
-  --glow-primary: 0 6px 18px rgba(232,164,0,0.35);  --glow-cyan: 0 0 0 4px rgba(7,114,117,0.18);
-  --shadow-card: 0 8px 24px rgba(27,24,64,0.10);
+  --bg: #EEE9DF;  --bg-2: #F7F3EC;  --surface: #F8F5EF;  --surface-2: #FBF9F5;
+  --sheet-bottom: #F1ECE3;
+  --line: rgba(0,0,0,0.09);  --line-strong: rgba(0,0,0,0.16);  --divider: rgba(0,0,0,0.09);
+  --text: #17181B;  --primary-deep: #3A3B3F;  --text-muted: #615E58;
+  --primary: #17181B;  --text-on-accent: #F3EEE4;
+  --star: #7A5D26;  --secondary: #7A5D26;  --primary-text: #7A5D26;  --success: #7A5D26;
+  --danger: #B0452E;  --drop-invalid: #B0452E;
+  --scrim: rgba(238,233,223,0.7);  --scrim-opaque: rgba(238,233,223,0.975);
+  --variant-lines: #17181B;  --variant-fit: #17181B;  --variant-sort: #17181B;  --variant-merge: #17181B;
+  --glow-primary: 0 6px 18px rgba(122,93,38,0.22);  --glow-cyan: 0 0 0 4px rgba(23,24,27,0.14);
+  --shadow-card: 0 8px 24px rgba(23,24,27,0.10);
 }
 :root[data-theme="light"] .btn-secondary { color: var(--secondary); }
 :root[data-theme="light"] .segmented .active, :root[data-theme="light"] .toggle.on { color: #fff; }

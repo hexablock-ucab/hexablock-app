@@ -255,8 +255,11 @@ class AppTestApi {
       _tap(ScreenKeys.language(languageCode));
 
   /// The player picks the light theme.
-  Future<void> whenThePlayerPicksTheLightTheme() =>
-      _tap(ScreenKeys.theme(ThemeChoice.light.name));
+  Future<void> whenThePlayerPicksTheLightTheme() async {
+    final target = ScreenKeys.theme(ThemeChoice.light.name);
+    await _scrollTo(ScreenKeys.settings, target);
+    await _tap(target);
+  }
 
   /// The player picks level [level] on the level select.
   Future<void> whenThePlayerPicksTheLevel(int level) =>
@@ -665,7 +668,7 @@ class AppTestApi {
 
   /// The statistic [labelKey] of the game screen shows [value].
   void thenTheStatShows(String labelKey, String value) {
-    final label = const AppStrings(Language.es).text(labelKey).toUpperCase();
+    final label = const AppStrings(Language.es).text(labelKey);
     final column = find.ancestor(
       of: find.text(label),
       matching: find.byType(Column),
@@ -676,9 +679,16 @@ class AppTestApi {
     );
   }
 
+  /// The label of the statistic [labelKey] reads as written in the strings,
+  /// without capitals (spec §2.3, §12 e).
+  void thenTheStatLabelReads(String labelKey) {
+    final label = const AppStrings(Language.es).text(labelKey);
+    expect(find.text(label), findsOneWidget);
+  }
+
   /// The statistic [labelKey] of the game screen does not show [value].
   void thenTheStatIsNot(String labelKey, String value) {
-    final label = const AppStrings(Language.es).text(labelKey).toUpperCase();
+    final label = const AppStrings(Language.es).text(labelKey);
     final column = find.ancestor(
       of: find.text(label),
       matching: find.byType(Column),

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:hexablock_application/hexablock_application.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/hexablock_theme.dart';
 import 'board_renderer.dart';
 
 /// Renders a hexagonal board of pointy hexagons (ADR-0004, C-14).
@@ -319,8 +320,10 @@ class HexBoardRenderer implements IBoardRenderer {
         text: text,
         style: TextStyle(
           color: ink,
+          fontFamily: HexaBlockTheme.fontFamily,
           fontSize: _cellSize * 0.55,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w600,
+          fontFeatures: HexaBlockTheme.tabularFigures,
         ),
       ),
       textDirection: TextDirection.ltr,
