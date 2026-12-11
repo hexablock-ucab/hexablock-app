@@ -57,7 +57,7 @@ void main() {
 
       app
         ..thenTheLevelIsBeingPlayed()
-        ..thenTheStatShows('statMovesShort', '0');
+        ..thenTheStatShows('hudMoves', '0');
     },
   );
 }

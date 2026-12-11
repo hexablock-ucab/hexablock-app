@@ -272,6 +272,18 @@ class AppTestApi {
     await _tap(ScreenKeys.gamePlay(gameId));
   }
 
+  /// The player starts playing [gameId] from its card: the first level of
+  /// a level game, a free game of an endless one.
+  Future<void> whenThePlayerPlaysTheFirstLevelOf(String gameId) async {
+    await whenThePlayerOpensTheGame(gameId);
+    if (find.byKey(ScreenKeys.level(1)).evaluate().isNotEmpty) {
+      await whenThePlayerPicksTheLevel(1);
+    }
+  }
+
+  /// The player taps the back-to-home arrow of the game bar.
+  Future<void> whenThePlayerTapsBackToHome() => _tap(ScreenKeys.backHome);
+
   /// The player swipes the home carousel one card to the left.
   Future<void> whenThePlayerSwipesTheCarousel() => _swipeCarousel(-200);
 
@@ -942,17 +954,89 @@ class AppTestApi {
     expect(_gameView.phase, PhaseKind.playing);
   }
 
-  /// The game screen plays level [level]: its title names it.
+  /// The game screen plays level [level]: its subtitle names it.
   void thenTheLevelIsOpen(int level) {
-    final bar = _tester.widget<AppBar>(
-      find.descendant(
-        of: find.byKey(ScreenKeys.gameEntry),
-        matching: find.byType(AppBar),
-      ),
-    );
+    final subtitle = _tester.widget<Text>(find.byKey(ScreenKeys.hudSubtitle));
     final levelName = const AppStrings(Language.es)
-        .text('levelNumber', {'level': level});
-    expect((bar.title! as Text).data, endsWith(levelName));
+        .text('hudLevel', {'n': level});
+    expect(subtitle.data, levelName);
+  }
+
+  /// The game bar and the figures read as spec §6.3 says in [language]:
+  /// back to home, the game [name], the subtitle of [level] (free play
+  /// without one), undo and redo only where the game offers them, pause
+  /// and no how-to-play button, every button 48 × 48 and the bar 52 high;
+  /// then the labels of [figures], left to right, in a row 66 high.
+  void thenTheHudReads(
+    Language language, {
+    required String name,
+    required List<String> figures,
+    required bool undo,
+    required bool redo,
+    int? level,
+  }) {
+    final strings = AppStrings(language);
+    expect(_tester.getSize(find.byKey(ScreenKeys.hudBar)).height, 52);
+    expect(find.text(strings.text(name)), findsOneWidget);
+    expect(
+      _tester.widget<Text>(find.byKey(ScreenKeys.hudSubtitle)).data,
+      level == null
+          ? strings.text('hudFreePlay')
+          : strings.text('hudLevel', {'n': level}),
+    );
+    expect(find.bySemanticsLabel(strings.text('hudBackHome')), findsOneWidget);
+    expect(
+      find.byKey(ScreenKeys.undoButton),
+      undo ? findsOneWidget : findsNothing,
+    );
+    expect(
+      find.byKey(ScreenKeys.redoButton),
+      redo ? findsOneWidget : findsNothing,
+    );
+    expect(find.byKey(ScreenKeys.howToPlayButton), findsNothing);
+    for (final key in [
+      ScreenKeys.backHome,
+      ScreenKeys.pauseButton,
+      if (undo) ScreenKeys.undoButton,
+      if (redo) ScreenKeys.redoButton,
+    ]) {
+      final size = _tester.getSize(find.byKey(key));
+      expect(size.width, greaterThanOrEqualTo(48));
+      expect(size.height, greaterThanOrEqualTo(48));
+    }
+    expect(_tester.getSize(find.byKey(ScreenKeys.hudFigures)).height, 66);
+    var left = double.negativeInfinity;
+    for (final key in figures) {
+      final label = find.descendant(
+        of: find.byKey(ScreenKeys.hudFigure(key)),
+        matching: find.text(strings.text(key)),
+      );
+      expect(label, findsOneWidget);
+      final x = _tester.getTopLeft(label).dx;
+      expect(x, greaterThan(left));
+      left = x;
+    }
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget.key is ValueKey<String> &&
+            (widget.key! as ValueKey<String>).value.startsWith(
+              ScreenKeys.hudFigurePrefix,
+            ),
+      ),
+      findsNWidgets(figures.length),
+    );
+  }
+
+  /// The stars column shows [stars] of three still in play, for screen
+  /// readers too (spec §6.3, NFR-07c).
+  void thenTheStarsInPlayAre(Language language, int stars) {
+    expect(
+      find.bySemanticsLabel(
+        AppStrings(language).text('hudStarsInPlay', {'n': stars}),
+      ),
+      findsOneWidget,
+    );
   }
 
   /// No game screen is on top.

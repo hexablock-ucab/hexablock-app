@@ -25,7 +25,7 @@ void main() {
 
       await app.whenThePlayerTapsTheMiddleOfTheBoard();
 
-      app.thenTheStatShows('statMovesShort', '1');
+      app.thenTheStatShows('hudMoves', '1');
     },
   );
 
@@ -40,7 +40,7 @@ void main() {
 
     app
       ..thenTheGameScreenIsShown()
-      ..thenTheStatShows('statMoves', '0');
+      ..thenTheStatShows('hudMoves', '0');
   });
 
   testWidgets('should_go_back_to_the_levels_when_the_player_pauses_and_quits', (

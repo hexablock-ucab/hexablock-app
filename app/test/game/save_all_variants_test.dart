@@ -35,7 +35,7 @@ void main() {
 
       app
         ..thenTheGameScreenIsShown()
-        ..thenTheStatShows('statMovesShort', '1')
+        ..thenTheStatShows('hudMoves', '1')
         ..thenNothingOverflows();
     },
   );
@@ -56,7 +56,7 @@ void main() {
       await app.whenThePlayerResumesTheSavedGame();
       app
         ..thenTheGameScreenIsShown()
-        ..thenTheStatIsNot('statScore', '0');
+        ..thenTheStatIsNot('hudScore', '0');
 
       await app.whenThePlayerPausesAndQuits();
       await app.whenThePlayerOpensTheGame('hexa-lines');
@@ -65,7 +65,7 @@ void main() {
 
       app
         ..thenTheGameScreenIsShown()
-        ..thenTheStatShows('statScore', '0');
+        ..thenTheStatShows('hudScore', '0');
     },
   );
 
@@ -86,7 +86,7 @@ void main() {
 
       app
         ..thenTheGameScreenIsShown()
-        ..thenTheStatShows('statMoves', '1')
+        ..thenTheStatShows('hudMoves', '1')
         ..thenUndoIsEnabled();
     },
   );
@@ -106,7 +106,7 @@ void main() {
 
       await app.whenTheAppLifecycleChangesTo(AppLifecycleState.resumed);
       app
-        ..thenTheStatShows('statMoves', '1')
+        ..thenTheStatShows('hudMoves', '1')
         ..thenUndoIsEnabled();
     },
   );
