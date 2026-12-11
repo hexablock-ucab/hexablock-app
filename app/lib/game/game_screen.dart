@@ -1030,101 +1030,127 @@ class _GameScreenState extends State<GameScreen>
                     onLeave: () => unawaited(_leaveAndPop()),
                   )
                 else if (view.trayUse == TrayUse.given && tray.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Row(
-                      children: [
-                        for (final piece in tray)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 16),
-                            child: _PieceTile(
-                              renderer: widget.renderer,
-                              slotKey: _keyForSlot(piece.slot),
-                              piece: piece,
-                              palette: palette,
-                              selected: true,
-                              liftedFromTray: false,
-                              showRotateButtons: false,
-                              rotateTooltip: '',
-                              scrollController: _trayScroll,
-                              onTap: null,
-                              onRotateLeft: null,
-                              onRotateRight: null,
-                              onDragStart: (_) {},
-                              onDragUpdate: (_) {},
-                              onDragEnd: () {},
-                              onDragCancel: () {},
+                  CustomPaint(
+                    painter: _TrayBoxPainter(palette, 26),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Row(
+                        children: [
+                          for (final piece in tray)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 16),
+                              child: _PieceTile(
+                                renderer: widget.renderer,
+                                slotKey: _keyForSlot(piece.slot),
+                                piece: piece,
+                                palette: palette,
+                                selected: true,
+                                liftedFromTray: false,
+                                showRotateButtons: false,
+                                rotateTooltip: '',
+                                scrollController: _trayScroll,
+                                onTap: null,
+                                onRotateLeft: null,
+                                onRotateRight: null,
+                                onDragStart: (_) {},
+                                onDragUpdate: (_) {},
+                                onDragEnd: () {},
+                                onDragCancel: () {},
+                              ),
+                            ),
+                          Expanded(
+                            child: Text(
+                              hint,
+                              style: theme.textTheme.titleMedium,
                             ),
                           ),
-                        Expanded(
-                          child: Text(hint, style: theme.textTheme.titleMedium),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   )
                 else if (_picksPieces(view) && tray.isNotEmpty)
-                  Container(
-                    key: _trayKey,
-                    height: showRotateButtons ? 142 : 108,
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: LayoutBuilder(
-                      builder: (context, constraints) => SingleChildScrollView(
-                        controller: _trayScroll,
-                        scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(
-                            minWidth: math.max(0, constraints.maxWidth - 24),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              for (var i = 0; i < tray.length; i++) ...[
-                                if (i > 0) const SizedBox(width: 10),
-                                _PieceTile(
-                                  renderer: widget.renderer,
-                                  slotKey: _keyForSlot(tray[i].slot),
-                                  piece: tray[i],
-                                  palette: palette,
-                                  selected:
-                                      !tray[i].isPlaced &&
-                                      tray[i].slot == selected,
-                                  liftedFromTray:
-                                      tray[i].slot == liftedTraySlot,
-                                  showRotateButtons: showRotateButtons,
-                                  rotateTooltip: strings.text('actionRotate'),
-                                  scrollController: _trayScroll,
-                                  onTap: tray[i].isPlaced
-                                      ? null
-                                      : () => _onTrayPiece(tray[i], view),
-                                  onRotateLeft: tray[i].canRotate
-                                      ? () => unawaited(
-                                          widget.viewModel.apply(
-                                            PlayerIntent.rotate(
-                                              tray[i].slot,
-                                              -1,
-                                            ),
-                                          ),
-                                        )
-                                      : null,
-                                  onRotateRight: tray[i].canRotate
-                                      ? () => unawaited(
-                                          widget.viewModel.apply(
-                                            PlayerIntent.rotate(tray[i].slot),
-                                          ),
-                                        )
-                                      : null,
-                                  onDragStart: (global) =>
-                                      _startTrayDrag(tray[i], global, view),
-                                  onDragUpdate: (global) =>
-                                      _updateDrag(global, view),
-                                  onDragEnd: () => unawaited(_endDrag()),
-                                  onDragCancel: () => setState(_cancelDrag),
+                  CustomPaint(
+                    painter: _TrayBoxPainter(
+                      palette,
+                      showRotateButtons ? 22 : 26,
+                    ),
+                    child: Container(
+                      key: _trayKey,
+                      height: showRotateButtons ? 142 : 108,
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: LayoutBuilder(
+                        builder: (context, constraints) =>
+                            SingleChildScrollView(
+                              controller: _trayScroll,
+                              scrollDirection: Axis.horizontal,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                              ),
+                              child: ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  minWidth: math.max(
+                                    0,
+                                    constraints.maxWidth - 24,
+                                  ),
                                 ),
-                              ],
-                            ],
-                          ),
-                        ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    for (var i = 0; i < tray.length; i++) ...[
+                                      if (i > 0) const SizedBox(width: 10),
+                                      _PieceTile(
+                                        renderer: widget.renderer,
+                                        slotKey: _keyForSlot(tray[i].slot),
+                                        piece: tray[i],
+                                        palette: palette,
+                                        selected:
+                                            !tray[i].isPlaced &&
+                                            tray[i].slot == selected,
+                                        liftedFromTray:
+                                            tray[i].slot == liftedTraySlot,
+                                        showRotateButtons: showRotateButtons,
+                                        rotateTooltip: strings.text(
+                                          'actionRotate',
+                                        ),
+                                        scrollController: _trayScroll,
+                                        onTap: tray[i].isPlaced
+                                            ? null
+                                            : () => _onTrayPiece(tray[i], view),
+                                        onRotateLeft: tray[i].canRotate
+                                            ? () => unawaited(
+                                                widget.viewModel.apply(
+                                                  PlayerIntent.rotate(
+                                                    tray[i].slot,
+                                                    -1,
+                                                  ),
+                                                ),
+                                              )
+                                            : null,
+                                        onRotateRight: tray[i].canRotate
+                                            ? () => unawaited(
+                                                widget.viewModel.apply(
+                                                  PlayerIntent.rotate(
+                                                    tray[i].slot,
+                                                  ),
+                                                ),
+                                              )
+                                            : null,
+                                        onDragStart: (global) => _startTrayDrag(
+                                          tray[i],
+                                          global,
+                                          view,
+                                        ),
+                                        onDragUpdate: (global) =>
+                                            _updateDrag(global, view),
+                                        onDragEnd: () => unawaited(_endDrag()),
+                                        onDragCancel: () =>
+                                            setState(_cancelDrag),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ),
                       ),
                     ),
                   )
@@ -1647,4 +1673,24 @@ class _PiecePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_PiecePainter oldDelegate) => true;
+}
+
+/// The Ónix tray box behind the tray pieces (specification §5.4), inset 10
+/// from the screen sides like the prototype's tray.
+class _TrayBoxPainter extends CustomPainter {
+  _TrayBoxPainter(this.palette, this.radius);
+
+  final Map<String, Color> palette;
+  final double radius;
+
+  @override
+  void paint(Canvas canvas, Size size) => BoardPalette.trayOf(palette).paintBox(
+    canvas,
+    Rect.fromLTWH(10, 0, size.width - 20, size.height),
+    radius,
+  );
+
+  @override
+  bool shouldRepaint(_TrayBoxPainter oldDelegate) =>
+      oldDelegate.radius != radius || oldDelegate.palette != palette;
 }
