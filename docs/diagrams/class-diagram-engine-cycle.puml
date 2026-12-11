@@ -157,9 +157,11 @@ package "hexablock_engine / core/phases" {
 }
 package "hexablock_engine / core/events" {
   abstract class GameEvent << (▲,#D4A300) Event >> #FFF4C2 {
+    -amount : int
     --
-    #GameEvent(cells : List<Coordinate>)
+    #GameEvent(cells : List<Coordinate>, amount : int)
     +cells() : List<Coordinate>
+    +amount() : int
     {abstract} +kind() : String
   }
   interface IStateListener<TState> << (►,#D4A300) interface >> #FFF4C2 {

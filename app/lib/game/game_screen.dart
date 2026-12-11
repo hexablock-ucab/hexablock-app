@@ -18,6 +18,7 @@ import '../screen_keys.dart';
 import '../theme/onix_motion.dart';
 import 'dragged_piece.dart';
 import 'game_hud.dart';
+import 'stack_cascade.dart';
 
 /// The unified game screen for every registered variant (FR-03 to FR-08,
 /// FR-16, FR-17, FR-32, FR-41, FR-42, FIT-8, C-20, C-22).
@@ -176,6 +177,12 @@ class _GameScreenState extends State<GameScreen>
     vsync: this,
     duration: OnixMotion.hover,
   )..addListener(_repaint);
+  late final AnimationController _cascadeController = AnimationController(
+    vsync: this,
+  )..addListener(_repaint);
+
+  /// The Sort cascade being played after a drop (spec §7.2); null otherwise.
+  StackCascade? _cascade;
   String _hoverKey = '';
   Timer? _ticker;
   final Stopwatch _displayClock = Stopwatch();
@@ -305,6 +312,7 @@ class _GameScreenState extends State<GameScreen>
     _returnController.dispose();
     _liftController.dispose();
     _hoverController.dispose();
+    _cascadeController.dispose();
     _trayScroll.dispose();
     widget.viewModel.removeListener(_redraw);
     widget.syncChanges?.removeListener(_syncChanged);
@@ -495,7 +503,8 @@ class _GameScreenState extends State<GameScreen>
   void _startTrayDrag(PieceView piece, Offset pointerGlobal, SessionView view) {
     if (view.phase != PhaseKind.playing ||
         !_picksPieces(view) ||
-        piece.isPlaced) {
+        piece.isPlaced ||
+        _cascade != null) {
       return;
     }
     _returnController.stop();
@@ -745,10 +754,12 @@ class _GameScreenState extends State<GameScreen>
     if (!drag.fromBoard) {
       if (drag.fits && drag.snappedTarget != null) {
         final slot = drag.piece.slot;
+        final before = _boardWithStack(drag.snappedTarget!, drag.piece);
         await _settle(drag, heldCenter, heldScale);
         await widget.viewModel.apply(
           PlayerIntent.drop(slot, drag.snappedTarget!),
         );
+        await _playCascade(before);
         if (mounted) {
           setState(() => _selectedSlot = null);
         }
@@ -984,7 +995,57 @@ class _GameScreenState extends State<GameScreen>
     );
   }
 
+  /// The board before a drop with [piece]'s stack already on [target]: the
+  /// first frame of the cascade the drop starts.
+  BoardView? _boardWithStack(List<int> target, PieceView piece) {
+    final view = widget.viewModel.view;
+    if (view == null || piece.cells.length != 1) {
+      return null;
+    }
+    return BoardView([
+      for (final cell in view.board.cells)
+        _same(cell.position, target)
+            ? CellView(cell.position, piece.fills, '', const [])
+            : cell,
+    ]);
+  }
+
+  static bool _same(List<int> a, List<int> b) =>
+      a.length == b.length &&
+      [for (var i = 0; i < a.length; i++) a[i] == b[i]].every((x) => x);
+
+  /// Plays the stack cascade of the last move, if it had one (spec §7.2).
+  Future<void> _playCascade(BoardView? before) async {
+    final effects = widget.viewModel.lastEffects;
+    if (before == null || !mounted || !StackCascade.plays(effects)) {
+      return;
+    }
+    final cascade = StackCascade(
+      before,
+      effects,
+      reduced: MediaQuery.disableAnimationsOf(context),
+    );
+    setState(() => _cascade = cascade);
+    _cascadeController
+      ..duration = cascade.duration
+      ..value = 0;
+    await _cascadeController.forward().orCancel.catchError((_) {});
+    if (mounted) {
+      setState(() => _cascade = null);
+    }
+  }
+
+  /// The frame of the cascade being played, or null.
+  StackFrame? get _cascadeFrame {
+    final cascade = _cascade;
+    return cascade?.frameAt(cascade.duration * _cascadeController.value);
+  }
+
   BoardView _presentedBoard(BoardView board) {
+    final frame = _cascadeFrame;
+    if (frame != null) {
+      return frame.board;
+    }
     final hidden = _drag?.ownBoardCells ?? _returning?.hiddenBoardCells;
     if (hidden == null || hidden.isEmpty) {
       return board;
@@ -1154,6 +1215,7 @@ class _GameScreenState extends State<GameScreen>
                           previewFill: activeDrag?.piece.fill ?? '',
                           previewBlocked: activeDrag?.blockedCells ?? const [],
                           previewOpacity: _hoverController.value,
+                          cascade: _cascadeFrame,
                           palette: palette,
                           symbols: widget.symbols,
                           onCell: (cell) => unawaited(_onCell(cell, view)),
@@ -1456,6 +1518,7 @@ class _BoardArea extends StatefulWidget {
     required this.previewFill,
     required this.previewBlocked,
     required this.previewOpacity,
+    required this.cascade,
     required this.palette,
     required this.symbols,
     required this.onCell,
@@ -1475,6 +1538,7 @@ class _BoardArea extends StatefulWidget {
   final String previewFill;
   final List<List<int>> previewBlocked;
   final double previewOpacity;
+  final StackFrame? cascade;
   final Map<String, Color> palette;
   final bool symbols;
   final void Function(List<int> cell) onCell;
@@ -1568,6 +1632,7 @@ class _BoardAreaState extends State<_BoardArea> {
               previewFill: widget.previewFill,
               previewBlocked: widget.previewBlocked,
               previewOpacity: widget.previewOpacity,
+              cascade: widget.cascade,
               palette: widget.palette,
               symbols: widget.symbols,
             ),
@@ -1588,6 +1653,7 @@ class _BoardPainter extends CustomPainter {
     required this.previewFill,
     required this.previewBlocked,
     required this.previewOpacity,
+    required this.cascade,
     required this.palette,
     required this.symbols,
   });
@@ -1600,6 +1666,7 @@ class _BoardPainter extends CustomPainter {
   final String previewFill;
   final List<List<int>> previewBlocked;
   final double previewOpacity;
+  final StackFrame? cascade;
   final Map<String, Color> palette;
   final bool symbols;
 
@@ -1607,6 +1674,10 @@ class _BoardPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (!boardHidden) {
       renderer.paint(canvas, board, palette, symbols);
+      final frame = cascade;
+      if (frame != null) {
+        _paintCascade(canvas, frame);
+      }
       if (previewCells.isNotEmpty) {
         renderer.paintPreview(
           canvas,
@@ -1618,6 +1689,51 @@ class _BoardPainter extends CustomPainter {
           opacity: previewOpacity,
         );
       }
+    }
+  }
+
+  /// The loose tiles of a Sort cascade, lower ones first, then the flying
+  /// ones on their arcs (spec §7.2).
+  void _paintCascade(Canvas canvas, StackFrame frame) {
+    final loose = [...frame.loose]..sort((a, b) => a.level - b.level);
+    for (final tile in loose) {
+      renderer.paintLooseTile(
+        canvas,
+        tile.fill,
+        palette,
+        renderer.stackTileCentre(tile.at, tile.level),
+        light: tile.light,
+        scale: tile.scale,
+        opacity: tile.opacity,
+      );
+    }
+    // The arc peaks 0.75 cell widths above the taller of the two stacks.
+    final lift = renderer.cellSize * math.sqrt(3) * OnixMotion.sortArc;
+    for (final tile in frame.flights) {
+      final from = renderer.stackTileCentre(tile.from, tile.fromLevel);
+      final to = renderer.stackTileCentre(tile.to, tile.toLevel);
+      final peak =
+          math.min(
+            renderer.stackTileCentre(tile.from, tile.peakFrom).dy,
+            renderer.stackTileCentre(tile.to, tile.peakTo).dy,
+          ) -
+          lift;
+      final h = (from.dy + to.dy) / 2 - peak;
+      final e = tile.progress;
+      final at = Offset(
+        from.dx + (to.dx - from.dx) * e,
+        from.dy + (to.dy - from.dy) * e - 4 * h * e * (1 - e),
+      );
+      final base = renderer.centreOf(tile.from);
+      final end = renderer.centreOf(tile.to);
+      renderer.paintLooseTile(
+        canvas,
+        tile.fill,
+        palette,
+        at,
+        flip: math.cos(math.pi * e).abs(),
+        angle: math.atan2(end.dy - base.dy, end.dx - base.dx),
+      );
     }
   }
 

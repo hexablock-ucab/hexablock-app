@@ -47,6 +47,27 @@ abstract interface class ITileLook {
     List<String> fills,
     Map<String, Color> palette,
   );
+
+  /// The centre of the tile at [level] (0 is the bottom) of the stack on the
+  /// cell centred on [centre]; [centre] itself for a look without stacks.
+  Offset tileCentre(Offset centre, double radius, int level);
+
+  /// Draws one [fill] tile apart from its stack, centred on [at]: flying
+  /// (squashed to [flip] along [angle]), lit ([light] 0 to 1 toward its
+  /// lighter tone) or shrinking to [scale]. A look whose tiles never leave
+  /// a stack draws nothing.
+  void paintLooseTile(
+    Canvas canvas,
+    Offset at,
+    double radius,
+    String fill,
+    Map<String, Color> palette, {
+    double light = 0,
+    double scale = 1,
+    double opacity = 1,
+    double flip = 1,
+    double angle = 0,
+  });
 }
 
 /// Resolves the color and symbol of a palette key.
@@ -142,6 +163,61 @@ class StackTileLook implements ITileLook {
   }
 
   @override
+  Offset tileCentre(Offset centre, double radius, int level) =>
+      SortTilePainter(radius * tileScale).tileCentre(centre, level);
+
+  @override
+  void paintLooseTile(
+    Canvas canvas,
+    Offset at,
+    double radius,
+    String fill,
+    Map<String, Color> palette, {
+    double light = 0,
+    double scale = 1,
+    double opacity = 1,
+    double flip = 1,
+    double angle = 0,
+  }) {
+    if (scale <= 0 || opacity <= 0) {
+      return;
+    }
+    final painter = SortTilePainter(radius * tileScale);
+    final color = palette[fill] ?? const Color(0xFF888888);
+    // The lighter tone of the anticipation (§7.2): +.13 lightness, +.02
+    // saturation; +.06 for a light color such as Bone.
+    final lit = OnixColors.shade(
+      color,
+      OnixColors.isLight(color) ? .06 : .13,
+      .02,
+    );
+    canvas
+      ..save()
+      ..translate(at.dx, at.dy)
+      ..rotate(angle)
+      ..scale(flip < .1 ? .1 : flip, 1)
+      ..rotate(-angle)
+      ..scale(scale, scale);
+    final layer = opacity < 1;
+    if (layer) {
+      canvas.saveLayer(null, Paint()..color = Color.fromRGBO(0, 0, 0, opacity));
+    }
+    painter.paintTile(canvas, Offset.zero, color);
+    if (light > 0) {
+      canvas.saveLayer(
+        null,
+        Paint()..color = Color.fromRGBO(0, 0, 0, light.clamp(0, 1)),
+      );
+      painter.paintTile(canvas, Offset.zero, lit);
+      canvas.restore();
+    }
+    if (layer) {
+      canvas.restore();
+    }
+    canvas.restore();
+  }
+
+  @override
   void paintPieceCell(
     Canvas canvas,
     TileSpriteCache sprites,
@@ -220,6 +296,23 @@ class NumberTileLook implements ITileLook {
   }
 
   @override
+  Offset tileCentre(Offset centre, double radius, int level) => centre;
+
+  @override
+  void paintLooseTile(
+    Canvas canvas,
+    Offset at,
+    double radius,
+    String fill,
+    Map<String, Color> palette, {
+    double light = 0,
+    double scale = 1,
+    double opacity = 1,
+    double flip = 1,
+    double angle = 0,
+  }) {}
+
+  @override
   void paintPieceCell(
     Canvas canvas,
     TileSpriteCache sprites,
@@ -275,6 +368,23 @@ class OutlineTileLook implements ITileLook {
       symbols ? OnixSymbol.ofKey(tileKeyOf(cell.fills.last)) : null,
     );
   }
+
+  @override
+  Offset tileCentre(Offset centre, double radius, int level) => centre;
+
+  @override
+  void paintLooseTile(
+    Canvas canvas,
+    Offset at,
+    double radius,
+    String fill,
+    Map<String, Color> palette, {
+    double light = 0,
+    double scale = 1,
+    double opacity = 1,
+    double flip = 1,
+    double angle = 0,
+  }) {}
 
   @override
   void paintPieceCell(

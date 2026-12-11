@@ -25,7 +25,7 @@ void main() {
 
     final last = cascade.frameAt(cascade.duration);
 
-    expect(cascade.duration, const Duration(milliseconds: 2810));
+    expect(cascade.duration, const Duration(milliseconds: 2660));
     expect(_fills(last.board), {
       (0, 0): '',
       (0, -1): '',

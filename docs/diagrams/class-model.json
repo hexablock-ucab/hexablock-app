@@ -2979,6 +2979,12 @@
           "type": "List<Coordinate>",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "amount",
+          "type": "int",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -2988,6 +2994,10 @@
             {
               "name": "cells",
               "type": "List<Coordinate>"
+            },
+            {
+              "name": "amount",
+              "type": "int"
             }
           ],
           "returns": null,
@@ -3000,6 +3010,15 @@
           "name": "cells",
           "parameters": [],
           "returns": "List<Coordinate>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "amount",
+          "parameters": [],
+          "returns": "int",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -3034,7 +3053,7 @@
         "FR-09"
       ],
       "invariant": null,
-      "summary": "A variant event, sent to the listeners inside the StateChange of a move (the message of the Observer, not a participant). Immutable. Each subclass answers kind, a kebab-case key (\"lines-cleared\") that the sound map and the presenters use, and passes the cells it affects, in order, to this constructor. Nobody checks the class of an event. What the engine itself reports (a move applied or rejected, a pause, the end) travels as the cause and the phase of the StateChange, not as events."
+      "summary": "A variant event, sent to the listeners inside the StateChange of a move (the message of the Observer, not a participant). Immutable. Each subclass answers kind, a kebab-case key (\"lines-cleared\") that the sound map and the presenters use, and passes the cells it affects, in order, to this constructor, and how many units it moved or removed when that matters to whoever shows it (a screen that animates one tile at a time). Nobody checks the class of an event. What the engine itself reports (a move applied or rejected, a pause, the end) travels as the cause and the phase of the StateChange, not as events."
     },
     {
       "name": "IStateListener",
@@ -10707,6 +10726,10 @@
             {
               "name": "to",
               "type": "Coordinate"
+            },
+            {
+              "name": "tiles",
+              "type": "int"
             }
           ],
           "returns": null,
@@ -10765,6 +10788,10 @@
             {
               "name": "at",
               "type": "Coordinate"
+            },
+            {
+              "name": "tiles",
+              "type": "int"
             }
           ],
           "returns": null,
@@ -30703,13 +30730,13 @@
     },
     {
       "name": "Effect",
-      "fields": "({String kind, List<List<int>> cells})",
+      "fields": "({String kind, List<List<int>> cells, int amount})",
       "layer": "application",
       "package": "hexablock_application",
       "folder": "session",
       "scope": "generic",
-      "checkedBy": "`GameSession`, from the kind and the cells of each event",
-      "summary": "One effect to animate and to sound: the event kind and the positions of its cells (the numbers of each `Coordinate`).",
+      "checkedBy": "`GameSession`, from the kind, the cells and the amount of each event",
+      "summary": "One effect to animate and to sound: the event kind, the positions of its cells (the numbers of each `Coordinate`) and how many units it moved or removed (0 when it counts none).",
       "traces": [
         "FR-09",
         "C-20"

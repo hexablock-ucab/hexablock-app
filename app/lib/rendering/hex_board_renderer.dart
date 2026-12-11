@@ -290,6 +290,34 @@ class HexBoardRenderer implements IBoardRenderer {
   );
 
   @override
+  Offset stackTileCentre(List<int> position, int level) =>
+      _look.tileCentre(centreOf(position), _cellSize, level);
+
+  @override
+  void paintLooseTile(
+    Canvas canvas,
+    String fill,
+    Map<String, Color> palette,
+    Offset at, {
+    double light = 0,
+    double scale = 1,
+    double opacity = 1,
+    double flip = 1,
+    double angle = 0,
+  }) => _look.paintLooseTile(
+    canvas,
+    at,
+    _cellSize,
+    fill,
+    palette,
+    light: light,
+    scale: scale,
+    opacity: opacity,
+    flip: flip,
+    angle: angle,
+  );
+
+  @override
   void paintSlotOutline(Canvas canvas, PieceView piece, Offset at) {
     // A Sort slot shows only its empty well (specification §7.1).
     if (_look.stacks) {
