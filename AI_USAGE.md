@@ -850,6 +850,19 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** `dart format --output=none --set-exit-if-changed .`, `flutter analyze --fatal-infos --fatal-warnings`, `node tool/generate-ui.mjs --check`, `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, `node tool/class-model/generate.mjs --check`, `node --test "tool/**/*.test.mjs"`, `node tool/run-tests.mjs`, `node tool/check-coverage.mjs`, and visual comparison of the web build against `ronda-2.html` at 390 and 360 width.
 - **Lessons:** Auditing all `ColorScheme` slot consumers before swapping a theme's `primary` luminance catches contrast regressions before rendering; automating `tokens.css` → `tokens.json` → `design_tokens.g.dart` and enforcing `no-literal-durations-outside-onix-motion` in `architecture-rules.json` turns spec requirements into permanent CI gates.
 
+### 2026-12-10 — Ónix UI Block A audit and fixes ([odd/tasks/0030-onix-block-a.md](odd/tasks/0030-onix-block-a.md))
+
+- **Author:** Valentina Maza, relaying Eduard Velasco's prompt 2 of 6
+- **Tool / model:** Claude Code — Claude Opus 5.5
+- **Task:** Compare the earlier block A commits with the spec and `ronda-2.html`, fix what does not match and finish what is missing (FR-10, FR-18, NFR-07).
+- **Prompt (verbatim, Spanish):**
+  > Después lee ../hexablock-workspace/prompts/2026-12-10/UI-onix.md y ejecuta el bloque A (pasos 1, 2 y 3) con las reglas de su sección «Prompt», incluida la de fidelidad. La rama feat/onix-a puede existir ya con un trabajo previo que no se ve fiel al prototipo ronda-2.html: no lo des por bueno. Compara cada color, tipografía, tamaño, tiempo y curva con la especificación y con el prototipo, corrige lo que no coincida (o rehazlo desde main si es más limpio) y completa lo que falte. Haz commit y push al cerrar cada paso. No uses AskUserQuestion ni subagentes.
+- **Result:** Colors, curves and times matched the spec and the prototype's `TOK` block. Fixed: the type scale (new `OnixType` with the thirteen §2.3 styles), HUD labels in capitals, weights 700 and 800 that Geist does not ship here, the Geist authors, and a task note that described the drop silhouette fill wrongly.
+- **Team modifications:** Pending review on the draft pull request.
+- **Errors and corrections:** The earlier entry listed a visual comparison that the task document left unchecked; this session could not run it either and says so.
+- **Verification:** `flutter analyze --fatal-infos`, `flutter test` (app), `dart format`, `node tool/generate-ui.mjs --check`, `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, on Flutter 3.47.8 in Docker.
+- **Lessons:** Read the prototype's drawing code before writing a fallback value; the silhouette fill came from the piece color, not from ivory.
+
 ## Critical evaluation
 
 - **Approximate share of code with AI assistance:** TODO (updated at the end of the project).

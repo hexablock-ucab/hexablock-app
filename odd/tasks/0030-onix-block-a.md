@@ -39,14 +39,16 @@ The app currently uses the earlier neon-arcade palette, Fredoka/Nunito font toke
 - [x] **T1** (S1) Step 1 — Ónix dark and light tokens in `tokens.css`, regenerate `tokens.json` and `design_tokens.g.dart`, verify NFR-07(a) contrast, commit & push (`e726674`).
 - [x] **T2** (S2) Step 2 — Bundle Geist fonts, wire `pubspec.yaml`, `HexaBlockTheme`, HUD tabular figures, credits and `LicenseRegistry`, commit & push (`da5b6bc`).
 - [x] **T3** (S3) Step 3 — Create `OnixMotion`, replace literal durations in `app/lib/`, add tests/checks, update `AI_USAGE.md`, commit & push.
-- [ ] **T4** Visual comparison at 390 and 360 width against `ronda-2.html` and open draft PR.
+- [x] **T5** (S1) Audit fix: the provisional `drop-valid-fill` is marked as such (`acade2c`).
+- [x] **T6** (S2) Audit fix: `OnixType` with the thirteen §2.3 styles, HUD labels without capitals, weights 400 and 600 only, Geist authors (`3290c51` red, `99b175b` green).
+- [ ] **T4** Visual comparison at 390 and 360 width against `ronda-2.html`. Blocked in the 2026-12-10 Claude Code session: the session could not start a local web server or capture the prototype.
 
 ## Verification
 
 | Spec | Evidence | Verdict |
 |---|---|---|
 | S1 | `app/test/theme/design_tokens_test.dart`, `tool/generate-ui.test.mjs`, `node tool/generate-ui.mjs --check` | PASS |
-| S2 | `app/test/theme/typography_test.dart`, `app/test/settings/credits_test.dart` | PASS |
+| S2 | `app/test/theme/typography_test.dart` (type scale, tabular figures, labels without capitals), `app/test/settings/credits_test.dart`; `flutter test` 91 passed on Flutter 3.47.8 | PASS |
 | S3 | `app/test/theme/onix_motion_test.dart`, `tool/architecture-rules.json`, `tool/check-architecture.mjs` | PASS |
 
 ## Open questions
@@ -81,3 +83,4 @@ Proceed to Block B (steps 4–6) once Block A draft PR is reviewed.
   - Step 2: the theme maps only part of the §2.3 scale (no sheet title 26, combo label 34, `+N` 17, small button 14); HUD labels are uppercased although §2.3 and §12 (e) say no capitals; two texts ask for weights 700 and 800, which Geist does not ship here (400 and 600 only); the notice names the wrong authors (the font says "The Geist Project Authors").
   - Step 3: complete; `AI_USAGE.md` has no entry for the task.
   - Not done: the side-by-side comparison at 390 and 360. Local Flutter is 3.38.10, CI pins 3.47.8 (installed in `~/development/flutter-3.47.8`).
+- 2026-12-10 — Step 2 fixed test first (red `3290c51`: 3 failing; green `99b175b`: `flutter test` all passed, `flutter analyze --fatal-infos` clean, tool checks OK). Flutter 3.47.8 ran in Docker because macOS 13.6 cannot run Dart 3.13. Step 3 needed no change. The side-by-side comparison is still open (T4).
