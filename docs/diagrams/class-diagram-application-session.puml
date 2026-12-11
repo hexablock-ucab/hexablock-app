@@ -117,8 +117,10 @@ package "hexablock_application / session" {
     -elapsedSeconds : int
     -trayUse : TrayUse
     -hintKeys : List<String>
+    -offersUndo : bool
+    -offersRedo : bool
     --
-    +SessionView(board : BoardView, tray : List<PieceView>, stats : List<StatLine>, phase : PhaseKind, boardHidden : bool, canUndo : bool, canRedo : bool, elapsedSeconds : int, trayUse : TrayUse, hintKeys : List<String>)
+    +SessionView(board : BoardView, tray : List<PieceView>, stats : List<StatLine>, phase : PhaseKind, boardHidden : bool, canUndo : bool, canRedo : bool, elapsedSeconds : int, trayUse : TrayUse, hintKeys : List<String>, offersUndo : bool, offersRedo : bool)
     +board() : BoardView
     +tray() : List<PieceView>
     +stats() : List<StatLine>
@@ -126,6 +128,8 @@ package "hexablock_application / session" {
     +boardHidden() : bool
     +canUndo() : bool
     +canRedo() : bool
+    +offersUndo() : bool
+    +offersRedo() : bool
     +elapsedSeconds() : int
     +trayUse() : TrayUse
     +hintKeys() : List<String>
@@ -341,6 +345,13 @@ package "hexablock_application / session" {
     synced
     pending
     offline
+  }
+  enum FigureShape << (■,#7E57C2) >> #ECE2F7 {
+    plain
+    goal
+    stars
+    clock
+    best
   }
   enum TrayUse << (■,#7E57C2) >> #ECE2F7 {
     none

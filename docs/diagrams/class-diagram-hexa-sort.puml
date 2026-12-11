@@ -47,6 +47,8 @@ package "hexablock_engine / variants/hexa_sort" {
     ~SortLevel(header : LevelHeader, topology : ITopology, radius : int, goal : int, seed : int, colors : List<TileColor>, minStackSize : int, maxStackSize : int, firstThreshold : int, secondThreshold : int) {exception InvalidValueError}
     +emptyBoard() : Board<ColorStack>
     +trayFrom(random : IRandomSource) : IPieceSource<ColorStack>
+    +goal() : int
+    +movesFor(stars : int) : int
     +isGoalMet(goals : int) : bool
     +starsFor(moves : int) : int
     +operator ==(other : Object) : bool
@@ -186,8 +188,10 @@ package "hexablock_adapters / variants/hexa_sort" {
     +decode(payload : String) : SortState {exception InvalidValueError}
   }
   class SortPresenter << (●,#2F6DB5) >> #DCEBFA {
+    -level : SortLevel
     --
     +SortPresenter()
+    +forLevel(level : SortLevel) : SortPresenter
     +understands(intent : PlayerIntent) : bool
     +toMove(intent : PlayerIntent, state : SortState) : SortMove
     +present(state : SortState, phase : PhaseKind) : SessionView
@@ -243,6 +247,9 @@ package "hexablock_application / ports/output" {
   interface IVariantPresenter<TMove, TState> << (►,#7E57C2) interface >> #ECE2F7
   interface IStateCodec<TState> << (►,#7E57C2) interface >> #ECE2F7
 }
+package "hexablock_adapters / variants" {
+  class HudFigure << (●,#2F6DB5) >> #DCEBFA
+}
 package "hexablock_adapters / levels" {
   class LevelMapper << (●,#2F6DB5) Mapper >> #DCEBFA
   class JsonFields << (●,#2F6DB5) >> #DCEBFA
@@ -269,6 +276,7 @@ hide GameAssembler members
 hide IVariantPresenter members
 hide IStateCodec members
 hide SessionView members
+hide HudFigure members
 hide LevelMapper members
 hide JsonFields members
 HexaSortEngine ..> GameEngine : <<bind>>\n<TCell -> ColorStack, TMove -> SortMove, TState -> SortState>
@@ -317,6 +325,8 @@ SortStateMapper --> "1" ITopology : topology
 SortStateMapper --> "1" IPieceSource : source
 SortPresenter ..|> IVariantPresenter : <TMove -> SortMove, TState -> SortState>
 SortPresenter --> SessionView : creates >
+SortPresenter --> SortLevel : reads >
+SortPresenter --> HudFigure : uses >
 SortLevelMapper --> "1" TopologyRegistry : topologies
 SortLevelMapper --> "1" LevelMapper : levels
 SortLevelMapper --> SortLevelBuilder : creates >

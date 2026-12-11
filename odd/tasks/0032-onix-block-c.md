@@ -34,12 +34,14 @@ The home is a Material list of cards, the game screen uses a Material `AppBar` a
 - `packages/hexablock_application/lib/src/session/session_view.dart` and its tests (the figures of the HUD)
 - `packages/hexablock_adapters/lib/src/variants/**` and their tests (presenters declare the HUD figures)
 - `packages/hexablock_engine/lib/src/variants/hexa_sort/sort_level.dart`, `packages/hexablock_engine/lib/src/variants/hexa_fit/fit_level.dart` (queries the HUD reads; no rule changes) and their tests
+- `packages/hexablock_engine/lib/src/core/capabilities/capability_set.dart` (whether undo and redo are offered at all; generic) and its test
+- `packages/hexablock_application/lib/src/session/{figure_shape,game_session}.dart`, the package's export list and its test support
 - `docs/ui/l10n/*.arb`, `app/lib/l10n/app_strings.g.dart`, `docs/domain-model.md`, `docs/diagrams/**`, `docs/ui/compare/onix-c/**`, `odd/tasks/0032-onix-block-c.md`, `AI_USAGE.md`
 
 ## Tasks
 
 - [x] **T1** (S1) Step 7 — background, home, carousel and Continue, test first, captures, commit and push.
-- [ ] **T2** (S2) Step 8 — HUD of the four games, test first, captures, commit and push.
+- [x] **T2** (S2) Step 8 — HUD of the four games, test first, captures, commit and push.
 - [ ] **T3** (S3) Step 21 — the other screens, captures, commit and push.
 - [ ] **T4** `AI_USAGE.md` entry and PR with captures and the list of remaining differences.
 
@@ -61,7 +63,7 @@ Flutter 3.47.8 runs in Docker (this Mac runs macOS 13.6, which cannot run Dart 3
 | Spec | Evidence | Verdict |
 |---|---|---|
 | S1 | `app/test/navigation/home_test.dart` (Continue text, Play and active dot per card, 48 × 48 header buttons, no overflow at 360 × 640); `docs/ui/compare/onix-c/home-*.png` (web build against the prototype at 390 × 844 and 360 × 640) | PASS, with the differences listed below |
-| S2 | | |
+| S2 | `app/test/game/hud_test.dart` (each game in ES and EN at 360 × 640: bar of 52 with back to home, name, subtitle, undo and redo only where offered, pause, no how-to button, 48 × 48 buttons; the figures in order in a row of 66; the stars in play for screen readers; back to home saves and leaves without asking); presenter, level and capability tests; `docs/ui/compare/onix-c/hud-*.png` | PASS, with the differences listed below |
 | S3 | | |
 
 ## Open questions
@@ -72,9 +74,15 @@ Flutter 3.47.8 runs in Docker (this Mac runs macOS 13.6, which cannot run Dart 3
 - Home: the thumbnails are the app's own small boards (§6.7 forbids copying the demo boards), drawn by each game's renderer and fitted to 85 % of the prototype's 280 × 230 frame.
 - Home: a level game's status line shows the saved level and the total stars earned; the app keeps no «current level» apart from the saved game.
 
+- HUD: back to home pops the game screen, the same as the system back gesture; a level game opened from its level select goes back to that level select, which keeps the order of screens the app already had.
+- HUD: the punch of a figure, the loss animation of a star and the orb that reaches a figure belong to steps 11 to 15 and 17; the figures change without animation for now.
+- HUD: a goal above 6 blocks fills 6 segments in proportion, so the bar keeps its 72 wide.
+- HUD: the sync icon follows the home view model while the game is open; a guest sees none.
+- Class diagram images (`docs/diagrams/*.png`, `*.svg`) are not rendered again here: PlantUML is not installed. The `.puml` sources, the explorer and `docs/domain-model.md` are regenerated.
+
 ## Next step
 
-Step 8: HUD (design in the log: `StatLine` grows a total, a note and a shape).
+Step 21: the screens of §6.7.
 
 ## Log
 
@@ -86,4 +94,5 @@ Step 8: HUD (design in the log: `StatLine` grows a total, a note and a shape).
   > Después lee ../hexablock-workspace/prompts/2026-12-10/UI-onix.md y ejecuta el bloque C (pasos 7, 8 y 21) con las reglas de su sección «Prompt», incluida la de fidelidad. Rama feat/onix-c, creada desde feat/onix-b. Las pantallas deben tener la composición del prototipo, no la anterior de la app recoloreada. Aplica los cambios de las secciones 6.2, 6.3 y 6.7 de la especificación sin quitar ninguna función, acceso ni texto existente. Haz commit y push al cerrar cada paso. No uses AskUserQuestion ni subagentes.
 - 2026-12-11 — Environment: `hexablock-api` and `hexablock-workspace` present; the workspace is on `docs/trabajo-nocturno-2026-12-01`, clean and up to date (4d2d51b). Flutter 3.47.8 runs in the `hb-flutter` Docker container; headless Chrome with device emulation over CDP captures the prototype and the web build.
 - 2026-12-11 — Design (the user asked for no questions in this session): the figures row needs data the presenters do not give yet (Sort goal and star limits, Fit pars, stars in play, Merge top tile, the best score). `StatLine` grows a total, a note and a shape (figure, progress, stars, best) so each presenter declares its columns and the screen draws them with no condition on the variant (C-20); the levels answer the questions the presenter asks (goal, move limit of a star count, pars) without any rule change; the best score comes from the game card the app already loads.
+- 2026-12-11 — Step 8: red `16b869c` (HUD widget tests: the keys of the bar and the figures do not exist) and `cfadebb` (level queries, capability offer and presenter figures). `StatLine` grows a `FigureShape` (plain, goal, stars, clock, best), a total, a clock limit and a note; `HudFigure` in the adapters builds them; `SortPresenter.forLevel` and `FitPresenter.forLevel` read the level the module already builds; `CapabilitySet.offersUndo/offersRedo` tell the screen which buttons the game has. The screen draws `GameBar` and `FiguresRow` from that data with no condition on the variant. The Fit time star is a stars figure whose clock limit is the par: the screen counts the clock and drops one star when it passes the limit, so the star leaves live, not on the next move. How to play left the bar; it stays in the pause sheet and on the level select. The HUD labels follow spec §9.2 (`hud*` keys); the old `stat*` keys stay, the leaderboard still uses them. Geist has no ★, so `starredText` draws each ★ of a note or of the home status line as the star icon in the text's color. Captures side by side with the prototype in `docs/ui/compare/onix-c/hud-<game>-<width>.png`; all checks green (app 125 tests).
 - 2026-12-11 — Step 7: red `ce1cfac` (the home test cannot compile without the carousel, Play and dot keys). Home rebuilt from the prototype's `.home-top`, `.cont`, `.carousel`, `.card` and `.dots`: `OnixBackground` (§6.1), `OnixIconButton`, `OnixButton`, `OnixChip`, `OnixStars`, `StrokeIcon` with the prototype's SVG paths, `SyncIcon` (four states), a horizontal list with centre-snap physics at the prototype's snap points, thumbnails from the composition root drawn by each game's renderer. The test API swipes the carousel to a card before tapping it. 116 app tests pass; architecture, test names, generate-ui and class model checks pass.

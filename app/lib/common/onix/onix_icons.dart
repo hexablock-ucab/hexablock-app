@@ -310,3 +310,28 @@ class _SvgPath {
     return flag == '1';
   }
 }
+
+/// [text] with each ★ drawn as the star icon, [size] wide, in [color]:
+/// Geist has no ★, and the prototype's system font shows it in the color of
+/// the text around it.
+TextSpan starredText(String text, Color color, {double size = 11}) {
+  final parts = text.split('★');
+  return TextSpan(
+    children: [
+      for (var i = 0; i < parts.length; i++) ...[
+        if (i > 0)
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: StrokeIcon(
+              OnixIcons.star,
+              size: size,
+              strokeWidth: 1.4,
+              color: color,
+              fill: color,
+            ),
+          ),
+        TextSpan(text: parts[i]),
+      ],
+    ],
+  );
+}

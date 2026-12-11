@@ -52,6 +52,13 @@ class CapabilitySet {
   final ITimed? _timer;
   final bool _hidesBoardWhilePaused;
 
+  /// Whether the game offers undo at all, so the screen shows the button
+  /// even while there is nothing to undo.
+  bool get offersUndo => _undoable != null;
+
+  /// Whether the game offers redo at all.
+  bool get offersRedo => _redoable != null;
+
   /// Whether the game can undo a move now.
   bool get canUndo => _undoable?.canUndo ?? false;
 

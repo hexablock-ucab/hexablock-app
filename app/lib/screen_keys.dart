@@ -24,6 +24,28 @@ abstract final class ScreenKeys {
   /// The pause button of a game screen.
   static const pauseButton = ValueKey<String>('game.pause');
 
+  /// The back-to-home arrow of the game bar.
+  static const backHome = ValueKey<String>('game.back-home');
+
+  /// The bar of a game screen: back, name, subtitle, sync and buttons.
+  static const hudBar = ValueKey<String>('game.bar');
+
+  /// The subtitle of the game bar: the level or free play.
+  static const hudSubtitle = ValueKey<String>('game.subtitle');
+
+  /// The sync icon of the game bar.
+  static const hudSync = ValueKey<String>('game.sync');
+
+  /// The row of figures under the game bar.
+  static const hudFigures = ValueKey<String>('game.figures');
+
+  /// What every figure key of the HUD starts with.
+  static const hudFigurePrefix = 'game.figure.';
+
+  /// The figure of the HUD labelled [labelKey].
+  static ValueKey<String> hudFigure(String labelKey) =>
+      ValueKey<String>('$hudFigurePrefix$labelKey');
+
   /// The panel at the end of a level.
   static const resultPanel = ValueKey<String>('game.result');
 

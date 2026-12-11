@@ -38,6 +38,7 @@ List<Object> _figures(SessionView view) => [
       stat.shape,
       stat.value,
       stat.total,
+      stat.clockLimit,
       stat.noteKey,
       stat.noteArgs,
     ],
@@ -196,17 +197,18 @@ void main() {
       final view = leveled.present(game.state, game.phase);
 
       expect(_figures(view), [
-        ['hudBlocks', FigureShape.goal, '0', 1, '', <String, Object>{}],
-        ['hudScore', FigureShape.plain, '0', 0, '', <String, Object>{}],
+        ['hudBlocks', FigureShape.goal, '0', 1, 0, '', <String, Object>{}],
+        ['hudScore', FigureShape.plain, '0', 0, 0, '', <String, Object>{}],
         [
           'hudMoves',
           FigureShape.plain,
           '0',
           0,
+          0,
           'hudNextStar',
           {'k': 3, 'n': 11},
         ],
-        ['hudStars', FigureShape.stars, '3', 0, '', <String, Object>{}],
+        ['hudStars', FigureShape.stars, '3', 0, 0, '', <String, Object>{}],
       ]);
     });
   });
@@ -236,6 +238,7 @@ void main() {
           FigureShape.plain,
           '0',
           0,
+          0,
           'hudPar',
           {'n': '5'},
         ],
@@ -244,10 +247,11 @@ void main() {
           FigureShape.clock,
           '',
           0,
+          0,
           'hudPar',
           {'n': '0:30'},
         ],
-        ['hudStars', FigureShape.stars, '3', 30, '', <String, Object>{}],
+        ['hudStars', FigureShape.stars, '3', 0, 30, '', <String, Object>{}],
       ]);
     });
 

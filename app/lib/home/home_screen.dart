@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../common/onix/onix_background.dart';
 import '../common/onix/onix_buttons.dart';
 import '../common/onix/onix_icons.dart';
+import '../common/onix/onix_number.dart';
 import '../common/onix/sync_icon.dart';
 import '../l10n/app_strings.dart';
 import '../rendering/board_palette.dart';
@@ -171,13 +172,11 @@ class _HomeScreenState extends State<HomeScreen> {
             SyncStatus.pending => strings.text('syncFailed'),
             SyncStatus.offline => strings.text('syncOffline'),
           };
-    final look = !signedIn
-        ? SyncLook.guest
-        : model.isSyncing
-        ? SyncLook.syncing
-        : model.syncStatus == SyncStatus.synced
-        ? SyncLook.synced
-        : SyncLook.offline;
+    final look = syncLookOf(
+      signedIn: signedIn,
+      syncing: model.isSyncing,
+      status: model.syncStatus,
+    );
     return OnixIconButton(
       key: ScreenKeys.homeSyncChip,
       label: label,
@@ -199,11 +198,6 @@ class _HomeScreenState extends State<HomeScreen> {
 int? _savedLevel(GameSummary game) => game.savedLevelId.isEmpty
     ? null
     : int.tryParse(game.savedLevelId.split('-').last);
-
-/// The prototype's number format: groups of three with a space from 10 000.
-String _number(int value) => value.abs() >= 10000
-    ? '$value'.replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ' ')
-    : '$value';
 
 /// Continue (FR-19, spec §2.4): a card of min height 60 and radius 18 with
 /// the title, what it continues, and an ivory 44 × 44 play button.
@@ -516,8 +510,12 @@ class _GameCard extends StatelessWidget {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      status,
+                    child: Text.rich(
+                      starredText(
+                        status,
+                        colors.color('primary-deep'),
+                        size: 13,
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: OnixType.subtitle.copyWith(
@@ -552,7 +550,7 @@ class _GameCard extends StatelessWidget {
     if (!game.hasLevels) {
       return game.hasBest
           ? strings.text('homeBest', {
-              'score': _number(game.best['score'] ?? 0),
+              'score': onixNumber(game.best['score'] ?? 0),
             })
           : '';
     }

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock_adapters/hexablock_adapters.dart';
 import 'package:hexablock_app/app_info.dart';
+import 'package:hexablock_app/common/onix/onix_buttons.dart';
 import 'package:hexablock_app/composition_root.dart';
 import 'package:hexablock_app/game/game_screen.dart';
 import 'package:hexablock_app/l10n/app_strings.dart';
@@ -880,7 +881,11 @@ class AppTestApi {
     if (finder.evaluate().isEmpty) {
       return false;
     }
-    return _tester.widget<IconButton>(finder).onPressed != null;
+    return switch (_tester.widget(finder)) {
+      final OnixIconButton button => button.onPressed != null,
+      final IconButton button => button.onPressed != null,
+      _ => false,
+    };
   }
 
   /// The home screen is on top.

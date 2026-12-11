@@ -43,6 +43,7 @@ export 'src/session/auth_session.dart';
 export 'src/session/board_view.dart';
 export 'src/session/cell_view.dart';
 export 'src/session/credentials.dart';
+export 'src/session/figure_shape.dart';
 export 'src/session/game_session.dart';
 export 'src/session/game_summary.dart';
 export 'src/session/gesture.dart';

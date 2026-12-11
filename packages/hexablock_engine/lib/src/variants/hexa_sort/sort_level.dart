@@ -108,6 +108,17 @@ class SortLevel {
     StackRecipe._(_colors, _minStackSize, _maxStackSize),
   );
 
+  /// The blocks to remove to win the level (FR-54).
+  int get goal => _goal;
+
+  /// The most moves that still earn [stars] (SORT-7): the second threshold
+  /// for three, the first for two; null for one star, which has no limit.
+  int? movesFor(int stars) => switch (stars) {
+    3 => _secondThreshold,
+    2 => _firstThreshold,
+    _ => null,
+  };
+
   /// Whether [goals] removed blocks win the level (FR-54).
   bool isGoalMet(int goals) => goals >= _goal;
 

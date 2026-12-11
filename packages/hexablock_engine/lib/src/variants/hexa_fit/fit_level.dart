@@ -76,6 +76,12 @@ class FitLevel {
   /// The pieces of the level, in order, as a fixed list.
   IPieceSource<FitPiece> pieceSource() => FixedPieceSource(_pieces);
 
+  /// The moves of the par (FIT-3).
+  int get parMoves => _parMoves;
+
+  /// The seconds of the par (FIT-3).
+  int get parSeconds => _parSeconds;
+
   /// The stars of a solved level (FIT-3): one, plus one for each par met.
   int starsFor(int moves, int seconds) =>
       1 + (moves <= _parMoves ? 1 : 0) + (seconds <= _parSeconds ? 1 : 0);

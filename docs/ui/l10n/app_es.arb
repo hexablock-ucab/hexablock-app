@@ -976,5 +976,114 @@
         "type": "int"
       }
     }
+  },
+  "hudBackHome": "Volver al inicio",
+  "@hudBackHome": {
+    "description": "Back arrow of the game bar, for screen readers; it leaves without asking (spec 6.3)."
+  },
+  "hudLevel": "Nivel {n}",
+  "@hudLevel": {
+    "description": "Subtitle of the game bar for a level.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "hudFreePlay": "Partida libre",
+  "@hudFreePlay": {
+    "description": "Subtitle of the game bar for an endless game."
+  },
+  "hudBlocks": "Bloques",
+  "@hudBlocks": {
+    "description": "HUD figure: blocks removed against the goal (Hexa Sort)."
+  },
+  "hudScore": "Puntos",
+  "@hudScore": {
+    "description": "HUD figure: the score."
+  },
+  "hudMoves": "Movimientos",
+  "@hudMoves": {
+    "description": "HUD figure: the moves."
+  },
+  "hudStars": "Estrellas",
+  "@hudStars": {
+    "description": "HUD figure: the stars still in play."
+  },
+  "hudTime": "Tiempo",
+  "@hudTime": {
+    "description": "HUD figure: the time played."
+  },
+  "hudBest": "Récord",
+  "@hudBest": {
+    "description": "HUD figure: the best score."
+  },
+  "hudStreak": "Racha",
+  "@hudStreak": {
+    "description": "HUD figure: the streak of clearing moves (Hexa Lines)."
+  },
+  "hudHighest": "Mayor",
+  "@hudHighest": {
+    "description": "HUD figure: the highest tile on the board (Hexa Merge)."
+  },
+  "hudPar": "par {n}",
+  "@hudPar": {
+    "description": "Note under a HUD figure: the par of the level.",
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "hudNextStar": "{k}★ ≤ {n}",
+  "@hudNextStar": {
+    "description": "Note under the moves: the most moves that keep k stars.",
+    "placeholders": {
+      "k": {
+        "type": "int"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "hudLastStar": "{k}★",
+  "@hudLastStar": {
+    "description": "Note under the moves once only the last star is left.",
+    "placeholders": {
+      "k": {
+        "type": "int"
+      }
+    }
+  },
+  "hudStarsInPlay": "{n} de 3 estrellas en juego",
+  "@hudStarsInPlay": {
+    "description": "Screen-reader text of the HUD stars.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "hudTarget": "Objetivo {n}",
+  "@hudTarget": {
+    "description": "Note under the top tile once the target tile formed (Hexa Merge).",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "hudSyncOk": "Progreso sincronizado",
+  "@hudSyncOk": {
+    "description": "Screen-reader text of the synced icon of the game bar."
+  },
+  "hudSyncing": "Sincronizando",
+  "@hudSyncing": {
+    "description": "Screen-reader text of the syncing icon of the game bar."
+  },
+  "hudSyncOffline": "Sin conexión: se sincronizará al volver",
+  "@hudSyncOffline": {
+    "description": "Screen-reader text of the offline icon of the game bar."
   }
 }

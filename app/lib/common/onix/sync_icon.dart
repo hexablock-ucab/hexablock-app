@@ -1,3 +1,4 @@
+import 'package:hexablock_application/hexablock_application.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/onix_motion.dart';
@@ -19,6 +20,21 @@ enum SyncLook {
   /// No connection, or the last sync failed.
   offline,
 }
+
+/// The look of a player's sync (spec §6.3): nothing for a guest, turning
+/// arrows while [syncing], then a check when [status] is synced and a
+/// crossed cloud when offline or failed.
+SyncLook syncLookOf({
+  required bool signedIn,
+  required bool syncing,
+  required SyncStatus status,
+}) => !signedIn
+    ? SyncLook.guest
+    : syncing
+    ? SyncLook.syncing
+    : status == SyncStatus.synced
+    ? SyncLook.synced
+    : SyncLook.offline;
 
 /// The sync icon: its arrows turn once every 1200 ms while syncing, and
 /// stay still when the system asks for reduced motion.
