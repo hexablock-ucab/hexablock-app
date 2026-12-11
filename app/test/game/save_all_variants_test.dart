@@ -16,7 +16,7 @@ void main() {
       await app.whenThePlayerTapsTheMiddleOfTheBoard();
       await app.whenThePlayerPausesAndQuits();
       await app.whenThePlayerGoesBack();
-      app.thenTheSavedBadgeIsShownFor('hexa-sort');
+      await app.thenTheSavedBadgeIsShownFor('hexa-sort');
 
       await app.whenThePlayerOpensTheGame('hexa-fit');
       await app.whenThePlayerPicksTheLevel(1);
@@ -24,11 +24,10 @@ void main() {
       await app.whenThePlayerTapsTheMiddleOfTheBoard();
       await app.whenThePlayerPausesAndQuits();
       await app.whenThePlayerGoesBack();
-      app
-        ..thenTheSavedBadgeIsShownFor('hexa-sort')
-        ..thenTheSavedBadgeIsShownFor('hexa-fit')
-        ..thenTheSavedBadgeIsHiddenFor('hexa-lines')
-        ..thenNothingOverflows();
+      await app.thenTheSavedBadgeIsShownFor('hexa-sort');
+      await app.thenTheSavedBadgeIsShownFor('hexa-fit');
+      await app.thenTheSavedBadgeIsHiddenFor('hexa-lines');
+      app.thenNothingOverflows();
 
       await app.whenThePlayerOpensTheGame('hexa-sort');
       app.thenLevelSelectContinueIsShown();
@@ -36,7 +35,7 @@ void main() {
 
       app
         ..thenTheGameScreenIsShown()
-        ..thenTheStatShows('statMovesShort', '1')
+        ..thenTheStatShows('hudMoves', '1')
         ..thenNothingOverflows();
     },
   );
@@ -50,14 +49,14 @@ void main() {
       await app.whenThePlayerPicksTrayPiece(0);
       await app.whenThePlayerTapsTheMiddleOfTheBoard();
       await app.whenThePlayerPausesAndQuits();
-      app.thenTheSavedBadgeIsShownFor('hexa-lines');
+      await app.thenTheSavedBadgeIsShownFor('hexa-lines');
 
       await app.whenThePlayerOpensTheGame('hexa-lines');
       app.thenTheResumeDialogIsShown();
       await app.whenThePlayerResumesTheSavedGame();
       app
         ..thenTheGameScreenIsShown()
-        ..thenTheStatIsNot('statScore', '0');
+        ..thenTheStatIsNot('hudScore', '0');
 
       await app.whenThePlayerPausesAndQuits();
       await app.whenThePlayerOpensTheGame('hexa-lines');
@@ -66,7 +65,7 @@ void main() {
 
       app
         ..thenTheGameScreenIsShown()
-        ..thenTheStatShows('statScore', '0');
+        ..thenTheStatShows('hudScore', '0');
     },
   );
 
@@ -87,7 +86,7 @@ void main() {
 
       app
         ..thenTheGameScreenIsShown()
-        ..thenTheStatShows('statMoves', '1')
+        ..thenTheStatShows('hudMoves', '1')
         ..thenUndoIsEnabled();
     },
   );
@@ -107,7 +106,7 @@ void main() {
 
       await app.whenTheAppLifecycleChangesTo(AppLifecycleState.resumed);
       app
-        ..thenTheStatShows('statMoves', '1')
+        ..thenTheStatShows('hudMoves', '1')
         ..thenUndoIsEnabled();
     },
   );

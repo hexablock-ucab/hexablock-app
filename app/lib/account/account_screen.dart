@@ -4,6 +4,7 @@ import 'package:hexablock_adapters/hexablock_adapters.dart';
 import 'package:hexablock_application/hexablock_application.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../common/onix/onix_background.dart';
 import '../l10n/app_strings.dart';
 import '../screen_keys.dart';
 
@@ -85,7 +86,7 @@ class _AccountScreenState extends State<AccountScreen> {
     final theme = Theme.of(context);
     final vm = widget.viewModel;
 
-    return Scaffold(
+    return OnixScaffold(
       key: ScreenKeys.account,
       appBar: AppBar(
         leading: IconButton(

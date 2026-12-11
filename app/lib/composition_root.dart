@@ -136,6 +136,74 @@ class CompositionRoot {
 
   /// How each game is played (FR-17, mockups 19 to 19d); only Hexa Fit has
   /// a clock to stop and a stars rule to tell.
+  /// The thumbnail of each home card (spec §6.2): a small board with a few
+  /// tiles, drawn by the game's renderer. They are decoration, not levels,
+  /// and not the prototype's demo boards (§6.7).
+  static final Map<String, BoardView> _previews = {
+    'hexa-lines': _preview(2, {
+      (-2, 1): ['violet'],
+      (-1, 1): ['violet'],
+      (0, 1): ['violet'],
+      (1, 1): ['violet'],
+      (-1, -1): ['orange'],
+      (0, -1): ['orange'],
+      (0, -2): ['cyan'],
+      (1, -2): ['cyan'],
+      (2, -1): ['red'],
+      (1, 0): ['green'],
+      (-2, 2): ['yellow'],
+      (0, 2): ['red'],
+    }),
+    'hexa-fit': _preview(2, {
+      (0, -2): ['piece-0'],
+      (1, -2): ['piece-0'],
+      (-1, -1): ['piece-0'],
+      (2, -2): ['piece-1'],
+      (2, -1): ['piece-1'],
+      (1, -1): ['piece-1'],
+      (-2, 1): ['piece-2'],
+      (-1, 1): ['piece-2'],
+      (-2, 2): ['piece-2'],
+    }),
+    'hexa-sort': _preview(
+      1,
+      {
+        (0, -1): ['cyan', 'cyan', 'cyan', 'red', 'red'],
+        (1, -1): ['yellow', 'yellow', 'yellow', 'yellow'],
+        (-1, 0): ['green', 'violet', 'violet'],
+        (1, 0): ['orange', 'orange', 'orange', 'orange', 'orange', 'orange'],
+        (0, 1): ['red', 'cyan', 'cyan'],
+      },
+      label: (tiles) =>
+          '${tiles.reversed.takeWhile((t) => t == tiles.last).length}',
+    ),
+    'hexa-merge': _preview(1, {
+      (0, -1): ['merge-4'],
+      (1, -1): ['merge-2'],
+      (-1, 0): ['merge-64'],
+      (0, 0): ['merge-256'],
+      (1, 0): ['merge-16'],
+      (-1, 1): ['merge-8'],
+      (0, 1): ['merge-2048'],
+    }, label: (tiles) => tiles.single.substring('merge-'.length)),
+  };
+
+  static BoardView _preview(
+    int radius,
+    Map<(int, int), List<String>> tiles, {
+    String Function(List<String> tiles)? label,
+  }) => BoardView([
+    for (var r = -radius; r <= radius; r++)
+      for (var q = -radius; q <= radius; q++)
+        if ((q + r).abs() <= radius)
+          CellView(
+            [q, r],
+            tiles[(q, r)] ?? const [],
+            tiles[(q, r)] == null || label == null ? '' : label(tiles[(q, r)]!),
+            const [],
+          ),
+  ]);
+
   static const Map<String, HowToPlay> _howTo = {
     'hexa-lines': (
       gameId: 'hexa-lines',
@@ -370,6 +438,7 @@ class CompositionRoot {
         'hexa-sort': 'levelSelectSortHint',
       },
       howTo: _howTo,
+      previews: _previews,
       timedGameIds: const {'hexa-fit'},
       renderer: HexBoardRenderer(1, Offset.zero),
       renderers: {

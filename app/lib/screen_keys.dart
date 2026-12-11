@@ -24,6 +24,28 @@ abstract final class ScreenKeys {
   /// The pause button of a game screen.
   static const pauseButton = ValueKey<String>('game.pause');
 
+  /// The back-to-home arrow of the game bar.
+  static const backHome = ValueKey<String>('game.back-home');
+
+  /// The bar of a game screen: back, name, subtitle, sync and buttons.
+  static const hudBar = ValueKey<String>('game.bar');
+
+  /// The subtitle of the game bar: the level or free play.
+  static const hudSubtitle = ValueKey<String>('game.subtitle');
+
+  /// The sync icon of the game bar.
+  static const hudSync = ValueKey<String>('game.sync');
+
+  /// The row of figures under the game bar.
+  static const hudFigures = ValueKey<String>('game.figures');
+
+  /// What every figure key of the HUD starts with.
+  static const hudFigurePrefix = 'game.figure.';
+
+  /// The figure of the HUD labelled [labelKey].
+  static ValueKey<String> hudFigure(String labelKey) =>
+      ValueKey<String>('$hudFigurePrefix$labelKey');
+
   /// The panel at the end of a level.
   static const resultPanel = ValueKey<String>('game.result');
 
@@ -42,6 +64,17 @@ abstract final class ScreenKeys {
   /// The card of the game [gameId] on the home screen.
   static ValueKey<String> gameCard(String gameId) =>
       ValueKey<String>('home.game.$gameId');
+
+  /// The Play button on the home card of [gameId] (spec §6.2).
+  static ValueKey<String> gamePlay(String gameId) =>
+      ValueKey<String>('home.game.$gameId.play');
+
+  /// The carousel of game cards on the home screen (spec §6.2).
+  static const homeCarousel = ValueKey<String>('home.carousel');
+
+  /// The dot [index] under the home carousel (spec §6.2).
+  static ValueKey<String> carouselDot(int index) =>
+      ValueKey<String>('home.dot.$index');
 
   /// The saved-game badge on the home card of [gameId] (FR-16, FR-19).
   static ValueKey<String> savedGameBadge(String gameId) =>

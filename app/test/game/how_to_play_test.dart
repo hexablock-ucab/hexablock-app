@@ -36,7 +36,7 @@ void main() {
     await app.whenThePlayerStartsTheApp();
     await app.whenThePlayerOpensTheGame('hexa-lines');
 
-    await app.whenThePlayerOpensHowToPlay();
+    await app.whenThePlayerPausesAndOpensHowToPlay();
 
     app.thenHowToPlayIsShown(clock: false);
   });

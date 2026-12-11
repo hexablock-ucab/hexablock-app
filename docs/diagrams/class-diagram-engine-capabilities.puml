@@ -38,6 +38,8 @@ package "hexablock_engine / core/capabilities" {
     --
     +CapabilitySet(undoable : IUndoable, redoable : IRedoable, timer : ITimed, hidesBoardWhilePaused : bool) {exception InvalidValueError}
     {static} +none() : CapabilitySet
+    +offersUndo() : bool
+    +offersRedo() : bool
     +canUndo() : bool
     +undo() : bool
     +canRedo() : bool

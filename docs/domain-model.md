@@ -428,7 +428,7 @@ Every group of values without behavior is a named record (a Dart `typedef` with 
 | `LevelDocument` | `({LevelHeader header, String document})` | application · `session` | the level mapper that reads the header from the document (`LevelMapper.toHeader`) | A level definition in the API level format, with its header read. | FR-04, FR-14 |
 | `LevelPage` | `({List<LevelDocument> levels, DateTime syncedAt})` | application · `session` | `HttpLevelGateway`: `syncedAt` is the time the server returned | The levels changed since a cursor and the new cursor (`GET /levels?updatedAfter`, ADR-0009 §4). | FR-14, FR-23 |
 | `SyncAnswer` | `({bool authorized, List<ProgressRecord> merged})` | application · `session` | `HttpProgressGateway`: `authorized` is false when the API refuses the token (401), and then `merged` is empty | What the server answered to a progress sync: whether it accepted the session and, if so, the merged progress of the game. | FR-12, FR-21 |
-| `StatLine` | `({String labelKey, String value})` | application · `session` | the presenter that builds the view | One statistic of the game screen: the translation key of its label and its value as text. | C-20 |
+| `StatLine` | `({String labelKey, String value, FigureShape shape, int total, int clockLimit, String noteKey, Map<String, Object> noteArgs})` | application · `session` | the presenter that builds the view, through HudFigure | One figure of the HUD (spec 6.3): the translation key of its label, its value as text, its shape, the total of a goal, the clock seconds after which a stars figure loses one star (0 for none) and the note under it (a translation key and its values; an empty key for none). | C-20 |
 | `Effect` | `({String kind, List<List<int>> cells})` | application · `session` | `GameSession`, from the kind and the cells of each event | One effect to animate and to sound: the event kind and the positions of its cells (the numbers of each `Coordinate`). | FR-09, C-20 |
 | `Notice` | `({String key, Map<String, Object> args})` | application · `session` | the presenter of the variant that builds it (`IVariantPresenter.noticeOf`) | A message the variant tells the player once, after a move: the translation key and the values of its placeholders; an empty key means none (Hexa Merge: `mergeReachedTitle` with its configured target). | FR-64, MERGE-1, C-20 |
 | `RemoteErrorDetail` | `({String field, String issue})` | application · `session` | Http*Gateway error parser from the FR-25 error envelope | One field-level validation or domain failure detail returned by the API. | FR-25, FR-11, FR-12 |
@@ -786,7 +786,7 @@ The optional capabilities of one game (C-21: IUndoable, IRedoable and ITimed are
 
 - **Invariant:** redo is present only if undo is present; hidesBoardWhilePaused only with a timer.
 - **Attributes:** `-undoable: IUndoable`, `-redoable: IRedoable`, `-timer: ITimed`, `-hidesBoardWhilePaused: bool`
-- **Operations:** `+CapabilitySet(undoable : IUndoable, redoable : IRedoable, timer : ITimed, hidesBoardWhilePaused : bool) {exception InvalidValueError}`, `static +none() : CapabilitySet`, `+canUndo() : bool`, `+undo() : bool`, `+canRedo() : bool`, `+redo() : bool`, `+isTimed() : bool`, `+elapsedSeconds() : int`, `+hidesBoardWhilePaused() : bool`
+- **Operations:** `+CapabilitySet(undoable : IUndoable, redoable : IRedoable, timer : ITimed, hidesBoardWhilePaused : bool) {exception InvalidValueError}`, `static +none() : CapabilitySet`, `+offersUndo() : bool`, `+offersRedo() : bool`, `+canUndo() : bool`, `+undo() : bool`, `+canRedo() : bool`, `+redo() : bool`, `+isTimed() : bool`, `+elapsedSeconds() : int`, `+hidesBoardWhilePaused() : bool`
 - **Relations:** association `IUndoable` undoable; association `IRedoable` redoable; association `ITimed` timer
 
 **Folder `core/memento`**
@@ -1065,7 +1065,7 @@ A Hexa Fit level, an entity: its identity is the id of its header, which stays t
 
 - **Invariant:** F1: the figure has no holes (FIT-1; Shape already refuses a disconnected one); F3: the figure's area equals the total area of the pieces (FR-40); at least one piece, with unique ids; F4: parMoves >= the number of pieces; parSeconds >= 1.
 - **Attributes:** `-header: LevelHeader`, `-topology: ITopology`, `-figure: Shape`, `-pieces: List<FitPiece>`, `-parMoves: int`, `-parSeconds: int`
-- **Operations:** `~FitLevel(header : LevelHeader, topology : ITopology, figure : Shape, pieces : List<FitPiece>, parMoves : int, parSeconds : int) {exception InvalidValueError}`, `+emptyBoard() : Board<int>`, `+pieceSource() : IPieceSource<FitPiece>`, `+starsFor(moves : int, seconds : int) : int`, `+operator ==(other : Object) : bool`, `+hashCode() : int`
+- **Operations:** `~FitLevel(header : LevelHeader, topology : ITopology, figure : Shape, pieces : List<FitPiece>, parMoves : int, parSeconds : int) {exception InvalidValueError}`, `+emptyBoard() : Board<int>`, `+pieceSource() : IPieceSource<FitPiece>`, `+parMoves() : int`, `+parSeconds() : int`, `+starsFor(moves : int, seconds : int) : int`, `+operator ==(other : Object) : bool`, `+hashCode() : int`
 - **Relations:** association `LevelHeader` [1] header; association `ITopology` [1] topology; association `Shape` [1] figure; composition `FitPiece` [1..*] pieces; association `BoardBuilder` (directs); association `FixedPieceSource` (creates)
 
 #### `FitPiece` — class
@@ -1204,11 +1204,11 @@ Creates the Hexa Sort family from one level: the level's empty board (level.empt
 
 domain · `hexablock_engine` · `variants/hexa_sort` · Builder (product), Builder (director) · Traces: FR-50, FR-54, FR-55, SORT-6, SORT-7, FR-04, C-32
 
-A Hexa Sort level, an entity: its identity is the id of its header. It protects its own rules: its library-private constructor checks the board, the goal, the tray (S1) and the thresholds (S2) and raises InvalidValueError with the code. emptyBoard() builds the empty board of its radius in its topology; trayFrom(random) answers the tray every player gets (SORT-6): a SeededPieceSource seeded with the level's own seed (random.seeded(seed)) over a StackRecipe of its colors and sizes, so they never leave the level; isGoalMet(goals) is the win of FR-54; starsFor(moves) is SORT-7: 1 + one per threshold the moves are within.
+A Hexa Sort level, an entity: its identity is the id of its header. It protects its own rules: its library-private constructor checks the board, the goal, the tray (S1) and the thresholds (S2) and raises InvalidValueError with the code. emptyBoard() builds the empty board of its radius in its topology; trayFrom(random) answers the tray every player gets (SORT-6): a SeededPieceSource seeded with the level's own seed (random.seeded(seed)) over a StackRecipe of its colors and sizes, so they never leave the level; isGoalMet(goals) is the win of FR-54; starsFor(moves) is SORT-7: 1 + one per threshold the moves are within. movesFor answers no limit (null in Dart) for one star.
 
 - **Invariant:** radius >= 1; goal >= 1; 0 <= seed <= 2^32 - 1; at least 2 colors, none repeated; S1: 1 <= minStackSize <= maxStackSize <= 9; S2: firstThreshold > secondThreshold >= 1.
 - **Attributes:** `-header: LevelHeader`, `-topology: ITopology`, `-radius: int`, `-goal: int`, `-seed: int`, `-colors: List<TileColor>`, `-minStackSize: int`, `-maxStackSize: int`, `-firstThreshold: int`, `-secondThreshold: int`
-- **Operations:** `~SortLevel(header : LevelHeader, topology : ITopology, radius : int, goal : int, seed : int, colors : List<TileColor>, minStackSize : int, maxStackSize : int, firstThreshold : int, secondThreshold : int) {exception InvalidValueError}`, `+emptyBoard() : Board<ColorStack>`, `+trayFrom(random : IRandomSource) : IPieceSource<ColorStack>`, `+isGoalMet(goals : int) : bool`, `+starsFor(moves : int) : int`, `+operator ==(other : Object) : bool`, `+hashCode() : int`
+- **Operations:** `~SortLevel(header : LevelHeader, topology : ITopology, radius : int, goal : int, seed : int, colors : List<TileColor>, minStackSize : int, maxStackSize : int, firstThreshold : int, secondThreshold : int) {exception InvalidValueError}`, `+emptyBoard() : Board<ColorStack>`, `+trayFrom(random : IRandomSource) : IPieceSource<ColorStack>`, `+goal() : int`, `+movesFor(stars : int) : int`, `+isGoalMet(goals : int) : bool`, `+starsFor(moves : int) : int`, `+operator ==(other : Object) : bool`, `+hashCode() : int`
 - **Relations:** association `LevelHeader` [1] header; association `ITopology` [1] topology; association `BoardBuilder` (directs); association `StackRecipe` (creates); association `SeededPieceSource` (creates)
 
 #### `SortLevelBuilder` — class
@@ -2027,8 +2027,8 @@ application · `hexablock_application` · `session` · Traces: C-20, C-22, FR-03
 
 Everything the game screen draws, the same for every variant. boardHidden copies the rule of the variant (CapabilitySet.hidesBoardWhilePaused(), FIT-6) while paused; canUndo, canRedo and elapsedSeconds come from the capabilities. The screen only obeys. trayUse and hintKeys come from the presenter of the variant: how the tray is used (TrayUse) and the translation keys of the hint under the board, so the screen never infers them from the number of tray pieces.
 
-- **Attributes:** `-board: BoardView`, `-tray: List<PieceView>`, `-stats: List<StatLine>`, `-phase: PhaseKind`, `-boardHidden: bool`, `-canUndo: bool`, `-canRedo: bool`, `-elapsedSeconds: int`, `-trayUse: TrayUse`, `-hintKeys: List<String>`
-- **Operations:** `+SessionView(board : BoardView, tray : List<PieceView>, stats : List<StatLine>, phase : PhaseKind, boardHidden : bool, canUndo : bool, canRedo : bool, elapsedSeconds : int, trayUse : TrayUse, hintKeys : List<String>)`, `+board() : BoardView`, `+tray() : List<PieceView>`, `+stats() : List<StatLine>`, `+phase() : PhaseKind`, `+boardHidden() : bool`, `+canUndo() : bool`, `+canRedo() : bool`, `+elapsedSeconds() : int`, `+trayUse() : TrayUse`, `+hintKeys() : List<String>`
+- **Attributes:** `-board: BoardView`, `-tray: List<PieceView>`, `-stats: List<StatLine>`, `-phase: PhaseKind`, `-boardHidden: bool`, `-canUndo: bool`, `-canRedo: bool`, `-elapsedSeconds: int`, `-trayUse: TrayUse`, `-hintKeys: List<String>`, `-offersUndo: bool`, `-offersRedo: bool`
+- **Operations:** `+SessionView(board : BoardView, tray : List<PieceView>, stats : List<StatLine>, phase : PhaseKind, boardHidden : bool, canUndo : bool, canRedo : bool, elapsedSeconds : int, trayUse : TrayUse, hintKeys : List<String>, offersUndo : bool, offersRedo : bool)`, `+board() : BoardView`, `+tray() : List<PieceView>`, `+stats() : List<StatLine>`, `+phase() : PhaseKind`, `+boardHidden() : bool`, `+canUndo() : bool`, `+canRedo() : bool`, `+offersUndo() : bool`, `+offersRedo() : bool`, `+elapsedSeconds() : int`, `+trayUse() : TrayUse`, `+hintKeys() : List<String>`
 - **Relations:** composition `BoardView` [1] board; composition `PieceView` [*] tray
 
 #### `BoardView` — response model
@@ -2187,6 +2187,14 @@ application · `hexablock_application` · `session` · Traces: FR-15, FR-12
 What the last sync achieved, for the indicator of ADR-0009 §1: everything synced, results still pending, or no network.
 
 - **Literals:** `synced`, `pending`, `offline`
+
+#### `FigureShape` — enum
+
+application · `hexablock_application` · `session` · Traces: C-20, FR-03
+
+How the game screen draws one figure of the HUD (spec 6.3): as text, against a goal with segments, as three stars still in play, as the clock, or as the best score. The presenter of each variant picks it, so the screen never asks which game it shows.
+
+- **Literals:** `plain`, `goal`, `stars`, `clock`, `best`
 
 #### `TrayUse` — enum
 
@@ -2530,6 +2538,16 @@ A controller of layer 3 (assignment §3.4): it turns an event of the device into
 - **Operations:** `+SyncController(connectivity : IConnectivity, sync : ISyncWithServerUseCase, onStatusChanged : void Function(SyncStatus))`, `+start() : void`
 - **Relations:** association `IConnectivity` [1] connectivity; association `ISyncWithServerUseCase` [1] sync
 
+**Folder `variants`**
+
+#### `HudFigure` — class
+
+adapters · `hexablock_adapters` · `variants` · Traces: C-20
+
+Builds the figures of the HUD (spec 6.3) that the presenters declare: one static factory per FigureShape, and the m:ss of a time.
+
+- **Operations:** `static +plain(labelKey : String, value : Object, noteKey : String, noteArgs : Map<String, Object>) : StatLine`, `static +goal(labelKey : String, done : int, goal : int) : StatLine`, `static +stars(labelKey : String, inPlay : int, clockLimit : int) : StatLine`, `static +clock(labelKey : String, noteKey : String, noteArgs : Map<String, Object>) : StatLine`, `static +best(labelKey : String, score : int) : StatLine`, `static +time(seconds : int) : String`
+
 ### Hexa Lines (adapters)
 
 **Folder `variants/hexa_lines`**
@@ -2552,7 +2570,7 @@ Hexa Lines: understands a drop, which becomes a LinesMove (the slot and the anch
 
 - **Attributes:** `-topology: ITopology`
 - **Operations:** `+LinesPresenter(topology : ITopology)`, `+understands(intent : PlayerIntent) : bool`, `+toMove(intent : PlayerIntent, state : LinesState) : LinesMove`, `+present(state : LinesState, phase : PhaseKind) : SessionView`, `+noticeOf(events : List<GameEvent>, state : LinesState) : Notice`
-- **Relations:** realization `IVariantPresenter<LinesMove, LinesState>`; association `SessionView` (creates); association `ITopology` [1] topology
+- **Relations:** realization `IVariantPresenter<LinesMove, LinesState>`; association `SessionView` (creates); association `ITopology` [1] topology; association `HudFigure` (uses)
 
 #### `AssetLinesCatalog` — class
 
@@ -2613,11 +2631,11 @@ The codec of one Fit session: encode saves, with the state, the time and the und
 
 adapters · `hexablock_adapters` · `variants/hexa_fit` · Strategy (concrete strategy) · Traces: C-20, FR-41, FR-42, FR-44, FR-40, FIT-8
 
-Hexa Fit: understands drop (PlaceFitPiece for a free piece, RelocateFitPiece for a placed piece), lift (RemoveFitPiece of the piece at that cell) and rotate (RotateFitPiece by signed steps); presents covered cells by piece, all level pieces in their current orientation (placed ones marked isPlaced) and the moves. The middle of a piece is found on the ITopology it receives (C-31).
+Hexa Fit: understands drop (PlaceFitPiece for a free piece, RelocateFitPiece for a placed piece), lift (RemoveFitPiece of the piece at that cell) and rotate (RotateFitPiece by signed steps); presents covered cells by piece, all level pieces in their current orientation (placed ones marked isPlaced) and the moves. The middle of a piece is found on the ITopology it receives (C-31). The level is absent until forLevel gives one.
 
-- **Attributes:** `-topology: ITopology`
-- **Operations:** `+FitPresenter(topology : ITopology)`, `+understands(intent : PlayerIntent) : bool`, `+toMove(intent : PlayerIntent, state : FitState) : FitMove`, `+present(state : FitState, phase : PhaseKind) : SessionView`, `+noticeOf(events : List<GameEvent>, state : FitState) : Notice`
-- **Relations:** realization `IVariantPresenter<FitMove, FitState>`; association `SessionView` (creates); association `ITopology` [1] topology
+- **Attributes:** `-topology: ITopology`, `-level: FitLevel`
+- **Operations:** `+FitPresenter(topology : ITopology)`, `+forLevel(level : FitLevel) : FitPresenter`, `+understands(intent : PlayerIntent) : bool`, `+toMove(intent : PlayerIntent, state : FitState) : FitMove`, `+present(state : FitState, phase : PhaseKind) : SessionView`, `+noticeOf(events : List<GameEvent>, state : FitState) : Notice`
+- **Relations:** realization `IVariantPresenter<FitMove, FitState>`; association `SessionView` (creates); association `ITopology` [1] topology; association `FitLevel` (reads); association `HudFigure` (uses)
 
 #### `FitLevelMapper` — mapper
 
@@ -2657,10 +2675,11 @@ SortState ⇄ saved-game payload (JSON with board stacks, offered stack, goals, 
 
 adapters · `hexablock_adapters` · `variants/hexa_sort` · Strategy (concrete strategy) · Traces: C-20, FR-51, FR-54
 
-Hexa Sort: understands a tap, which becomes a SortMove; presents the stacks as fills bottom to top, the offered stack, goals and moves. Its tray is given, with the hint sortTapEmpty; it tells no notice.
+Hexa Sort: understands a tap, which becomes a SortMove; presents the stacks as fills bottom to top, the offered stack, and the blocks, score and moves; with its level (forLevel) the blocks read against the goal, the moves tell the next star limit and the stars in play are shown. Its tray is given, with the hint sortTapEmpty; it tells no notice. The level is absent until forLevel gives one.
 
-- **Operations:** `+SortPresenter()`, `+understands(intent : PlayerIntent) : bool`, `+toMove(intent : PlayerIntent, state : SortState) : SortMove`, `+present(state : SortState, phase : PhaseKind) : SessionView`, `+noticeOf(events : List<GameEvent>, state : SortState) : Notice`
-- **Relations:** realization `IVariantPresenter<SortMove, SortState>`; association `SessionView` (creates)
+- **Attributes:** `-level: SortLevel`
+- **Operations:** `+SortPresenter()`, `+forLevel(level : SortLevel) : SortPresenter`, `+understands(intent : PlayerIntent) : bool`, `+toMove(intent : PlayerIntent, state : SortState) : SortMove`, `+present(state : SortState, phase : PhaseKind) : SessionView`, `+noticeOf(events : List<GameEvent>, state : SortState) : Notice`
+- **Relations:** realization `IVariantPresenter<SortMove, SortState>`; association `SessionView` (creates); association `SortLevel` (reads); association `HudFigure` (uses)
 
 #### `SortLevelMapper` — mapper
 
@@ -2693,7 +2712,7 @@ adapters · `hexablock_adapters` · `variants/hexa_merge` · Strategy (concrete 
 Hexa Merge: understands a swipe, which becomes a MergeMove; presents tile values as labels and fills, no tray (TrayUse none) with the hints mergeSwipe and mergeRule, the score and, once reached, the target. The first time the target tile forms (its event target-reached), noticeOf answers mergeReachedTitle with the target the factory configures (MergeState.target()), never a fixed 2048 (MERGE-1, FR-64).
 
 - **Operations:** `+MergePresenter()`, `+understands(intent : PlayerIntent) : bool`, `+toMove(intent : PlayerIntent, state : MergeState) : MergeMove`, `+present(state : MergeState, phase : PhaseKind) : SessionView`, `+noticeOf(events : List<GameEvent>, state : MergeState) : Notice`
-- **Relations:** realization `IVariantPresenter<MergeMove, MergeState>`; association `SessionView` (creates)
+- **Relations:** realization `IVariantPresenter<MergeMove, MergeState>`; association `SessionView` (creates); association `HudFigure` (uses)
 
 #### `MergeStateMapper` — mapper
 

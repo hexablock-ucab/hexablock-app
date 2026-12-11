@@ -191,6 +191,9 @@ package "hexablock_application / ports/output" {
   interface IVariantPresenter<TMove, TState> << (►,#7E57C2) interface >> #ECE2F7
   interface IStateCodec<TState> << (►,#7E57C2) interface >> #ECE2F7
 }
+package "hexablock_adapters / variants" {
+  class HudFigure << (●,#2F6DB5) >> #DCEBFA
+}
 package "hexablock_adapters / levels" {
   interface IAssetReader << (►,#2F6DB5) interface >> #DCEBFA
   class JsonFields << (●,#2F6DB5) >> #DCEBFA
@@ -217,6 +220,7 @@ hide GameAssembler members
 hide IVariantPresenter members
 hide IStateCodec members
 hide SessionView members
+hide HudFigure members
 hide IAssetReader members
 hide JsonFields members
 HexaLinesEngine ..> GameEngine : <<bind>>\n<TCell -> TileColor, TMove -> LinesMove, TState -> LinesState>
@@ -254,6 +258,7 @@ HexaLinesModule --> "1" IStateCodec : codec
 LinesPresenter ..|> IVariantPresenter : <TMove -> LinesMove, TState -> LinesState>
 LinesPresenter --> SessionView : creates >
 LinesPresenter --> "1" ITopology : topology
+LinesPresenter --> HudFigure : uses >
 AssetLinesCatalog --> "1" IAssetReader : assets
 AssetLinesCatalog --> LinesPiece : creates >
 AssetLinesCatalog --> "1" JsonFields : reads >

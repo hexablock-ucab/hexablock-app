@@ -86,6 +86,24 @@ void main() {
   });
 
   group('SortLevel', () {
+    test('should_tell_its_goal_when_the_hud_shows_the_blocks_left', () {
+      final level = SortMother.level(goal: 3);
+
+      final goal = level.goal;
+
+      expect(goal, 3);
+    });
+
+    test('should_tell_the_most_moves_of_each_star_count_when_the_hud_shows_the_next_one', () {
+      final level = SortMother.level(firstThreshold: 24, secondThreshold: 18);
+
+      final limits = [
+        for (final stars in [3, 2, 1]) level.movesFor(stars),
+      ];
+
+      expect(limits, [18, 24, null]);
+    });
+
     test(
       'should_give_an_empty_regular_board_of_its_radius_when_a_game_starts',
       () {

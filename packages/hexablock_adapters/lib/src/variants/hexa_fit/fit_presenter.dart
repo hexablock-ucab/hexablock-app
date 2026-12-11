@@ -2,6 +2,7 @@ import 'package:hexablock_application/hexablock_application.dart';
 import 'package:hexablock_engine/hexablock_engine.dart';
 
 import '../drop_anchor.dart';
+import '../hud_figure.dart';
 
 /// Hexa Fit for the game screen (C-20, FR-40 to FR-42, FR-44, FIT-2, FIT-8).
 ///
@@ -11,13 +12,22 @@ import '../drop_anchor.dart';
 /// cells are presented by piece (`piece-<id>`), every piece of the level is
 /// shown in the tray in its current orientation (attenuated when placed,
 /// rotatable only while off the board), and the moves are shown as a
-/// statistic. The slot of a piece is its id. The middle of a piece is found on
+/// figure of the HUD; with its level ([forLevel]) the moves and the time
+/// show their pars and the stars still in play are shown (spec §6.3). The slot of a piece is its id. The middle of a piece is found on
 /// the [ITopology] it receives (C-31).
 class FitPresenter implements IVariantPresenter<FitMove, FitState> {
   /// The presenter on the board geometry [topology]; it holds no state.
-  const FitPresenter(ITopology topology) : _topology = topology;
+  const FitPresenter(ITopology topology) : _topology = topology, _level = null;
+
+  const FitPresenter._(ITopology topology, FitLevel level)
+    : _topology = topology,
+      _level = level;
 
   final ITopology _topology;
+  final FitLevel? _level;
+
+  /// The presenter of a game of [level].
+  FitPresenter forLevel(FitLevel level) => FitPresenter._(_topology, level);
 
   static const Set<Gesture> _gestures = {
     Gesture.drop,
@@ -69,7 +79,7 @@ class FitPresenter implements IVariantPresenter<FitMove, FitState> {
             playing && !state.isPlaced(piece.id),
           ),
       ],
-      [(labelKey: 'statMoves', value: '${state.moves}')],
+      _figures(state),
       phase,
       false,
       false,
@@ -78,6 +88,33 @@ class FitPresenter implements IVariantPresenter<FitMove, FitState> {
       TrayUse.pickAndRotate,
       const [],
     );
+  }
+
+  // The time star stays in play until the clock passes the par; the screen
+  // counts the clock, so the figure carries the par as its clock limit.
+  List<StatLine> _figures(FitState state) {
+    final level = _level;
+    if (level == null) {
+      return [HudFigure.plain('hudMoves', state.moves)];
+    }
+    return [
+      HudFigure.plain(
+        'hudMoves',
+        state.moves,
+        noteKey: 'hudPar',
+        noteArgs: {'n': '${level.parMoves}'},
+      ),
+      HudFigure.clock(
+        'hudTime',
+        noteKey: 'hudPar',
+        noteArgs: {'n': HudFigure.time(level.parSeconds)},
+      ),
+      HudFigure.stars(
+        'hudStars',
+        level.starsFor(state.moves, 0),
+        clockLimit: level.parSeconds,
+      ),
+    ];
   }
 
   /// The piece on [cell], or -1 when the cell holds none, so the move is

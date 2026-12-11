@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock_adapters/hexablock_adapters.dart';
 import 'package:hexablock_app/app_info.dart';
+import 'package:hexablock_app/common/onix/onix_buttons.dart';
 import 'package:hexablock_app/composition_root.dart';
 import 'package:hexablock_app/game/game_screen.dart';
 import 'package:hexablock_app/l10n/app_strings.dart';
@@ -121,6 +122,14 @@ class AppTestApi {
     return this;
   }
 
+  /// A phone of [width] × [height] dp at density 1.
+  AppTestApi givenAPhoneOf(double width, double height) {
+    _tester.view.physicalSize = Size(width, height);
+    _tester.view.devicePixelRatio = 1;
+    addTearDown(_tester.view.reset);
+    return this;
+  }
+
   /// The app is open on the home screen.
   Future<AppTestApi> givenTheAppIsOpen() async {
     await whenThePlayerStartsTheApp();
@@ -171,10 +180,16 @@ class AppTestApi {
   /// The player played a piece of Hexa Lines and quit it from the pause
   /// menu, so the game is saved.
   Future<AppTestApi> givenAHexaLinesGameWasQuit() async {
+    await givenAHexaLinesGameWasPlayed();
+    await whenThePlayerPausesAndQuits();
+    return this;
+  }
+
+  /// The player is in a game of Hexa Lines and has played one piece.
+  Future<AppTestApi> givenAHexaLinesGameWasPlayed() async {
     await givenTheGameIsOpen('hexa-lines');
     await whenThePlayerPicksTrayPiece(0);
     await whenThePlayerTapsTheMiddleOfTheBoard();
-    await whenThePlayerPausesAndQuits();
     return this;
   }
 
@@ -246,9 +261,66 @@ class AppTestApi {
         .first,
   );
 
-  /// The player taps the card of [gameId].
-  Future<void> whenThePlayerOpensTheGame(String gameId) =>
-      _tap(ScreenKeys.gameCard(gameId));
+  /// The player taps the card of [gameId], swiping the carousel to it.
+  Future<void> whenThePlayerOpensTheGame(String gameId) async {
+    await _showCard(gameId);
+    await _tap(ScreenKeys.gameCard(gameId));
+  }
+
+  /// The player taps Play on the card of [gameId].
+  Future<void> whenThePlayerPlays(String gameId) async {
+    await _showCard(gameId);
+    await _tap(ScreenKeys.gamePlay(gameId));
+  }
+
+  /// The player starts playing [gameId] from its card: the first level of
+  /// a level game, a free game of an endless one.
+  Future<void> whenThePlayerPlaysTheFirstLevelOf(String gameId) async {
+    await whenThePlayerOpensTheGame(gameId);
+    if (find.byKey(ScreenKeys.level(1)).evaluate().isNotEmpty) {
+      await whenThePlayerPicksTheLevel(1);
+    }
+  }
+
+  /// The player taps the back-to-home arrow of the game bar.
+  Future<void> whenThePlayerTapsBackToHome() => _tap(ScreenKeys.backHome);
+
+  /// The player swipes the home carousel one card to the left.
+  Future<void> whenThePlayerSwipesTheCarousel() => _swipeCarousel(-200);
+
+  Future<void> _swipeCarousel(double dx) async {
+    await _tester.fling(
+      find.byKey(ScreenKeys.homeCarousel),
+      Offset(dx, 0),
+      800,
+    );
+    await _tester.pumpAndSettle();
+  }
+
+  // Swipes the home carousel until the card of [gameId] is fully on
+  // screen: the carousel builds only the cards near the one in view. It
+  // starts from the first card, so it finds cards on either side.
+  Future<void> _showCard(String gameId) async {
+    if (_isCardShown(gameId)) {
+      return;
+    }
+    for (var i = 0; i < games.length; i++) {
+      await _swipeCarousel(200);
+    }
+    for (var i = 0; i < games.length && !_isCardShown(gameId); i++) {
+      await whenThePlayerSwipesTheCarousel();
+    }
+  }
+
+  bool _isCardShown(String gameId) {
+    final card = find.byKey(ScreenKeys.gameCard(gameId));
+    if (card.evaluate().isEmpty) {
+      return false;
+    }
+    final rect = _tester.getRect(card);
+    final screen = _tester.getRect(find.byKey(ScreenKeys.homeCarousel));
+    return rect.left >= screen.left && rect.right <= screen.right;
+  }
 
   /// The player picks the language of [languageCode].
   Future<void> whenThePlayerPicksTheLanguage(String languageCode) =>
@@ -771,12 +843,14 @@ class AppTestApi {
   }
 
   /// The home card of [gameId] shows a saved-game badge.
-  void thenTheSavedBadgeIsShownFor(String gameId) {
+  Future<void> thenTheSavedBadgeIsShownFor(String gameId) async {
+    await _showCard(gameId);
     expect(find.byKey(ScreenKeys.savedGameBadge(gameId)), findsOneWidget);
   }
 
   /// The home card of [gameId] has no saved-game badge.
-  void thenTheSavedBadgeIsHiddenFor(String gameId) {
+  Future<void> thenTheSavedBadgeIsHiddenFor(String gameId) async {
+    await _showCard(gameId);
     expect(find.byKey(ScreenKeys.savedGameBadge(gameId)), findsNothing);
   }
 
@@ -807,7 +881,11 @@ class AppTestApi {
     if (finder.evaluate().isEmpty) {
       return false;
     }
-    return _tester.widget<IconButton>(finder).onPressed != null;
+    return switch (_tester.widget(finder)) {
+      final OnixIconButton button => button.onPressed != null,
+      final IconButton button => button.onPressed != null,
+      _ => false,
+    };
   }
 
   /// The home screen is on top.
@@ -881,17 +959,89 @@ class AppTestApi {
     expect(_gameView.phase, PhaseKind.playing);
   }
 
-  /// The game screen plays level [level]: its title names it.
+  /// The game screen plays level [level]: its subtitle names it.
   void thenTheLevelIsOpen(int level) {
-    final bar = _tester.widget<AppBar>(
-      find.descendant(
-        of: find.byKey(ScreenKeys.gameEntry),
-        matching: find.byType(AppBar),
-      ),
-    );
+    final subtitle = _tester.widget<Text>(find.byKey(ScreenKeys.hudSubtitle));
     final levelName = const AppStrings(Language.es)
-        .text('levelNumber', {'level': level});
-    expect((bar.title! as Text).data, endsWith(levelName));
+        .text('hudLevel', {'n': level});
+    expect(subtitle.data, levelName);
+  }
+
+  /// The game bar and the figures read as spec §6.3 says in [language]:
+  /// back to home, the game [name], the subtitle of [level] (free play
+  /// without one), undo and redo only where the game offers them, pause
+  /// and no how-to-play button, every button 48 × 48 and the bar 52 high;
+  /// then the labels of [figures], left to right, in a row 66 high.
+  void thenTheHudReads(
+    Language language, {
+    required String name,
+    required List<String> figures,
+    required bool undo,
+    required bool redo,
+    int? level,
+  }) {
+    final strings = AppStrings(language);
+    expect(_tester.getSize(find.byKey(ScreenKeys.hudBar)).height, 52);
+    expect(find.text(strings.text(name)), findsOneWidget);
+    expect(
+      _tester.widget<Text>(find.byKey(ScreenKeys.hudSubtitle)).data,
+      level == null
+          ? strings.text('hudFreePlay')
+          : strings.text('hudLevel', {'n': level}),
+    );
+    expect(find.bySemanticsLabel(strings.text('hudBackHome')), findsOneWidget);
+    expect(
+      find.byKey(ScreenKeys.undoButton),
+      undo ? findsOneWidget : findsNothing,
+    );
+    expect(
+      find.byKey(ScreenKeys.redoButton),
+      redo ? findsOneWidget : findsNothing,
+    );
+    expect(find.byKey(ScreenKeys.howToPlayButton), findsNothing);
+    for (final key in [
+      ScreenKeys.backHome,
+      ScreenKeys.pauseButton,
+      if (undo) ScreenKeys.undoButton,
+      if (redo) ScreenKeys.redoButton,
+    ]) {
+      final size = _tester.getSize(find.byKey(key));
+      expect(size.width, greaterThanOrEqualTo(48));
+      expect(size.height, greaterThanOrEqualTo(48));
+    }
+    expect(_tester.getSize(find.byKey(ScreenKeys.hudFigures)).height, 66);
+    var left = double.negativeInfinity;
+    for (final key in figures) {
+      final label = find.descendant(
+        of: find.byKey(ScreenKeys.hudFigure(key)),
+        matching: find.text(strings.text(key)),
+      );
+      expect(label, findsOneWidget);
+      final x = _tester.getTopLeft(label).dx;
+      expect(x, greaterThan(left));
+      left = x;
+    }
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget.key is ValueKey<String> &&
+            (widget.key! as ValueKey<String>).value.startsWith(
+              ScreenKeys.hudFigurePrefix,
+            ),
+      ),
+      findsNWidgets(figures.length),
+    );
+  }
+
+  /// The stars column shows [stars] of three still in play, for screen
+  /// readers too (spec §6.3, NFR-07c).
+  void thenTheStarsInPlayAre(Language language, int stars) {
+    expect(
+      find.bySemanticsLabel(
+        AppStrings(language).text('hudStarsInPlay', {'n': stars}),
+      ),
+      findsOneWidget,
+    );
   }
 
   /// No game screen is on top.
@@ -904,13 +1054,58 @@ class AppTestApi {
     expect(find.byKey(ScreenKeys.gameEntry), findsOneWidget);
   }
 
-  /// One card per game, in [games] order.
-  void thenEveryGameHasACard() {
-    final tops = [
-      for (final id in games)
-        _tester.getTopLeft(find.byKey(ScreenKeys.gameCard(id))).dy,
-    ];
-    expect(tops, orderedEquals([...tops]..sort()));
+  /// One card per game, in [games] order, from left to right.
+  Future<void> thenEveryGameHasACard() async {
+    for (final id in games) {
+      await _showCard(id);
+      expect(find.byKey(ScreenKeys.gameCard(id)), findsOneWidget);
+    }
+    expect(find.byKey(ScreenKeys.carouselDot(games.length - 1)), findsOne);
+  }
+
+  /// Every card shows its Play button, in [games] order, one dot each.
+  Future<void> thenEveryGameHasAPlayButtonInOrder() async {
+    for (final (index, id) in games.indexed) {
+      await _showCard(id);
+      expect(find.byKey(ScreenKeys.gamePlay(id)), findsOneWidget);
+      thenTheActiveDotIs(index);
+    }
+  }
+
+  /// The dot [index] of the carousel is the active one: 18 wide, the
+  /// others 6 (spec §2.4).
+  void thenTheActiveDotIs(int index) {
+    for (var i = 0; i < games.length; i++) {
+      final width = _tester.getSize(find.byKey(ScreenKeys.carouselDot(i)));
+      expect(width.width, i == index ? 18 : 6);
+    }
+  }
+
+  /// The Continue card shows [subtitle] under its title.
+  void thenTheContinueCardSays(String subtitle) {
+    expect(
+      find.descendant(
+        of: find.byKey(ScreenKeys.continueCard),
+        matching: find.text(subtitle),
+      ),
+      findsOneWidget,
+    );
+  }
+
+  /// The home shows no Continue card.
+  void thenContinueIsHidden() {
+    expect(find.byKey(ScreenKeys.continueCard), findsNothing);
+  }
+
+  /// The ranking, account and settings buttons of the home are 48 × 48.
+  void thenTheHomeButtonsAreLargeEnough() {
+    for (final key in [
+      ScreenKeys.leaderboardButton,
+      ScreenKeys.homeSyncChip,
+      ScreenKeys.settingsButton,
+    ]) {
+      expect(_tester.getSize(find.byKey(key)), const Size(48, 48));
+    }
   }
 
   /// The settings title is in [language], and [language] is stored.

@@ -13,7 +13,7 @@ void main() {
       await app.whenThePlayerStartsTheApp();
 
       app.thenTheHomeScreenIsShown();
-      app.thenEveryGameHasACard();
+      await app.thenEveryGameHasACard();
     },
   );
 

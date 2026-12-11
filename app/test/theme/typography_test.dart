@@ -137,6 +137,6 @@ void onixTypeScale() {
 
     await app.whenThePlayerOpensTheGame('hexa-lines');
 
-    app.thenTheStatLabelReads('statScore');
+    app.thenTheStatLabelReads('hudScore');
   });
 }
