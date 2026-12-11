@@ -273,29 +273,40 @@ class AppTestApi {
   }
 
   /// The player swipes the home carousel one card to the left.
-  Future<void> whenThePlayerSwipesTheCarousel() async {
+  Future<void> whenThePlayerSwipesTheCarousel() => _swipeCarousel(-200);
+
+  Future<void> _swipeCarousel(double dx) async {
     await _tester.fling(
       find.byKey(ScreenKeys.homeCarousel),
-      const Offset(-200, 0),
+      Offset(dx, 0),
       800,
     );
     await _tester.pumpAndSettle();
   }
 
   // Swipes the home carousel until the card of [gameId] is fully on
-  // screen: the carousel builds only the cards near the one in view.
+  // screen: the carousel builds only the cards near the one in view. It
+  // starts from the first card, so it finds cards on either side.
   Future<void> _showCard(String gameId) async {
-    final card = find.byKey(ScreenKeys.gameCard(gameId));
+    if (_isCardShown(gameId)) {
+      return;
+    }
     for (var i = 0; i < games.length; i++) {
-      if (card.evaluate().isNotEmpty) {
-        final rect = _tester.getRect(card);
-        final screen = _tester.getRect(find.byKey(ScreenKeys.homeCarousel));
-        if (rect.left >= screen.left && rect.right <= screen.right) {
-          return;
-        }
-      }
+      await _swipeCarousel(200);
+    }
+    for (var i = 0; i < games.length && !_isCardShown(gameId); i++) {
       await whenThePlayerSwipesTheCarousel();
     }
+  }
+
+  bool _isCardShown(String gameId) {
+    final card = find.byKey(ScreenKeys.gameCard(gameId));
+    if (card.evaluate().isEmpty) {
+      return false;
+    }
+    final rect = _tester.getRect(card);
+    final screen = _tester.getRect(find.byKey(ScreenKeys.homeCarousel));
+    return rect.left >= screen.left && rect.right <= screen.right;
   }
 
   /// The player picks the language of [languageCode].
@@ -819,12 +830,14 @@ class AppTestApi {
   }
 
   /// The home card of [gameId] shows a saved-game badge.
-  void thenTheSavedBadgeIsShownFor(String gameId) {
+  Future<void> thenTheSavedBadgeIsShownFor(String gameId) async {
+    await _showCard(gameId);
     expect(find.byKey(ScreenKeys.savedGameBadge(gameId)), findsOneWidget);
   }
 
   /// The home card of [gameId] has no saved-game badge.
-  void thenTheSavedBadgeIsHiddenFor(String gameId) {
+  Future<void> thenTheSavedBadgeIsHiddenFor(String gameId) async {
+    await _showCard(gameId);
     expect(find.byKey(ScreenKeys.savedGameBadge(gameId)), findsNothing);
   }
 

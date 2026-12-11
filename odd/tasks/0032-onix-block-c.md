@@ -38,7 +38,7 @@ The home is a Material list of cards, the game screen uses a Material `AppBar` a
 
 ## Tasks
 
-- [ ] **T1** (S1) Step 7 — background, home, carousel and Continue, test first, captures, commit and push.
+- [x] **T1** (S1) Step 7 — background, home, carousel and Continue, test first, captures, commit and push.
 - [ ] **T2** (S2) Step 8 — HUD of the four games, test first, captures, commit and push.
 - [ ] **T3** (S3) Step 21 — the other screens, captures, commit and push.
 - [ ] **T4** `AI_USAGE.md` entry and PR with captures and the list of remaining differences.
@@ -60,15 +60,21 @@ Flutter 3.47.8 runs in Docker (this Mac runs macOS 13.6, which cannot run Dart 3
 
 | Spec | Evidence | Verdict |
 |---|---|---|
-| S1 | | |
+| S1 | `app/test/navigation/home_test.dart` (Continue text, Play and active dot per card, 48 × 48 header buttons, no overflow at 360 × 640); `docs/ui/compare/onix-c/home-*.png` (web build against the prototype at 390 × 844 and 360 × 640) | PASS, with the differences listed below |
 | S2 | | |
 | S3 | | |
 
 ## Open questions
 
+- Home: the prototype's «Tiempos, curvas y sonido» button is a prototype tool (§1), so the app leaves that space to the carousel and the dots sit lower.
+- Home: the prototype embeds Geist as a variable woff2; the app uses the static TTFs of step 2, whose text runs about 3 % wider, so the taglines can wrap one word earlier.
+- Home at 360: the three header buttons (§6.2 keeps ranking and account) leave less room than «HexaBlock Suite» needs at 27; the brand scales down instead of losing «Suite».
+- Home: the thumbnails are the app's own small boards (§6.7 forbids copying the demo boards), drawn by each game's renderer and fitted to 85 % of the prototype's 280 × 230 frame.
+- Home: a level game's status line shows the saved level and the total stars earned; the app keeps no «current level» apart from the saved game.
+
 ## Next step
 
-Step 7: home.
+Step 8: HUD (design in the log: `StatLine` grows a total, a note and a shape).
 
 ## Log
 
@@ -80,3 +86,4 @@ Step 7: home.
   > Después lee ../hexablock-workspace/prompts/2026-12-10/UI-onix.md y ejecuta el bloque C (pasos 7, 8 y 21) con las reglas de su sección «Prompt», incluida la de fidelidad. Rama feat/onix-c, creada desde feat/onix-b. Las pantallas deben tener la composición del prototipo, no la anterior de la app recoloreada. Aplica los cambios de las secciones 6.2, 6.3 y 6.7 de la especificación sin quitar ninguna función, acceso ni texto existente. Haz commit y push al cerrar cada paso. No uses AskUserQuestion ni subagentes.
 - 2026-12-11 — Environment: `hexablock-api` and `hexablock-workspace` present; the workspace is on `docs/trabajo-nocturno-2026-12-01`, clean and up to date (4d2d51b). Flutter 3.47.8 runs in the `hb-flutter` Docker container; headless Chrome with device emulation over CDP captures the prototype and the web build.
 - 2026-12-11 — Design (the user asked for no questions in this session): the figures row needs data the presenters do not give yet (Sort goal and star limits, Fit pars, stars in play, Merge top tile, the best score). `StatLine` grows a total, a note and a shape (figure, progress, stars, best) so each presenter declares its columns and the screen draws them with no condition on the variant (C-20); the levels answer the questions the presenter asks (goal, move limit of a star count, pars) without any rule change; the best score comes from the game card the app already loads.
+- 2026-12-11 — Step 7: red `ce1cfac` (the home test cannot compile without the carousel, Play and dot keys). Home rebuilt from the prototype's `.home-top`, `.cont`, `.carousel`, `.card` and `.dots`: `OnixBackground` (§6.1), `OnixIconButton`, `OnixButton`, `OnixChip`, `OnixStars`, `StrokeIcon` with the prototype's SVG paths, `SyncIcon` (four states), a horizontal list with centre-snap physics at the prototype's snap points, thumbnails from the composition root drawn by each game's renderer. The test API swipes the carousel to a card before tapping it. 116 app tests pass; architecture, test names, generate-ui and class model checks pass.

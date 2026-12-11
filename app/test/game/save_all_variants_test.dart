@@ -16,7 +16,7 @@ void main() {
       await app.whenThePlayerTapsTheMiddleOfTheBoard();
       await app.whenThePlayerPausesAndQuits();
       await app.whenThePlayerGoesBack();
-      app.thenTheSavedBadgeIsShownFor('hexa-sort');
+      await app.thenTheSavedBadgeIsShownFor('hexa-sort');
 
       await app.whenThePlayerOpensTheGame('hexa-fit');
       await app.whenThePlayerPicksTheLevel(1);
@@ -24,11 +24,10 @@ void main() {
       await app.whenThePlayerTapsTheMiddleOfTheBoard();
       await app.whenThePlayerPausesAndQuits();
       await app.whenThePlayerGoesBack();
-      app
-        ..thenTheSavedBadgeIsShownFor('hexa-sort')
-        ..thenTheSavedBadgeIsShownFor('hexa-fit')
-        ..thenTheSavedBadgeIsHiddenFor('hexa-lines')
-        ..thenNothingOverflows();
+      await app.thenTheSavedBadgeIsShownFor('hexa-sort');
+      await app.thenTheSavedBadgeIsShownFor('hexa-fit');
+      await app.thenTheSavedBadgeIsHiddenFor('hexa-lines');
+      app.thenNothingOverflows();
 
       await app.whenThePlayerOpensTheGame('hexa-sort');
       app.thenLevelSelectContinueIsShown();
@@ -50,7 +49,7 @@ void main() {
       await app.whenThePlayerPicksTrayPiece(0);
       await app.whenThePlayerTapsTheMiddleOfTheBoard();
       await app.whenThePlayerPausesAndQuits();
-      app.thenTheSavedBadgeIsShownFor('hexa-lines');
+      await app.thenTheSavedBadgeIsShownFor('hexa-lines');
 
       await app.whenThePlayerOpensTheGame('hexa-lines');
       app.thenTheResumeDialogIsShown();

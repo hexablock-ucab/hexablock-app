@@ -31,6 +31,7 @@ class HexaBlockApp extends StatefulWidget {
     required this.renderer,
     required this.topology,
     this.renderers = const {},
+    this.previews = const {},
     this.levelSelectHints = const {},
     this.howTo = const {},
     this.timedGameIds = const {},
@@ -73,6 +74,9 @@ class HexaBlockApp extends StatefulWidget {
 
   /// The geometry of the board.
   final ITopology topology;
+
+  /// The thumbnail board of each game's home card, by game id (spec §6.2).
+  final Map<String, BoardView> previews;
 
   @override
   State<HexaBlockApp> createState() => _HexaBlockAppState();
@@ -283,6 +287,11 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
         onOpenLeaderboard: widget.leaderboard == null
             ? null
             : () => unawaited(_openLeaderboard()),
+        previews: widget.previews,
+        renderers: {
+          for (final gameId in widget.previews.keys)
+            gameId: widget.renderers[gameId] ?? widget.renderer,
+        },
       ),
     );
   }

@@ -84,7 +84,7 @@
   "@actionLeaderboard": {
     "description": "Leaderboard button (accessibility label)."
   },
-  "homeSuite": "SUITE",
+  "homeSuite": "Suite",
   "@homeSuite": {
     "description": "Under the logo."
   },
@@ -150,19 +150,19 @@
   "@resumeNewGame": {
     "description": "Button that discards the saved game and starts fresh."
   },
-  "homeLinesDescription": "Completa líneas en los 3 ejes.",
+  "homeLinesDescription": "Coloca piezas y borra filas en tres ejes.",
   "@homeLinesDescription": {
     "description": "Card text of Hexa Lines."
   },
-  "homeFitDescription": "Encaja todas las piezas.",
+  "homeFitDescription": "Encaja todas las piezas en la figura.",
   "@homeFitDescription": {
     "description": "Card text of Hexa Fit."
   },
-  "homeSortDescription": "Apila y junta 10 iguales.",
+  "homeSortDescription": "Apila por color; diez iguales se retiran.",
   "@homeSortDescription": {
     "description": "Card text of Hexa Sort."
   },
-  "homeMergeDescription": "Suma fichas hasta 2048.",
+  "homeMergeDescription": "Desliza en seis direcciones y suma.",
   "@homeMergeDescription": {
     "description": "Card text of Hexa Merge."
   },
@@ -933,5 +933,48 @@
   "levelsDownloadFailed": "No se pudieron bajar los niveles nuevos. Los que ya tienes siguen disponibles.",
   "@levelsDownloadFailed": {
     "description": "Error banner."
+  },
+  "homeBrand": "HexaBlock",
+  "@homeBrand": {
+    "description": "The brand on the home header, before homeSuite."
+  },
+  "homeContinueSub": "{game} · nivel {level} · partida guardada",
+  "@homeContinueSub": {
+    "description": "Second line of Continue for a level game.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      },
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "homeContinueSubNoLevel": "{game} · partida guardada",
+  "@homeContinueSubNoLevel": {
+    "description": "Second line of Continue for a game without levels.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "homeBest": "Récord {score}",
+  "@homeBest": {
+    "description": "Status line of a home card: the best score.",
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "homeStars": "{stars} ★",
+  "@homeStars": {
+    "description": "Status line of a home card: the stars earned in all levels.",
+    "placeholders": {
+      "stars": {
+        "type": "int"
+      }
+    }
   }
 }

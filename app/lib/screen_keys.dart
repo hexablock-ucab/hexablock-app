@@ -43,6 +43,17 @@ abstract final class ScreenKeys {
   static ValueKey<String> gameCard(String gameId) =>
       ValueKey<String>('home.game.$gameId');
 
+  /// The Play button on the home card of [gameId] (spec §6.2).
+  static ValueKey<String> gamePlay(String gameId) =>
+      ValueKey<String>('home.game.$gameId.play');
+
+  /// The carousel of game cards on the home screen (spec §6.2).
+  static const homeCarousel = ValueKey<String>('home.carousel');
+
+  /// The dot [index] under the home carousel (spec §6.2).
+  static ValueKey<String> carouselDot(int index) =>
+      ValueKey<String>('home.dot.$index');
+
   /// The saved-game badge on the home card of [gameId] (FR-16, FR-19).
   static ValueKey<String> savedGameBadge(String gameId) =>
       ValueKey<String>('home.game.$gameId.saved');
