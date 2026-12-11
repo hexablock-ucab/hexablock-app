@@ -25,6 +25,9 @@ const List<String> _keys = [
   'violet',
 ];
 
+/// The sheets are drawn at three times their size, like a 3x screen.
+const double _zoom = 3;
+
 final Map<String, int> _tokens = designColorsByTheme['dark']!;
 
 Color _tile(String key) => Color(_tokens['tile-$key']!);
@@ -149,6 +152,7 @@ class _Sheet extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     canvas.drawRect(Offset.zero & size, Paint()..color = _token('bg'));
+    canvas.scale(_zoom);
     draw(canvas);
   }
 
@@ -163,13 +167,13 @@ Future<void> _expectSheet(
   void Function(Canvas) draw,
 ) async {
   tester.view
-    ..devicePixelRatio = 3
-    ..physicalSize = size * 3;
+    ..devicePixelRatio = 1
+    ..physicalSize = size * _zoom;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     Center(
       child: RepaintBoundary(
-        child: CustomPaint(size: size, painter: _Sheet(draw)),
+        child: CustomPaint(size: size * _zoom, painter: _Sheet(draw)),
       ),
     ),
   );

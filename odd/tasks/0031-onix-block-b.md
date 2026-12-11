@@ -37,7 +37,7 @@ The app draws flat hexagons with a layered offset per stack (`HexBoardRenderer`)
 ## Tasks
 
 - [x] **T1** (S1) Step 4 — `HexGeometry` and `OnixColors`, test first, commit and push.
-- [ ] **T2** (S2) Step 5 — painters, goldens, specimen comparison against the prototype, commit and push.
+- [x] **T2** (S2) Step 5 — painters, goldens, specimen comparison against the prototype, commit and push.
 - [ ] **T3** (S3) Step 6 — `TileSpriteCache` and the board drawn from it, commit and push.
 - [ ] **T4** `AI_USAGE.md` entry and PR with captures and the list of remaining differences.
 
@@ -56,12 +56,14 @@ Flutter 3.47.8 runs in Docker (this Mac runs macOS 13.6, which cannot run Dart 3
 | Spec | Evidence | Verdict |
 |---|---|---|
 | S1 | `app/test/rendering/hex_geometry_test.dart`, `app/test/rendering/onix_colors_test.dart` | PASS |
-| S2 | | |
+| S2 | `app/test/rendering/onix_painters_golden_test.dart` (5 goldens at 3×); `docs/ui/compare/onix-b/specimen-*.png` (app, prototype, difference ×4) | PASS, with the text differences listed below |
 | S3 | | |
 
 ## Open questions
 
 - §5.1 says Flutter rounds corners with `quadraticBezierTo`; the prototype samples each corner's quadratic curve in four segments and slices that point list for the tile sides. `HexGeometry` keeps the prototype's 30 points, so the outlines and the side bands are the same points the prototype draws.
+- The prototype draws tile numbers with proportional figures; §2.3 asks for tabular figures in every number, so the multi-digit Merge numbers are a little wider than in the prototype (half of the Merge specimen's difference; the rest is text rasterization, Skia against Chrome, and a baseline up to ⅓ px lower on some numbers).
+- The Lines and Fit symbols of §14.2 are not in the prototype; they are drawn as the specification says and could not be compared.
 - §5.2 groups thousands of Merge values with a thin space; the prototype uses a normal space. The specification rules: `OnixColors.mergeLabel` uses U+2009.
 
 ## Log
@@ -81,3 +83,4 @@ Flutter 3.47.8 runs in Docker (this Mac runs macOS 13.6, which cannot run Dart 3
   > - Pon en el PR las capturas lado a lado y la lista de diferencias que queden, aunque sean pequeñas. No des por igual nada que no hayas comparado.
 - 2026-12-10 — Environment: `hexablock-api` and `hexablock-workspace` present; the workspace was already on `docs/trabajo-nocturno-2026-12-01`, clean and up to date. Flutter 3.47.8 runs in the `hexablock-flutter:3.47.8` Docker image.
 - 2026-12-10 — Step 4: red `3c47634` (both test files fail to compile: the classes do not exist). Green: 16 rendering tests pass; one expected value of the red test was mine and wrong (32768 is the 15th value, index 14, so Ocre and not Abeto) and was corrected against the prototype's `mInfo`.
+- 2026-12-10 — Step 5: red `eb6dfcb` (the golden test cannot compile without the painters). Painters translated from `sideB`, `faceB`, `stack8`, `mtileBody`, `numSvg`, `tile7`, `boardSort`, `boardS` and `trayBox`; SVG gradients in `objectBoundingBox` units are reproduced with a gradient matrix over the shape's bounds, and `stdDeviation` 2.6 and 8 become blur sigmas. The prototype's own functions drew the same specimen in headless Chrome at 3× (scratch page outside the repository, since the prototype lives in the private workspace). Mean absolute difference per sheet, out of 255: Sort 0.28, Merge 2.20 (1.33 with proportional figures), Lines 0.20 for the row the prototype draws, plates 0.26, trays 0.27. Bodies, sides, crowns, symbols, plates and trays match pixel for pixel to the eye at 8×; the only visible differences are in the numbers (see open questions). `flutter analyze --fatal-infos` clean; `flutter test` in `app/`: 109 passed.
