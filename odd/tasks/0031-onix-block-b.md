@@ -39,7 +39,7 @@ The app draws flat hexagons with a layered offset per stack (`HexBoardRenderer`)
 - [x] **T1** (S1) Step 4 — `HexGeometry` and `OnixColors`, test first, commit and push.
 - [x] **T2** (S2) Step 5 — painters, goldens, specimen comparison against the prototype, commit and push.
 - [x] **T3** (S3) Step 6 — `TileSpriteCache` and the board drawn from it, commit and push.
-- [ ] **T4** `AI_USAGE.md` entry and PR with captures and the list of remaining differences.
+- [x] **T4** `AI_USAGE.md` entry and PR with captures and the list of remaining differences.
 
 ## Verification
 

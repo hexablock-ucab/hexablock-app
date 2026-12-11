@@ -863,6 +863,29 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** `flutter analyze --fatal-infos`, `flutter test` (app), `dart format`, `node tool/generate-ui.mjs --check`, `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, on Flutter 3.47.8 in Docker.
 - **Lessons:** Read the prototype's drawing code before writing a fallback value; the silhouette fill came from the piece color, not from ivory.
 
+### 2026-12-10 — Ónix UI Block B: hex geometry, tile colors, tile, plate and tray painters, sprite cache ([odd/tasks/0031-onix-block-b.md](odd/tasks/0031-onix-block-b.md))
+
+- **Author:** Valentina Maza, relaying Eduard Velasco's prompt 3 of 6
+- **Tool / model:** Claude Code — Claude Opus 5.5
+- **Task:** Build block B (steps 4, 5 and 6 of §15) on `feat/onix-b`: the prototype's hex geometry and tile colors, the painters of the three tile styles, the board plate and the tray, and a sprite cache that records each tile once (FR-18, NFR-02, NFR-07, C-31).
+- **Prompt (verbatim, Spanish):**
+  > PROMPT 3 de 6 (fichas, tableros y bandeja)
+  >
+  > Antes de empezar, prepara el entorno tú mismo: junto a este repositorio deben estar hexablock-api y hexablock-workspace (si falta alguno, clónalo de https://github.com/hexablock-ucab/<nombre>). En hexablock-workspace haz git fetch, git checkout docs/trabajo-nocturno-2026-12-01 y git pull; si tiene cambios sin guardar, no los toques y avísame. Si falta alguna herramienta (Flutter, un navegador), instálala o dime qué hace falta.
+  >
+  > Después lee ../hexablock-workspace/prompts/2026-12-10/UI-onix.md y ejecuta el bloque B (pasos 4, 5 y 6) con las reglas de su sección «Prompt», incluida la de fidelidad. Rama feat/onix-b, creada desde feat/onix-a. Cada ficha, placa y bandeja debe verse igual que en ronda-2.html: compáralas ampliadas, color por color y estilo por estilo. Haz commit y push al cerrar cada paso. No uses AskUserQuestion ni subagentes.
+- **Result:** Six commits, a red test before each step:
+  - Step 4: `HexGeometry` (vertices, the prototype's 30-point rounded outline, side bands, axial ⇄ pixel with squash, paint order) and `OnixColors` (tables 3.1 and 3.2 derived from the tile tokens).
+  - Step 5: `SortTilePainter`, `MergeTilePainter`, `LineTilePainter`, `BoardPlatePainter` and `TrayPainter`, translated from the prototype's drawing functions; five golden sheets at 3×; specimen sheets compared pixel by pixel against the prototype's own functions in headless Chrome.
+  - Step 6: `TileSpriteCache` (density × 1.25) and the `ITileLook` strategy per game, chosen in the composition root; side-by-side captures of the four games at 390 and 360.
+- **Team modifications:** Pending review on the draft pull request.
+- **Errors and corrections:**
+  - One expected value of the step 4 red test was wrong (the Merge color of 32768); corrected against the prototype's own value table.
+  - Two expected ink-shadow colors were first guessed; replaced by the values the prototype's `shade` function gives.
+  - The step 6 board screen first read the hex renderer's palette keys; `check-architecture.mjs` refused it (a screen must not know the board shape) and the tray colors moved to `BoardPalette`.
+- **Verification:** `dart format --output=none --set-exit-if-changed .`, `flutter analyze --fatal-infos`, `node tool/run-tests.mjs` (661 tests), `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, `node tool/class-model/generate.mjs --check`, `node tool/generate-ui.mjs --check`, `node --test "tool/**/*.test.mjs"`, on Flutter 3.47.8 in Docker; mean pixel difference per specimen sheet against the prototype (0.2 to 2.2 out of 255); captures in `docs/ui/compare/onix-b/`. The 60 fps profile on a mid-range iPhone was not run.
+- **Lessons:** Drawing the same specimen with the prototype's own functions and diffing the pixels finds differences the eye misses (a ⅓ px baseline, proportional against tabular figures); a headless browser needs device emulation, not a window size, to lay out a 360 px page.
+
 ## Critical evaluation
 
 - **Approximate share of code with AI assistance:** TODO (updated at the end of the project).
@@ -907,6 +930,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-08 | One drag widget test lacked `_when_` in its name; `AppTestApi` defaulted to `SystemClock` and caused wall-clock seed flakiness in Hexa Lines drag tests | `check-test-names.mjs`; full `node tool/run-tests.mjs` run | Testing |
 | 2026-12-08 | Initial read of sibling `../hexablock-api/docs/openapi.yaml` saw a stale local branch before checking `origin/main` P-1 `stats` schema; untyped collection literals in Dart 3.13 records; `SettingsScreen` account header shifted theme picker past 600 px in widget test before scroll settle | `git -C ../hexablock-api log origin/main`, `gh pr diff 38`, and local `flutter test` runs | Process / Code |
 | 2026-12-10 | Geist body text metrics pushed `SettingsScreen` theme selector past the lazy `ListView` cache extent in the 600 px widget test viewport | `node tool/run-tests.mjs` (`settings_test.dart`) | Testing |
+| 2026-12-10 | Guessed the expected Merge color of 32768 and two ink-shadow colors in red tests; the board screen read the hex renderer's palette keys | Prototype's own `shade` and value table in node; `check-architecture.mjs` | Testing / Architecture |
 
 - **Impact on productivity and quality:** TODO.
 
