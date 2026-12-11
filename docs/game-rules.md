@@ -73,23 +73,32 @@ Board: radius 2, 19 cells **[hex]** (FR-50). Each cell holds a stack of colored 
 
 ### SORT-5 — End of game
 
-- **Decision:** the end of game is checked once the cascade stops.
+- **Decision:** the end of game is checked once the cascade stops and the tray is refilled (SORT-6).
   First, if the goal count of the level is met, the player wins, even if no empty cell remains.
   Otherwise, if no empty cell remains, the player loses.
   Otherwise, the game goes on.
-- **Reason:** FR-54 (assignment 1.3). In Hexa Sort the only move is to place a stack on an empty cell (FR-51), so a full board means no valid move remains. Checking victory first rewards the move that reaches the goal.
+- **Reason:** FR-54 (assignment 1.3). In Hexa Sort the only move is to place a stack on an empty cell (FR-51), and the tray always offers at least one stack (SORT-6), so a full board means no valid move remains. Checking victory first rewards the move that reaches the goal.
 - **Example:** the level goal is 3 goals and the player has 2. Only one cell is empty.
   - The player places a stack there and the cascade removes a block: 3 goals, so the player wins, even though the board may still be full.
-  - If instead the cascade removes nothing and empties no cell, the board is full with 2 goals: the player loses.
+  - If instead the cascade removes nothing and empties no cell, the board is full with 2 goals: the player loses, whatever stacks the tray still offers.
   - If a transfer or a removal empties a cell, the game goes on.
 
 ### SORT-6 — Tray
 
-- **Decision:** the tray offers one stack at a time. A seeded generator draws each stack, and the level's parameters set what a stack may contain (SORT-8).
-  The generator gets its randomness through an injected random source, so the same seed and the same parameters give the same sequence of stacks.
+- **Decision:** the tray offers three stacks at a time, in three slots. The player chooses which one to place, and where (FR-51).
+  A used slot stays empty until the three stacks are used; then, after the cascade, the tray offers three new stacks, as the tray of Hexa Lines does (FR-31).
+  A move from an empty slot is refused (`hexa-sort-slot-empty`), as a move onto a cell that holds a stack is (`hexa-sort-cell-taken`).
+  A seeded generator draws each stack, slot 0 first, and the level's parameters set what a stack may contain (SORT-8).
+  The generator gets its randomness through an injected random source, so the same seed and the same parameters give the same trays.
   The level stores the seed, so every player gets the same stacks.
-- **Reason:** FR-51 says the player places "the stack offered by the tray". NFR-05 requires every random source to be injectable and replayable. Level parameters let each level tune its difficulty without code. A seed stored in the level keeps the per-level leaderboard fair (RANK-1), because every player faces the same sequence, and lets the designer calibrate the move thresholds (SORT-7) against a known sequence.
-- **Example:** two games of the same level both start with seed 42. Both trays offer the same first stack, the same second stack, and so on.
+- **Reason:** the assignment (§1.3) asks the player to place "the stack the tray offers". Offering three still meets it and adds a choice, as in the games of the genre, so the player plans instead of only reacting; Eduard decided it on 2026-12-08.
+  The engine already had a tray of three slots for Hexa Lines; Hexa Sort uses the same generic `Tray<TPiece>`, so the rule exists once (NFR-04).
+  Refilling only when the three are used keeps one rule for both trays and makes the order of draws fixed, so a replay gives the same game (NFR-05).
+  NFR-05 requires every random source to be injectable and replayable. Level parameters let each level tune its difficulty without code. A seed stored in the level keeps the per-level leaderboard fair (RANK-1), because every player faces the same sequence, and lets the designer calibrate the move thresholds (SORT-7) against a known sequence.
+- **Example:** a game starts and the tray offers red×2, cyan and green×3 in slots 0, 1 and 2.
+  The player drags the cyan stack of slot 1 to an empty cell; the tray now offers red×2 and green×3, in slots 0 and 2.
+  A move from slot 1 is refused until the tray is refilled. Once slots 0 and 2 are used and the cascade stops, the tray offers the next three stacks of the sequence.
+  Two games of the same level both start with the same seed: both trays offer the same three stacks, and the same three after them, and so on.
 
 ### SORT-7 — Moves and stars
 
@@ -98,6 +107,7 @@ Board: radius 2, 19 cells **[hex]** (FR-50). Each cell holds a stack of colored 
   Each level has two move thresholds, so the maximum is 3 stars, as in Hexa Fit.
 - **Reason:** FR-05 lets the team define the scoring; FR-06 and FR-08 need a result per level (score and stars), and C-19e names a progress model with stars. Two thresholds give the same 3-star scale as Hexa Fit (FIT-3).
   Assignment §1.5 gives Hexa Sort the progress model "levels", without stars; the team adds stars because FR-05 lets it define the scoring and FR-08 saves stars per level, so the level select screen shows the same progress for both level-based variants.
+  The thresholds of each level come from a greedy player that plays the level with the tray of three stacks (`tool/simulate-sort.mjs` and `levels/README.md` of `hexablock-api`).
 - **Example:** a level with a goal of one 10-tile block and thresholds 30 and 24. The player wins with 25 moves.
   25 ≤ 30 meets the first threshold; 25 > 24 misses the second. Stars = 1 + 1 + 0 = 2.
 
@@ -365,7 +375,7 @@ The leaderboard exists per `gameId` and, for level-based variants (Hexa Fit and 
 | SORT-3 | Cascade order | FR-52, NFR-05 |
 | SORT-4 | Removal at 10 tiles | FR-53 |
 | SORT-5 | End of game | FR-54, FR-51 |
-| SORT-6 | Tray | FR-51, NFR-05 |
+| SORT-6 | Tray | FR-51, FR-31, NFR-04, NFR-05 |
 | SORT-7 | Moves and stars | FR-05, FR-06, FR-08, C-19e |
 | SORT-8 | How the tray draws a stack | FR-51, FR-52, NFR-05 |
 | LINES-1 | What a line is | FR-33 |

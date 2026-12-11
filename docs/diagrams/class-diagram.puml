@@ -31,9 +31,9 @@ package "hexablock_application (application)" as hexablock_application #EFE6FA {
   }
 }
 package "hexablock_engine (domain)" as hexablock_engine #FFF4C2 {
-  package "core (generic engine)\n48 classes" as hexablock_engine_generic #FFF4C2 {
+  package "core (generic engine)\n49 classes" as hexablock_engine_generic #FFF4C2 {
   }
-  package "hexa-lines\n9 classes" as hexablock_engine_hexa_lines #FFF4C2 {
+  package "hexa-lines\n8 classes" as hexablock_engine_hexa_lines #FFF4C2 {
   }
   package "hexa-fit\n14 classes" as hexablock_engine_hexa_fit #FFF4C2 {
   }

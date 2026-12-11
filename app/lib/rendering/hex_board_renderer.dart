@@ -163,7 +163,7 @@ class HexBoardRenderer implements IBoardRenderer {
     }
     middle = middle / centres.length.toDouble();
     for (final c in centres) {
-      _layers(canvas, at + c - middle, [piece.fill], palette, _cellSize * 0.94);
+      _layers(canvas, at + c - middle, piece.fills, palette, _cellSize * 0.94);
     }
   }
 

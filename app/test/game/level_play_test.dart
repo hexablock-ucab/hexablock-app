@@ -16,12 +16,13 @@ void main() {
   );
 
   testWidgets(
-    'should_place_the_offered_stack_when_the_player_taps_the_middle_of_the_sort_board',
+    'should_place_the_picked_stack_when_the_player_taps_the_middle_of_the_sort_board',
     (tester) async {
       final app = AppTestApi(tester).givenAFreshInstallation();
       await app.whenThePlayerStartsTheApp();
       await app.whenThePlayerOpensTheGame('hexa-sort');
       await app.whenThePlayerPicksTheLevel(1);
+      await app.whenThePlayerPicksTrayPiece(1);
 
       await app.whenThePlayerTapsTheMiddleOfTheBoard();
 

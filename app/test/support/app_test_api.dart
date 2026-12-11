@@ -583,6 +583,9 @@ class AppTestApi {
         return;
       }
       final empty = view.board.cells.firstWhere((c) => c.fills.isEmpty);
+      if (view.trayUse == TrayUse.pick) {
+        await whenThePlayerPicksTrayPiece(view.tray.first.slot);
+      }
       await _tapCell(empty.position);
     }
   }
