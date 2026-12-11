@@ -141,6 +141,14 @@ void main() {
       expect(stars, 2);
     });
 
+    test('should_tell_both_pars_when_the_hud_shows_them', () {
+      final level = FitMother.level(parMoves: 3, parSeconds: 30);
+
+      final pars = [level.parMoves, level.parSeconds];
+
+      expect(pars, [3, 30]);
+    });
+
     test('should_give_one_star_when_no_par_is_met', () {
       final level = FitMother.level(parMoves: 3, parSeconds: 30);
 
