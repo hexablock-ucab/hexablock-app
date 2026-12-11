@@ -442,7 +442,7 @@ class _EntryRow extends StatelessWidget {
         ? strings.text('leaderboardYou', {'name': entry.username})
         : entry.username;
     final nameStyle = entry.isMine
-        ? theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700)
+        ? theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)
         : theme.textTheme.bodyMedium;
 
     final tabular = theme.textTheme.bodyMedium?.copyWith(

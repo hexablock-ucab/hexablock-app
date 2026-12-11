@@ -1,17 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'design_tokens.g.dart';
+import 'onix_type.dart';
 
 /// The dark and light themes of the Ónix direction (FR-18), built from the
 /// design tokens of `docs/ui/tokens.json` with the Geist typeface (spec §2.3).
 abstract final class HexaBlockTheme {
   /// The bundled UI typeface family declared in `pubspec.yaml` (spec §2.3).
-  static const String fontFamily = 'Geist';
+  static const String fontFamily = OnixType.family;
 
   /// Tabular numerals applied to scores, moves, timers and tile values (§2.3).
-  static const List<FontFeature> tabularFigures = [
-    FontFeature.tabularFigures(),
-  ];
+  static const List<FontFeature> tabularFigures = OnixType.tabular;
 
   /// The dark theme, the default one.
   static ThemeData dark() => _build('dark', Brightness.dark);
@@ -52,62 +51,22 @@ abstract final class HexaBlockTheme {
               bodyColor: textColor,
               displayColor: textColor,
             );
+    // Each Material role takes its named Ónix style (spec §2.3).
+    TextStyle? take(TextStyle? base, TextStyle onix, [Color? color]) =>
+        base?.merge(onix).copyWith(color: color ?? textColor);
     final textTheme = baseText.copyWith(
-      displaySmall: baseText.displaySmall?.copyWith(
-        fontSize: 40,
-        fontWeight: FontWeight.w600,
-        height: 1.1,
-        fontFeatures: tabularFigures,
-      ),
-      headlineMedium: baseText.headlineMedium?.copyWith(
-        fontSize: 27,
-        fontWeight: FontWeight.w600,
-        height: 1.1,
-        letterSpacing: -0.675,
-      ),
-      headlineSmall: baseText.headlineSmall?.copyWith(
-        fontSize: 22,
-        fontWeight: FontWeight.w600,
-        height: 1.15,
-        letterSpacing: -0.22,
-        fontFeatures: tabularFigures,
-      ),
-      titleLarge: baseText.titleLarge?.copyWith(
-        fontSize: 25,
-        fontWeight: FontWeight.w600,
-        height: 1.1,
-        letterSpacing: -0.5,
-      ),
-      titleMedium: baseText.titleMedium?.copyWith(
-        fontSize: 17,
-        fontWeight: FontWeight.w600,
-        letterSpacing: -0.17,
-      ),
-      bodyLarge: baseText.bodyLarge?.copyWith(
-        fontSize: 15,
-        fontWeight: FontWeight.w400,
-        height: 1.45,
-      ),
-      bodyMedium: baseText.bodyMedium?.copyWith(
-        fontSize: 15,
-        fontWeight: FontWeight.w400,
-        height: 1.45,
-      ),
-      bodySmall: baseText.bodySmall?.copyWith(
-        fontSize: 14,
-        fontWeight: FontWeight.w400,
-        color: mutedColor,
-      ),
-      labelLarge: baseText.labelLarge?.copyWith(
-        fontSize: 16,
-        fontWeight: FontWeight.w600,
-      ),
-      labelMedium: baseText.labelMedium?.copyWith(
-        fontSize: 12,
-        fontWeight: FontWeight.w400,
-        height: 1.3,
-        color: mutedColor,
-      ),
+      displaySmall: take(baseText.displaySmall, OnixType.resultPoints),
+      headlineLarge: take(baseText.headlineLarge, OnixType.sheetTitle),
+      headlineMedium: take(baseText.headlineMedium, OnixType.brand),
+      headlineSmall: take(baseText.headlineSmall, OnixType.hudFigure),
+      titleLarge: take(baseText.titleLarge, OnixType.cardTitle),
+      titleMedium: take(baseText.titleMedium, OnixType.barTitle),
+      bodyLarge: take(baseText.bodyLarge, OnixType.body),
+      bodyMedium: take(baseText.bodyMedium, OnixType.body),
+      bodySmall: take(baseText.bodySmall, OnixType.subtitle, mutedColor),
+      labelLarge: take(baseText.labelLarge, OnixType.button),
+      labelMedium: take(baseText.labelMedium, OnixType.label, mutedColor),
+      labelSmall: take(baseText.labelSmall, OnixType.label, mutedColor),
     );
     return ThemeData(
       fontFamily: fontFamily,

@@ -668,7 +668,7 @@ class AppTestApi {
 
   /// The statistic [labelKey] of the game screen shows [value].
   void thenTheStatShows(String labelKey, String value) {
-    final label = const AppStrings(Language.es).text(labelKey).toUpperCase();
+    final label = const AppStrings(Language.es).text(labelKey);
     final column = find.ancestor(
       of: find.text(label),
       matching: find.byType(Column),
@@ -688,7 +688,7 @@ class AppTestApi {
 
   /// The statistic [labelKey] of the game screen does not show [value].
   void thenTheStatIsNot(String labelKey, String value) {
-    final label = const AppStrings(Language.es).text(labelKey).toUpperCase();
+    final label = const AppStrings(Language.es).text(labelKey);
     final column = find.ancestor(
       of: find.text(label),
       matching: find.byType(Column),
