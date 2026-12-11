@@ -2,6 +2,7 @@ import 'package:hexablock_adapters/hexablock_adapters.dart';
 import 'package:hexablock_application/hexablock_application.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../common/onix/onix_background.dart';
 import '../l10n/app_strings.dart';
 import '../screen_keys.dart';
 import 'credits_screen.dart';
@@ -58,10 +59,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
       child: Text(
         strings.text(key).toUpperCase(),
-        style: theme.textTheme.labelLarge,
+        style: theme.textTheme.labelMedium?.copyWith(letterSpacing: 0.6),
       ),
     );
-    return Scaffold(
+    return OnixScaffold(
       key: ScreenKeys.settings,
       appBar: AppBar(
         title: Text(

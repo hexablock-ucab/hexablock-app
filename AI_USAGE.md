@@ -886,6 +886,30 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** `dart format --output=none --set-exit-if-changed .`, `flutter analyze --fatal-infos`, `node tool/run-tests.mjs` (661 tests), `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, `node tool/class-model/generate.mjs --check`, `node tool/generate-ui.mjs --check`, `node --test "tool/**/*.test.mjs"`, on Flutter 3.47.8 in Docker; mean pixel difference per specimen sheet against the prototype (0.2 to 2.2 out of 255); captures in `docs/ui/compare/onix-b/`. The 60 fps profile on a mid-range iPhone was not run.
 - **Lessons:** Drawing the same specimen with the prototype's own functions and diffing the pixels finds differences the eye misses (a ⅓ px baseline, proportional against tabular figures); a headless browser needs device emulation, not a window size, to lay out a 360 px page.
 
+### 2026-12-11 — Ónix UI Block C: home, HUD and the other screens ([odd/tasks/0032-onix-block-c.md](odd/tasks/0032-onix-block-c.md))
+
+- **Author:** Valentina Maza, relaying Eduard Velasco's prompt 4 of 6
+- **Tool / model:** Claude Code — Claude Opus 5.5
+- **Task:** Build block C (steps 7, 8 and 21 of §15) on `feat/onix-c`: the home with Continue, carousel and dots, the HUD of the four games, and the restyle of account, leaderboard, level select, game entry, settings, credits and licenses (spec §6.2, §6.3, §6.7; FR-16, FR-17, FR-18, NFR-07, C-20, C-31).
+- **Prompt (verbatim, Spanish):**
+  > PROMPT 4 de 6 (inicio, HUD y demás pantallas)
+  >
+  > Antes de empezar, prepara el entorno tú mismo: junto a este repositorio deben estar hexablock-api y hexablock-workspace (si falta alguno, clónalo de https://github.com/hexablock-ucab/<nombre>). En hexablock-workspace haz git fetch, git checkout docs/trabajo-nocturno-2026-12-01 y git pull; si tiene cambios sin guardar, no los toques y avísame. Si falta alguna herramienta (Flutter, un navegador), instálala o dime qué hace falta.
+  >
+  > Después lee ../hexablock-workspace/prompts/2026-12-10/UI-onix.md y ejecuta el bloque C (pasos 7, 8 y 21) con las reglas de su sección «Prompt», incluida la de fidelidad. Rama feat/onix-c, creada desde feat/onix-b. Las pantallas deben tener la composición del prototipo, no la anterior de la app recoloreada. Aplica los cambios de las secciones 6.2, 6.3 y 6.7 de la especificación sin quitar ninguna función, acceso ni texto existente. Haz commit y push al cerrar cada paso. No uses AskUserQuestion ni subagentes.
+- **Result:** A red test before each behavior change, then one commit per step:
+  - Step 7: `OnixBackground`, `OnixIconButton`, `OnixButton`, `OnixChip`, `OnixStars`, `StrokeIcon` with the prototype's SVG paths, `SyncIcon`, and the home rebuilt as Continue, a centre-snapping carousel of game cards with their own boards as thumbnails, and dots; ranking and account stay in the header (§6.2).
+  - Step 8: `StatLine` grows a `FigureShape`, a total, a clock limit and a note; `HudFigure` builds the figures in each presenter; Sort and Fit read their level for the goal, the pars and the star notes; `CapabilitySet` says which of undo and redo a game offers. The screen draws the bar of 52 and the figures row of 66 from that data, with no condition on the variant; How to play moved into the pause sheet (§6.3).
+  - Step 21: the six screens take `OnixScaffold` and the §2.4 component themes of `HexaBlockTheme`, keeping every field, button, state and text (§6.7).
+- **Team modifications:** Pending review on the draft pull request.
+- **Errors and corrections:**
+  - The HUD's ★ came out as an empty box: Geist has no such glyph. `starredText` now draws each ★ of a note as the star icon.
+  - The Sort goal segments were 0 high inside a `Row` with loose constraints; they stretch now.
+  - The list tiles' subtitles came out in the title color because the tile theme set one text color for both; removed.
+  - Mouse drags do not scroll a Flutter web list; the capture tool uses synthesized scroll gestures.
+- **Verification:** `dart format --output=none --set-exit-if-changed .`, `flutter analyze --fatal-infos`, the tests of the four packages (engine 321, application 111, adapters 125, app 125), `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, `node tool/class-model/generate.mjs --check`, `node tool/generate-ui.mjs --check`, `node --test "tool/**/*.test.mjs"`, on Flutter 3.47.8 in Docker; captures of the web build next to the prototype at 390 × 844 and 360 × 640 in `docs/ui/compare/onix-c/`. The class diagram images were not rendered again (PlantUML is not installed); their sources are.
+- **Lessons:** A font without a glyph fails silently in a screenshot and never in a widget test; compare captures, not only keys. Giving the presenter the shape of each figure keeps the screen free of variant conditions while each game shows different columns.
+
 ## Critical evaluation
 
 - **Approximate share of code with AI assistance:** TODO (updated at the end of the project).

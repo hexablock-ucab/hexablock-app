@@ -42,7 +42,7 @@ The home is a Material list of cards, the game screen uses a Material `AppBar` a
 
 - [x] **T1** (S1) Step 7 — background, home, carousel and Continue, test first, captures, commit and push.
 - [x] **T2** (S2) Step 8 — HUD of the four games, test first, captures, commit and push.
-- [ ] **T3** (S3) Step 21 — the other screens, captures, commit and push.
+- [x] **T3** (S3) Step 21 — the other screens, captures, commit and push.
 - [ ] **T4** `AI_USAGE.md` entry and PR with captures and the list of remaining differences.
 
 ## Verification
@@ -64,7 +64,7 @@ Flutter 3.47.8 runs in Docker (this Mac runs macOS 13.6, which cannot run Dart 3
 |---|---|---|
 | S1 | `app/test/navigation/home_test.dart` (Continue text, Play and active dot per card, 48 × 48 header buttons, no overflow at 360 × 640); `docs/ui/compare/onix-c/home-*.png` (web build against the prototype at 390 × 844 and 360 × 640) | PASS, with the differences listed below |
 | S2 | `app/test/game/hud_test.dart` (each game in ES and EN at 360 × 640: bar of 52 with back to home, name, subtitle, undo and redo only where offered, pause, no how-to button, 48 × 48 buttons; the figures in order in a row of 66; the stars in play for screen readers; back to home saves and leaves without asking); presenter, level and capability tests; `docs/ui/compare/onix-c/hud-*.png` | PASS, with the differences listed below |
-| S3 | | |
+| S3 | Every existing widget test of these screens passes unchanged (account, leaderboard, level select, settings, credits, licenses, navigation); `docs/ui/compare/onix-c/screen-*.png` (web build at 390 × 844 and 360 × 640; the prototype draws none of these screens) | PASS, with the differences listed below |
 
 ## Open questions
 
@@ -78,11 +78,15 @@ Flutter 3.47.8 runs in Docker (this Mac runs macOS 13.6, which cannot run Dart 3
 - HUD: the punch of a figure, the loss animation of a star and the orb that reaches a figure belong to steps 11 to 15 and 17; the figures change without animation for now.
 - HUD: a goal above 6 blocks fills 6 segments in proportion, so the bar keeps its 72 wide.
 - HUD: the sync icon follows the home view model while the game is open; a guest sees none.
+- Other screens: the prototype draws none of them, so they keep their structure and take the Ónix shapes from the theme: the background of §6.1 through `OnixScaffold`, a transparent bar, primary and secondary buttons (48 high, radius 14), segmented buttons and chips with a `line` edge and the chosen one in gold, cards of radius 18, fields of radius 14, sheets and dialogs of radius 28 with a `line-strong` edge, the toast of §2.4 as a floating snack bar, section headers as 12 muted labels.
+- Other screens: the switch keeps Material's 52 × 32 size with the §2.4 colors; the prototype's 46 × 28 switch would need a widget of its own in every settings row.
+- Licenses: Flutter's page takes the theme (Geist, colors, bar); its scaffold is not transparent, so it shows `surface` instead of the §6.1 gradient. Geist and the Kenney sounds were already in the registry and in `THIRD_PARTY_NOTICES.md`.
+- Game entry (`home/game_entry_screen.dart`) is a placeholder no route opens; it takes the Ónix scaffold like the others.
 - Class diagram images (`docs/diagrams/*.png`, `*.svg`) are not rendered again here: PlantUML is not installed. The `.puml` sources, the explorer and `docs/domain-model.md` are regenerated.
 
 ## Next step
 
-Step 21: the screens of §6.7.
+`AI_USAGE.md` entry, draft pull request against `feat/onix-b` with the captures and the remaining differences.
 
 ## Log
 
@@ -96,3 +100,4 @@ Step 21: the screens of §6.7.
 - 2026-12-11 — Design (the user asked for no questions in this session): the figures row needs data the presenters do not give yet (Sort goal and star limits, Fit pars, stars in play, Merge top tile, the best score). `StatLine` grows a total, a note and a shape (figure, progress, stars, best) so each presenter declares its columns and the screen draws them with no condition on the variant (C-20); the levels answer the questions the presenter asks (goal, move limit of a star count, pars) without any rule change; the best score comes from the game card the app already loads.
 - 2026-12-11 — Step 8: red `16b869c` (HUD widget tests: the keys of the bar and the figures do not exist) and `cfadebb` (level queries, capability offer and presenter figures). `StatLine` grows a `FigureShape` (plain, goal, stars, clock, best), a total, a clock limit and a note; `HudFigure` in the adapters builds them; `SortPresenter.forLevel` and `FitPresenter.forLevel` read the level the module already builds; `CapabilitySet.offersUndo/offersRedo` tell the screen which buttons the game has. The screen draws `GameBar` and `FiguresRow` from that data with no condition on the variant. The Fit time star is a stars figure whose clock limit is the par: the screen counts the clock and drops one star when it passes the limit, so the star leaves live, not on the next move. How to play left the bar; it stays in the pause sheet and on the level select. The HUD labels follow spec §9.2 (`hud*` keys); the old `stat*` keys stay, the leaderboard still uses them. Geist has no ★, so `starredText` draws each ★ of a note or of the home status line as the star icon in the text's color. Captures side by side with the prototype in `docs/ui/compare/onix-c/hud-<game>-<width>.png`; all checks green (app 125 tests).
 - 2026-12-11 — Step 7: red `ce1cfac` (the home test cannot compile without the carousel, Play and dot keys). Home rebuilt from the prototype's `.home-top`, `.cont`, `.carousel`, `.card` and `.dots`: `OnixBackground` (§6.1), `OnixIconButton`, `OnixButton`, `OnixChip`, `OnixStars`, `StrokeIcon` with the prototype's SVG paths, `SyncIcon` (four states), a horizontal list with centre-snap physics at the prototype's snap points, thumbnails from the composition root drawn by each game's renderer. The test API swipes the carousel to a card before tapping it. 116 app tests pass; architecture, test names, generate-ui and class model checks pass.
+- 2026-12-11 — Step 21: the six screens of §6.7 change `Scaffold` for `OnixScaffold`; `HexaBlockTheme` gains the §2.4 component themes (bar, filled, outlined, text and icon buttons, segmented button, chip, switch, card, list tile, divider, dialog, bottom sheet, snack bar, input, progress), so every screen keeps its fields, buttons, states and texts and only its look changes. No new test: the step changes no behavior, and its «done when» asks that the existing widget tests pass. Captures in `docs/ui/compare/onix-c/screen-<screen>-<width>.png`.
