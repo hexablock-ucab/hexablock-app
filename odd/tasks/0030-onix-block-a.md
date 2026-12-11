@@ -41,7 +41,7 @@ The app currently uses the earlier neon-arcade palette, Fredoka/Nunito font toke
 - [x] **T3** (S3) Step 3 — Create `OnixMotion`, replace literal durations in `app/lib/`, add tests/checks, update `AI_USAGE.md`, commit & push.
 - [x] **T5** (S1) Audit fix: the provisional `drop-valid-fill` is marked as such (`acade2c`).
 - [x] **T6** (S2) Audit fix: `OnixType` with the thirteen §2.3 styles, HUD labels without capitals, weights 400 and 600 only, Geist authors (`3290c51` red, `99b175b` green).
-- [ ] **T4** Visual comparison at 390 and 360 width against `ronda-2.html`. Blocked in the 2026-12-10 Claude Code session: the session could not start a local web server or capture the prototype.
+- [x] **T4** Visual comparison at 390 and 360 width against `ronda-2.html`: home and Hexa Lines game, app on the left, prototype on the right, in `docs/ui/compare/onix-a/`. Animation frames were not compared (see the log).
 
 ## Verification
 
@@ -84,3 +84,7 @@ Proceed to Block B (steps 4–6) once Block A draft PR is reviewed.
   - Step 3: complete; `AI_USAGE.md` has no entry for the task.
   - Not done: the side-by-side comparison at 390 and 360. Local Flutter is 3.38.10, CI pins 3.47.8 (installed in `~/development/flutter-3.47.8`).
 - 2026-12-10 — Step 2 fixed test first (red `3290c51`: 3 failing; green `99b175b`: `flutter test` all passed, `flutter analyze --fatal-infos` clean, tool checks OK). Flutter 3.47.8 ran in Docker because macOS 13.6 cannot run Dart 3.13. Step 3 needed no change. The side-by-side comparison is still open (T4).
+- 2026-12-10 — Valentina allowed a local web server in this session. Side-by-side captures (web release build of `99b175b` against `ronda-2.html`, both served on localhost) at 390×844 and 360×640, in `docs/ui/compare/onix-a/`. Measured in the prototype with computed styles and in the app by sampling pixels:
+  - Match: background `#0C0D0F`, surface `#15171A`, text `#ECEAE6`, muted text `#A6A39C`; Geist in every text; HUD figure 22/600, letter spacing −0.22, tabular; HUD label 12/400 muted, no capitals; bar title 17/600, −0.17.
+  - Differences outside block A (layout and components of later steps): home layout and the radial `bg-2` glow of §6.1 (step 7: carousel, Continue card, theme toggle, brand with a muted "Suite" instead of the "SUITE" caption), cells, pieces and tray without the §5.2–5.4 painters (step 5), HUD layout (left-aligned three columns with Record).
+  - Not compared: animation frames at mid-transition for the step 3 timings and curves; they were checked against the prototype's `TOK` block only.
