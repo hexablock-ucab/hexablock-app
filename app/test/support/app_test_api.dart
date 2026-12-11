@@ -121,6 +121,14 @@ class AppTestApi {
     return this;
   }
 
+  /// A phone of [width] × [height] dp at density 1.
+  AppTestApi givenAPhoneOf(double width, double height) {
+    _tester.view.physicalSize = Size(width, height);
+    _tester.view.devicePixelRatio = 1;
+    addTearDown(_tester.view.reset);
+    return this;
+  }
+
   /// The app is open on the home screen.
   Future<AppTestApi> givenTheAppIsOpen() async {
     await whenThePlayerStartsTheApp();
@@ -171,10 +179,16 @@ class AppTestApi {
   /// The player played a piece of Hexa Lines and quit it from the pause
   /// menu, so the game is saved.
   Future<AppTestApi> givenAHexaLinesGameWasQuit() async {
+    await givenAHexaLinesGameWasPlayed();
+    await whenThePlayerPausesAndQuits();
+    return this;
+  }
+
+  /// The player is in a game of Hexa Lines and has played one piece.
+  Future<AppTestApi> givenAHexaLinesGameWasPlayed() async {
     await givenTheGameIsOpen('hexa-lines');
     await whenThePlayerPicksTrayPiece(0);
     await whenThePlayerTapsTheMiddleOfTheBoard();
-    await whenThePlayerPausesAndQuits();
     return this;
   }
 
@@ -246,9 +260,43 @@ class AppTestApi {
         .first,
   );
 
-  /// The player taps the card of [gameId].
-  Future<void> whenThePlayerOpensTheGame(String gameId) =>
-      _tap(ScreenKeys.gameCard(gameId));
+  /// The player taps the card of [gameId], swiping the carousel to it.
+  Future<void> whenThePlayerOpensTheGame(String gameId) async {
+    await _showCard(gameId);
+    await _tap(ScreenKeys.gameCard(gameId));
+  }
+
+  /// The player taps Play on the card of [gameId].
+  Future<void> whenThePlayerPlays(String gameId) async {
+    await _showCard(gameId);
+    await _tap(ScreenKeys.gamePlay(gameId));
+  }
+
+  /// The player swipes the home carousel one card to the left.
+  Future<void> whenThePlayerSwipesTheCarousel() async {
+    await _tester.fling(
+      find.byKey(ScreenKeys.homeCarousel),
+      const Offset(-200, 0),
+      800,
+    );
+    await _tester.pumpAndSettle();
+  }
+
+  // Swipes the home carousel until the card of [gameId] is fully on
+  // screen: the carousel builds only the cards near the one in view.
+  Future<void> _showCard(String gameId) async {
+    final card = find.byKey(ScreenKeys.gameCard(gameId));
+    for (var i = 0; i < games.length; i++) {
+      if (card.evaluate().isNotEmpty) {
+        final rect = _tester.getRect(card);
+        final screen = _tester.getRect(find.byKey(ScreenKeys.homeCarousel));
+        if (rect.left >= screen.left && rect.right <= screen.right) {
+          return;
+        }
+      }
+      await whenThePlayerSwipesTheCarousel();
+    }
+  }
 
   /// The player picks the language of [languageCode].
   Future<void> whenThePlayerPicksTheLanguage(String languageCode) =>
@@ -904,13 +952,58 @@ class AppTestApi {
     expect(find.byKey(ScreenKeys.gameEntry), findsOneWidget);
   }
 
-  /// One card per game, in [games] order.
-  void thenEveryGameHasACard() {
-    final tops = [
-      for (final id in games)
-        _tester.getTopLeft(find.byKey(ScreenKeys.gameCard(id))).dy,
-    ];
-    expect(tops, orderedEquals([...tops]..sort()));
+  /// One card per game, in [games] order, from left to right.
+  Future<void> thenEveryGameHasACard() async {
+    for (final id in games) {
+      await _showCard(id);
+      expect(find.byKey(ScreenKeys.gameCard(id)), findsOneWidget);
+    }
+    expect(find.byKey(ScreenKeys.carouselDot(games.length - 1)), findsOne);
+  }
+
+  /// Every card shows its Play button, in [games] order, one dot each.
+  Future<void> thenEveryGameHasAPlayButtonInOrder() async {
+    for (final (index, id) in games.indexed) {
+      await _showCard(id);
+      expect(find.byKey(ScreenKeys.gamePlay(id)), findsOneWidget);
+      thenTheActiveDotIs(index);
+    }
+  }
+
+  /// The dot [index] of the carousel is the active one: 18 wide, the
+  /// others 6 (spec §2.4).
+  void thenTheActiveDotIs(int index) {
+    for (var i = 0; i < games.length; i++) {
+      final width = _tester.getSize(find.byKey(ScreenKeys.carouselDot(i)));
+      expect(width.width, i == index ? 18 : 6);
+    }
+  }
+
+  /// The Continue card shows [subtitle] under its title.
+  void thenTheContinueCardSays(String subtitle) {
+    expect(
+      find.descendant(
+        of: find.byKey(ScreenKeys.continueCard),
+        matching: find.text(subtitle),
+      ),
+      findsOneWidget,
+    );
+  }
+
+  /// The home shows no Continue card.
+  void thenContinueIsHidden() {
+    expect(find.byKey(ScreenKeys.continueCard), findsNothing);
+  }
+
+  /// The ranking, account and settings buttons of the home are 48 × 48.
+  void thenTheHomeButtonsAreLargeEnough() {
+    for (final key in [
+      ScreenKeys.leaderboardButton,
+      ScreenKeys.homeSyncChip,
+      ScreenKeys.settingsButton,
+    ]) {
+      expect(_tester.getSize(find.byKey(key)), const Size(48, 48));
+    }
   }
 
   /// The settings title is in [language], and [language] is stored.
