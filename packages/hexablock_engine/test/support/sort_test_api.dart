@@ -149,6 +149,11 @@ class SortTestApi {
       [for (final at in event.cells) (at.component(0), at.component(1))],
   ];
 
+  /// How many tiles each event of the last change moved or removed, in order.
+  List<int> get thenLastEventAmounts => [
+    for (final event in _listener.changes.last.events) event.amount,
+  ];
+
   /// The rejection key of the last change; empty when it was applied.
   String get thenRejection => _listener.changes.last.rejection;
 }
