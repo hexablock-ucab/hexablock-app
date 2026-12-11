@@ -216,7 +216,7 @@ void main() {
     expect(tile.lap, 2);
     expect(
       _hex(tile.color),
-      _hex(OnixColors.shade(_token('tile-green'), -0.06, 0.12)),
+      _hex(OnixColors.shade(_token('tile-orange'), -0.06, 0.12)),
     );
     expect(tile.numberSize, 0.34);
   });
