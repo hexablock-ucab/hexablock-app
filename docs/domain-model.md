@@ -201,14 +201,14 @@ The assignment says its names are indicative (§3.1). A reader of the assignment
 | `paused` | the game was paused | — | pauses | sends an update (board hidden if the variant asks) | FIT-5, FIT-6 |
 | `resumed` | the game was resumed | — | resumes | sends an update | FIT-5 |
 
-| Event (`kind`) | Published by | When | `cells` | Traces |
-|---|---|---|---|---|
-| `LinesCleared` (`lines-cleared`) | `HexaLinesRules` | a move cleared lines | the cleared cells | FR-33 |
-| `StackTransferred` (`stack-transferred`) | `CascadeTransferRule` | a top block moved | `[from, to]` | FR-52, SORT-1 |
-| `BlockRemoved` (`block-removed`) | `CascadeTransferRule` | a block of 10 or more left the board | `[at]` | FR-53, SORT-4 |
-| `TilesMerged` (`tiles-merged`) | `HexaMergeRules` | a swipe merged tiles | the cells of the merged tiles | FR-62 |
-| `TileSpawned` (`tile-spawned`) | `HexaMergeRules` | a new tile appeared | `[at]` | FR-63 |
-| `TargetReached` (`target-reached`) | `HexaMergeRules` | 2048 appeared for the first time | the cells whose merged tile reached the target on that move | FR-64, MERGE-1 |
+| Event (`kind`) | Published by | When | `cells` | `amount` | Traces |
+|---|---|---|---|---|---|
+| `LinesCleared` (`lines-cleared`) | `HexaLinesRules` | a move cleared lines | the cleared cells | the cleared lines | FR-33 |
+| `StackTransferred` (`stack-transferred`) | `CascadeTransferRule` | a top block moved | `[from, to]` | the tiles moved | FR-52, SORT-1 |
+| `BlockRemoved` (`block-removed`) | `CascadeTransferRule` | a block of 10 or more left the board | `[at]` | the tiles removed | FR-53, SORT-4 |
+| `TilesMerged` (`tiles-merged`) | `HexaMergeRules` | a swipe merged tiles | the cells of the merged tiles | 0 | FR-62 |
+| `TileSpawned` (`tile-spawned`) | `HexaMergeRules` | a new tile appeared | `[at]` | 0 | FR-63 |
+| `TargetReached` (`target-reached`) | `HexaMergeRules` | 2048 appeared for the first time | the cells whose merged tile reached the target on that move | 0 | FR-64, MERGE-1 |
 
 Each event class answers its own `kind()` and passes to `GameEvent`'s constructor the cells it affects and, when a screen animates it unit by unit, how many units it moved or removed (`amount`; a Sort transfer or removal reports its block size). It keeps nothing else, because no listener reads more than the kind, the cells and the amount. These are the LineCleared, StackMerged and TileMerged of assignment §3.3; its GameOver is the phase change to won or lost, which `GameSession` turns into an effect (`game-won` or `game-lost`).
 
