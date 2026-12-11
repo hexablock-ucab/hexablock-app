@@ -15,7 +15,9 @@ import 'platform/shared_preferences_store.dart';
 import 'platform/silent_audio_output.dart';
 import 'platform/sound_player.dart';
 import 'platform/system_clock.dart';
+import 'rendering/board_palette.dart';
 import 'rendering/hex_board_renderer.dart';
+import 'rendering/onix/tile_look.dart';
 
 /// The wired Layer 2/3 graph assembled by [CompositionRoot] (ADR-0003,
 /// ADR-0009, ADR-0012).
@@ -370,6 +372,19 @@ class CompositionRoot {
       howTo: _howTo,
       timedGameIds: const {'hexa-fit'},
       renderer: HexBoardRenderer(1, Offset.zero),
+      renderers: {
+        'hexa-sort': HexBoardRenderer(
+          1,
+          Offset.zero,
+          look: const StackTileLook(),
+        ),
+        'hexa-merge': HexBoardRenderer(1, Offset.zero, look: NumberTileLook()),
+        'hexa-fit': HexBoardRenderer(
+          1,
+          Offset.zero,
+          look: const OutlineTileLook(.9, tileKeyOf: BoardPalette.tileKeyOf),
+        ),
+      },
       topology: _topology,
     );
   }

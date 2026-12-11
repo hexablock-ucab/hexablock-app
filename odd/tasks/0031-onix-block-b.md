@@ -38,7 +38,7 @@ The app draws flat hexagons with a layered offset per stack (`HexBoardRenderer`)
 
 - [x] **T1** (S1) Step 4 — `HexGeometry` and `OnixColors`, test first, commit and push.
 - [x] **T2** (S2) Step 5 — painters, goldens, specimen comparison against the prototype, commit and push.
-- [ ] **T3** (S3) Step 6 — `TileSpriteCache` and the board drawn from it, commit and push.
+- [x] **T3** (S3) Step 6 — `TileSpriteCache` and the board drawn from it, commit and push.
 - [ ] **T4** `AI_USAGE.md` entry and PR with captures and the list of remaining differences.
 
 ## Verification
@@ -57,13 +57,15 @@ Flutter 3.47.8 runs in Docker (this Mac runs macOS 13.6, which cannot run Dart 3
 |---|---|---|
 | S1 | `app/test/rendering/hex_geometry_test.dart`, `app/test/rendering/onix_colors_test.dart` | PASS |
 | S2 | `app/test/rendering/onix_painters_golden_test.dart` (5 goldens at 3×); `docs/ui/compare/onix-b/specimen-*.png` (app, prototype, difference ×4) | PASS, with the text differences listed below |
-| S3 | | |
+| S3 | `app/test/rendering/tile_sprite_cache_test.dart` (one recording per tile over 60 frames, shared across refits, density × 1.25); `docs/ui/compare/onix-b/game-*-{390,360}.png` (app and prototype side by side) | PASS for the drawing; the 60 fps profile on a mid-range iPhone (§15 step 6) is not verified, no device here |
 
 ## Open questions
 
 - §5.1 says Flutter rounds corners with `quadraticBezierTo`; the prototype samples each corner's quadratic curve in four segments and slices that point list for the tile sides. `HexGeometry` keeps the prototype's 30 points, so the outlines and the side bands are the same points the prototype draws.
 - The prototype draws tile numbers with proportional figures; §2.3 asks for tabular figures in every number, so the multi-digit Merge numbers are a little wider than in the prototype (half of the Merge specimen's difference; the rest is text rasterization, Skia against Chrome, and a baseline up to ⅓ px lower on some numbers).
 - The Lines and Fit symbols of §14.2 are not in the prototype; they are drawn as the specification says and could not be compared.
+- Step 6 wires the Ónix looks into the existing screens without changing their layout; the layouts per game are steps 7–21. The side-by-side captures therefore differ in board size and position, HUD, the tray (the app keeps its per-piece cards and the Sort tray still offers one stack; the three-stack tray of PR #47 is not on this branch) and the Fit tray grid. Tiles, plates, wells and tray boxes are the same drawing.
+- The 60 fps profile on a mid-range iPhone (§15 step 6) needs a device and a profile build; it was not run.
 - §5.2 groups thousands of Merge values with a thin space; the prototype uses a normal space. The specification rules: `OnixColors.mergeLabel` uses U+2009.
 
 ## Log
@@ -84,3 +86,4 @@ Flutter 3.47.8 runs in Docker (this Mac runs macOS 13.6, which cannot run Dart 3
 - 2026-12-10 — Environment: `hexablock-api` and `hexablock-workspace` present; the workspace was already on `docs/trabajo-nocturno-2026-12-01`, clean and up to date. Flutter 3.47.8 runs in the `hexablock-flutter:3.47.8` Docker image.
 - 2026-12-10 — Step 4: red `3c47634` (both test files fail to compile: the classes do not exist). Green: 16 rendering tests pass; one expected value of the red test was mine and wrong (32768 is the 15th value, index 14, so Ocre and not Abeto) and was corrected against the prototype's `mInfo`.
 - 2026-12-10 — Step 5: red `eb6dfcb` (the golden test cannot compile without the painters). Painters translated from `sideB`, `faceB`, `stack8`, `mtileBody`, `numSvg`, `tile7`, `boardSort`, `boardS` and `trayBox`; SVG gradients in `objectBoundingBox` units are reproduced with a gradient matrix over the shape's bounds, and `stdDeviation` 2.6 and 8 become blur sigmas. The prototype's own functions drew the same specimen in headless Chrome at 3× (scratch page outside the repository, since the prototype lives in the private workspace). Mean absolute difference per sheet, out of 255: Sort 0.28, Merge 2.20 (1.33 with proportional figures), Lines 0.20 for the row the prototype draws, plates 0.26, trays 0.27. Bodies, sides, crowns, symbols, plates and trays match pixel for pixel to the eye at 8×; the only visible differences are in the numbers (see open questions). `flutter analyze --fatal-infos` clean; `flutter test` in `app/`: 109 passed.
+- 2026-12-10 — Step 6: red `2e0478e` (the cache test cannot compile without `TileSpriteCache`). `TileSpriteCache` records each tile into a `ui.Image` at density × 1.25 and draws it with `drawImageRect`; `ITileLook` (Strategy) picks the tile style per game in the composition root (`StackTileLook` for Sort, `NumberTileLook` for Merge, `OutlineTileLook` for Lines and Fit), so `HexBoardRenderer` holds no condition on the variant. The board draws the plate as one sprite and the cells in row order with the prototype's squash. Captured the four games in the web build at 390 × 844 and 360 × 640 and the prototype at the same sizes (headless Chrome with device emulation); the tiles, plates and tray boxes match, and the layout differences belong to later steps (see open questions). `flutter analyze --fatal-infos` clean; `flutter test` in `app/`: 112 passed.

@@ -30,6 +30,7 @@ class HexaBlockApp extends StatefulWidget {
     this.leaderboard,
     required this.renderer,
     required this.topology,
+    this.renderers = const {},
     this.levelSelectHints = const {},
     this.howTo = const {},
     this.timedGameIds = const {},
@@ -65,6 +66,10 @@ class HexaBlockApp extends StatefulWidget {
 
   /// Draws the board's cells.
   final IBoardRenderer renderer;
+
+  /// The renderer of each game that draws its tiles its own way, by game id;
+  /// the others use [renderer] (C-31).
+  final Map<String, IBoardRenderer> renderers;
 
   /// The geometry of the board.
   final ITopology topology;
@@ -147,7 +152,7 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
     await _push(
       GameScreen(
         viewModel: widget.game,
-        renderer: widget.renderer,
+        renderer: widget.renderers[gameId] ?? widget.renderer,
         topology: widget.topology,
         gameId: gameId,
         nameKey: nameKey,
