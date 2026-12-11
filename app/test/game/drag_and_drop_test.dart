@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hexablock_app/theme/onix_motion.dart';
 
 import '../support/app_test_api.dart';
 
@@ -77,6 +78,25 @@ void main() {
         ..thenDraggedPieceOverlayIsGone()
         ..thenTrayPieceIsShown(0)
         ..thenTheStatShows('hudScore', '0');
+    },
+  );
+
+  testWidgets(
+    'should_hold_the_piece_above_the_finger_at_board_scale_when_the_player_lifts_it',
+    (tester) async {
+      final app = AppTestApi(tester).givenAFreshInstallation();
+      await app.whenThePlayerStartsTheApp();
+      await app.whenThePlayerOpensTheGame('hexa-lines');
+
+      final gesture = await app.whenThePlayerHoldsAndDragsTrayPiece(
+        0,
+        const Offset(0, -140),
+      );
+      await tester.pump(OnixMotion.lift);
+
+      app.thenTheLiftedPieceIsAboveTheFinger(app.finger);
+      await gesture.up();
+      await tester.pumpAndSettle();
     },
   );
 

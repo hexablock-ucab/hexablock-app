@@ -8,10 +8,12 @@ import 'package:hexablock_adapters/hexablock_adapters.dart';
 import 'package:hexablock_app/app_info.dart';
 import 'package:hexablock_app/common/onix/onix_buttons.dart';
 import 'package:hexablock_app/composition_root.dart';
+import 'package:hexablock_app/game/dragged_piece.dart';
 import 'package:hexablock_app/game/game_screen.dart';
 import 'package:hexablock_app/l10n/app_strings.dart';
 import 'package:hexablock_app/rendering/hex_board_renderer.dart';
 import 'package:hexablock_app/screen_keys.dart';
+import 'package:hexablock_app/theme/onix_motion.dart';
 import 'package:hexablock_application/hexablock_application.dart';
 import 'package:hexablock_engine/hexablock_engine.dart';
 import 'package:material_ui/material_ui.dart';
@@ -531,13 +533,20 @@ class AppTestApi {
   ) async {
     final from = _tester.getCenter(find.byKey(ScreenKeys.traySlot(slot)));
     final gesture = await _tester.startGesture(from);
+    _finger = from;
     await _tester.pump();
+    _finger += delta;
     await gesture.moveBy(delta / 2);
     await _tester.pump(const Duration(milliseconds: 16));
     await gesture.moveBy(delta / 2);
     await _tester.pump(const Duration(milliseconds: 16));
     return gesture;
   }
+
+  Offset _finger = Offset.zero;
+
+  /// Where the finger of the last held drag is.
+  Offset get finger => _finger;
 
   Offset _centreOfBoardCell(List<int> cell, {required List<List<int>> figure}) {
     final rect = _tester.getRect(find.byKey(ScreenKeys.board));
@@ -833,6 +842,19 @@ class AppTestApi {
   /// The floating dragged-piece overlay is visible on screen.
   void thenDraggedPieceOverlayIsShown() {
     expect(find.byKey(ScreenKeys.draggedPiece), findsOneWidget);
+  }
+
+  /// The lifted piece is drawn at the board's scale, [OnixMotion.liftY] plus
+  /// one board cell above the finger at [finger] (specification §7.1).
+  void thenTheLiftedPieceIsAboveTheFinger(Offset finger) {
+    final piece = _tester.widget<DraggedPiece>(find.byType(DraggedPiece));
+    final origin = _tester.getTopLeft(find.byKey(ScreenKeys.draggedPiece));
+    final rise = OnixMotion.liftY + piece.renderer.cellSize;
+    expect(piece.scale, closeTo(1, 0.001));
+    expect(
+      origin + piece.center,
+      offsetMoreOrLessEquals(finger.translate(0, -rise)),
+    );
   }
 
   /// The floating dragged-piece overlay is no longer on screen.
