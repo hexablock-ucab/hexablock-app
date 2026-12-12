@@ -47,17 +47,19 @@ Board: radius 2, 19 cells **[hex]** (FR-50). Each cell holds a stack of colored 
 
 - **Decision:** after a stack is placed, the cascade repeats these steps until no transfer is possible:
   1. Find every eligible pair: two neighboring non-empty stacks whose top tiles have the same color.
-  2. If one or more pairs touch the most recently changed stack, take one of those. Among them, take the pair whose other cell is lowest in the fixed order.
+  2. If one or more pairs touch the most recently changed stack, take one of those. Among them, take the pair whose other stack has the smallest top block; if several are equally small, the one whose cell is lowest in the fixed order.
   3. Otherwise, take the pair whose lower cell is lowest in the fixed order; if two pairs share that cell, take the one whose other cell is lower.
   4. Run that one transfer (SORT-1, SORT-2), then apply SORT-4.
   5. The destination of that transfer becomes the most recently changed stack. At the start, the placed stack is the most recently changed stack.
 - **Reason:** FR-52 says "in cascade" but not in which order. Without a fixed order the same move could end in different boards, and the replay test of NFR-05 could not pass. Starting from the stack the player just changed keeps the chain local, as the player sees it.
+  Taking the smallest neighbor first makes the result depend on what the player sees, the size of each block, and not on the place of a cell, which the player cannot guess. It also gathers the small blocks on the changed stack before that stack moves, so more tiles of one color end up together (FR-52); the fixed order only breaks a tie (NFR-05).
 - **Example:** cells are named by their place in the fixed order (#1 is the lowest).
   - Before the move: #4 has red×3 on top; #11 has red×1 on top; #2 and #3 are neighbors and each has green×1 on top. #10 is empty. #10 neighbors #4 and #11; #4 and #11 are not neighbors. No other neighboring stacks share a top color.
   - The player places P = blue×1 under red×2 on #10.
-  - Step 1: pairs touching #10 are #10–#4 and #10–#11. #4 is lower than #11, so #10–#4 runs first. #10's red×2 is smaller than #4's red×3, so it moves to #4. #4 has red×5 on top; #10 shows blue×1. #4 is now the most recently changed stack.
-  - Step 2: no pair touches #4 (#10 is blue now, #11 is not its neighbor). The lowest pair is #2–#3. It is a tie, and neither cell was changed last, so the destination is #2, the lower cell. #2 has green×2 on top; #3 shows what was below or is empty.
-  - Step 3: no eligible pair remains, because the tiles exposed under the moved blocks match no neighbor's top color. The cascade stops.
+  - Step 1: pairs touching #10 are #10–#4 and #10–#11. #11's red×1 is smaller than #4's red×3, so #10–#11 runs first, though #4 is the lower cell. Red×1 moves onto #10's red×2. #10 has red×3 on top and is the most recently changed stack; #11 shows what was below or is empty.
+  - Step 2: the only pair touching #10 is #10–#4. Red×3 ties with red×3, and #10 was changed last, so #4's block moves to #10 (SORT-2). #10 has red×6 on top, over blue×1: the red tiles of the three cells are together.
+  - Step 3: no pair touches #10. The lowest pair is #2–#3. It is a tie, and neither cell was changed last, so the destination is #2, the lower cell. #2 has green×2 on top; #3 shows what was below or is empty.
+  - Step 4: no eligible pair remains, because the tiles exposed under the moved blocks match no neighbor's top color. The cascade stops.
   Running the same move on the same board always gives this final board.
 
 ### SORT-4 — Removal at 10 tiles
