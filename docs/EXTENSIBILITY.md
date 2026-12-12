@@ -8,11 +8,16 @@ Packages follow ADR-0003 and the folders of `docs/domain-model.md` §2: in `hexa
 
 ## Extension points
 
+[![The generic engine and its numbered extension points in the center, two variants on each side with the class that fills each point, and a fifth variant below](diagrams/extensibility.png)](diagrams/extensibility.svg)
+
+The diagram numbers the generic classes that a class of a variant realizes, specializes or binds. The table adds the dimensions that change by configuration or outside a variant.
+
 Each dimension of variability of the assignment (§1.5) has its place; `docs/domain-model.md` §3.3 shows how each variant fills it.
 
 | Extension point | Interface | Existing implementations | Created or registered by | Source |
 |---|---|---|---|---|
 | Variant (the whole game) | `IVariantModule` (layer 2; `savesGames()` says whether `resumeSession` applies) | `HexaLinesModule`, `HexaFitModule`, `HexaSortModule`, `HexaMergeModule` | `CompositionRoot`, into `VariantRegistry` | C-20 |
+| Variant engine | `GameEngine<TCell, TMove, TState>`, bound by a typedef (`«bind»`), never subclassed | `HexaLinesEngine`, `HexaFitEngine`, `HexaSortEngine`, `HexaMergeEngine` | the variant's typedef | C-19c |
 | Variant family | `IGameFactory<TCell, TMove, TState>` (Abstract Factory) | `HexaLinesFactory`, `HexaFitFactory`, `HexaSortFactory`, `HexaMergeFactory` | the variant's module | §3.3 |
 | Game rules (resolution, end of game) | `IGameRules<TCell, TMove, TState>` | `HexaLinesRules`, `HexaFitRules`, `HexaSortRules`, `HexaMergeRules` | the variant's factory | C-19b |
 | Cell content | type argument `TCell`; `IMergeable<T>` when cells merge | `TileColor`, `int`, `ColorStack`, `NumberTile` | the variant's typedef (`«bind»`) | C-19a, C-19f |
@@ -20,6 +25,8 @@ Each dimension of variability of the assignment (§1.5) has its place; `docs/dom
 | Progress | `IProgressModel` (Strategy) | `HighScoreProgress`, `FitLevelProgress`, `SortLevelProgress` | the variant's factory | C-19e |
 | Result | the statistics of `GameOutcome` and `GameResult`, key → value | `score`; `stars`, `moves`, `seconds` | the variant's rules (`outcomeOf`) and progress model | P-1, NFR-01 |
 | Piece source | `IPieceSource<TPiece>`, `IPieceRecipe<TPiece>`; `Tray<TPiece>` when the player chooses among several offered pieces | `SeededPieceSource` with `CatalogRecipe`, `StackRecipe`, `TileSpawnRecipe`; `FixedPieceSource`; `Tray<LinesPiece>` and `Tray<ColorStack>` of 3 slots | the variant's factory or level; the state holds its tray | C-19d, FR-31 |
+| State that can be undone | `ISnapshotable<TSelf, TSnapshot>` (Memento originator), only when the variant offers undo | `FitState`, `MergeState` | the variant's state | C-21 |
+| Events of one variant | subclasses of `GameEvent` (Observer) | `LinesCleared`; `StackTransferred`, `BlockRemoved`; `TilesMerged`, `TileSpawned`, `TargetReached` | the variant's rules, which return them | §3.3 |
 | Undo, redo, timer | `IUndoable`, `IRedoable`, `ITimed` in a `CapabilitySet` | `SnapshotHistory`, `RedoableSnapshotHistory`, `GameStopwatch` | the variant's factory (`createCapabilities`) | C-21 |
 | Intents, views and notices of one variant | `IVariantPresenter<TMove, TState>` (layer 2 port): `understands`/`toMove`, `present` (the `SessionView` with its `TrayUse` and `hintKeys`), `noticeOf` (its own events → `Notice`) | `LinesPresenter`, `FitPresenter`, `SortPresenter`, `MergePresenter` | the variant's module, into its `GameSession` | C-20, C-22 |
 | Saved game in progress | `IStateCodec<TState>` (layer 2 port) | `LinesStateMapper`, `FitStateMapper`, `SortStateMapper`, `MergeStateMapper` | the variant's module | FR-16 |
@@ -100,7 +107,7 @@ Hexa Fill (assignment §3.1): paint cells under constraints. Say its cell holds 
 
 ## 4. Checklist for the demonstration
 
-1. Show the typedef of one variant and its `«bind»` in the class diagram of that variant (`docs/diagrams/`) or in the class explorer.
+1. Show the typedef of one variant and its `«bind»` in the [class diagram](diagrams/class-diagram.svg).
 2. Show `GameEngine.submit` and that `core/` has no variant name (`node tool/check-architecture.mjs`).
 3. Walk section 1 for Hexa Fill: list the files to create, then the files that do not change.
 4. For a jury change, point at the row of section 2 and at the class to add.

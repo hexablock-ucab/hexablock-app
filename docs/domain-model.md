@@ -3,7 +3,7 @@
 The classes of the generic engine, of the four variants and of the layers around them: what each class holds, what it does, which requirement or game rule it serves, its layer and its pattern.
 It is the base of the class diagram (D7) and of the code.
 
-- **Source of truth.** [`docs/diagrams/class-model.json`](diagrams/class-model.json) holds the model as data. The class diagram views in `docs/diagrams/` and the sections of this document marked *generated* come from it; the rest is written by hand. Change the model and regenerate; never edit a generated section. `node tool/class-model/generate.mjs --check`, which CI runs, also fails when the model breaks a rule of section 1.
+- **Source of truth.** [`docs/diagrams/class-model.json`](diagrams/class-model.json) holds the model as data. The diagrams in `docs/diagrams/` and the sections of this document marked *generated* come from it; the rest is written by hand. Change the model and regenerate; never edit a generated section. `node tool/class-model/generate.mjs --check`, which CI runs, also fails when the model breaks a rule of section 1.
 - **Traces.** Each class cites requirement IDs (`docs/requirements.md`), game rules (`docs/game-rules.md`), ADRs or, where a class exists because of a finding of the domain-model reviews (task 0009), that finding (`MD-nn`).
 - **Status.** The layout follows ADR-0003, ADR-0004, ADR-0006, ADR-0007 as amended by ADR-0012, ADR-0010 (the client has no value objects) and ADR-0011 (the generator implementation is an adapter). The model itself says how many classes and records it has: the class reference (section 15) lists every one.
 

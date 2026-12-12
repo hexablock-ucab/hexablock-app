@@ -1,23 +1,42 @@
 #!/usr/bin/env node
 /**
  * Generates, from docs/diagrams/class-model.json (the source of truth of the class model):
- *   - the PlantUML views docs/diagrams/class-diagram*.puml;
- *   - the sections of docs/domain-model.md between BEGIN GENERATED and END GENERATED markers;
- *   - the self-contained explorer docs/diagrams/class-explorer.html.
- * The PNG and SVG files are rendered from the .puml files with PlantUML (docs/diagrams/README.md).
+ *   - the class diagram (assignment §4.1): class-diagram.svg, .png and .drawio;
+ *   - the Clean Architecture layers diagram (§4.2): clean-architecture.svg, .png and .drawio;
+ *   - the extensibility diagram (§4.3): extensibility.svg, .png and .drawio;
+ *   - the sections of docs/domain-model.md between BEGIN GENERATED and END GENERATED markers.
+ * Layout: ELK Layered (vendor/elk.bundled.js) through layout.mjs; drawing: uml.mjs and figures.mjs;
+ * editable sources: drawio.mjs.
  *
  * Usage: node tool/class-model/generate.mjs [--check] [--root <repo>]
  *   --check  writes nothing. It exits 1 and lists every generated file that differs from the
- *            repository and every error in the model: a «bind» with the wrong number of
- *            arguments, a class not shown in full in exactly one view, a computed warning (an
- *            interface nothing implements, a class without a trace, …) and every break of the
- *            rules of modelViolations (a public attribute, a dependency, an empty class, …).
+ *            repository (a PNG is compared through the hash of the SVG it was rendered from, so
+ *            the check needs no rasterizer) and every error: a «bind» with the wrong number of
+ *            arguments, a class missing from the diagram, a line or a label over a box, a
+ *            computed warning (an interface nothing implements, a class without a trace, …) and
+ *            every break of the rules of modelViolations (a public attribute, a dependency, an
+ *            empty class, …).
+ * Writing the PNG files needs the development dependency @resvg/resvg-js (npm install).
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
+import zlib from 'node:zlib';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { renderDiagram } from './uml.mjs';
+import { layoutDiagram, linesThroughBoxes, linesThroughTitles, labelsOverBoxes } from './layout.mjs';
+import { layersFigure, extensibilityFigure, renderFigureSvg } from './figures.mjs';
+import { drawioFile, classDiagramPage, figurePage } from './drawio.mjs';
 
-const HERE = path.dirname(fileURLToPath(import.meta.url));
+const require = createRequire(import.meta.url);
+
+/** The three diagrams: base path, title, and the zoom of their PNG (1 = one SVG unit per pixel). */
+export const DIAGRAMS = {
+  class: { base: 'docs/diagrams/class-diagram', title: 'HexaBlock Suite — class diagram (UML 2.5)', png: 1 },
+  layers: { base: 'docs/diagrams/clean-architecture', title: 'HexaBlock Suite — Clean Architecture layers', png: 1.5 },
+  extensibility: { base: 'docs/diagrams/extensibility', title: 'HexaBlock Suite — extensibility: one engine, four variants', png: 1.5 },
+};
 
 /** The type arguments of a type such as `IGameRules<A, B<C>, D>`: ['A', 'B<C>', 'D']. */
 export function typeArgs(type) {
@@ -264,10 +283,11 @@ export function modelViolations(json) {
 }
 
 /**
- * Generates every derived file from a parsed class model.
- * Returns { files: Map<path relative to the repository, text>, errors: string[], warnings: object[] }.
+ * Generates every derived text file from a parsed class model.
+ * Returns { files: Map<path relative to the repository, text>, svgs: Map<base path, svg>,
+ * errors, warnings, scene }. Without `elk` the diagrams are not generated (the Markdown still is).
  */
-export function generate(json, { domainModel, template, cytoscape } = {}) {
+export async function generate(json, { domainModel, elk } = {}) {
   const classes = json.classes;
   const byName = new Map();
   const errors = [];
@@ -292,10 +312,10 @@ export function generate(json, { domainModel, template, cytoscape } = {}) {
   // A broken model cannot be drawn; report what is wrong instead of generating half of it.
   const undrawable = violations.filter((v) => ['dependency', 'relation-type'].includes(v.rule));
   if (errors.length || undrawable.length) {
-    return { files: new Map(), errors: [...errors, ...violations.map((v) => `[${v.rule}] ${v.cls}: ${v.text}`)], warnings: [] };
+    return { files: new Map(), svgs: new Map(), errors: [...errors, ...violations.map((v) => `[${v.rule}] ${v.cls}: ${v.text}`)], warnings: [] };
   }
 
-  // ---------------------------------------------------------------- warnings (same rules as the explorer)
+  // ---------------------------------------------------------------- warnings
   const SPANISH = /(tablero|celda|pieza|ficha|jugada|movimiento|partida|juego|nivel|puntaje|puntuacion|estrella|color(es)?$|pila|bandeja|linea|ficha|reloj|semilla|estado|evento|regla|fabrica|constructor$|usuario|progreso|tiempo|deshacer|rehacer|pausa|ganad|perdid|[áéíóúñ])/i;
   function warningsOf(cs) {
     const out = [];
@@ -313,30 +333,8 @@ export function generate(json, { domainModel, template, cytoscape } = {}) {
     return out;
   }
 
-
-  // ---------------------------------------------------------------- PlantUML
-  // One color per layer, the same four as the Clean layers diagram (AM-17); a port keeps the
-  // color of its layer and adds its own mark, so both the layer and the port show.
-  const STYLE = {
-    domain: { mark: '▲', spot: '#D4A300', fill: '#FFF4C2' },
-    application: { mark: '■', spot: '#7E57C2', fill: '#ECE2F7' },
-    adapters: { mark: '●', spot: '#2F6DB5', fill: '#DCEBFA' },
-    frameworks: { mark: '◆', spot: '#5F6B7A', fill: '#E6E9ED' },
-  };
-  const PORT_MARK = { input: '◄', output: '►' };
-  function styleOf(c) {
-    const st = STYLE[c.layer];
-    return c.port ? { ...st, mark: PORT_MARK[c.port] } : st;
-  }
+  // ---------------------------------------------------------------- member text (Markdown)
   const ROLE = (r) => (r || '').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
-
-  function head(c) {
-    const st = styleOf(c);
-    const tp = c.typeParameters.length ? `<${c.typeParameters.map((p) => p.bound ? `${p.name} extends ${p.bound}` : p.name).join(', ')}>` : '';
-    const kw = { class: 'class', interface: 'interface', abstract: 'abstract class', sealed: 'abstract class', enum: 'enum' }[c.kind];
-    const stereo = c.stereotypes.length ? ' ' + c.stereotypes.join(' ') : '';
-    return `${kw} ${c.name}${tp} << (${st.mark},${st.spot})${stereo} >> ${st.fill}`;
-  }
   /** An operation's own type parameters (AM-13) and the exceptions it declares (D-1, Larman 7.6). */
   const opTypeParams = (o) => (o.typeParameters && o.typeParameters.length ? `<${o.typeParameters.join(', ')}>` : '');
   const opExceptions = (o) => (o.exceptions && o.exceptions.length ? ` {exception ${o.exceptions.join(', ')}}` : '');
@@ -350,161 +348,6 @@ export function generate(json, { domainModel, template, cytoscape } = {}) {
     const ret = o.kind === 'constructor' ? '' : ` : ${o.returns}`;
     return `  ${o.static ? '{static} ' : ''}${abs}${{ public: '+', private: '-', protected: '#', package: '~' }[o.visibility]}${o.name}${opTypeParams(o)}(${ps})${ret}${opExceptions(o)}`;
   }
-  function classBlock(c, full) {
-    if (!full) return `${head(c)}`;
-    const lines = [head(c) + ' {'];
-    if (c.kind === 'enum') c.literals.forEach((l) => lines.push('  ' + l));
-    else {
-      // Larman 7.4: a reference drawn as an association line is not repeated as an attribute (AM-08).
-      const drawn = new Set(c.relations.filter((r) => r.role).map((r) => r.role));
-      c.attributes.filter((a) => !drawn.has(a.name)).forEach((a) => lines.push(attrLine(a)));
-      lines.push('  --');
-      c.operations.forEach((o) => lines.push(opLine(o, c)));
-    }
-    lines.push('}');
-    return lines.join('\n');
-  }
-  function relLine(c, r) {
-    const t = r.target;
-    const mult = r.multiplicity ? ` "${r.multiplicity}"` : '';
-    const role = r.role ? ` : ${r.role}` : '';
-    const bind = r.bindings && r.bindings.some((b) => b.parameter !== b.argument)
-      ? `<${r.bindings.map((b) => `${b.parameter} -> ${b.argument}`).join(', ')}>` : '';
-    switch (r.type) {
-      case 'generalization': return `${c.name} --|> ${t}${bind ? ' : ' + bind : ''}`;
-      case 'realization': return `${c.name} ..|> ${t}${bind ? ' : ' + bind : ''}`;
-      case 'association': return `${c.name} -->${mult} ${t}${role}${r.label ? ` : ${r.label} >` : ''}`;
-      case 'aggregation': return `${c.name} o-->${mult} ${t}${role}`;
-      case 'composition': return `${c.name} *-->${mult} ${t}${role}`;
-      case 'bind': return `${c.name} ..> ${t} : <<bind>>\\n${bind}`;
-      default: throw new Error(r.type);
-    }
-  }
-  // PlantUML cannot draw UML's `T > Bound` inside the template box, so a note gives it (README).
-  function boundNote(c) {
-    const bounded = c.typeParameters.filter((p) => p.bound);
-    if (!bounded.length) return null;
-    const text = bounded.map((p) => `${p.name} > ${p.bound}`.replace(/</g, '~<')).join('\n');
-    return `note left of ${c.name} : ${text}`;
-  }
-  function patternNote(c) {
-    if (!c.patterns.length) return null;
-    const text = c.patterns.map((p) => `${p.pattern}: ${ROLE(p.role)}`).join('\\n');
-    return `note right of ${c.name} : ${text}`;
-  }
-
-  // Arial, the default font, has no black diamond: the logical font Dialog falls back to one that does.
-  const LEGEND = [
-    'legend right',
-    '  <b>Layer</b> (docs/diagrams/README.md)',
-    '  <color:#D4A300>▲</color> domain   <color:#7E57C2>■</color> application',
-    '  <color:#2F6DB5>●</color> interface adapters   <color:#5F6B7A><font:Dialog>◆</font></color> frameworks and drivers',
-    '  ◄ input port   ► output port (in the color of its layer)',
-    '  {exception E}: the operation raises E. An attribute drawn as a line is not repeated.',
-    '  A class without members belongs to another view.',
-    '  Generated from class-model.json; do not edit by hand.',
-    'endlegend',
-  ].join('\n');
-
-  function view(file, title, isFull, opts = {}) {
-    const full = classes.filter(isFull);
-    const shown = new Map(full.map((c) => [c.name, true]));
-    if (!opts.noStubs) for (const c of full) for (const r of c.relations) if (!shown.has(r.target)) shown.set(r.target, false);
-    const groups = new Map();
-    for (const [n, isF] of shown) {
-      const c = byName.get(n);
-      const key = `${c.package} / ${c.folder}`;
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key).push([c, isF]);
-    }
-    const out = [
-      `@startuml ${file.replace('.puml', '')}`,
-      `' Generated from docs/diagrams/class-model.json. Do not edit by hand: edit the model and regenerate.`,
-      '!pragma layout smetana',
-      'skinparam dpi 192',
-      'left to right direction',
-      'skinparam classAttributeIconSize 0',
-      'skinparam shadowing false',
-      'skinparam packageStyle folder',
-      'skinparam defaultFontName Arial',
-      'skinparam class {\n  FontSize 12\n  AttributeFontSize 11\n}',
-      'skinparam note {\n  BackgroundColor #FFFFFF\n  BorderColor #999999\n  FontSize 10\n}',
-      `title ${title}`,
-      '',
-    ];
-    for (const [key, members] of groups) {
-      out.push(`package "${key}" {`);
-      for (const [c, isF] of members) out.push(classBlock(c, isF).split('\n').map((l) => '  ' + l).join('\n'));
-      out.push('}');
-    }
-    out.push('');
-    for (const [n, isF] of shown) if (!isF) out.push(`hide ${n} members`);
-    for (const c of full) for (const r of c.relations) if (shown.has(r.target)) out.push(relLine(c, r));
-    out.push('');
-    for (const c of full) for (const n of [boundNote(c), patternNote(c)]) if (n) out.push(n);
-    out.push('', LEGEND, '@enduml', '');
-    return { file, text: out.join('\n'), full: full.map((c) => c.name) };
-  }
-
-  function overview() {
-    // Packages only: one box per Dart package and scope (generic core or one variant), and the
-    // dependencies between them, aggregated from every relation of the model.
-    const out = [
-      '@startuml class-diagram',
-      `' Generated from docs/diagrams/class-model.json. Do not edit by hand: edit the model and regenerate.`,
-      '!pragma layout smetana', 'skinparam dpi 192', 'skinparam shadowing false', 'skinparam packageStyle folder',
-      'skinparam defaultFontName Arial', 'top to bottom direction',
-      'title HexaBlock Suite — packages and their dependencies', '',
-    ];
-    const layers = [['frameworks', 'app'], ['adapters', 'hexablock_adapters'], ['application', 'hexablock_application'], ['domain', 'hexablock_engine']];
-    const SC = ['generic', 'hexa-lines', 'hexa-fit', 'hexa-sort', 'hexa-merge'];
-    // The composition root is the one class allowed to name every variant, so it gets its own box.
-    const pid = (c) => (c.folder === 'composition' ? 'app_composition' : (c.package + '_' + c.scope).replace(/[^A-Za-z0-9]/g, '_'));
-    const fill = { domain: '#FFF4C2', application: '#EFE6FA', adapters: '#E3EEFB', frameworks: '#E6E9ED' };
-    for (const [layer, pkg] of layers) {
-      const cs = classes.filter((c) => c.layer === layer);
-      if (!cs.length) continue;
-      out.push(`package "${pkg} (${layer})" as ${pkg} ${fill[layer]} {`);
-      for (const sc of SC) {
-        const n = cs.filter((c) => c.scope === sc && c.folder !== 'composition');
-        if (!n.length) continue;
-        const label = sc === 'generic' ? (layer === 'domain' ? 'core (generic engine)' : 'generic') : sc;
-        out.push(`  package "${label}\\n${n.length} class${n.length === 1 ? "" : "es"}" as ${pid(n[0])} ${fill[layer]} {`, '  }');
-      }
-      if (layer === 'frameworks') out.push(`  package "composition root\\n1 class" as app_composition ${fill.frameworks} {`, '  }');
-      out.push('}');
-    }
-    const deps = new Map();
-    for (const c of classes) for (const r of c.relations) {
-      const t = byName.get(r.target);
-      if (!t || pid(c) === pid(t)) continue;
-      const k = `${pid(c)} ..> ${pid(t)}`;
-      deps.set(k, (deps.get(k) || 0) + 1);
-    }
-    out.push('', ...[...deps.keys()].sort(), '',
-      'legend right',
-      '  Each box is a Dart package split into its generic part and its variants.',
-      '  An arrow is a dependency: some class of the source uses, implements or creates one of the target.',
-      '  Every arrow points inward (C-05). No generic box depends on a variant box; only the',
-      '  composition root, which wires the app, names the variants.',
-      '  Generated from class-model.json; do not edit by hand.',
-      'endlegend', '@enduml', '');
-    return { file: 'class-diagram.puml', text: out.join('\n'), full: [], deps: [...deps.keys()] };
-  }
-
-  const views = [
-    overview(),
-    view('class-diagram-engine-board.puml', 'Generic engine — geometry, board and errors (hexablock_engine)', (c) => c.scope === 'generic' && ['core/geometry', 'core/board', 'core/errors'].includes(c.folder)),
-    view('class-diagram-engine-cycle.puml', 'Generic engine — game cycle, reusable rules, phases (State) and events (Observer)', (c) => c.scope === 'generic' && ['core/engine', 'core/rules', 'core/phases', 'core/events'].includes(c.folder)),
-    view('class-diagram-engine-capabilities.puml', 'Generic engine — capabilities, undo history (Memento), randomness, pieces and time', (c) => c.scope === 'generic' && ['core/capabilities', 'core/memento', 'core/random', 'core/pieces', 'core/time'].includes(c.folder)),
-    view('class-diagram-engine-progress.puml', 'Generic engine — scoring, progress and levels', (c) => c.scope === 'generic' && ['core/progress', 'core/levels'].includes(c.folder)),
-    view('class-diagram-application.puml', 'Use cases — input ports, use cases and shared services (hexablock_application)', (c) => c.layer === 'application' && ['ports/input', 'use_cases', 'services'].includes(c.folder)),
-    view('class-diagram-application-ports.puml', 'Use cases — output ports (hexablock_application)', (c) => c.layer === 'application' && c.folder === 'ports/output'),
-    view('class-diagram-application-session.puml', 'Use cases — variant contract, request and response models (hexablock_application)', (c) => c.layer === 'application' && !['ports/input', 'use_cases', 'services', 'ports/output'].includes(c.folder)),
-    view('class-diagram-adapters.puml', 'Interface adapters — generic (hexablock_adapters)', (c) => c.layer === 'adapters' && c.scope === 'generic'),
-    view('class-diagram-frameworks.puml', 'Frameworks and drivers — generic (app)', (c) => c.layer === 'frameworks' && c.scope === 'generic'),
-    ...['hexa-lines', 'hexa-fit', 'hexa-sort', 'hexa-merge'].map((v) => view(`class-diagram-${v}.puml`, `Variant ${v} — every layer, with its «bind» to the generic engine`, (c) => c.scope === v)),
-  ].filter((v) => v.file === 'class-diagram.puml' || v.full.length);
 
   // ---------------------------------------------------------------- Markdown sections
   const mdType = (t) => t.replace(/\|/g, '\\|');
@@ -590,12 +433,10 @@ export function generate(json, { domainModel, template, cytoscape } = {}) {
     if (!re.test(text)) return text;
     return text.replace(re, `$1\n<!-- Generated from docs/diagrams/class-model.json. Edit the model, not this section. -->\n\n${body}\n\n$2`);
   }
-
-
   const files = new Map();
+  const svgs = new Map();
   const warnings = warningsOf(classes);
   for (const v of violations) errors.push(`[${v.rule}] ${v.cls}: ${v.text}`);
-  for (const v of views) files.set(`docs/diagrams/${v.file}`, v.text);
   if (domainModel !== undefined) {
     let md = domainModel;
     md = splice(md, 'CLASS-REFERENCE', reference());
@@ -607,37 +448,156 @@ export function generate(json, { domainModel, template, cytoscape } = {}) {
     md = splice(md, 'BINDS', bindTable());
     files.set('docs/domain-model.md', md);
   }
-  if (template !== undefined) files.set('docs/diagrams/class-explorer.html', explorerPage(json, template, cytoscape));
-  // Every class appears in full in exactly one view; the overview shows packages only.
-  const fullCount = new Map();
-  views.forEach((v) => v.full.forEach((n) => fullCount.set(n, (fullCount.get(n) || 0) + 1)));
-  classes
-    .filter((c) => fullCount.get(c.name) !== 1)
-    .forEach((c) => errors.push(`${c.name} is shown in full in ${fullCount.get(c.name) || 0} views, not 1`));
-  return { files, errors, warnings };
+  let scene = null;
+  if (elk) {
+    // §4.1: one class diagram with every class.
+    scene = await layoutDiagram(classes, elk);
+    const subtitle = `Generated from docs/diagrams/class-model.json: ${classes.length} classes, ${scene.edges.length} relations drawn as lines. Do not edit by hand.`;
+    const classSvg = renderDiagram(scene, { title: DIAGRAMS.class.title, subtitle });
+    svgs.set(DIAGRAMS.class.base, classSvg);
+    files.set(`${DIAGRAMS.class.base}.svg`, `${classSvg}\n`);
+    files.set(`${DIAGRAMS.class.base}.drawio`, drawioFile([classDiagramPage(scene, { title: DIAGRAMS.class.title })]));
+    const drawn = new Set(scene.nodes.map((n) => n.id));
+    classes.filter((c) => !drawn.has(c.name)).forEach((c) => errors.push(`${c.name} is missing from the class diagram`));
+    for (const h of linesThroughBoxes(scene)) errors.push(`class diagram: the line ${h.edge} crosses the box of ${h.node}`);
+    for (const h of linesThroughTitles(scene)) errors.push(`class diagram: the line ${h.edge} crosses the title ${h.title}`);
+    for (const h of labelsOverBoxes(scene)) errors.push(`class diagram: the label "${h.text}" of ${h.edge} covers the box of ${h.node}`);
+    // §4.2 and §4.3.
+    const figures = [
+      ['layers', layersFigure(classes, { title: DIAGRAMS.layers.title }), 'Clean Architecture layers'],
+      ['extensibility', extensibilityFigure(classes, { title: DIAGRAMS.extensibility.title }), 'Extensibility'],
+    ];
+    for (const [key, fig, name] of figures) {
+      errors.push(...fig.errors);
+      const svg = renderFigureSvg(fig);
+      svgs.set(DIAGRAMS[key].base, svg);
+      files.set(`${DIAGRAMS[key].base}.svg`, `${svg}\n`);
+      files.set(`${DIAGRAMS[key].base}.drawio`, drawioFile([figurePage(fig, { id: key, name })]));
+    }
+  }
+  return { files, svgs, errors, warnings, scene };
 }
 
-/** The explorer: the template with Cytoscape and the model inlined, one file that opens offline. */
-export function explorerPage(json, template, cytoscape) {
-  // Inside a script element, "</" would end it early.
-  const data = JSON.stringify(json).replace(/<\//g, '<\\/');
-  const lib = cytoscape.replace(/<\/script/gi, '<\\/script');
-  const page = template.replace('/*CYTOSCAPE*/', () => lib).replace('/*MODEL*/', () => data);
-  const [headPart, bodyPart] = page.split('<!--BODY-->');
-  const banner = '<!-- Generated from docs/diagrams/class-model.json by tool/class-model/generate.mjs; do not edit by hand. Includes Cytoscape.js 3.30.2 (MIT, The Cytoscape Consortium). -->';
-  const headClean = headPart.replace('<meta name="claude:viewport-fit-sides" content="cover">\n', '');
-  return `<!doctype html>\n${banner}\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n${headClean}</head>\n<body>\n${bodyPart}</body>\n</html>\n`;
+// ---------------------------------------------------------------- PNG files
+
+/** The keyword of the PNG text chunk that records the hash of the SVG the image comes from. */
+const PNG_KEY = 'hexablock:source-svg-sha256';
+const sha256 = (text) => crypto.createHash('sha256').update(text).digest('hex');
+
+const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  return c >>> 0;
+});
+function crc32(buf) {
+  let c = 0xffffffff;
+  for (const b of buf) c = CRC_TABLE[(c ^ b) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+/** One chunk of a PNG: its length, type, data and CRC. */
+function pngChunk(name, data) {
+  const type = Buffer.from(name, 'latin1');
+  const len = Buffer.alloc(4);
+  len.writeUInt32BE(data.length);
+  const crc = Buffer.alloc(4);
+  crc.writeUInt32BE(crc32(Buffer.concat([type, data])));
+  return Buffer.concat([len, type, data, crc]);
+}
+
+/**
+ * A PNG of 8 bits per pixel with a palette, from opaque RGBA pixels. A diagram has few colors, and
+ * the rest only smooth the edges of text and lines: the 256 most used stay exact, the others take
+ * the nearest one. The image keeps its size in pixels and weighs a third of a true-color PNG.
+ */
+export function indexedPng(rgba, width, height) {
+  const count = new Map();
+  const colorAt = (i) => (rgba[i] << 16) | (rgba[i + 1] << 8) | rgba[i + 2];
+  for (let i = 0; i < rgba.length; i += 4) count.set(colorAt(i), (count.get(colorAt(i)) || 0) + 1);
+  const palette = [...count].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 256).map(([c]) => c);
+  const index = new Map(palette.map((c, i) => [c, i]));
+  const nearest = (c) => {
+    let best = 0;
+    let least = Infinity;
+    palette.forEach((p, i) => {
+      const d = ((p >> 16) - (c >> 16)) ** 2 + (((p >> 8) & 255) - ((c >> 8) & 255)) ** 2 + ((p & 255) - (c & 255)) ** 2;
+      if (d < least) [best, least] = [i, d];
+    });
+    return best;
+  };
+  for (const c of count.keys()) if (!index.has(c)) index.set(c, nearest(c));
+  // One filter byte (none) before each row.
+  const rows = Buffer.alloc((width + 1) * height);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) rows[y * (width + 1) + x + 1] = index.get(colorAt((y * width + x) * 4));
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header.set([8, 3, 0, 0, 0], 8);
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    pngChunk('IHDR', header),
+    pngChunk('PLTE', Buffer.from(palette.flatMap((c) => [c >> 16, (c >> 8) & 255, c & 255]))),
+    pngChunk('IDAT', zlib.deflateSync(rows, { level: 9 })),
+    pngChunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
+/** A PNG with a tEXt chunk (keyword, text) inserted after its IHDR chunk. */
+export function withPngText(png, keyword, text) {
+  const chunk = pngChunk('tEXt', Buffer.concat([Buffer.from(keyword, 'latin1'), Buffer.from([0]), Buffer.from(text, 'latin1')]));
+  const ihdrEnd = 8 + 4 + 4 + 13 + 4;
+  return Buffer.concat([png.subarray(0, ihdrEnd), chunk, png.subarray(ihdrEnd)]);
+}
+
+/** The text of a PNG's tEXt chunk with the given keyword, or null. */
+export function pngText(png, keyword) {
+  let at = 8;
+  while (at + 8 <= png.length) {
+    const len = png.readUInt32BE(at);
+    const type = png.toString('latin1', at + 4, at + 8);
+    if (type === 'tEXt') {
+      const data = png.subarray(at + 8, at + 8 + len);
+      const zero = data.indexOf(0);
+      if (data.toString('latin1', 0, zero) === keyword) return data.toString('latin1', zero + 1);
+    }
+    if (type === 'IEND') break;
+    at += 12 + len;
+  }
+  return null;
+}
+
+/** Renders an SVG to PNG with resvg at a zoom, recording the SVG's hash in the image. */
+export function renderPng(svg, zoom) {
+  let Resvg;
+  try {
+    ({ Resvg } = require('@resvg/resvg-js'));
+  } catch {
+    throw new Error('Rendering the PNG files needs @resvg/resvg-js: run npm install at the repository root.');
+  }
+  const image = new Resvg(svg, { fitTo: { mode: 'zoom', value: zoom }, font: { loadSystemFonts: true, defaultFontFamily: 'Arial' } }).render();
+  return withPngText(indexedPng(image.pixels, image.width, image.height), PNG_KEY, sha256(svg));
+}
+
+/** The PNG files that are missing or were rendered from another SVG. */
+export function pngDifferences(root, svgs) {
+  const out = [];
+  for (const [base, svg] of svgs) {
+    const p = path.join(root, `${base}.png`);
+    if (!fs.existsSync(p)) out.push(`${base}.png (missing)`);
+    else if (pngText(fs.readFileSync(p), PNG_KEY) !== sha256(svg)) out.push(`${base}.png (rendered from another SVG)`);
+  }
+  return out;
 }
 
 /** Reads the inputs from a repository and generates its derived files. */
-export function generateRepo(root) {
+export async function generateRepo(root, { model } = {}) {
   const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
-  const json = JSON.parse(read('docs/diagrams/class-model.json'));
+  const json = model || JSON.parse(read('docs/diagrams/class-model.json'));
   const mdPath = path.join(root, 'docs/domain-model.md');
+  const ELK = require('./vendor/elk.bundled.js');
   return generate(json, {
     domainModel: fs.existsSync(mdPath) ? fs.readFileSync(mdPath, 'utf8') : undefined,
-    template: fs.readFileSync(path.join(HERE, 'explorer-template.html'), 'utf8'),
-    cytoscape: fs.readFileSync(path.join(HERE, 'vendor/cytoscape.min.js'), 'utf8'),
+    elk: new ELK(),
   });
 }
 
@@ -652,17 +612,17 @@ export function differences(root, files) {
   return out;
 }
 
-function main() {
+async function main() {
   const args = process.argv.slice(2);
   const root = path.resolve(args.includes('--root') ? args[args.indexOf('--root') + 1] : '.');
-  const { files, errors, warnings } = generateRepo(root);
+  const { files, svgs, errors, warnings } = await generateRepo(root);
   const problems = [...errors, ...warnings.map((w) => `[${w.rule}] ${w.cls}: ${w.text}`)];
   if (args.includes('--check')) {
-    const diff = differences(root, files);
+    const diff = [...differences(root, files), ...pngDifferences(root, svgs)];
     if (problems.length) console.error(`Class model errors:\n  ${problems.join('\n  ')}`);
     if (diff.length) console.error(`Generated files out of date; run node tool/class-model/generate.mjs and commit:\n  ${diff.join('\n  ')}`);
     if (problems.length || diff.length) process.exit(1);
-    console.log(`Class model OK: ${files.size} generated files match docs/diagrams/class-model.json.`);
+    console.log(`Class model OK: ${files.size + svgs.size} generated files match docs/diagrams/class-model.json.`);
     return;
   }
   if (problems.length) {
@@ -670,7 +630,20 @@ function main() {
     process.exit(1);
   }
   for (const [rel, text] of files) fs.writeFileSync(path.join(root, rel), text);
-  console.log(`Wrote ${files.size} files. Render the images with PlantUML: java -DPLANTUML_LIMIT_SIZE=30000 -jar plantuml.jar -tpng docs/diagrams/class-diagram*.puml (and again with -tsvg).`);
+  let pngs = 0;
+  for (const [base, svg] of svgs) {
+    // A PNG is rendered again only when its SVG changed: rasterizers differ between machines.
+    if (pngDifferences(root, new Map([[base, svg]])).length === 0) continue;
+    const key = Object.keys(DIAGRAMS).find((k) => DIAGRAMS[k].base === base);
+    fs.writeFileSync(path.join(root, `${base}.png`), renderPng(svg, DIAGRAMS[key].png));
+    pngs += 1;
+  }
+  console.log(`Wrote ${files.size} files and rendered ${pngs} PNG files.`);
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((e) => {
+    console.error(e.message || e);
+    process.exit(1);
+  });
+}
