@@ -58,6 +58,16 @@ abstract interface class IBoardRenderer {
   /// centred on [at].
   void paintSlotOutline(Canvas canvas, PieceView piece, Offset at);
 
+  /// Draws the sheen of a snapped Fit piece over its [cells] (spec §7.4):
+  /// a band of [tint]'s highlight, 55 % at its middle, crossing the piece
+  /// diagonally as [progress] goes from 0 to 1, clipped to its tiles.
+  void paintSheen(
+    Canvas canvas,
+    List<List<int>> cells,
+    Color tint,
+    double progress,
+  );
+
   /// Whether a cell holds a stack of tiles (Sort) rather than one tile.
   bool get stacks;
 
@@ -79,6 +89,10 @@ abstract interface class IBoardRenderer {
     double opacity = 1,
     double flip = 1,
     double angle = 0,
+    double across = 1,
+    String oldLabel = '',
+    double labelScale = 1,
+    double labelOpacity = 1,
   });
 
   /// Draws [board]; [symbols] adds a symbol per color (FR-18).

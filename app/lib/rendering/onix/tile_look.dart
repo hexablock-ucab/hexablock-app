@@ -54,8 +54,10 @@ abstract interface class ITileLook {
 
   /// Draws one [fill] tile apart from its stack, centred on [at]: flying
   /// (squashed to [flip] along [angle]), lit ([light] 0 to 1 toward its
-  /// lighter tone) or shrinking to [scale]. A look whose tiles never leave
-  /// a stack draws nothing.
+  /// lighter tone) or shrinking to [scale]. A Merge tile shows the number
+  /// [fill], stretched [flip] along [angle] and [across] it, with
+  /// [oldLabel] fading out ([labelOpacity]) before the number grows from
+  /// [labelScale] (spec §7.5).
   void paintLooseTile(
     Canvas canvas,
     Offset at,
@@ -67,6 +69,10 @@ abstract interface class ITileLook {
     double opacity = 1,
     double flip = 1,
     double angle = 0,
+    double across = 1,
+    String oldLabel = '',
+    double labelScale = 1,
+    double labelOpacity = 1,
   });
 }
 
@@ -178,6 +184,10 @@ class StackTileLook implements ITileLook {
     double opacity = 1,
     double flip = 1,
     double angle = 0,
+    double across = 1,
+    String oldLabel = '',
+    double labelScale = 1,
+    double labelOpacity = 1,
   }) {
     if (scale <= 0 || opacity <= 0) {
       return;
@@ -310,7 +320,63 @@ class NumberTileLook implements ITileLook {
     double opacity = 1,
     double flip = 1,
     double angle = 0,
-  }) {}
+    double across = 1,
+    String oldLabel = '',
+    double labelScale = 1,
+    double labelOpacity = 1,
+  }) {
+    final value = int.tryParse(fill);
+    if (value == null || scale <= 0 || opacity <= 0) {
+      return;
+    }
+    final painter = MergeTilePainter(radius, _colors, squash: squash);
+    canvas
+      ..save()
+      ..translate(at.dx, at.dy)
+      ..rotate(angle)
+      ..scale(flip, across)
+      ..rotate(-angle)
+      ..scale(scale, scale);
+    final layer = opacity < 1;
+    if (layer) {
+      canvas.saveLayer(null, Paint()..color = Color.fromRGBO(0, 0, 0, opacity));
+    }
+    painter.paintBody(canvas, Offset.zero, value);
+    if (light > 0) {
+      // The flash of a merge: the same body added on top (the prototype's
+      // `lighter` composite at the flash's alpha).
+      canvas.saveLayer(
+        null,
+        Paint()
+          ..blendMode = BlendMode.plus
+          ..color = Color.fromRGBO(0, 0, 0, light.clamp(0, 1)),
+      );
+      painter.paintBody(canvas, Offset.zero, value);
+      canvas.restore();
+    }
+    final old = int.tryParse(oldLabel);
+    final face = painter.faceCentre(Offset.zero, value);
+    canvas
+      ..save()
+      ..translate(face.dx, face.dy)
+      ..scale(labelScale, labelScale)
+      ..translate(-face.dx, -face.dy);
+    if (old != null) {
+      canvas.saveLayer(
+        null,
+        Paint()..color = Color.fromRGBO(0, 0, 0, labelOpacity.clamp(0, 1)),
+      );
+      painter.paintNumberOf(canvas, Offset.zero, old, on: value);
+      canvas.restore();
+    } else {
+      painter.paintNumber(canvas, Offset.zero, value);
+    }
+    canvas.restore();
+    if (layer) {
+      canvas.restore();
+    }
+    canvas.restore();
+  }
 
   @override
   void paintPieceCell(
@@ -384,6 +450,10 @@ class OutlineTileLook implements ITileLook {
     double opacity = 1,
     double flip = 1,
     double angle = 0,
+    double across = 1,
+    String oldLabel = '',
+    double labelScale = 1,
+    double labelOpacity = 1,
   }) {
     if (scale <= 0 || opacity <= 0) {
       return;
@@ -400,13 +470,13 @@ class OutlineTileLook implements ITileLook {
     }
     painter.paint(canvas, Offset.zero, color);
     if (light > 0) {
-      // The flash of a clearing line: the same tile added on top at up to
-      // 40 % (the prototype's Lines board, `lighter` composite).
+      // The flash of a clearing line or a completed figure: the same tile
+      // added on top at [light] (the prototype's `lighter` composite).
       canvas.saveLayer(
         null,
         Paint()
           ..blendMode = BlendMode.plus
-          ..color = Color.fromRGBO(0, 0, 0, .4 * light.clamp(0, 1)),
+          ..color = Color.fromRGBO(0, 0, 0, light.clamp(0, 1)),
       );
       painter.paint(canvas, Offset.zero, color);
       canvas.restore();

@@ -172,6 +172,12 @@ abstract final class OnixMotion {
 
   // ── Hexa Merge (§4.2, §6.6) ────────────────────────────────────────────────
 
+  /// Reduced-motion Merge slide, without stretch (80 ms).
+  static const Duration mReducedSlide = Duration(milliseconds: 80);
+
+  /// Reduced-motion merge flash and new-tile fade-in (120 ms).
+  static const Duration mReducedFade = Duration(milliseconds: 120);
+
   /// Tile slide duration (120 ms).
   static const Duration mSlide = Duration(milliseconds: 120);
 
@@ -214,6 +220,9 @@ abstract final class OnixMotion {
   static const Duration fSheen = Duration(milliseconds: 280);
 
   /// Pause before the completion wave (150 ms).
+  /// Reduced-motion light of a completed Fit figure (200 ms).
+  static const Duration fReducedWave = Duration(milliseconds: 200);
+
   static const Duration fWaitWin = Duration(milliseconds: 150);
 
   /// Stagger per column in the completion wave (30 ms).

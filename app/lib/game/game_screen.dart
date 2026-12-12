@@ -19,8 +19,10 @@ import '../screen_keys.dart';
 import '../theme/onix_motion.dart';
 import '../theme/onix_type.dart';
 import 'dragged_piece.dart';
+import 'fit_motion.dart';
 import 'game_hud.dart';
 import 'line_clear.dart';
+import 'merge_slide.dart';
 import 'stack_cascade.dart';
 
 /// The unified game screen for every registered variant (FR-03 to FR-08,
@@ -197,6 +199,39 @@ class _GameScreenState extends State<GameScreen>
     vsync: this,
   )..addListener(_repaint);
 
+  late final AnimationController _mergeController = AnimationController(
+    vsync: this,
+  )..addListener(_repaint);
+
+  // How far the board has faded out for an undo (spec §7.5).
+  late final AnimationController _fadeController = AnimationController(
+    vsync: this,
+  )..addListener(_repaint);
+
+  late final AnimationController _turnController = AnimationController(
+    vsync: this,
+    duration: FitMotion.turnLength,
+  )..addListener(_repaint);
+
+  /// The tray piece turning (spec §7.4), or null.
+  ({int slot, bool clockwise})? _turn;
+  late final AnimationController _sheenController = AnimationController(
+    vsync: this,
+    duration: FitMotion.sheenLength,
+  )..addListener(_repaint);
+
+  /// The placed Fit piece the sheen crosses (spec §7.4), or null.
+  ({List<List<int>> cells, String fill})? _sheen;
+  late final AnimationController _waveController = AnimationController(
+    vsync: this,
+  )..addListener(_repaint);
+
+  /// The wave of a completed Fit figure (spec §7.4), or null.
+  FitWave? _wave;
+
+  /// The Merge swipe being played (spec §7.5); null otherwise.
+  MergeSlide? _mergeSlide;
+
   /// The combo label on screen (spec §7.3), or null.
   ({String text, String? sub})? _label;
   String _hoverKey = '';
@@ -330,6 +365,11 @@ class _GameScreenState extends State<GameScreen>
     _hoverController.dispose();
     _cascadeController.dispose();
     _lineController.dispose();
+    _mergeController.dispose();
+    _fadeController.dispose();
+    _turnController.dispose();
+    _sheenController.dispose();
+    _waveController.dispose();
     _labelController.dispose();
     _trayScroll.dispose();
     widget.viewModel.removeListener(_redraw);
@@ -782,6 +822,7 @@ class _GameScreenState extends State<GameScreen>
         );
         await _playCascade(before);
         await _playLineClear(withPiece, placed);
+        _playFitSnap(placed, drag.piece.fill);
         if (mounted) {
           setState(() => _selectedSlot = null);
         }
@@ -809,10 +850,12 @@ class _GameScreenState extends State<GameScreen>
       return;
     }
     if (drag.fits && drag.snappedTarget != null) {
+      final placed = [...drag.previewCells];
       await _settle(drag, heldCenter, heldScale);
       await widget.viewModel.apply(
         PlayerIntent.drop(drag.piece.slot, drag.snappedTarget!),
       );
+      _playFitSnap(placed, drag.piece.fill);
       return;
     }
     _animateReturn(
@@ -865,10 +908,16 @@ class _GameScreenState extends State<GameScreen>
       );
     });
     _returnController.value = 0;
+    // Sort drops in `drop`, Fit snaps in `fSnap`, Lines in 0.73 × `drop`
+    // (the prototype's `place`), all easeOutCubic.
     await _returnController.animateTo(
       1,
-      duration: OnixMotion.drop * .73,
-      curve: Curves.linear,
+      duration: widget.renderer.stacks
+          ? OnixMotion.drop
+          : view.trayUse == TrayUse.pickAndRotate
+          ? OnixMotion.fSnap
+          : OnixMotion.drop * .73,
+      curve: OnixMotion.easeOutCubic,
     );
     if (mounted) {
       _returnController.value = 0;
@@ -976,10 +1025,132 @@ class _GameScreenState extends State<GameScreen>
   }
 
   Future<void> _onSwipe(int direction, SessionView view) async {
-    if (view.phase != PhaseKind.playing) {
+    // One swipe is one move; swipes are ignored while one plays (§7.5).
+    if (view.phase != PhaseKind.playing || _mergeSlide != null) {
       return;
     }
+    final before = view.board;
     await widget.viewModel.apply(PlayerIntent.swipe(direction));
+    final after = widget.viewModel.view?.board;
+    final effects = widget.viewModel.lastEffects;
+    if (after == null || !mounted || !MergeSlide.plays(effects)) {
+      return;
+    }
+    final slide = MergeSlide(
+      before,
+      after,
+      effects,
+      reduced: MediaQuery.disableAnimationsOf(context),
+    );
+    setState(() => _mergeSlide = slide);
+    _mergeController
+      ..duration = slide.duration
+      ..value = 0;
+    await _mergeController.forward().orCancel.catchError((_) {});
+    if (mounted) {
+      setState(() => _mergeSlide = null);
+    }
+  }
+
+  /// Turns a tray piece 60° and plays its turn (spec §7.4, FIT-7).
+  Future<void> _turnPiece(int slot, {required bool clockwise}) async {
+    await widget.viewModel.apply(PlayerIntent.rotate(slot, clockwise ? 1 : -1));
+    if (!mounted || MediaQuery.disableAnimationsOf(context)) {
+      return;
+    }
+    setState(() => _turn = (slot: slot, clockwise: clockwise));
+    await _turnController.forward(from: 0).orCancel.catchError((_) {});
+    if (mounted) {
+      setState(() => _turn = null);
+    }
+  }
+
+  /// The extra turn in radians of the tray piece in [slot].
+  double _turnOf(int slot) {
+    final turn = _turn;
+    if (turn == null || turn.slot != slot) {
+      return 0;
+    }
+    return FitMotion.turnAt(
+          FitMotion.turnLength * _turnController.value,
+          clockwise: turn.clockwise,
+        ) *
+        math.pi /
+        180;
+  }
+
+  /// After a Fit piece snaps: the sheen across it and, when the figure is
+  /// complete, the wave (spec §7.4).
+  void _playFitSnap(List<List<int>> placed, String fill) {
+    final view = widget.viewModel.view;
+    if (view == null ||
+        view.trayUse != TrayUse.pickAndRotate ||
+        placed.isEmpty ||
+        !mounted) {
+      return;
+    }
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    if (!reduced) {
+      setState(() => _sheen = (cells: placed, fill: fill));
+      _sheenController.forward(from: 0).whenCompleteOrCancel(() {
+        if (mounted) {
+          setState(() => _sheen = null);
+        }
+      });
+    }
+    if (view.phase != PhaseKind.won) {
+      return;
+    }
+    final box = _boxOf(_boardKey);
+    if (box == null) {
+      return;
+    }
+    final renderer = widget.renderer.fitted(view.board, box.size);
+    final wave = FitWave(
+      [
+        for (final cell in view.board.cells)
+          if (cell.fills.isNotEmpty) cell.position,
+      ],
+      (cell) => renderer.centreOf(cell).dx,
+      reduced: reduced,
+    );
+    setState(() => _wave = wave);
+    _waveController
+      ..duration = wave.duration
+      ..forward(from: 0).whenCompleteOrCancel(() {
+        if (mounted) {
+          setState(() => _wave = null);
+        }
+      });
+  }
+
+  /// Undoes the last move; on a board without a tray (Merge) the board
+  /// fades out in 100 ms and back with the state before (spec §7.5).
+  Future<void> _undo(SessionView view) async {
+    final fades =
+        view.trayUse == TrayUse.none &&
+        !MediaQuery.disableAnimationsOf(context) &&
+        _mergeSlide == null;
+    if (!fades) {
+      widget.viewModel.undo();
+      return;
+    }
+    final half = OnixMotion.undo * .5;
+    await _fadeController
+        .animateTo(1, duration: half, curve: OnixMotion.easeInOutCubic)
+        .orCancel
+        .catchError((_) {});
+    widget.viewModel.undo();
+    await _fadeController
+        .animateTo(0, duration: half, curve: OnixMotion.easeInOutCubic)
+        .orCancel
+        .catchError((_) {});
+  }
+
+  /// The frame of the Merge swipe being played, or null.
+  MergeFrame? get _mergeFrame {
+    final slide = _mergeSlide;
+    return slide?.frameAt(slide.duration * _mergeController.value);
   }
 
   String _subtitle(AppStrings strings) {
@@ -1000,7 +1171,7 @@ class _GameScreenState extends State<GameScreen>
       offersUndo: view.offersUndo,
       offersRedo: view.offersRedo,
       onBack: () => unawaited(_leaveAndPop()),
-      onUndo: view.canUndo ? widget.viewModel.undo : null,
+      onUndo: view.canUndo ? () => unawaited(_undo(view)) : null,
       onRedo: view.canRedo ? widget.viewModel.redo : null,
       onPause: playing ? _pause : null,
     );
@@ -1171,7 +1342,8 @@ class _GameScreenState extends State<GameScreen>
             fill: c.fill,
             at: c.at,
             level: 0,
-            light: c.light,
+            // The prototype adds the Lines tile at .4 of the flash.
+            light: .4 * c.light,
             scale: c.scale,
             opacity: c.opacity,
           ),
@@ -1183,6 +1355,10 @@ class _GameScreenState extends State<GameScreen>
     final frame = _looseFrame;
     if (frame != null) {
       return frame.board;
+    }
+    final merge = _mergeFrame;
+    if (merge != null) {
+      return merge.board;
     }
     final hidden = _drag?.ownBoardCells ?? _returning?.hiddenBoardCells;
     if (hidden == null || hidden.isEmpty) {
@@ -1345,6 +1521,7 @@ class _GameScreenState extends State<GameScreen>
                         )
                       : _ShakeAndLabel(
                           shake: _lineFrame?.shake ?? Offset.zero,
+                          opacity: 1 - _fadeController.value,
                           label: _label,
                           labelFrame: LineClear.labelAt(
                             LineClear.labelLength * _labelController.value,
@@ -1362,6 +1539,21 @@ class _GameScreenState extends State<GameScreen>
                                 activeDrag?.blockedCells ?? const [],
                             previewOpacity: _hoverController.value,
                             cascade: _looseFrame,
+                            merge: _mergeFrame,
+                            sheen: _sheen == null
+                                ? null
+                                : (
+                                    cells: _sheen!.cells,
+                                    fill: _sheen!.fill,
+                                    progress: FitMotion.sheenAt(
+                                      FitMotion.sheenLength *
+                                          _sheenController.value,
+                                    ),
+                                  ),
+                            wave: _wave,
+                            waveAt:
+                                (_wave?.duration ?? Duration.zero) *
+                                _waveController.value,
                             palette: palette,
                             symbols: widget.symbols,
                             onCell: (cell) => unawaited(_onCell(cell, view)),
@@ -1469,6 +1661,7 @@ class _GameScreenState extends State<GameScreen>
                                           outlined:
                                               tray[i].slot == outlinedTraySlot,
                                           showRotateButtons: showRotateButtons,
+                                          turn: _turnOf(tray[i].slot),
                                           rotateTooltip: strings.text(
                                             'actionRotate',
                                           ),
@@ -1479,20 +1672,17 @@ class _GameScreenState extends State<GameScreen>
                                                     _onTrayPiece(tray[i], view),
                                           onRotateLeft: tray[i].canRotate
                                               ? () => unawaited(
-                                                  widget.viewModel.apply(
-                                                    PlayerIntent.rotate(
-                                                      tray[i].slot,
-                                                      -1,
-                                                    ),
+                                                  _turnPiece(
+                                                    tray[i].slot,
+                                                    clockwise: false,
                                                   ),
                                                 )
                                               : null,
                                           onRotateRight: tray[i].canRotate
                                               ? () => unawaited(
-                                                  widget.viewModel.apply(
-                                                    PlayerIntent.rotate(
-                                                      tray[i].slot,
-                                                    ),
+                                                  _turnPiece(
+                                                    tray[i].slot,
+                                                    clockwise: true,
                                                   ),
                                                 )
                                               : null,
@@ -1665,12 +1855,14 @@ class _ResultPanel extends StatelessWidget {
 class _ShakeAndLabel extends StatelessWidget {
   const _ShakeAndLabel({
     required this.shake,
+    required this.opacity,
     required this.label,
     required this.labelFrame,
     required this.child,
   });
 
   final Offset shake;
+  final double opacity;
   final ({String text, String? sub})? label;
   final LabelFrame labelFrame;
   final Widget child;
@@ -1681,7 +1873,10 @@ class _ShakeAndLabel extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        Transform.translate(offset: shake, child: child),
+        Opacity(
+          opacity: opacity.clamp(0, 1),
+          child: Transform.translate(offset: shake, child: child),
+        ),
         if (label != null)
           IgnorePointer(
             child: Center(
@@ -1748,6 +1943,10 @@ class _BoardArea extends StatefulWidget {
     required this.previewBlocked,
     required this.previewOpacity,
     required this.cascade,
+    required this.merge,
+    required this.sheen,
+    required this.wave,
+    required this.waveAt,
     required this.palette,
     required this.symbols,
     required this.onCell,
@@ -1768,6 +1967,10 @@ class _BoardArea extends StatefulWidget {
   final List<List<int>> previewBlocked;
   final double previewOpacity;
   final StackFrame? cascade;
+  final MergeFrame? merge;
+  final ({List<List<int>> cells, String fill, double progress})? sheen;
+  final FitWave? wave;
+  final Duration waveAt;
   final Map<String, Color> palette;
   final bool symbols;
   final void Function(List<int> cell) onCell;
@@ -1862,6 +2065,10 @@ class _BoardAreaState extends State<_BoardArea> {
               previewBlocked: widget.previewBlocked,
               previewOpacity: widget.previewOpacity,
               cascade: widget.cascade,
+              merge: widget.merge,
+              sheen: widget.sheen,
+              wave: widget.wave,
+              waveAt: widget.waveAt,
               palette: widget.palette,
               symbols: widget.symbols,
             ),
@@ -1883,6 +2090,10 @@ class _BoardPainter extends CustomPainter {
     required this.previewBlocked,
     required this.previewOpacity,
     required this.cascade,
+    required this.merge,
+    required this.sheen,
+    required this.wave,
+    required this.waveAt,
     required this.palette,
     required this.symbols,
   });
@@ -1896,6 +2107,10 @@ class _BoardPainter extends CustomPainter {
   final List<List<int>> previewBlocked;
   final double previewOpacity;
   final StackFrame? cascade;
+  final MergeFrame? merge;
+  final ({List<List<int>> cells, String fill, double progress})? sheen;
+  final FitWave? wave;
+  final Duration waveAt;
   final Map<String, Color> palette;
   final bool symbols;
 
@@ -1906,6 +2121,23 @@ class _BoardPainter extends CustomPainter {
       final frame = cascade;
       if (frame != null) {
         _paintCascade(canvas, frame);
+      }
+      final merge = this.merge;
+      if (merge != null) {
+        _paintMerge(canvas, merge);
+      }
+      final wave = this.wave;
+      if (wave != null) {
+        _paintWave(canvas, wave);
+      }
+      final sheen = this.sheen;
+      if (sheen != null) {
+        renderer.paintSheen(
+          canvas,
+          sheen.cells,
+          palette[sheen.fill] ?? const Color(0xFF888888),
+          sheen.progress,
+        );
       }
       if (previewCells.isNotEmpty) {
         renderer.paintPreview(
@@ -1966,6 +2198,61 @@ class _BoardPainter extends CustomPainter {
     }
   }
 
+  /// The completed Fit figure, raised and lit column by column (§7.4).
+  void _paintWave(Canvas canvas, FitWave wave) {
+    for (final cell in board.cells) {
+      if (cell.fills.isEmpty) {
+        continue;
+      }
+      final w = wave.cellAt(cell.position, waveAt);
+      if (w.lift == 0 && w.light == 0) {
+        continue;
+      }
+      renderer.paintLooseTile(
+        canvas,
+        cell.fills.last,
+        palette,
+        renderer.centreOf(cell.position) - Offset(0, w.lift),
+        light: .35 * w.light,
+      );
+    }
+  }
+
+  /// The sliding, pulsing and new tiles of a Merge swipe, back ones first
+  /// (spec §7.5): stretched 1 + .06 s along the swipe and 1 − .05 s across.
+  void _paintMerge(Canvas canvas, MergeFrame frame) {
+    final placed = [
+      for (final tile in frame.tiles)
+        (
+          tile: tile,
+          at: Offset.lerp(
+            renderer.centreOf(tile.from),
+            renderer.centreOf(tile.to),
+            tile.progress,
+          )!,
+        ),
+    ]..sort((a, b) => a.at.dy.compareTo(b.at.dy));
+    for (final (:tile, :at) in placed) {
+      final from = renderer.centreOf(tile.from);
+      final to = renderer.centreOf(tile.to);
+      renderer.paintLooseTile(
+        canvas,
+        tile.label,
+        palette,
+        at,
+        light: tile.light,
+        scale: tile.scale,
+        opacity: tile.opacity,
+        flip: 1 + .06 * tile.stretch,
+        across: 1 - .05 * tile.stretch,
+        angle: math.atan2(to.dy - from.dy, to.dx - from.dx),
+        oldLabel: tile.oldLabel,
+        labelScale: tile.labelScale,
+        labelOpacity: tile.labelOpacity,
+      );
+    }
+  }
+
   @override
   bool shouldRepaint(_BoardPainter oldDelegate) => true;
 }
@@ -1983,6 +2270,7 @@ class _PieceTile extends StatefulWidget {
     required this.liftedFromTray,
     required this.outlined,
     required this.showRotateButtons,
+    this.turn = 0,
     required this.rotateTooltip,
     required this.scrollController,
     required this.onTap,
@@ -2004,6 +2292,9 @@ class _PieceTile extends StatefulWidget {
   /// Whether the slot shows the dashed outline of its held piece.
   final bool outlined;
   final bool showRotateButtons;
+
+  /// The extra turn in radians while the piece turns (spec §7.4).
+  final double turn;
   final String rotateTooltip;
   final ScrollController scrollController;
   final VoidCallback? onTap;
@@ -2112,13 +2403,16 @@ class _PieceTileState extends State<_PieceTile> {
                 key: widget.slotKey,
                 width: 96,
                 height: widget.showRotateButtons ? 74 : 88,
-                child: CustomPaint(
-                  painter: _PiecePainter(
-                    widget.renderer.sized(hexSize),
-                    widget.piece,
-                    widget.palette,
-                    shown: !widget.liftedFromTray,
-                    outlined: widget.outlined,
+                child: Transform.rotate(
+                  angle: widget.turn,
+                  child: CustomPaint(
+                    painter: _PiecePainter(
+                      widget.renderer.sized(hexSize),
+                      widget.piece,
+                      widget.palette,
+                      shown: !widget.liftedFromTray,
+                      outlined: widget.outlined,
+                    ),
                   ),
                 ),
               ),

@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:hexablock_application/hexablock_application.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +9,7 @@ import 'board_renderer.dart';
 import 'onix/board_plate_painter.dart';
 import 'onix/drag_marks_painter.dart';
 import 'onix/hex_geometry.dart';
+import 'onix/onix_colors.dart';
 import 'onix/tile_look.dart';
 import 'onix/tile_sprite_cache.dart';
 
@@ -238,6 +240,54 @@ class HexBoardRenderer implements IBoardRenderer {
   bool get stacks => _look.stacks;
 
   @override
+  void paintSheen(
+    Canvas canvas,
+    List<List<int>> cells,
+    Color tint,
+    double progress,
+  ) {
+    if (cells.isEmpty) {
+      return;
+    }
+    final centres = [for (final cell in cells) centreOf(cell)];
+    final rt = _cellSize * _look.tileShare;
+    final clip = Path();
+    for (final c in centres) {
+      clip.addPolygon(
+        HexGeometry.vertices(c.translate(0, -rt * .1), rt, _look.squash),
+        true,
+      );
+    }
+    final xs = centres.map((c) => c.dx);
+    final ys = centres.map((c) => c.dy);
+    final x0 = xs.reduce(math.min) - _cellSize;
+    final x1 = xs.reduce(math.max) + _cellSize;
+    final y0 = ys.reduce(math.min) - _cellSize;
+    final y1 = ys.reduce(math.max) + _cellSize;
+    final c = x0 - (x1 - x0) * .3 + (x1 - x0) * 1.6 * progress;
+    final hl = OnixColors.highlight(tint);
+    canvas
+      ..save()
+      ..clipPath(clip)
+      ..drawRect(
+        Rect.fromLTRB(x0, y0, x1, y1),
+        Paint()
+          ..blendMode = BlendMode.plus
+          ..shader = ui.Gradient.linear(
+            Offset(c - 40, y0),
+            Offset(c + 40, y1),
+            [
+              hl.withValues(alpha: 0),
+              hl.withValues(alpha: .55),
+              hl.withValues(alpha: 0),
+            ],
+            const [0, .5, 1],
+          ),
+      )
+      ..restore();
+  }
+
+  @override
   double get liftScale => _look.stacks ? OnixMotion.liftScale : 1;
 
   @override
@@ -307,6 +357,10 @@ class HexBoardRenderer implements IBoardRenderer {
     double opacity = 1,
     double flip = 1,
     double angle = 0,
+    double across = 1,
+    String oldLabel = '',
+    double labelScale = 1,
+    double labelOpacity = 1,
   }) => _look.paintLooseTile(
     canvas,
     at,
@@ -318,6 +372,10 @@ class HexBoardRenderer implements IBoardRenderer {
     opacity: opacity,
     flip: flip,
     angle: angle,
+    across: across,
+    oldLabel: oldLabel,
+    labelScale: labelScale,
+    labelOpacity: labelOpacity,
   );
 
   @override
