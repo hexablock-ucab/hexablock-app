@@ -28,6 +28,7 @@ The faults found while playing the four games on an iPhone are gone, and the cas
 - **S32** (FR-52, LINES-2, SORT-3): while tiles move, only the layer that has them is drawn again, and the moving tiles use the images of the tiles at rest. The look stays the same.
 - **S33** (LINES-6; FR-31, FR-35, NFR-05): each new tray of Hexa Lines brings at least one piece that fits, while the catalog has one; otherwise it is drawn once and the game can end. The same seed and moves give the same trays, also after saving and continuing.
 - **S34** (C-20, NFR-04): the modules of Hexa Sort and Hexa Fit depend on `ILevelPresenter`, not on a concrete presenter; layer 2 knows no level.
+- **S35** (C-20, NFR-04): the composition root creates `BestResults` once and injects it; no use case creates a collaborator.
 
 ## Allowed edit surfaces
 
@@ -52,6 +53,7 @@ The faults found while playing the four games on an iPhone are gone, and the cas
 - [x] **T10** (S32) Only what moves is drawn again, measured before and after.
 - [x] **T11** (S33) A piece that fits in each new tray.
 - [x] **T12** (S34) The presenter of the level variants behind an interface.
+- [x] **T13** (S35) `BestResults` injected in `ApplyMoveUseCase` and `StartGameUseCase`.
 - [ ] **T7** After hexablock-api #55 merges: `node tool/sync-levels.mjs`, for the new thresholds of Sort levels 4, 5, 7 and 10.
 
 ## Verification
@@ -80,6 +82,7 @@ node --test "tool/**/*.test.mjs"
 | S32 | `stage_test.dart`; the measurement below; 33 frames of a cascade and a line clear compared before and after | Pass; not measured on a phone |
 | S33 | `lines_fitting_tray_test.dart` | Pass; its tests fail with the old draw |
 | S34 | `level_presenter_test.dart`: both modules with a presenter of no variant | Pass |
+| S35 | The tests of both use cases, unchanged except for the wiring | Pass |
 
 ### S32, measured
 
@@ -165,3 +168,6 @@ Merge hexablock-api #55, synchronize the levels (T7) and play on the phone: hide
 - 2026-12-12 — S34: the other concrete classes that blocks B to E inject are correct as they are. The composition root names the concrete presenters, renderers and players, which is its job. The screens take the view models of layer 3, an inner layer; the board through `IBoardRenderer`, its tiles through `ITileLook`, the sound through `IGameAudio` and the vibration through `IMomentListener`. The animations (`StackCascade`, `LineClear`, `MergeSlide`, `FitWave`) are immutable calculations that the screen creates from the effects of a move; nothing injects them and no second version exists. `FitLevelMapper` and `SortLevelMapper` came before these blocks and have one implementation each.
 - 2026-12-12 — #55 is in `main` as one squashed commit (86b788c), with the same content as the head of `feat/onix-a`, which the next branches already had. The merges of `main` into `feat/onix-b` and from there up to `feat/onix-f` change no file; they only join the histories, so the differences of #57 and the next pull requests stay the ones of their block.
 - 2026-12-12 — The CI of #63 was red in «Tool tests»: a test of the generator expects the exact signature of `LinesState.start` in the diagram, and S33 added `catalog` to it. The model and the diagram agreed; the test now expects the new signature. The images of the class diagrams are left for the task of the diagrams.
+- 2026-12-12 — Review of the inner layers (verbatim, Spanish):
+  > Revisión de las capas internas de app#63: un punto por corregir. ApplyMoveUseCase y StartGameUseCase crean `BestResults(progress)` dentro del constructor. Inyéctalo desde la raíz de composición (con la abstracción que corresponda según el patrón del repo), sin que los casos de uso instancien su colaborador; quita la dependencia directa de IProgressRepository donde ya no haga falta. Actualiza class-model.json y diagramas, pruebas, incluidas las de tool/, y CI en verde. No fusiones #63.
+- 2026-12-12 — S35: `BestResults` is a service of layer 2, so it is injected as a class, the same as `CurrentPlayer` and `SessionManager` (AGENTS.md §4). It has one implementation and what changes is already behind `IProgressRepository`, so it gets no interface of its own. `ApplyMoveUseCase` no longer receives that port; `StartGameUseCase` still does, to know which levels are open. No other use case creates a collaborator.
