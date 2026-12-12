@@ -15,7 +15,7 @@ package "app (frameworks)" as app #E6E9ED {
   }
 }
 package "hexablock_adapters (adapters)" as hexablock_adapters #E3EEFB {
-  package "generic\n33 classes" as hexablock_adapters_generic #E3EEFB {
+  package "generic\n34 classes" as hexablock_adapters_generic #E3EEFB {
   }
   package "hexa-lines\n4 classes" as hexablock_adapters_hexa_lines #E3EEFB {
   }

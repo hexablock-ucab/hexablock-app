@@ -2,8 +2,8 @@ import 'package:hexablock_application/hexablock_application.dart';
 import 'package:hexablock_engine/hexablock_engine.dart';
 
 import '../../levels/level_mapper.dart';
+import '../level_presenter.dart';
 import 'sort_level_mapper.dart';
-import 'sort_presenter.dart';
 import 'sort_state_mapper.dart';
 
 /// Hexa Sort variant module in layer 3 (C-20, NFR-01, FR-16, FR-50, SORT-7,
@@ -13,7 +13,7 @@ class HexaSortModule implements IVariantModule {
   HexaSortModule(
     SortLevelMapper levelMapper,
     IRandomSource random,
-    SortPresenter presenter, {
+    ILevelPresenter<SortLevel, SortMove, SortState> presenter, {
     this._levels = const LevelMapper(),
   }) : _levelMapper = levelMapper,
        _random = random,
@@ -21,7 +21,7 @@ class HexaSortModule implements IVariantModule {
 
   final SortLevelMapper _levelMapper;
   final IRandomSource _random;
-  final SortPresenter _presenter;
+  final ILevelPresenter<SortLevel, SortMove, SortState> _presenter;
   final LevelMapper _levels;
 
   @override

@@ -47,3 +47,4 @@ export 'src/variants/hexa_sort/hexa_sort_module.dart';
 export 'src/variants/hexa_sort/sort_level_mapper.dart';
 export 'src/variants/hexa_sort/sort_presenter.dart';
 export 'src/variants/hexa_sort/sort_state_mapper.dart';
+export 'src/variants/level_presenter.dart';

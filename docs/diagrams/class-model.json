@@ -24916,6 +24916,87 @@
       "summary": "A controller of layer 3 (assignment §3.4): it turns an event of the device into a use case. start, called once by the composition root, asks the connectivity port to run ISyncWithServerUseCase each time the connection returns (FR-15, ADR-0009 §1). Whether there is anything to send is the use case's rule."
     },
     {
+      "name": "ILevelPresenter",
+      "kind": "interface",
+      "stereotypes": [
+        "interface"
+      ],
+      "layer": "adapters",
+      "port": null,
+      "package": "hexablock_adapters",
+      "folder": "variants",
+      "scope": "generic",
+      "typeParameters": [
+        {
+          "name": "TLevel",
+          "bound": null,
+          "boundReason": null
+        },
+        {
+          "name": "TMove",
+          "bound": null,
+          "boundReason": null
+        },
+        {
+          "name": "TState",
+          "bound": null,
+          "boundReason": null
+        }
+      ],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "forLevel",
+          "parameters": [
+            {
+              "name": "level",
+              "type": "TLevel"
+            }
+          ],
+          "returns": "IVariantPresenter<TMove, TState>",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "generalization",
+          "target": "IVariantPresenter",
+          "targetType": "IVariantPresenter<TMove, TState>",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": [
+            {
+              "parameter": "TMove",
+              "argument": "TMove"
+            },
+            {
+              "parameter": "TState",
+              "argument": "TState"
+            }
+          ]
+        }
+      ],
+      "patterns": [
+        {
+          "pattern": "Strategy",
+          "role": "Strategy"
+        }
+      ],
+      "traces": [
+        "C-20",
+        "FR-05",
+        "FR-44",
+        "NFR-04"
+      ],
+      "invariant": null,
+      "summary": "The presenter of a variant with levels: forLevel gives the one that also tells how the game goes against its level. It lives in layer 3, where the modules that ask for it are; layer 2 sees an IVariantPresenter and no level. A variant without levels implements only IVariantPresenter (ISP)."
+    },
+    {
       "name": "HexaLinesModule",
       "kind": "class",
       "stereotypes": [],
@@ -25632,7 +25713,7 @@
         },
         {
           "name": "presenter",
-          "type": "IVariantPresenter<FitMove, FitState>",
+          "type": "ILevelPresenter<FitLevel, FitMove, FitState>",
           "visibility": "private",
           "static": false
         }
@@ -25651,7 +25732,7 @@
             },
             {
               "name": "presenter",
-              "type": "IVariantPresenter<FitMove, FitState>"
+              "type": "ILevelPresenter<FitLevel, FitMove, FitState>"
             }
           ],
           "returns": null,
@@ -25814,8 +25895,8 @@
         },
         {
           "type": "association",
-          "target": "IVariantPresenter",
-          "targetType": "IVariantPresenter<FitMove, FitState>",
+          "target": "ILevelPresenter",
+          "targetType": "ILevelPresenter<FitLevel, FitMove, FitState>",
           "label": null,
           "multiplicity": "1",
           "role": "presenter",
@@ -26161,11 +26242,11 @@
               "type": "FitLevel"
             }
           ],
-          "returns": "FitPresenter",
+          "returns": "IVariantPresenter<FitMove, FitState>",
           "visibility": "public",
           "static": false,
           "abstract": false,
-          "kind": "factory"
+          "kind": "query"
         },
         {
           "name": "understands",
@@ -26240,12 +26321,16 @@
       "relations": [
         {
           "type": "realization",
-          "target": "IVariantPresenter",
-          "targetType": "IVariantPresenter<FitMove, FitState>",
+          "target": "ILevelPresenter",
+          "targetType": "ILevelPresenter<FitLevel, FitMove, FitState>",
           "label": null,
           "multiplicity": null,
           "role": null,
           "bindings": [
+            {
+              "parameter": "TLevel",
+              "argument": "FitLevel"
+            },
             {
               "parameter": "TMove",
               "argument": "FitMove"
@@ -26477,7 +26562,7 @@
         },
         {
           "name": "presenter",
-          "type": "IVariantPresenter<SortMove, SortState>",
+          "type": "ILevelPresenter<SortLevel, SortMove, SortState>",
           "visibility": "private",
           "static": false
         }
@@ -26496,7 +26581,7 @@
             },
             {
               "name": "presenter",
-              "type": "IVariantPresenter<SortMove, SortState>"
+              "type": "ILevelPresenter<SortLevel, SortMove, SortState>"
             }
           ],
           "returns": null,
@@ -26659,8 +26744,8 @@
         },
         {
           "type": "association",
-          "target": "IVariantPresenter",
-          "targetType": "IVariantPresenter<SortMove, SortState>",
+          "target": "ILevelPresenter",
+          "targetType": "ILevelPresenter<SortLevel, SortMove, SortState>",
           "label": null,
           "multiplicity": "1",
           "role": "presenter",
@@ -27005,11 +27090,11 @@
               "type": "SortLevel"
             }
           ],
-          "returns": "SortPresenter",
+          "returns": "IVariantPresenter<SortMove, SortState>",
           "visibility": "public",
           "static": false,
           "abstract": false,
-          "kind": "factory"
+          "kind": "query"
         },
         {
           "name": "understands",
@@ -27084,12 +27169,16 @@
       "relations": [
         {
           "type": "realization",
-          "target": "IVariantPresenter",
-          "targetType": "IVariantPresenter<SortMove, SortState>",
+          "target": "ILevelPresenter",
+          "targetType": "ILevelPresenter<SortLevel, SortMove, SortState>",
           "label": null,
           "multiplicity": null,
           "role": null,
           "bindings": [
+            {
+              "parameter": "TLevel",
+              "argument": "SortLevel"
+            },
             {
               "parameter": "TMove",
               "argument": "SortMove"
