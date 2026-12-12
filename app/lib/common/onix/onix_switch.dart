@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../theme/hexablock_theme.dart';
 import '../../theme/onix_motion.dart';
 import '../../theme/onix_type.dart';
+import '../touch_feedback.dart';
 import 'onix_icons.dart';
 
 /// A line of a sheet (the prototype's `.tog`): at least 48 high, a hairline
@@ -72,11 +73,11 @@ class OnixSwitchLine extends StatelessWidget {
     toggled: value,
     label: label,
     excludeSemantics: true,
-    onTap: () => onChanged(!value),
+    onTap: () => context.switched(onChanged)(!value),
     child: _SheetLine(
       label: label,
       trailing: _Track(value),
-      onTap: () => onChanged(!value),
+      onTap: () => context.switched(onChanged)(!value),
     ),
   );
 }
@@ -137,7 +138,7 @@ class OnixLinkLine extends StatelessWidget {
     button: true,
     label: label,
     excludeSemantics: true,
-    onTap: onTap,
+    onTap: context.tapped(onTap),
     child: _SheetLine(
       label: label,
       trailing: StrokeIcon(
@@ -145,7 +146,7 @@ class OnixLinkLine extends StatelessWidget {
         size: 20,
         color: DesignColors.of(context).color('text-muted'),
       ),
-      onTap: onTap,
+      onTap: context.tapped(onTap)!,
     ),
   );
 }

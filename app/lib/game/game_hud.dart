@@ -123,6 +123,7 @@ class GameBar extends StatelessWidget {
               OnixIconButton(
                 key: ScreenKeys.undoButton,
                 label: strings.text('actionUndo'),
+                sounds: false,
                 onPressed: onUndo,
                 icon: const StrokeIcon(OnixIcons.undo),
               ),
@@ -130,6 +131,7 @@ class GameBar extends StatelessWidget {
               OnixIconButton(
                 key: ScreenKeys.redoButton,
                 label: strings.text('actionRedo'),
+                sounds: false,
                 onPressed: onRedo,
                 icon: const StrokeIcon(OnixIcons.redo),
               ),

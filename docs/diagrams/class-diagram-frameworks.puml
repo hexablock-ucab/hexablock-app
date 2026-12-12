@@ -120,32 +120,104 @@ package "app / rendering" {
   }
 }
 package "app / platform" {
+  interface IGameAudio << (◆,#5F6B7A) interface >> #E6E9ED {
+    --
+    +prepare(assets : Set<String>) : void
+    +play(asset : String) : void
+  }
   class AudioManager << (◆,#5F6B7A) >> #E6E9ED {
-    -cues : Map<String, String>
     -musicAsset : String
     -effectsOn : bool
     -musicOn : bool
     -inForeground : bool
     --
-    +AudioManager(cues : Map<String, String>, effects : ISoundPlayer, music : ISoundPlayer, musicAsset : String)
-    +onSessionUpdated(update : SessionUpdate) : void
+    +AudioManager(effects : IEffectsPlayer, music : IMusicPlayer, musicAsset : String)
     +applyPreferences(preferences : Preferences) : void
+    +prepare(assets : Set<String>) : void
+    +play(asset : String) : void
     +appHidden() : void
     +appShown() : void
   }
-  interface ISoundPlayer << (◆,#5F6B7A) interface >> #E6E9ED {
+  interface IEffectsPlayer << (◆,#5F6B7A) interface >> #E6E9ED {
     --
+    +prepare(assets : Set<String>) : void
     +play(asset : String) : void
+  }
+  interface IMusicPlayer << (◆,#5F6B7A) interface >> #E6E9ED {
+    --
     +loop(asset : String) : void
     +stop() : void
   }
-  class AudioplayersSoundPlayer << (◆,#5F6B7A) >> #E6E9ED {
+  class AudioplayersEffectsPlayer << (◆,#5F6B7A) >> #E6E9ED {
+    -voices : Map<String, List<Future<AudioPlayer>>>
+    -turns : Map<String, int>
+    --
+    +AudioplayersEffectsPlayer()
+    +prepare(assets : Set<String>) : void
+    +play(asset : String) : void
+  }
+  class AudioplayersMusicPlayer << (◆,#5F6B7A) >> #E6E9ED {
     -player : AudioPlayer
     --
-    +AudioplayersSoundPlayer(player : AudioPlayer)
-    +play(asset : String) : void
+    +AudioplayersMusicPlayer(player : AudioPlayer)
     +loop(asset : String) : void
     +stop() : void
+  }
+  enum GameMoment << (◆,#5F6B7A) >> #E6E9ED {
+    tap
+    toggle
+    screen
+    lift
+    take
+    target
+    drop
+    snap
+    back
+    refill
+    trayPiece
+    tileLands
+    tileLeaves
+    blockGone
+    orb
+    ringLeaves
+    line
+    combo
+    slide
+    merge
+    greatMerge
+    spawn
+    goal
+    undo
+    turn
+    columnRises
+    figureDone
+    star
+    lastStar
+    won
+    lost
+  }
+  interface IMomentListener << (◆,#5F6B7A) interface >> #E6E9ED {
+    --
+    +onMoment(moment : GameMoment, step : int, note : int, streak : int) : void
+  }
+  class GameFeedback << (◆,#5F6B7A) >> #E6E9ED {
+    --
+    +GameFeedback(listeners : List<IMomentListener>)
+    +give(moment : GameMoment, step : int, note : int, streak : int) : void
+  }
+  class GameSounds << (◆,#5F6B7A) >> #E6E9ED {
+    -runs : Map<String, List<String>>
+    --
+    +GameSounds(audio : IGameAudio, runs : Map<String, List<String>>)
+    +prepareFor(gameId : String) : void
+    +onMoment(moment : GameMoment, step : int, note : int, streak : int) : void
+    {static} +everyAsset() : Set<String>
+  }
+  class PhoneVibration << (◆,#5F6B7A) >> #E6E9ED {
+    -hapticsOn : bool Function()
+    --
+    +PhoneVibration(hapticsOn : bool Function())
+    +onMoment(moment : GameMoment, step : int, note : int, streak : int) : void
   }
   class FlutterAssetReader << (◆,#5F6B7A) >> #E6E9ED {
     --
@@ -181,6 +253,8 @@ package "app / platform" {
     --
     +SilentAudioOutput()
     +applyPreferences(preferences : Preferences) : void
+    +prepare(assets : Set<String>) : void
+    +play(asset : String) : void
   }
 }
 package "app / composition" {
@@ -188,7 +262,7 @@ package "app / composition" {
     -topology : ITopology
     -apiBaseUrl : Uri
     --
-    +CompositionRoot(database : AppDatabase, store : IKeyValueStore, secureStorage : ISecureStorage, assets : IAssetReader, audio : IAudioOutput, clock : IClock, random : IRandomSource, deviceLanguage : String, httpClient : IHttpClient, connectivity : IConnectivity, apiBaseUrl : Uri)
+    +CompositionRoot(database : AppDatabase, store : IKeyValueStore, secureStorage : ISecureStorage, assets : IAssetReader, audio : IGameAudio, clock : IClock, random : IRandomSource, deviceLanguage : String, httpClient : IHttpClient, connectivity : IConnectivity, apiBaseUrl : Uri)
     +buildGraph() : Future<ApplicationGraph>
   }
 }
@@ -238,7 +312,6 @@ package "hexablock_application / session" {
 }
 package "hexablock_application / ports/output" {
   interface IAudioOutput << (►,#7E57C2) interface >> #ECE2F7
-  interface ISessionListener << (►,#7E57C2) interface >> #ECE2F7
   interface IConnectivity << (►,#7E57C2) interface >> #ECE2F7
 }
 package "hexablock_adapters / levels" {
@@ -290,7 +363,6 @@ hide SettingsViewModel members
 hide AccountViewModel members
 hide LeaderboardViewModel members
 hide IAudioOutput members
-hide ISessionListener members
 hide IAssetReader members
 hide IKeyValueStore members
 hide ISecureStorage members
@@ -324,11 +396,16 @@ SettingsScreen --> "1" CreditsScreen : opens >
 AccountScreen --> "1" AccountViewModel : viewModel
 LeaderboardScreen --> "1" LeaderboardViewModel : viewModel
 HexBoardRenderer ..|> IBoardRenderer
-AudioManager ..|> IAudioOutput
-AudioManager ..|> ISessionListener
-AudioManager --> "1" ISoundPlayer : effects
-AudioManager --> "1" ISoundPlayer : music
-AudioplayersSoundPlayer ..|> ISoundPlayer
+IGameAudio --|> IAudioOutput
+AudioManager ..|> IGameAudio
+AudioManager --> "1" IEffectsPlayer : effects
+AudioManager --> "1" IMusicPlayer : music
+AudioplayersEffectsPlayer ..|> IEffectsPlayer
+AudioplayersMusicPlayer ..|> IMusicPlayer
+GameFeedback --> "0..*" IMomentListener : listeners
+GameSounds ..|> IMomentListener
+GameSounds --> "1" IGameAudio : audio
+PhoneVibration ..|> IMomentListener
 FlutterAssetReader ..|> IAssetReader
 SharedPreferencesStore ..|> IKeyValueStore
 FlutterSecureStore ..|> ISecureStorage
@@ -351,7 +428,8 @@ CompositionRoot --> SyncController : creates >
 CompositionRoot --> "1" SilentAudioOutput : creates >
 CompositionRoot --> "1" IHttpClient : httpClient
 CompositionRoot --> "1" IConnectivity : connectivity
-SilentAudioOutput ..|> IAudioOutput
+CompositionRoot --> GameSounds : creates >
+SilentAudioOutput ..|> IGameAudio
 BoardPalette --> "1" DesignColors : uses >
 GameEntryScreen --> "1" HowToPlayButton : creates >
 CreditsScreen --> "1" AppStrings : uses >
@@ -364,9 +442,16 @@ note right of AccountScreen : Observer: concrete observer
 note right of LeaderboardScreen : Observer: concrete observer
 note right of IBoardRenderer : Strategy: strategy
 note right of HexBoardRenderer : Strategy: concrete strategy
-note right of AudioManager : Facade: facade\nSingleton: singleton\nObserver: concrete observer
-note right of ISoundPlayer : Facade: subsystem
-note right of AudioplayersSoundPlayer : Adapter: adapter
+note right of IGameAudio : Facade: facade interface
+note right of AudioManager : Facade: facade\nSingleton: singleton
+note right of IEffectsPlayer : Facade: subsystem
+note right of IMusicPlayer : Facade: subsystem
+note right of AudioplayersEffectsPlayer : Adapter: adapter
+note right of AudioplayersMusicPlayer : Adapter: adapter
+note right of IMomentListener : Observer: observer
+note right of GameFeedback : Observer: concrete subject
+note right of GameSounds : Observer: concrete observer
+note right of PhoneVibration : Observer: concrete observer
 note right of FlutterAssetReader : Adapter: adapter
 note right of SharedPreferencesStore : Adapter: adapter
 note right of FlutterSecureStore : Adapter: adapter

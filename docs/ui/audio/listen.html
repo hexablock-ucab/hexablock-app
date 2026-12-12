@@ -17,13 +17,27 @@
 </head>
 <body>
 <h1>Sonidos de HexaBlock</h1>
-<p>Toca cada botón para oírlo. Todos son de <em>Interface Sounds</em> de Kenney (CC0).</p>
+<p>Toca cada botón para oírlo. Son del equipo, menos los tres que dicen Kenney (<em>Interface Sounds</em>, CC0).</p>
 <div id="list"></div>
 <script>
-  const S = [["Tocar un botón o una tarjeta","click_002"],["Cambiar un ajuste","toggle_001"],["Colocar pieza o pila","drop_002"],["Girar pieza (Fit)","tick_002"],
-    ["Quitar pieza, deshacer","back_002"],["Lugar no válido","error_008"],["Borrar una línea (Lines)","confirmation_002"],["Borrar varias líneas (Lines)","confirmation_004"],
-    ["Paso de cascada (Sort)","glass_002"],["Borrar un bloque de 10 (Sort)","confirmation_003"],["Fusionar fichas (Merge)","pluck_001"],["Llegar a 2048 (Merge)","maximize_006"]];
-  document.getElementById("list").innerHTML = S.map(([t, f]) => `<div class="row"><button onclick="new Audio('${f}.wav').play()" aria-label="Oír ${t}">▶</button><div><b>${t}</b><code>${f}.wav</code></div></div>`).join("");
+  const two = (n) => String(n).padStart(2, "0");
+  const run = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+  const A = "../../../app/assets/audio/";
+  // What it is, its files in order, and the time between them in ms.
+  const S = [["Tocar un botón o una tarjeta · Kenney", ["click_002"]], ["Cambiar un ajuste · Kenney", ["toggle_001"]], ["Levantar", ["lift"]],
+    ["Colocar (Lines, Sort)", ["drop"]], ["Encajar (Fit)", ["snap"]], ["Quitar una pieza (Fit)", ["remove"]], ["Girar (Fit) · Kenney", ["tick_002"]],
+    ["Soltar sin sitio", ["back"]], ["Bandeja nueva", ["refill"]], ["Fichas que aterrizan (Sort)", run(8, (i) => `land_${two(i)}`), 45],
+    ["Fichas que salen (Sort, Lines, Fit)", run(10, (i) => `pop_s0_${two(i)}`), 60], ["La misma ola en racha ×4 (Lines)", run(10, (i) => `pop_s6_${two(i)}`), 30],
+    ["Fin de un bloque (Sort)", ["bloom"]], ["El orbe llega al marcador", ["orb"]], ["Combo o racha (Lines)", ["chord_2"]], ["Combo de 3 líneas o más (Lines)", ["chord_3"]],
+    ["Deslizar (Merge)", ["swish"]], ["Fusiones de 2 a 16384 (Merge)", run(14, (i) => `merge_${String(2 ** (i + 1)).padStart(4, "0")}`), 300],
+    ["Ficha nueva (Merge)", ["spawn"]], ["Meta 2048 (Merge)", ["target"]], ["Deshacer o rehacer", ["undo"]], ["Ganar", ["win"]],
+    ["Estrellas", run(3, (i) => `star_${i + 1}`), 260], ["Perder", ["lose"]], ["Música", ["music_loop"]]];
+  let music = null;
+  function play(i) {
+    if (music) { music.pause(); music = null; if (S[i][1][0] === "music_loop") return; }
+    S[i][1].forEach((f, k) => setTimeout(() => { const a = new Audio(`${A}${f}.wav`); if (f === "music_loop") { a.loop = true; music = a; } a.play(); }, k * (S[i][2] || 0)));
+  }
+  document.getElementById("list").innerHTML = S.map(([t, f], i) => `<div class="row"><button onclick="play(${i})" aria-label="Oír ${t}">▶</button><div><b>${t}</b><code>${f.length > 1 ? `${f[0]}.wav … ${f.at(-1)}.wav` : `${f[0]}.wav`}</code></div></div>`).join("");
 </script>
 </body>
 </html>

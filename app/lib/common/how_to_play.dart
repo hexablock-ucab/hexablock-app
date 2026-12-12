@@ -8,6 +8,7 @@ import '../theme/hexablock_theme.dart';
 import '../theme/onix_type.dart';
 import 'onix/onix_buttons.dart';
 import 'onix/onix_sheet.dart';
+import 'touch_feedback.dart';
 
 /// A section of how to play (spec §9.4): its heading, its text and, for a
 /// text whose numbers come from the level, the text to show while a level
@@ -155,36 +156,40 @@ class _LanguagePicker extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             for (final language in Language.values)
-              _option(language, strings.language == language, colors),
+              _option(context, language, strings.language == language, colors),
           ],
         ),
       ),
     );
   }
 
-  Widget _option(Language language, bool active, DesignColors colors) =>
-      Semantics(
-        button: true,
-        selected: active,
-        child: GestureDetector(
-          key: ScreenKeys.howToLanguage(language.name),
-          behavior: HitTestBehavior.opaque,
-          onTap: () => settings.changeLanguage(language),
-          child: Container(
-            width: 48,
-            height: 48,
-            alignment: Alignment.center,
-            color: active ? colors.color('line') : null,
-            child: Text(
-              language.name.toUpperCase(),
-              style: OnixType.subtitle.copyWith(
-                fontWeight: active ? FontWeight.w600 : null,
-                color: colors.color(active ? 'text' : 'text-muted'),
-              ),
-            ),
+  Widget _option(
+    BuildContext context,
+    Language language,
+    bool active,
+    DesignColors colors,
+  ) => Semantics(
+    button: true,
+    selected: active,
+    child: GestureDetector(
+      key: ScreenKeys.howToLanguage(language.name),
+      behavior: HitTestBehavior.opaque,
+      onTap: context.tapped(() => settings.changeLanguage(language)),
+      child: Container(
+        width: 48,
+        height: 48,
+        alignment: Alignment.center,
+        color: active ? colors.color('line') : null,
+        child: Text(
+          language.name.toUpperCase(),
+          style: OnixType.subtitle.copyWith(
+            fontWeight: active ? FontWeight.w600 : null,
+            color: colors.color(active ? 'text' : 'text-muted'),
           ),
         ),
-      );
+      ),
+    ),
+  );
 }
 
 /// The app-bar button that opens how to play [howTo].
@@ -202,7 +207,9 @@ class HowToPlayButton extends StatelessWidget {
   Widget build(BuildContext context) => IconButton(
     key: ScreenKeys.howToPlayButton,
     tooltip: AppStrings.of(context).text('howToPlayTitle'),
-    onPressed: () => showHowToPlay(context, howTo, settings: settings),
+    onPressed: context.tapped(
+      () => showHowToPlay(context, howTo, settings: settings),
+    ),
     icon: const Icon(Icons.help_outline),
   );
 }

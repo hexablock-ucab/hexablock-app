@@ -107,6 +107,15 @@ class LineClear {
         );
       }
     }
+    final rings = {for (final cell in cells) _rings[_key(cell)] ?? 0};
+    for (final ring in reduced ? const <int>{} : rings) {
+      yield cue(
+        _flashStart + OnixMotion.lineFlash + OnixMotion.lineStep * ring,
+        CueKind.ringLeaves,
+        const [],
+        step: ring,
+      );
+    }
     yield cue(end, CueKind.linesGone, cells, amount: _lines);
   }
 

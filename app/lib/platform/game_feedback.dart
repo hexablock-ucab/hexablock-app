@@ -1,109 +1,126 @@
-import 'package:flutter/services.dart';
-
-/// How a moment of the game feels on the phone (spec §11).
-enum _Touch { selection, light, medium, heavy }
-
-/// A moment of the game the player feels.
+/// A moment of the game the player feels, hears or both.
 enum GameMoment {
+  /// A button or a card is touched.
+  tap,
+
+  /// A switch is touched.
+  toggle,
+
   /// A game opens from the home screen.
-  screen(_Touch.selection),
+  screen,
 
   /// A piece leaves its place under the finger.
-  lift(_Touch.selection),
+  lift,
+
+  /// A placed piece leaves the board under the finger.
+  take,
 
   /// The held piece is over another cell where it fits.
-  target(_Touch.selection),
+  target,
 
   /// A piece lands on the board.
-  drop(_Touch.medium),
+  drop,
 
   /// A piece snaps into the figure.
-  snap(_Touch.medium),
+  snap,
 
   /// A piece goes back where it was.
-  back(_Touch.light),
+  back,
+
+  /// The tray starts to fill again.
+  refill,
 
   /// A new piece comes into the tray.
-  trayPiece(_Touch.selection),
+  trayPiece,
 
   /// A tile of a block lands on another stack.
-  tileLands(_Touch.light, every: 2),
+  tileLands,
 
   /// A tile of a removed block leaves.
-  tileLeaves(_Touch.light, every: 2),
+  tileLeaves,
 
   /// The last tile of a removed block has left.
-  blockGone(_Touch.heavy),
+  blockGone,
 
   /// An orb reaches the HUD.
-  orb(_Touch.light),
+  orb,
+
+  /// A ring of the wave that clears the lines starts to leave.
+  ringLeaves,
 
   /// One line is cleared.
-  line(_Touch.light),
+  line,
 
   /// Several lines at once, or a streak.
-  combo(_Touch.heavy),
+  combo,
 
   /// The tiles slide.
-  slide(_Touch.selection),
+  slide,
 
   /// Two tiles merge.
-  merge(_Touch.light),
+  merge,
 
   /// Two tiles merge into 256 or more.
-  greatMerge(_Touch.medium),
+  greatMerge,
+
+  /// A new tile appears.
+  spawn,
 
   /// The game reaches its target.
-  goal(_Touch.heavy),
+  goal,
 
   /// A move is undone or redone.
-  undo(_Touch.selection),
+  undo,
 
   /// A piece turns.
-  turn(_Touch.selection),
+  turn,
+
+  /// A column of a completed figure rises.
+  columnRises,
 
   /// The wave of a completed figure has passed.
-  figureDone(_Touch.medium),
+  figureDone,
 
   /// An earned star lights.
-  star(_Touch.light),
+  star,
 
   /// The last earned star lights.
-  lastStar(_Touch.medium),
+  lastStar,
+
+  /// The level is won.
+  won,
 
   /// The game is lost.
-  lost(_Touch.light);
-
-  const GameMoment(this._touch, {this._every = 1});
-
-  final _Touch _touch;
-
-  // Of a run of equal moments, only one in this many is felt.
-  final int _every;
+  lost,
 }
 
-/// Makes the player feel each [GameMoment] (spec §11) while the vibration of
-/// the settings is on.
+/// Who answers the moments of the game: the vibration and the sound
+/// (Observer, assignment §3.3).
+abstract interface class IMomentListener {
+  /// [moment] happens now, the [step]th of its run. [note] is the pitch it
+  /// has in that run, or the lines or the value it is about, and [streak] how
+  /// many moves in a row have done the same.
+  void onMoment(
+    GameMoment moment, {
+    required int step,
+    required int note,
+    required int streak,
+  });
+}
+
+/// Tells its listeners each [GameMoment] when the player sees it. The events
+/// of a move are known at once, but its animations play them one by one, so
+/// the screen gives the moments and does not know who answers them.
 class GameFeedback {
-  /// The feedback of a phone where [hapticsOn] tells whether it vibrates.
-  const GameFeedback({required this._hapticsOn});
+  /// The feedback that [listeners] answer.
+  const GameFeedback(this._listeners);
 
-  final bool Function() _hapticsOn;
+  final List<IMomentListener> _listeners;
 
-  /// Gives [moment], the [step]th of its run.
-  void give(GameMoment moment, {int step = 0}) {
-    if (!_hapticsOn() || step % moment._every != 0) {
-      return;
-    }
-    switch (moment._touch) {
-      case _Touch.selection:
-        HapticFeedback.selectionClick().ignore();
-      case _Touch.light:
-        HapticFeedback.lightImpact().ignore();
-      case _Touch.medium:
-        HapticFeedback.mediumImpact().ignore();
-      case _Touch.heavy:
-        HapticFeedback.heavyImpact().ignore();
+  /// Gives [moment] ([IMomentListener.onMoment]).
+  void give(GameMoment moment, {int step = 0, int note = 0, int streak = 1}) {
+    for (final listener in _listeners) {
+      listener.onMoment(moment, step: step, note: note, streak: streak);
     }
   }
 }

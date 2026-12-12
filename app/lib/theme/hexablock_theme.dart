@@ -99,6 +99,8 @@ abstract final class HexaBlockTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
+          // The app plays its own sound (spec §10.3), not the phone's.
+          enableFeedback: false,
           backgroundColor: tokens.color('primary'),
           foregroundColor: tokens.color('text-on-accent'),
           minimumSize: const Size(48, 48),
@@ -109,6 +111,7 @@ abstract final class HexaBlockTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
+          enableFeedback: false,
           backgroundColor: veil.withValues(alpha: .06),
           foregroundColor: textColor,
           minimumSize: const Size(48, 48),
@@ -120,6 +123,7 @@ abstract final class HexaBlockTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
+          enableFeedback: false,
           foregroundColor: tokens.color('primary-text'),
           minimumSize: const Size(48, 48),
           padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -129,6 +133,7 @@ abstract final class HexaBlockTheme {
       ),
       iconButtonTheme: IconButtonThemeData(
         style: IconButton.styleFrom(
+          enableFeedback: false,
           foregroundColor: tokens.color('primary-deep'),
           minimumSize: const Size(48, 48),
           iconSize: 22,
@@ -137,6 +142,7 @@ abstract final class HexaBlockTheme {
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(
+          enableFeedback: false,
           minimumSize: const WidgetStatePropertyAll(Size(48, 48)),
           shape: WidgetStatePropertyAll(_shape(14)),
           side: WidgetStatePropertyAll(BorderSide(color: tokens.color('line'))),
@@ -192,6 +198,7 @@ abstract final class HexaBlockTheme {
         shape: _shape(18, tokens.color('line')),
       ),
       listTileTheme: ListTileThemeData(
+        enableFeedback: false,
         iconColor: tokens.color('primary-deep'),
         minTileHeight: 48,
         titleTextStyle: OnixType.body.copyWith(fontSize: 15, color: textColor),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/widgets.dart';
 import 'package:hexablock_adapters/hexablock_adapters.dart';
@@ -11,6 +13,8 @@ import 'platform/audio_manager.dart';
 import 'platform/connectivity_plus_monitor.dart';
 import 'platform/flutter_asset_reader.dart';
 import 'platform/flutter_secure_store.dart';
+import 'platform/game_audio.dart';
+import 'platform/game_sounds.dart';
 import 'platform/shared_preferences_store.dart';
 import 'platform/silent_audio_output.dart';
 import 'platform/sound_player.dart';
@@ -65,7 +69,7 @@ class CompositionRoot {
     this.store,
     this.secureStorage,
     IAssetReader? assets,
-    IAudioOutput? audio,
+    IGameAudio? audio,
     IClock? clock,
     IRandomSource? random,
     IHttpClient? httpClient,
@@ -100,36 +104,35 @@ class CompositionRoot {
   final String? deviceLanguage;
 
   final IAssetReader _assets;
-  final IAudioOutput _audio;
+  final IGameAudio _audio;
   final IClock _clock;
   final IRandomSource _random;
   final IHttpClient _httpClient;
   final IConnectivity _connectivity;
   final Uri _apiBaseUrl;
 
-  /// The cue of each effect kind, strongest first (FR-09; the sound map of
-  /// `docs/ui/audio/README.md`).
-  static const Map<String, String> cues = {
-    'game-won': 'audio/jingle_win.wav',
-    'game-lost': 'audio/jingle_lose.wav',
-    'target-reached': 'audio/maximize_006.wav',
-    'block-removed': 'audio/confirmation_003.wav',
-    'lines-cleared': 'audio/confirmation_002.wav',
-    'tiles-merged': 'audio/pluck_001.wav',
-    'stack-transferred': 'audio/glass_002.wav',
-    'move-rejected': 'audio/error_008.wav',
-    'state-restored': 'audio/back_002.wav',
-    'move-applied': 'audio/drop_002.wav',
+  /// The sounds of many pitches each game plays, loaded when it opens (spec
+  /// §10.2). Which sound each moment has is in [GameSounds].
+  static const Map<String, List<String>> soundRuns = {
+    'hexa-lines': ['pop_s0', 'pop_s2', 'pop_s4', 'pop_s6'],
+    'hexa-fit': ['pop_s0'],
+    'hexa-sort': ['land', 'pop_s0'],
+    'hexa-merge': ['merge'],
   };
 
-  /// The audio of the device: two players of the audio package, one for the
-  /// effects and one for the music.
-  static AudioManager deviceAudio() => AudioManager(
-    cues,
-    AudioplayersSoundPlayer(AudioPlayer()),
-    AudioplayersSoundPlayer(AudioPlayer()),
-    'audio/music_loop.wav',
-  );
+  /// The audio of the device.
+  static AudioManager deviceAudio() {
+    unawaited(
+      AudioPlayer.global
+          .setAudioContext(onixAudioContext())
+          .catchError((Object error) => debugPrint('audio: $error')),
+    );
+    return AudioManager(
+      AudioplayersEffectsPlayer(),
+      AudioplayersMusicPlayer(AudioPlayer()),
+      'audio/music_loop.wav',
+    );
+  }
 
   static const int _linesBoardRadius = 4;
   static const int _mergeBoardRadius = 2;
@@ -363,9 +366,7 @@ class CompositionRoot {
     );
     final sessions = SecureSessionStore(secureStorage ?? FlutterSecureStore());
     final player = CurrentPlayer(sessions, _clock);
-    final sessionManager = SessionManager([
-      if (_audio case final ISessionListener listener) listener,
-    ]);
+    final sessionManager = SessionManager(const []);
 
     final startGame = StartGameUseCase(
       registry,
@@ -511,6 +512,7 @@ class CompositionRoot {
       },
       howTo: _howTo,
       previews: _previews,
+      sounds: GameSounds(_audio, runs: soundRuns),
       timedGameIds: const {'hexa-fit'},
       rowGameIds: const {'hexa-lines'},
       renderer: HexBoardRenderer(1, Offset.zero),

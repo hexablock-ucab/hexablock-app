@@ -10,12 +10,15 @@ import 'common/how_to_play.dart';
 import 'common/onix/onix_route.dart';
 import 'common/onix/sync_icon.dart';
 import 'common/pause_menu.dart';
+import 'common/touch_feedback.dart';
 import 'game/game_screen.dart';
 import 'game/level_select_screen.dart';
 import 'home/home_screen.dart';
 import 'l10n/app_strings.dart';
 import 'leaderboard/leaderboard_screen.dart';
 import 'platform/game_feedback.dart';
+import 'platform/game_sounds.dart';
+import 'platform/phone_vibration.dart';
 import 'rendering/board_renderer.dart';
 import 'settings/settings_screen.dart';
 import 'theme/hexablock_theme.dart';
@@ -33,6 +36,7 @@ class HexaBlockApp extends StatefulWidget {
     this.leaderboard,
     required this.renderer,
     required this.topology,
+    required this.sounds,
     this.renderers = const {},
     this.previews = const {},
     this.levelSelectHints = const {},
@@ -83,6 +87,9 @@ class HexaBlockApp extends StatefulWidget {
   /// The geometry of the board.
   final ITopology topology;
 
+  /// The sounds of the controls and the games (FR-09).
+  final GameSounds sounds;
+
   /// The thumbnail board of each game's home card, by game id (spec §6.2).
   final Map<String, BoardView> previews;
 
@@ -92,14 +99,16 @@ class HexaBlockApp extends StatefulWidget {
 
 class _HexaBlockAppState extends State<HexaBlockApp> {
   final GlobalKey<NavigatorState> _navigator = GlobalKey<NavigatorState>();
-  late final GameFeedback _feedback = GameFeedback(
-    hapticsOn: () => widget.settings.current.hapticsOn,
-  );
+  late final GameFeedback _feedback = GameFeedback([
+    PhoneVibration(hapticsOn: () => widget.settings.current.hapticsOn),
+    widget.sounds,
+  ]);
 
   @override
   void initState() {
     super.initState();
     widget.settings.addListener(_redraw);
+    widget.sounds.prepareFor('');
     unawaited(widget.settings.load());
     unawaited(widget.home.load());
   }
@@ -164,6 +173,7 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
     int? levelNumber,
     bool continueSaved = false,
   }) async {
+    widget.sounds.prepareFor(gameId);
     _feedback.give(GameMoment.screen);
     await _push(
       GameScreen(
@@ -305,7 +315,10 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
       },
       builder: (context, child) => StringsScope(
         strings: AppStrings(preferences.language),
-        child: child ?? const SizedBox(),
+        child: FeedbackScope(
+          feedback: _feedback,
+          child: child ?? const SizedBox(),
+        ),
       ),
       home: HomeScreen(
         viewModel: widget.home,

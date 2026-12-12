@@ -17028,7 +17028,7 @@
         "MD-16"
       ],
       "invariant": null,
-      "summary": "Output port of the game session (Martin, ch. 22: the use case calls an output boundary that the outer layer implements). GameSession sends it one update per change: the game screen redraws, the audio plays the cue of each effect (assignment §3.3: UI and audio as observers)."
+      "summary": "Output port of the game session (Martin, ch. 22: the use case calls an output boundary that the outer layer implements). GameSession sends it one update per change: the game screen redraws and plays its animations, whose moments reach the sound and the vibration (IMomentListener; assignment §3.3: UI and audio as observers)."
     },
     {
       "name": "IVariantPresenter",
@@ -28584,6 +28584,73 @@
       "summary": "Renders a hexagonal board: axial ⇄ pixel conversion for pointy hexagons (a position is [q, r]; adapted from Red Blob Games, \"Hexagonal Grids\", https://www.redblobgames.com/grids/hexagons/), each cell's fills as layers and its label, and a symbol per palette key when the preference asks for it (FR-18)."
     },
     {
+      "name": "IGameAudio",
+      "kind": "interface",
+      "stereotypes": [
+        "interface"
+      ],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "platform",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "prepare",
+          "parameters": [
+            {
+              "name": "assets",
+              "type": "Set<String>"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "command"
+        },
+        {
+          "name": "play",
+          "parameters": [
+            {
+              "name": "asset",
+              "type": "String"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "generalization",
+          "target": "IAudioOutput",
+          "targetType": "IAudioOutput",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        }
+      ],
+      "patterns": [
+        {
+          "pattern": "Facade",
+          "role": "Facade interface"
+        }
+      ],
+      "traces": [
+        "FR-09"
+      ],
+      "invariant": null,
+      "summary": "The audio as the screens see it: besides the switches that the preferences use cases apply (IAudioOutput), it keeps a set of sounds loaded and plays one, if the effects are on."
+    },
+    {
       "name": "AudioManager",
       "kind": "class",
       "stereotypes": [],
@@ -28595,20 +28662,14 @@
       "typeParameters": [],
       "attributes": [
         {
-          "name": "cues",
-          "type": "Map<String, String>",
-          "visibility": "private",
-          "static": false
-        },
-        {
           "name": "effects",
-          "type": "ISoundPlayer",
+          "type": "IEffectsPlayer",
           "visibility": "private",
           "static": false
         },
         {
           "name": "music",
-          "type": "ISoundPlayer",
+          "type": "IMusicPlayer",
           "visibility": "private",
           "static": false
         },
@@ -28642,16 +28703,12 @@
           "name": "AudioManager",
           "parameters": [
             {
-              "name": "cues",
-              "type": "Map<String, String>"
-            },
-            {
               "name": "effects",
-              "type": "ISoundPlayer"
+              "type": "IEffectsPlayer"
             },
             {
               "name": "music",
-              "type": "ISoundPlayer"
+              "type": "IMusicPlayer"
             },
             {
               "name": "musicAsset",
@@ -28665,11 +28722,11 @@
           "kind": "constructor"
         },
         {
-          "name": "onSessionUpdated",
+          "name": "applyPreferences",
           "parameters": [
             {
-              "name": "update",
-              "type": "SessionUpdate"
+              "name": "preferences",
+              "type": "Preferences"
             }
           ],
           "returns": "void",
@@ -28679,11 +28736,25 @@
           "kind": "command"
         },
         {
-          "name": "applyPreferences",
+          "name": "prepare",
           "parameters": [
             {
-              "name": "preferences",
-              "type": "Preferences"
+              "name": "assets",
+              "type": "Set<String>"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "play",
+          "parameters": [
+            {
+              "name": "asset",
+              "type": "String"
             }
           ],
           "returns": "void",
@@ -28715,17 +28786,8 @@
       "relations": [
         {
           "type": "realization",
-          "target": "IAudioOutput",
-          "targetType": "IAudioOutput",
-          "label": null,
-          "multiplicity": null,
-          "role": null,
-          "bindings": null
-        },
-        {
-          "type": "realization",
-          "target": "ISessionListener",
-          "targetType": "ISessionListener",
+          "target": "IGameAudio",
+          "targetType": "IGameAudio",
           "label": null,
           "multiplicity": null,
           "role": null,
@@ -28733,8 +28795,8 @@
         },
         {
           "type": "association",
-          "target": "ISoundPlayer",
-          "targetType": "ISoundPlayer",
+          "target": "IEffectsPlayer",
+          "targetType": "IEffectsPlayer",
           "label": null,
           "multiplicity": "1",
           "role": "effects",
@@ -28742,8 +28804,8 @@
         },
         {
           "type": "association",
-          "target": "ISoundPlayer",
-          "targetType": "ISoundPlayer",
+          "target": "IMusicPlayer",
+          "targetType": "IMusicPlayer",
           "label": null,
           "multiplicity": "1",
           "role": "music",
@@ -28758,23 +28820,17 @@
         {
           "pattern": "Singleton",
           "role": "Singleton"
-        },
-        {
-          "pattern": "Observer",
-          "role": "ConcreteObserver"
         }
       ],
       "traces": [
         "FR-09",
-        "C-06",
-        "NFR-02",
-        "MD-16"
+        "NFR-02"
       ],
       "invariant": null,
-      "summary": "Facade over the audio subsystem (two ISoundPlayers over AudioPlayers, an external package): the use cases see only IAudioOutput. As an ISessionListener it plays the cue of the strongest effect kind of a session update (cues: event kind → asset, strongest first, given by the composition root with the entries of every variant; unknown kinds play nothing), when the effects are on. applyPreferences keeps the two switches and starts or stops the looping music (none while musicAsset is empty); appHidden stops it while the app is hidden and appShown plays it again. Singleton by injection (assignment §3.3 names AudioManager): one audio output for the whole app, created once by the composition root."
+      "summary": "Facade over the audio subsystem (the players of the effects and of the music, over an external package): the use cases see only IAudioOutput and the sounds of the game only IGameAudio. applyPreferences keeps the two switches and starts or stops the looping music (none while musicAsset is empty); appHidden stops it while the app is hidden and appShown plays it again; play does nothing while the effects are off. Singleton by injection (assignment §3.3 names AudioManager): one audio output for the whole app, created once by the composition root."
     },
     {
-      "name": "ISoundPlayer",
+      "name": "IEffectsPlayer",
       "kind": "interface",
       "stereotypes": [
         "interface"
@@ -28788,6 +28844,20 @@
       "attributes": [],
       "operations": [
         {
+          "name": "prepare",
+          "parameters": [
+            {
+              "name": "assets",
+              "type": "Set<String>"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "command"
+        },
+        {
           "name": "play",
           "parameters": [
             {
@@ -28800,7 +28870,36 @@
           "static": false,
           "abstract": true,
           "kind": "command"
-        },
+        }
+      ],
+      "literals": [],
+      "relations": [],
+      "patterns": [
+        {
+          "pattern": "Facade",
+          "role": "Subsystem"
+        }
+      ],
+      "traces": [
+        "FR-09"
+      ],
+      "invariant": null,
+      "summary": "The effects that AudioManager plays: keep a set of sounds loaded, play one over the others. It hides the audio package so AudioManager is tested with a fake."
+    },
+    {
+      "name": "IMusicPlayer",
+      "kind": "interface",
+      "stereotypes": [
+        "interface"
+      ],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "platform",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
         {
           "name": "loop",
           "parameters": [
@@ -28837,10 +28936,97 @@
         "FR-09"
       ],
       "invariant": null,
-      "summary": "One channel of sound driven by AudioManager (the effects or the music): play an asset once, loop it, stop. It hides the audio package so AudioManager is tested with a fake."
+      "summary": "The music that AudioManager plays: loop one file, stop. It hides the audio package so AudioManager is tested with a fake."
     },
     {
-      "name": "AudioplayersSoundPlayer",
+      "name": "AudioplayersEffectsPlayer",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "platform",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "voices",
+          "type": "Map<String, List<Future<AudioPlayer>>>",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "turns",
+          "type": "Map<String, int>",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "AudioplayersEffectsPlayer",
+          "parameters": [],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "prepare",
+          "parameters": [
+            {
+              "name": "assets",
+              "type": "Set<String>"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "play",
+          "parameters": [
+            {
+              "name": "asset",
+              "type": "String"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "realization",
+          "target": "IEffectsPlayer",
+          "targetType": "IEffectsPlayer",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        }
+      ],
+      "patterns": [
+        {
+          "pattern": "Adapter",
+          "role": "Adapter"
+        }
+      ],
+      "traces": [
+        "FR-09"
+      ],
+      "invariant": null,
+      "summary": "The effects over the audio package (audioplayers) in its low latency mode: one loaded player per sound, and up to three that take turns for a sound that comes back, so it does not cut itself. A sound that fails to play is reported in the debug log and never stops the game."
+    },
+    {
+      "name": "AudioplayersMusicPlayer",
       "kind": "class",
       "stereotypes": [],
       "layer": "frameworks",
@@ -28859,7 +29045,7 @@
       ],
       "operations": [
         {
-          "name": "AudioplayersSoundPlayer",
+          "name": "AudioplayersMusicPlayer",
           "parameters": [
             {
               "name": "player",
@@ -28871,20 +29057,6 @@
           "static": false,
           "abstract": false,
           "kind": "constructor"
-        },
-        {
-          "name": "play",
-          "parameters": [
-            {
-              "name": "asset",
-              "type": "String"
-            }
-          ],
-          "returns": "void",
-          "visibility": "public",
-          "static": false,
-          "abstract": false,
-          "kind": "command"
         },
         {
           "name": "loop",
@@ -28914,8 +29086,8 @@
       "relations": [
         {
           "type": "realization",
-          "target": "ISoundPlayer",
-          "targetType": "ISoundPlayer",
+          "target": "IMusicPlayer",
+          "targetType": "IMusicPlayer",
           "label": null,
           "multiplicity": null,
           "role": null,
@@ -28932,7 +29104,412 @@
         "FR-09"
       ],
       "invariant": null,
-      "summary": "An ISoundPlayer over one AudioPlayer of the audio package (audioplayers). A sound that fails to play is reported in the debug log and never stops the game."
+      "summary": "The music over one AudioPlayer of the audio package (audioplayers). A failure is reported in the debug log and never stops the game."
+    },
+    {
+      "name": "GameMoment",
+      "kind": "enum",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "platform",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [],
+      "literals": [
+        "tap",
+        "toggle",
+        "screen",
+        "lift",
+        "take",
+        "target",
+        "drop",
+        "snap",
+        "back",
+        "refill",
+        "trayPiece",
+        "tileLands",
+        "tileLeaves",
+        "blockGone",
+        "orb",
+        "ringLeaves",
+        "line",
+        "combo",
+        "slide",
+        "merge",
+        "greatMerge",
+        "spawn",
+        "goal",
+        "undo",
+        "turn",
+        "columnRises",
+        "figureDone",
+        "star",
+        "lastStar",
+        "won",
+        "lost"
+      ],
+      "relations": [],
+      "patterns": [],
+      "traces": [
+        "FR-09"
+      ],
+      "invariant": null,
+      "summary": "A moment of a game that the player feels, hears or both: each one is given when its animation shows it, not when the engine computes the move."
+    },
+    {
+      "name": "IMomentListener",
+      "kind": "interface",
+      "stereotypes": [
+        "interface"
+      ],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "platform",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "onMoment",
+          "parameters": [
+            {
+              "name": "moment",
+              "type": "GameMoment"
+            },
+            {
+              "name": "step",
+              "type": "int"
+            },
+            {
+              "name": "note",
+              "type": "int"
+            },
+            {
+              "name": "streak",
+              "type": "int"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [],
+      "patterns": [
+        {
+          "pattern": "Observer",
+          "role": "Observer"
+        }
+      ],
+      "traces": [
+        "C-06",
+        "FR-09"
+      ],
+      "invariant": null,
+      "summary": "Who answers the moments of a game: the sound and the vibration. step is the place in a run, note its pitch, or the lines or the value it is about, and streak how many moves in a row did the same."
+    },
+    {
+      "name": "GameFeedback",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "platform",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "listeners",
+          "type": "List<IMomentListener>",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "GameFeedback",
+          "parameters": [
+            {
+              "name": "listeners",
+              "type": "List<IMomentListener>"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "give",
+          "parameters": [
+            {
+              "name": "moment",
+              "type": "GameMoment"
+            },
+            {
+              "name": "step",
+              "type": "int"
+            },
+            {
+              "name": "note",
+              "type": "int"
+            },
+            {
+              "name": "streak",
+              "type": "int"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "association",
+          "target": "IMomentListener",
+          "targetType": "IMomentListener",
+          "label": null,
+          "multiplicity": "0..*",
+          "role": "listeners",
+          "bindings": null
+        }
+      ],
+      "patterns": [
+        {
+          "pattern": "Observer",
+          "role": "ConcreteSubject"
+        }
+      ],
+      "traces": [
+        "C-06",
+        "FR-09"
+      ],
+      "invariant": null,
+      "summary": "Tells its listeners each GameMoment when the player sees it. The events of a move reach the game view model at once; the screen plays them one by one and gives each moment, without knowing who answers (assignment §3.3: the audio is a listener of the game events)."
+    },
+    {
+      "name": "GameSounds",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "platform",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "audio",
+          "type": "IGameAudio",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "runs",
+          "type": "Map<String, List<String>>",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "GameSounds",
+          "parameters": [
+            {
+              "name": "audio",
+              "type": "IGameAudio"
+            },
+            {
+              "name": "runs",
+              "type": "Map<String, List<String>>"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "prepareFor",
+          "parameters": [
+            {
+              "name": "gameId",
+              "type": "String"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "onMoment",
+          "parameters": [
+            {
+              "name": "moment",
+              "type": "GameMoment"
+            },
+            {
+              "name": "step",
+              "type": "int"
+            },
+            {
+              "name": "note",
+              "type": "int"
+            },
+            {
+              "name": "streak",
+              "type": "int"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "everyAsset",
+          "parameters": [],
+          "returns": "Set<String>",
+          "visibility": "public",
+          "static": true,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "realization",
+          "target": "IMomentListener",
+          "targetType": "IMomentListener",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "IGameAudio",
+          "targetType": "IGameAudio",
+          "label": null,
+          "multiplicity": "1",
+          "role": "audio",
+          "bindings": null
+        }
+      ],
+      "patterns": [
+        {
+          "pattern": "Observer",
+          "role": "ConcreteObserver"
+        }
+      ],
+      "traces": [
+        "FR-09",
+        "C-06"
+      ],
+      "invariant": null,
+      "summary": "Chooses the sound of each moment: the steps of a run rise in one pentatonic scale and a streak raises the wave. runs says, by game id, the sounds of many pitches to have ready when that game opens; the composition root gives it, so a new variant adds a line there."
+    },
+    {
+      "name": "PhoneVibration",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "platform",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "hapticsOn",
+          "type": "bool Function()",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "PhoneVibration",
+          "parameters": [
+            {
+              "name": "hapticsOn",
+              "type": "bool Function()"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "onMoment",
+          "parameters": [
+            {
+              "name": "moment",
+              "type": "GameMoment"
+            },
+            {
+              "name": "step",
+              "type": "int"
+            },
+            {
+              "name": "note",
+              "type": "int"
+            },
+            {
+              "name": "streak",
+              "type": "int"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "realization",
+          "target": "IMomentListener",
+          "targetType": "IMomentListener",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        }
+      ],
+      "patterns": [
+        {
+          "pattern": "Observer",
+          "role": "ConcreteObserver"
+        }
+      ],
+      "traces": [
+        "C-06"
+      ],
+      "invariant": null,
+      "summary": "Makes the phone vibrate at each moment, with the touch of the table of the interface specification, while the vibration of the settings is on."
     },
     {
       "name": "FlutterAssetReader",
@@ -29388,7 +29965,7 @@
             },
             {
               "name": "audio",
-              "type": "IAudioOutput"
+              "type": "IGameAudio"
             },
             {
               "name": "clock",
@@ -29564,6 +30141,15 @@
           "multiplicity": "1",
           "role": "connectivity",
           "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "GameSounds",
+          "targetType": "GameSounds",
+          "label": "creates",
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
         }
       ],
       "patterns": [],
@@ -29574,7 +30160,7 @@
         "NFR-02"
       ],
       "invariant": null,
-      "summary": "The Main component (Martin, ch. 26): creates every object with a single scope (the topology registry with HexTopology, the Mulberry32 generator, the clock, the variant registry, SessionManager, CurrentPlayer, AudioManager with the sound entries of every variant, the database, the repositories, gateways and use cases), loads the Lines catalog (AssetLinesCatalog), picks the board renderer of the registered topology, registers the four variant modules with their configuration (radius, target, odds, catalog), wires the view models and starts the SyncController. The only place that names the variants, the topologies and the generator."
+      "summary": "The Main component (Martin, ch. 26): creates every object with a single scope (the topology registry with HexTopology, the Mulberry32 generator, the clock, the variant registry, SessionManager, CurrentPlayer, AudioManager, the sounds each game has ready, the database, the repositories, gateways and use cases), loads the Lines catalog (AssetLinesCatalog), picks the board renderer of the registered topology, registers the four variant modules with their configuration (radius, target, odds, catalog), wires the view models and starts the SyncController. The only place that names the variants, the topologies and the generator."
     },
     {
       "name": "FigureShape",
@@ -30212,14 +30798,42 @@
           "static": false,
           "abstract": false,
           "kind": "command"
+        },
+        {
+          "name": "prepare",
+          "parameters": [
+            {
+              "name": "assets",
+              "type": "Set<String>"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "play",
+          "parameters": [
+            {
+              "name": "asset",
+              "type": "String"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
         }
       ],
       "literals": [],
       "relations": [
         {
           "type": "realization",
-          "target": "IAudioOutput",
-          "targetType": "IAudioOutput",
+          "target": "IGameAudio",
+          "targetType": "IGameAudio",
           "label": null,
           "multiplicity": null,
           "role": null,
@@ -30237,7 +30851,7 @@
         "C-24"
       ],
       "invariant": null,
-      "summary": "The IAudioOutput of the widget tests and of the root when no audio is passed: it receives the switches and plays nothing, so no test needs the audio plugin. The app passes AudioManager."
+      "summary": "The IGameAudio of the widget tests and of the root when no audio is passed: it receives the switches and plays nothing, so no test needs the audio plugin. The app passes AudioManager."
     },
     {
       "name": "BoardPalette",
@@ -31100,7 +31714,7 @@
     {
       "name": "AudioPlayer",
       "from": "`audioplayers` (FR-09)",
-      "usedBy": "`AudioplayersSoundPlayer` (Adapter: adaptee)"
+      "usedBy": "`AudioplayersEffectsPlayer`, `AudioplayersMusicPlayer` (Adapter: adaptee)"
     },
     {
       "name": "Canvas",

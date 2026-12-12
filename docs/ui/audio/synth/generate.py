@@ -1,161 +1,333 @@
-"""Generates the original music loop and the win and lose jingles of the app.
+"""Renders every sound of the app that the team made, and its music.
 
-The team's own sounds (task 0019): synthesized from scratch with NumPy, no
-samples and no third-party audio, so they need no license or credit.
-Reproducible: `python3 docs/ui/audio/synth/generate.py app/assets/audio`
-writes `music_loop.wav` (19.2 s, 100 BPM, A minor, loops without a seam),
-`jingle_win.wav` and `jingle_lose.wav`, mono 22 050 Hz.
+The team's own sounds (spec 10 of the Onix interface): synthesized from
+scratch in the D major pentatonic and in one room, with no samples and no
+third-party audio, so they need no license or credit. The recipes are the ones
+of the approved prototype, which plays them live; Flutter cannot, so each one
+is a file. Three sounds are Kenney's (CC0, `../*.wav`): here they only take
+the level of the table.
+
+Reproducible, with NumPy and SciPy:
+    python docs/ui/audio/synth/generate.py app/assets/audio
+writes the effects (mono, 44 100 Hz, 16 bits) and `music_loop.wav` (stereo,
+64 s, loops without a seam).
+
+The level of a voice is its gain times the two buses of the prototype
+(0.8 for the effects and 0.9 for the output); the files are played at volume 1.
+The prototype ends in a soft compressor from -14 dBFS up. Only `drop` goes over
+that, by 2 dB, so the files do without it.
 """
-import numpy as np, wave, sys
-SR = 22050
+import os
+import sys
+import wave
 
-def midi(n): return 440.0 * 2 ** ((n - 69) / 12)
+import numpy as np
+from scipy.signal import lfilter, oaconvolve
 
-def env(n, a, d, s, r, length):
-    """ADSR in seconds over a note of `length` seconds (release after)."""
-    t = np.arange(n) / SR
-    e = np.zeros(n)
-    a = max(a, 1e-4)
-    e = np.where(t < a, t / a, e)
-    dm = (t >= a) & (t < a + d)
-    e = np.where(dm, 1 - (1 - s) * (t - a) / max(d, 1e-4), e)
-    sm = (t >= a + d) & (t < length)
-    e = np.where(sm, s, e)
-    rm = t >= length
-    e = np.where(rm, s * np.exp(-(t - length) / max(r, 1e-4) * 5), e)
-    return e
+SR = 44100
+OUTPUT = .8 * .9
+PENTATONIC = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31, 33, 36]
+BELL = [(1, 1), (2.76, .25)]
+MERGE_STAGGER = .025
+TRAY_STAGGER = .09
 
-def osc(kind, f, n, detune=0.0, phase=0.0):
-    t = np.arange(n) / SR
-    ph = (f * (1 + detune) * t + phase) % 1.0
-    if kind == 'sine': return np.sin(2 * np.pi * ph)
-    if kind == 'tri': return 2 * np.abs(2 * ph - 1) - 1
-    if kind == 'saw': return 2 * ph - 1
-    if kind == 'square': return np.where(ph < 0.5, 1.0, -1.0)
-    if kind == 'pulse': return np.where(ph < 0.25, 1.0, -1.0)
 
-def lowpass(x, cutoff):
-    # one-pole, run twice for 12 dB/oct
-    a = np.exp(-2 * np.pi * cutoff / SR)
-    for _ in range(2):
-        y = np.empty_like(x); acc = 0.0
-        for i, v in enumerate(x):
-            acc = (1 - a) * v + a * acc; y[i] = acc
-        x = y
-    return x
+def pitch(semitones):
+    """The frequency [semitones] above D4."""
+    return 293.66 * 2 ** (semitones / 12)
 
-def note(kind, n_midi, dur, amp, a=0.005, d=0.1, s=0.6, r=0.25, cutoff=None, detune=0.0, tail=0.6):
-    n = int((dur + tail) * SR)
-    f = midi(n_midi)
-    x = osc(kind, f, n)
-    if detune:
-        x = (x + osc(kind, f, n, detune) + osc(kind, f, n, -detune)) / 3
-    if cutoff: x = lowpass(x, cutoff)
-    return amp * x * env(n, a, d, s, r, dur)
 
-def add(buf, x, start, wrap=False):
-    i = int(start * SR)
-    for k in range(len(x)):
-        j = i + k
-        if j >= len(buf):
-            if not wrap: break
-            j %= len(buf)
-        buf[j] += x[k]
+def degree(i):
+    """The semitones of the [i]-th step of the pentatonic."""
+    return PENTATONIC[min(max(i, 0), len(PENTATONIC) - 1)]
 
-def add_fast(buf, x, start, wrap=False):
-    i = int(start * SR); end = i + len(x)
-    if end <= len(buf):
-        buf[i:end] += x
-    else:
-        cut = len(buf) - i
-        buf[i:] += x[:cut]
-        if wrap:
-            rest = x[cut:]
-            while len(rest):
-                m = min(len(rest), len(buf)); buf[:m] += rest[:m]; rest = rest[m:]
 
-def noise_hit(dur, amp, cutoff_hi=True):
-    n = int(dur * SR)
-    x = np.random.default_rng(7).uniform(-1, 1, n)
-    x = x - lowpass(x, 6000) if cutoff_hi else lowpass(x, 1200)
-    return amp * x * np.exp(-np.arange(n) / SR / (dur / 5))
+def room():
+    """The impulse of the room: 1.8 s of noise that decays, at the level a
+    Web Audio convolver gives it."""
+    n = int(SR * 1.8)
+    noise = np.random.default_rng(1).uniform(-1, 1, (2, n))
+    impulse = noise * (1 - np.arange(n) / n) ** 3.2
+    return impulse * .00125 / np.sqrt(np.mean(impulse ** 2))
 
-def kick(amp):
-    n = int(0.25 * SR); t = np.arange(n) / SR
-    f = 110 * np.exp(-t * 18) + 45
-    ph = np.cumsum(f) / SR
-    return amp * np.sin(2 * np.pi * ph) * np.exp(-t * 14)
 
-def reverb(x, wet=0.25, circular=False):
-    out = x.copy()
-    for delay, g in [(0.031, .5), (0.047, .42), (0.071, .35), (0.113, .28), (0.163, .2), (0.241, .14)]:
-        d = int(delay * SR)
-        if circular:
-            y = np.roll(x, d) * g
-        else:
-            y = np.zeros_like(x); y[d:] = x[:-d] * g
-        out += wet * y
-    return out
+ROOM = room()
 
-def save(path, x, peak=0.89):
-    x = x / np.max(np.abs(x)) * peak
-    pcm = (x * 32767).astype('<i2')
-    with wave.open(path, 'wb') as w:
-        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(pcm.tobytes())
 
-def jingle_win():
-    buf = np.zeros(int(1.6 * SR))
-    seq = [72, 76, 79, 84]  # C5 E5 G5 C6
-    for i, m in enumerate(seq):
-        add_fast(buf, note('square', m, 0.09 if i < 3 else 0.45, 0.25, d=0.05, s=0.5, r=0.3, cutoff=3500), i * 0.09)
-        add_fast(buf, note('tri', m - 12, 0.09 if i < 3 else 0.45, 0.25, r=0.3), i * 0.09)
-    for m in [79, 84, 88]:   # final chord sparkle
-        add_fast(buf, note('sine', m + 12, 0.3, 0.08, a=0.01, r=0.5), 0.3)
-    return reverb(buf, 0.3)
+# The filters of the Web Audio API (the Audio EQ Cookbook of R.
+# Bristow-Johnson, https://www.w3.org/TR/audio-eq-cookbook/).
+def coefficients(kind, f, q):
+    w = 2 * np.pi * f / SR
+    if kind != 'bandpass':
+        q = 10 ** (q / 20)  # in decibels for these two
+    alpha, c = np.sin(w) / (2 * q), np.cos(w)
+    b = {
+        'lowpass': [(1 - c) / 2, 1 - c, (1 - c) / 2],
+        'highpass': [(1 + c) / 2, -(1 + c), (1 + c) / 2],
+        'bandpass': [alpha, 0, -alpha],
+    }[kind]
+    a = [1 + alpha, -2 * c, 1 - alpha]
+    return np.array(b) / a[0], np.array(a) / a[0]
 
-def jingle_lose():
-    buf = np.zeros(int(1.6 * SR))
-    seq = [(67, 0.16), (63, 0.16), (60, 0.55)]  # G4 Eb4 C4, soft
-    t = 0
-    for m, d in seq:
-        add_fast(buf, note('tri', m, d, 0.35, a=0.01, d=0.1, s=0.6, r=0.35), t)
-        add_fast(buf, note('square', m, d, 0.08, a=0.01, s=0.5, r=0.3, cutoff=1500), t)
-        t += d
-    return reverb(buf, 0.3)
+
+def filtered(x, kind, f, q=1.0):
+    return lfilter(*coefficients(kind, f, q), x)
+
+
+def swept(x, kind, start, end, q):
+    """Like [filtered], while its frequency goes from [start] to [end]."""
+    y = np.zeros(len(x) + 2)
+    x = np.concatenate([[0, 0], x])
+    for i in range(2, len(x)):
+        f = start * (end / start) ** ((i - 2) / (len(x) - 2))
+        b, a = coefficients(kind, f, q)
+        y[i] = (
+            b[0] * x[i] + b[1] * x[i - 1] + b[2] * x[i - 2]
+            - a[1] * y[i - 1] - a[2] * y[i - 2]
+        )
+    return y[2:]
+
+
+class Sound:
+    """The voices and noises of one sound, dry and sent to the room."""
+
+    def __init__(self, seconds=6, loops=False):
+        self.dry = np.zeros(int(SR * seconds))
+        self.sent = np.zeros(int(SR * seconds))
+        self.loops = loops
+        self.noise_seed = np.random.default_rng(7)
+
+    def _add(self, x, at, send):
+        where = np.arange(len(x)) + int(at * SR)
+        if self.loops:
+            where %= len(self.dry)
+        np.add.at(self.dry, where, x)
+        np.add.at(self.sent, where, x * send)
+
+    def voice(self, f, kind='sine', a=.004, d=.18, g=.2, t=0, glide=None,
+              lp=None, send=.25, parts=((1, 1),)):
+        s = np.arange(int((a + d + .05) * SR)) / SR
+        fall = np.clip((s - a) / d, 0, 1)
+        envelope = np.where(s < a, g * s / a, g * (.0001 / g) ** fall)
+        # The phase is the integral of the frequency, which may glide.
+        sweep = min(d, .09)
+        rate = np.ones_like(s) if glide is None else (
+            (glide / f) ** np.clip(s / sweep, 0, 1))
+        turns = np.concatenate([[0], np.cumsum(rate)[:-1]]) / SR
+        x = np.zeros_like(s)
+        for ratio, amount in parts:
+            wave_ = np.sin(2 * np.pi * f * ratio * turns)
+            if kind == 'triangle':
+                wave_ = 2 / np.pi * np.arcsin(wave_)
+            x += amount * wave_
+        x *= envelope
+        self._add(filtered(x, 'lowpass', lp) if lp else x, t, send)
+
+    def noise(self, d=.03, f=2000, to=None, q=1, g=.08, kind='bandpass'):
+        n = int(np.ceil(SR * (d + .02)))
+        x = self.noise_seed.uniform(-1, 1, n)
+        x = swept(x, kind, f, to, q) if to else filtered(x, kind, f, q)
+        fall = np.clip(np.arange(n) / SR / d, 0, 1)
+        self._add(x * g * (.0001 / g) ** fall, 0, 0)
+
+    def stereo(self):
+        """What the two speakers give, at the level of the output."""
+        sides = []
+        for side in ROOM:
+            if self.loops:
+                tail = np.fft.irfft(
+                    np.fft.rfft(self.sent)
+                    * np.fft.rfft(side, len(self.sent)), len(self.sent))
+            else:
+                tail = oaconvolve(self.sent, side)[:len(self.dry)]
+            sides.append((self.dry + .2 * tail) * OUTPUT)
+        return np.array(sides)
+
+    def mono(self):
+        """One channel, cut where it can no longer be heard."""
+        x = self.stereo().mean(axis=0)
+        end = np.flatnonzero(np.abs(x) > 10 ** (-80 / 20))[-1] + 1
+        fade = min(end, int(.01 * SR))
+        x = x[:end]
+        x[-fade:] *= np.linspace(1, 0, fade)
+        return x
+
+
+# ── The recipes of table 10.3 ────────────────────────────────────────────
+def lift(s):
+    s.voice(pitch(19), a=.002, d=.05, g=.07, send=.1)
+    s.noise(d=.008, f=2500, g=.05)
+
+
+def drop(s):
+    s.voice(pitch(-7), 'triangle', glide=pitch(-12), d=.16, g=.34, lp=1400,
+            send=.15)
+    s.noise(d=.025, f=900, kind='lowpass', g=.14)
+
+
+def back(s):
+    s.voice(pitch(-5), 'triangle', glide=pitch(-7), d=.08, g=.12, lp=900,
+            send=.1)
+    s.voice(pitch(-10), 'triangle', t=.07, d=.09, g=.1, lp=900, send=.1)
+
+
+def refill(s):
+    for i, st in enumerate([9, 12, 14]):
+        s.voice(pitch(st), t=i * TRAY_STAGGER, d=.14, g=.07, send=.3)
+
+
+def land(step):
+    def play(s):
+        f = pitch(degree(step) + 7)
+        s.voice(f, d=.2, g=.15, send=.2)
+        s.voice(f * 4, d=.04, g=.05, send=0)
+    return play
+
+
+def pop(step, up):
+    return lambda s: s.voice(pitch(degree(step) + 12 + up), d=.12, g=.06,
+                             send=.35, parts=[(1, 1), (2.76, .35)])
+
+
+def bloom(s):
+    s.voice(pitch(-12), a=.02, d=.7, g=.16, lp=700, send=.4,
+            parts=[(1, 1), (1.5, .4), (2, .3)])
+
+
+def orb(s):
+    s.voice(pitch(24), d=.5, g=.06, send=.5, parts=BELL)
+    s.voice(pitch(28), t=.06, d=.45, g=.045, send=.5, parts=BELL)
+
+
+def chord(notes):
+    def play(s):
+        for i, st in enumerate([12, 16, 19, 21][:notes]):
+            s.voice(pitch(st), t=i * .03, d=.9, g=.07, send=.5, parts=BELL)
+    return play
+
+
+def swish(s):
+    s.noise(d=.11, f=1200, to=2400, q=.7, g=.05)
+
+
+def merge(value):
+    def play(s):
+        f = pitch(degree(value.bit_length() - 2))
+        s.voice(f, 'triangle', d=.16, g=.16, lp=2600, send=.25)
+        s.voice(f * 2, d=.08, g=.05, send=0)
+        if value >= 256:
+            s.voice(f * 2, d=.5, g=.04, send=.5, parts=[(2.76, 1)])
+            s.voice(f / 2, d=.3, g=.1, send=.1)
+    return play
+
+
+def spawn(s):
+    s.voice(1760, d=.02, g=.025, send=0)
+
+
+def target(s):
+    for i, st in enumerate([12, 19, 24, 28]):
+        s.voice(pitch(st), t=i * .06, d=1.2, g=.07, send=.6, parts=BELL)
+
+
+def undo(s):
+    s.voice(pitch(9), 'triangle', glide=pitch(2), d=.14, g=.09, lp=1800,
+            send=.15)
+
+
+def snap(s):
+    s.voice(pitch(24), d=.05, g=.09, send=.2)
+    s.voice(pitch(14), 'triangle', d=.08, g=.1, send=.2)
+    s.noise(d=.01, f=5000, kind='highpass', g=.05)
+
+
+def remove(s):
+    s.voice(pitch(-12), 'triangle', glide=pitch(-7), d=.09, g=.12, lp=1200,
+            send=.1)
+
+
+def win(s):
+    for i, st in enumerate([12, 16, 19, 24]):
+        s.voice(pitch(st), t=i * .11, d=1, g=.08, send=.55, parts=BELL)
+    for st in [0, 7]:
+        s.voice(pitch(st), a=.25, d=1.6, g=.05, lp=1200, send=.5)
+
+
+def star(i):
+    return lambda s: s.voice(pitch([19, 21, 24][i]), d=.7, g=.09, send=.5,
+                             parts=BELL)
+
+
+def lose(s):
+    for i, (st, d) in enumerate([(7, .32), (4, .36), (0, .6)]):
+        s.voice(pitch(st), 'triangle', t=i * .26, d=d, g=.08 - i * .01,
+                lp=1100, send=.3)
+
+
+EFFECTS = {
+    'lift': lift, 'drop': drop, 'back': back, 'refill': refill,
+    'bloom': bloom, 'orb': orb, 'chord_2': chord(3), 'chord_3': chord(4),
+    'swish': swish, 'spawn': spawn, 'target': target, 'undo': undo,
+    'snap': snap, 'remove': remove, 'win': win, 'lose': lose,
+    **{f'land_{i:02}': land(i) for i in range(14)},
+    **{f'pop_s{up}_{i:02}': pop(i, up) for up in (0, 2, 4, 6)
+       for i in range(10)},
+    **{f'merge_{2 ** i:04}': merge(2 ** i) for i in range(1, 15)},
+    **{f'star_{i + 1}': star(i) for i in range(3)},
+}
+
+# Kenney's, with the level of the table in dBFS.
+KEPT = {'click_002': -23, 'toggle_001': -23, 'tick_002': -27}
+
 
 def music():
-    bpm = 100; beat = 60 / bpm; bars = 8; L = bars * 4 * beat
-    buf = np.zeros(int(L * SR))
-    # Am F C G, two bars each
-    chords = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]]
-    roots = [45, 41, 48, 43]
-    for b in range(bars):
-        ch = chords[(b // 2) % 4]; root = roots[(b // 2) % 4]
-        bar0 = b * 4 * beat
-        if b % 2 == 0:  # pad over two bars
-            for m in ch:
-                add_fast(buf, note('saw', m, 8 * beat - 0.2, 0.05, a=0.6, d=0.5, s=0.8, r=0.8, cutoff=900, detune=0.004, tail=1.2), bar0, wrap=True)
-        for k in range(8):  # bass eighths, root and octave
-            m = root if k % 4 != 3 else root + 12
-            add_fast(buf, note('tri', m - 12 + 12, beat / 2 * 0.8, 0.22, d=0.08, s=0.5, r=0.08, tail=0.15), bar0 + k * beat / 2, wrap=True)
-        arp = ch + [ch[0] + 12]
-        for k in range(8):  # pluck arpeggio sixteenth-ish (eighths)
-            m = arp[[0, 1, 2, 3, 2, 1, 2, 3][k]] + 12
-            add_fast(buf, note('pulse', m, 0.06, 0.07, d=0.06, s=0.2, r=0.12, cutoff=2600, tail=0.3), bar0 + k * beat / 2, wrap=True)
-        for k in range(4):  # drums
-            if k in (0, 2): add_fast(buf, kick(0.35), bar0 + k * beat, wrap=True)
-            add_fast(buf, noise_hit(0.05, 0.05), bar0 + k * beat + beat / 2, wrap=True)
-    melody = [(76, 0, 1.5), (74, 1.5, .5), (72, 2, 2), (72, 4, 1), (69, 5, 1), (72, 6, 2),
-              (71, 8, 1.5), (72, 9.5, .5), (74, 10, 2), (76, 12, 3), (74, 15, 1),
-              (76, 16, 1.5), (79, 17.5, .5), (77, 18, 2), (76, 20, 1), (72, 21, 1), (74, 22, 2),
-              (71, 24, 2), (72, 26, 1), (74, 27, 1), (71, 28, 4)]
-    for m, st, d in melody:
-        add_fast(buf, note('square', m, d * beat * 0.9, 0.06, a=0.02, d=0.2, s=0.5, r=0.3, cutoff=2000, detune=0.002, tail=0.6), st * beat, wrap=True)
-    return reverb(buf, 0.22, circular=True), L
+    """An ambient pad in D major: four chords of 4 s, four times, with loose
+    notes of a felt piano that the seed fixes."""
+    s = Sound(64, loops=True)
+    luck = np.random.default_rng(2026)
+    chords = [
+        [-12, 7, 11, 14, 16], [-15, 4, 7, 11, 12], [-19, 0, 4, 9],
+        [-17, 2, 4, 9, 12],
+    ]
+    for i in range(16):
+        for st in chords[i % 4]:
+            for cents in (-4, 4):
+                s.voice(pitch(st) * 2 ** (cents / 1200), a=1.2, d=4.6,
+                        g=.025, lp=900, send=.6, t=4 * i)
+        if luck.random() < .7:
+            s.voice(pitch(PENTATONIC[5 + luck.integers(7)]), 'triangle',
+                    a=.01, d=1.4, g=.03, lp=1800, send=.6,
+                    t=4 * i + 1 + 2 * luck.random())
+    x = s.stereo()
+    # So quiet a sound needs dither to fade without steps.
+    return x + (luck.random(x.shape) - luck.random(x.shape)) / 32768
 
-np.random.seed(1)
-save(sys.argv[1] + '/jingle_win.wav', jingle_win())
-save(sys.argv[1] + '/jingle_lose.wav', jingle_lose(), peak=0.7)
-m, L = music()
-save(sys.argv[1] + '/music_loop.wav', m, peak=0.6)
-print('music seconds', L)
+
+def write(path, x, rate=SR):
+    x = np.atleast_2d(x)
+    with wave.open(path, 'wb') as file:
+        file.setnchannels(len(x))
+        file.setsampwidth(2)
+        file.setframerate(rate)
+        file.writeframes(
+            np.round(x.T * 32767).clip(-32768, 32767).astype('<i2').tobytes())
+
+
+def kept(name, level):
+    source = os.path.join(os.path.dirname(__file__), '..', f'{name}.wav')
+    with wave.open(source, 'rb') as file:
+        assert file.getsampwidth() == 2
+        x = np.frombuffer(file.readframes(file.getnframes()), '<i2')
+        x = x.reshape(-1, file.getnchannels()).mean(axis=1)
+        return x / np.abs(x).max() * 10 ** (level / 20), file.getframerate()
+
+
+if __name__ == '__main__':
+    folder = sys.argv[1]
+    for name, recipe in EFFECTS.items():
+        sound = Sound()
+        recipe(sound)
+        write(os.path.join(folder, f'{name}.wav'), sound.mono())
+    for name, level in KEPT.items():
+        write(os.path.join(folder, f'{name}.wav'), *kept(name, level))
+    write(os.path.join(folder, 'music_loop.wav'), music())

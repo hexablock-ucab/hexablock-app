@@ -690,6 +690,9 @@ class _GameScreenState extends State<GameScreen>
     } else {
       await _wait(OnixMotion.winDelay);
     }
+    if (!lost && mounted && _ending != null) {
+      _feel(GameMoment.won);
+    }
     if (mounted && _ending != null) {
       setState(() {});
       unawaited(_endingController.forward(from: 0));
@@ -965,7 +968,7 @@ class _GameScreenState extends State<GameScreen>
 
   void _hold(_ActiveDrag drag, Offset pointerGlobal, SessionView view) {
     _hoverKey = '';
-    _feel(GameMoment.lift);
+    _feel(drag.fromBoard ? GameMoment.take : GameMoment.lift);
     if (MediaQuery.disableAnimationsOf(context)) {
       _liftController.value = 1;
     } else {
@@ -1414,7 +1417,7 @@ class _GameScreenState extends State<GameScreen>
       case CueKind.tileLeaves:
         final at = board.stackTileCentre(cue.cells.single, cue.level);
         _effects.burst(_onLayer(at), color);
-        _feel(GameMoment.tileLeaves, step: cue.step);
+        _feel(GameMoment.tileLeaves, step: cue.step, note: cue.step);
       case CueKind.cellLeaves:
         final at = board.centreOf(cue.cells.single);
         _effects.burst(
@@ -1457,7 +1460,10 @@ class _GameScreenState extends State<GameScreen>
         );
       case CueKind.tileMerges:
         final great = cue.amount >= MergeSlide.great;
-        _feel(great ? GameMoment.greatMerge : GameMoment.merge);
+        _feel(
+          great ? GameMoment.greatMerge : GameMoment.merge,
+          note: cue.amount,
+        );
         if (great) {
           _effects.sparks(
             _onLayer(
@@ -1472,11 +1478,22 @@ class _GameScreenState extends State<GameScreen>
       case CueKind.tilesMerged:
         _giveMergedPoints(cue, color, move);
       case CueKind.pieceEnters:
+        if (cue.step == 0) {
+          _feel(GameMoment.refill);
+        }
         _feel(GameMoment.trayPiece, step: cue.step);
       case CueKind.tileLands:
-        _feel(GameMoment.tileLands, step: cue.step);
-      case CueKind.linesStruck || CueKind.tileSpawns:
-        break;
+        // The first tiles of a stack share the lowest note.
+        _feel(GameMoment.tileLands, step: cue.step, note: cue.level - 3);
+      case CueKind.linesStruck:
+        final combo = cue.amount >= 2 || _streak > 1;
+        _feel(combo ? GameMoment.combo : GameMoment.line, note: cue.amount);
+      case CueKind.ringLeaves:
+        _feel(GameMoment.ringLeaves, note: cue.step, streak: _streak);
+      case CueKind.columnRises:
+        _feel(GameMoment.columnRises, note: cue.step);
+      case CueKind.tileSpawns:
+        _feel(GameMoment.spawn);
     }
   }
 
@@ -1515,8 +1532,17 @@ class _GameScreenState extends State<GameScreen>
   /// The effect of a move that reaches the target of the game.
   static const String _goalKind = 'target-reached';
 
-  void _feel(GameMoment moment, {int step = 0}) =>
-      widget.feedback.give(moment, step: step);
+  void _feel(GameMoment moment, {int step = 0, int note = 0, int streak = 1}) =>
+      widget.feedback.give(moment, step: step, note: note, streak: streak);
+
+  /// The streak the HUD shows, or 1 without one.
+  int get _streak {
+    final shown = widget.viewModel.view?.stats
+        .where((stat) => stat.labelKey == 'hudStreak')
+        .map((stat) => stat.value)
+        .firstOrNull;
+    return int.tryParse(shown?.replaceAll('×', '') ?? '') ?? 1;
+  }
 
   /// Whether [game] was left or played again while one of its animations ran.
   bool _isOver(int game) => !mounted || game != _game;
@@ -1866,10 +1892,7 @@ class _GameScreenState extends State<GameScreen>
       reduced: reduced,
     );
     setState(() => _wave = wave);
-    _waveController.duration = wave.duration;
-    _waved = _waveController.forward(from: 0).orCancel.catchError((_) {}).then((
-      _,
-    ) {
+    _waved = _playMotion(_waveController, wave.duration, wave.cues).then((_) {
       if (mounted) {
         _feel(GameMoment.figureDone);
         setState(() => _wave = null);
@@ -2086,7 +2109,6 @@ class _GameScreenState extends State<GameScreen>
         ? null
         : '${strings.text('hudStreak')} $streak';
     final combo = lines >= 2 || streakText != null;
-    _feel(combo ? GameMoment.combo : GameMoment.line);
     if (!combo) {
       return;
     }
@@ -2285,6 +2307,7 @@ class _GameScreenState extends State<GameScreen>
               onStar: (star, {required last}) => _feel(
                 last ? GameMoment.lastStar : GameMoment.star,
                 step: star,
+                note: star,
               ),
               leaveKey: _levelNumber == null ? 'actionHome' : 'actionLevels',
               onNext: () => unawaited(_playNextLevel()),
