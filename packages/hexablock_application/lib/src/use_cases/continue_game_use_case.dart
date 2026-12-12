@@ -12,10 +12,10 @@ import '../session/start_result.dart';
 import '../variants/playable_session.dart';
 import '../variants/variant_registry.dart';
 
-/// Continues one game of the current player: resumes its saved game when its variant saves games
-/// and one is stored, or starts again its last level played (FR-16, FR-19).
-/// A save whose level left the catalog, or that its codec refuses, is
-/// discarded.
+/// Continues one game of the current player: resumes its saved game when its
+/// variant saves games and one is stored, or starts again its last level played
+/// (FR-16, FR-19). A save whose level left the catalog, or that its codec
+/// refuses, is discarded.
 ///
 /// When the game is not the last one played and has nothing saved, an
 /// endless game starts anew and a level game starts at its first level,

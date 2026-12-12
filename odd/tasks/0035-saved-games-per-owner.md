@@ -60,7 +60,7 @@ node --test "tool/**/*.test.mjs"
 | S2 | Both files: `…_when_an_account_signs_in_again`, `…_when_its_account_signs_back_in`; `should_keep_one_saved_game_per_owner_when_they_play_the_same_variant` in drift | Pass |
 | S3 | `should_keep_the_guest_game_apart_when_an_account_signs_in`, `should_offer_the_guest_game_again_when_the_account_signs_out` | Pass |
 | S4 | `should_save_for_whoever_started_the_game_when_the_account_changes_before_leaving` / `…_pausing`, `should_keep_the_saved_game_of_the_new_account_when_a_game_started_by_another_ends` | Pass |
-| S5 | Two migration tests in `drift_persistence_test.dart`, from version 1 and from version 2 | Pass |
+| S5 | Migration tests in `drift_persistence_test.dart`, from version 1 and from version 2, and one that stops the upgrade halfway | Pass |
 
 Mutation check: with the drift repository ignoring the owner, both app tests and four drift tests fail; with `SessionManager` not keeping the owner, six use-case tests fail.
 
@@ -68,7 +68,7 @@ Mutation check: with the drift repository ignoring the owner, both app tests and
 
 - Adopt the guest's game when signing in, with confirmation? Applied: no (ADR-0009 §6).
 - FR-16 says "one saved game per variant". The ADR reads it as one per owner and variant. Making the requirement say so means the same change in both repositories.
-- When the account changes during a game, the saved game stays with whoever opened it, but the *result* still goes to the account signed in when the game ends (`ApplyMoveUseCase`, existing behavior).
+- When the account changes during a game, the saved game stays with whoever opened it, but the *result* still goes to the account signed in when the game ends (`ApplyMoveUseCase`, existing behavior; ADR-0009 §5 and §6).
 - The images of `class-diagram-adapters`, `class-diagram-application` and `class-diagram-application-ports` need PlantUML, which this machine does not have.
 
 ## Next step
@@ -81,3 +81,4 @@ Review the pull request and answer the open questions; render the three images.
 - 2026-12-12 — Task brief of 2026-12-11 (prompt): "En un teléfono: inicia sesión en la cuenta A, deja partidas a medias, cierra sesión, inicia sesión en la cuenta B y B carga las partidas de A. […] Regla primero, en una enmienda al ADR-0009 […]: la clave pasa a (propietario, `game_id`), propietario = `userId` o invitado. Cada cuenta ve solo sus partidas guardadas; las del invitado quedan separadas y vuelven al jugar como invitado; cerrar sesión no borra nada; una partida guardada es un único estado en curso y no se fusiona […]. Compara en el ADR la alternativa de adoptar la partida del invitado al iniciar sesión […]; recomienda una. Si dudas, aplica la estricta y deja la duda en 'Preguntas abiertas para Eduard'."
 - 2026-12-12 — Decision by the AI under the brief (strict rule when in doubt): the guest's game is not adopted; a game belongs to whoever opened it, because the settings of an open game lead to the account screen; `last_played` also gets an owner, because "Continue" (FR-19) showed the other account's game too.
 - 2026-12-12 — Red commit `4b89749`, green commit `2abd9e8`.
+- 2026-12-12 — `architecture-reviewer`: approve with suggestions, no blocker. Applied: ADR §6 says who receives the result of a finished game; a test of an interrupted upgrade. Not applied: passing the owner from `ContinueGameUseCase` to `StartGameUseCase` (a token that expires between the two calls only starts the new game as the guest) and making the player of `ListGamesUseCase` required (the app always passes it).

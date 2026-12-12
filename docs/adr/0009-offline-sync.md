@@ -90,7 +90,7 @@ Building on ADR-0007, all local persistence stays behind layer-2 ports in `packa
 - A saved game is keyed by **(owner, `gameId`)** and the last game played by **owner**. The owner is the one of §5: the `userId` of a valid session, or the guest. "One saved game per variant" (FR-16) means one per owner and variant.
 - Each owner sees, continues, replaces and discards **only its own** saved games. The guest's stay apart while an account is signed in and are offered again when the player plays as a guest.
 - Signing in, signing out or a `401` deletes and moves nothing: each account finds its games when it signs in again on that device.
-- A game belongs to **whoever opened it**. If the account changes while the game is open (sign-in from the settings, an expired token), then pausing, leaving or ending it still acts on the saved game of the owner who opened it, so a game never changes hands by accident.
+- A game belongs to **whoever opened it**. If the account changes while the game is open (sign-in from the settings, an expired token), then pausing, leaving or ending it still acts on the saved game of the owner who opened it, so a saved game never changes hands by accident. The *result* of a finished game keeps following §5: it is recorded for the player who is signed in when the game ends, or for the guest.
 - A saved game is one state in progress, so it is **never merged**, neither between two accounts nor between the guest and an account. There is no better half of two boards to keep. Progress and records are different: the API merges them with `RANK-1` (§2), which keeps the better score or the better stars.
 - Saved games stay on the device and are never sent to the API (§1); the API contract does not change.
 

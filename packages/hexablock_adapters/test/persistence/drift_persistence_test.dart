@@ -99,6 +99,39 @@ void main() {
         isFalse,
       );
     });
+
+    test(
+      'should_leave_the_old_table_whole_when_an_upgrade_stops_halfway',
+      () async {
+        // Without its last-played table the upgrade fails after it has already
+        // changed the saved games.
+        late List<Object?> Function() columnsOfTheSavedGames;
+        final old = AppDatabase(
+          NativeDatabase.memory(
+            setup: (raw) {
+              raw
+                ..execute(
+                  'CREATE TABLE saved_games ('
+                  'game_id TEXT NOT NULL PRIMARY KEY, payload TEXT NOT NULL)',
+                )
+                ..execute("INSERT INTO saved_games VALUES ('hexa-lines', 'x')")
+                ..execute('PRAGMA user_version = 1');
+              columnsOfTheSavedGames = () => [
+                for (final row in raw.select('PRAGMA table_info(saved_games)'))
+                  row['name'],
+              ];
+            },
+          ),
+        );
+        addTearDown(old.close);
+
+        final opening = DriftSavedGameRepository(old)
+            .hasSaved(ProgressOwner.guest(), 'hexa-lines');
+
+        await expectLater(opening, throwsA(anything));
+        expect(columnsOfTheSavedGames(), ['game_id', 'payload']);
+      },
+    );
   });
 
   group('DriftProgressRepository', () {
