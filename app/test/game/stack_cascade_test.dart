@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hexablock_app/game/motion_cue.dart';
 import 'package:hexablock_app/game/stack_cascade.dart';
 import 'package:hexablock_application/hexablock_application.dart';
 
@@ -58,6 +59,37 @@ void main() {
     expect(frame.loose, hasLength(10));
     expect(frame.loose.every((t) => t.light > 0 && t.scale == 1), isTrue);
   });
+
+  test('should_cue_each_tile_as_it_lands_when_a_stack_is_transferred', () {
+    final cascade = StackCascade(_before, _effects);
+
+    final landing = cascade.cues.where((c) => c.kind == CueKind.tileLands);
+
+    expect(
+      [for (final c in landing.take(3)) (c.at.inMilliseconds, c.level, c.step)],
+      [(260, 9, 0), (305, 10, 1), (350, 11, 2)],
+    );
+  });
+
+  test(
+    'should_cue_the_tiles_from_the_top_and_then_the_block_when_one_is_removed',
+    () {
+      final cascade = StackCascade(_before, _effects);
+
+      final leaving = cascade.cues
+          .where((c) => c.kind == CueKind.tileLeaves)
+          .take(10);
+      final gone = cascade.cues.firstWhere((c) => c.kind == CueKind.blockGone);
+
+      expect(leaving.first.at, const Duration(milliseconds: 550));
+      expect(
+        [for (final c in leaving) c.level],
+        [for (var level = 11; level >= 2; level--) level],
+      );
+      expect(gone.at, const Duration(milliseconds: 1200));
+      expect((gone.level, gone.fill, gone.amount), (2, 'c', 10));
+    },
+  );
 }
 
 CellView _cell(int q, int r, String fills) =>

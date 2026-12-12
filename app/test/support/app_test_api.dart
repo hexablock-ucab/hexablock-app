@@ -10,6 +10,7 @@ import 'package:hexablock_app/composition_root.dart';
 import 'package:hexablock_app/game/dragged_piece.dart';
 import 'package:hexablock_app/game/game_screen.dart';
 import 'package:hexablock_app/game/game_stage.dart';
+import 'package:hexablock_app/game/stage_effects.dart';
 import 'package:hexablock_app/l10n/app_strings.dart';
 import 'package:hexablock_app/screen_keys.dart';
 import 'package:hexablock_app/theme/onix_motion.dart';
@@ -567,6 +568,86 @@ class AppTestApi {
       await _tester.pumpAndSettle();
     }
   }
+
+  /// How many cells tray piece [slot] has.
+  int howManyCellsHasTrayPiece(int slot) =>
+      _stage.tray.firstWhere((piece) => piece.slot == slot).cells.length;
+
+  /// The player drops tray piece [slot] on the middle of the board and
+  /// [after] passes since the finger lifted.
+  Future<void> whenThePlayerDropsTrayPieceOnTheMiddleAnd(
+    int slot,
+    Duration after,
+  ) async {
+    final piece = _stage.tray.firstWhere((piece) => piece.slot == slot);
+    final gesture = await _tester.startGesture(
+      _tester.getCenter(find.byKey(ScreenKeys.traySlot(slot))),
+    );
+    await _tester.pump();
+    final to = _fingerForBoardCell(const [0, 0], pieceCells: piece.cells);
+    await gesture.moveTo(to);
+    await _tester.pump(const Duration(milliseconds: 16));
+    await gesture.up();
+    await _tester.pump();
+    await _pumpFor(after);
+  }
+
+  String _scoreBefore = '';
+
+  /// The player swipes one way after another until a merge sends its orb to
+  /// the score.
+  Future<void> whenThePlayerSwipesUntilAnOrbFlies() async {
+    const ways = [Offset(40, 0), Offset(24, 42), Offset(-24, 42)];
+    for (var i = 0; i < 60; i++) {
+      _scoreBefore = _statValue('hudScore');
+      final gesture = await _tester.startGesture(
+        _tester.getCenter(find.byKey(ScreenKeys.board)),
+      );
+      await gesture.moveBy(i % 7 == 6 ? -ways.first : ways[i % ways.length]);
+      await gesture.up();
+      for (var frame = 0; frame < 40; frame++) {
+        await _tester.pump(const Duration(milliseconds: 16));
+        if (_effectsLayer.orbsAt.isNotEmpty) {
+          return;
+        }
+      }
+      await _tester.pumpAndSettle();
+    }
+    fail('No swipe merged two tiles.');
+  }
+
+  /// The score of the HUD has not changed with the move that plays.
+  void thenTheScoreIsStillTheOneBefore() =>
+      expect(_statValue('hudScore'), _scoreBefore);
+
+  /// The HUD shows the score the session reports.
+  void thenTheScoreIsTheOneOfTheGame() {
+    final stats = _gameView.stats;
+    final score = stats.firstWhere((s) => s.labelKey == 'hudScore').value;
+    expect(score, isNot(_scoreBefore));
+    expect(_statValue('hudScore'), score);
+  }
+
+  /// [text] floats over the stage.
+  void thenThePointsFloat(String text) =>
+      expect(_effectsLayer.floatsShown.map((f) => f.text), contains(text));
+
+  /// Nothing floats over the stage.
+  void thenNoPointsFloat() => expect(_effectsLayer.floatsShown, isEmpty);
+
+  // The value the HUD shows for [labelKey], under its label.
+  String _statValue(String labelKey) => _tester
+      .widgetList<Text>(
+        find.descendant(
+          of: find.byKey(ScreenKeys.hudFigure(labelKey)),
+          matching: find.byType(Text),
+        ),
+      )
+      .map((text) => text.data ?? text.textSpan!.toPlainText())
+      .elementAt(1);
+
+  StageEffects get _effectsLayer =>
+      _tester.widget<EffectsLayer>(find.byType(EffectsLayer)).effects;
 
   TestGesture? _held;
 

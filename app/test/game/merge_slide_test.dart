@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock_app/game/merge_slide.dart';
+import 'package:hexablock_app/game/motion_cue.dart';
 import 'package:hexablock_application/hexablock_application.dart';
 
 /// Three 2s on a row swipe east: the two nearest the edge merge into a 4 on
@@ -40,6 +41,37 @@ MergeSlide _slide({bool reduced = false}) =>
     MergeSlide(_before, _after, _effects, reduced: reduced);
 
 void main() {
+  test('should_cue_each_merge_and_the_new_tile_when_the_swipe_merges', () {
+    final slide = _slide();
+
+    final cues = slide.cues;
+
+    expect(
+      [for (final c in cues) (c.kind, c.at.inMilliseconds, c.amount)],
+      [
+        (CueKind.tileMerges, 120, 4),
+        (CueKind.tilesMerged, 300, 4),
+        (CueKind.tileSpawns, 380, 0),
+      ],
+    );
+  });
+
+  test('should_widen_a_ring_around_the_tile_when_a_merge_makes_256', () {
+    final slide = MergeSlide(
+      _board({(-1, 0): '128', (0, 0): '128'}),
+      _board({(2, 0): '256', (0, -2): '2'}),
+      _effects,
+    );
+
+    final start = slide.frameAt(const Duration(milliseconds: 146));
+    final later = slide.frameAt(const Duration(milliseconds: 325));
+
+    expect(start.rings.single.progress, closeTo(0, .02));
+    expect(later.rings.single.progress, inExclusiveRange(.8, 1));
+    expect(later.rings.single.at, [2, 0]);
+    expect(_slide().frameAt(const Duration(milliseconds: 200)).rings, isEmpty);
+  });
+
   test('should_end_on_the_board_the_rules_left_when_the_swipe_has_played', () {
     final slide = _slide();
 

@@ -76,4 +76,39 @@ void main() {
       ..thenNoPieceFlies()
       ..thenPieceRotationIsEnabled(0);
   });
+
+  testWidgets('should_float_the_points_and_roll_the_score_when_a_piece_lands', (
+    tester,
+  ) async {
+    final app = AppTestApi(tester).givenAFreshInstallation();
+    await app.whenThePlayerStartsTheApp();
+    await app.whenThePlayerOpensTheGame('hexa-lines');
+    final cells = app.howManyCellsHasTrayPiece(0);
+
+    await app.whenThePlayerDropsTrayPieceOnTheMiddleAnd(
+      0,
+      const Duration(milliseconds: 160),
+    );
+
+    app.thenThePointsFloat('+$cells');
+    await tester.pumpAndSettle();
+    app
+      ..thenNoPointsFloat()
+      ..thenTheStatShows('hudScore', '$cells');
+  });
+
+  testWidgets(
+    'should_keep_the_score_until_the_orb_arrives_when_a_swipe_merges',
+    (tester) async {
+      final app = AppTestApi(tester).givenAFreshInstallation();
+      await app.whenThePlayerStartsTheApp();
+      await app.whenThePlayerOpensTheGame('hexa-merge');
+
+      await app.whenThePlayerSwipesUntilAnOrbFlies();
+
+      app.thenTheScoreIsStillTheOneBefore();
+      await tester.pumpAndSettle();
+      app.thenTheScoreIsTheOneOfTheGame();
+    },
+  );
 }

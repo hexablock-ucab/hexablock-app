@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock_app/game/line_clear.dart';
+import 'package:hexablock_app/game/motion_cue.dart';
 import 'package:hexablock_app/theme/onix_motion.dart';
 import 'package:hexablock_application/hexablock_application.dart';
 import 'package:hexablock_engine/hexablock_engine.dart';
@@ -40,6 +41,21 @@ LineClear _clear(List<Effect> effects, {bool reduced = false}) =>
     LineClear(_before, _placed, effects, _topology, reduced: reduced);
 
 void main() {
+  test('should_cue_the_wave_ring_by_ring_when_lines_are_cleared', () {
+    final clear = _clear(_combo);
+
+    final struck = clear.cues.firstWhere((c) => c.kind == CueKind.linesStruck);
+    final leaving = clear.cues.where((c) => c.kind == CueKind.cellLeaves);
+    final gone = clear.cues.firstWhere((c) => c.kind == CueKind.linesGone);
+
+    expect((struck.at.inMilliseconds, struck.amount), (180, 2));
+    expect(
+      [for (final c in leaving) (c.at.inMilliseconds, c.step)],
+      [(260, 0), (260, 0), (290, 1), (290, 1), (320, 2)],
+    );
+    expect((gone.at.inMilliseconds, gone.cells.length), (500, 5));
+  });
+
   test(
     'should_end_on_the_board_without_the_lines_when_the_wave_has_played',
     () {
