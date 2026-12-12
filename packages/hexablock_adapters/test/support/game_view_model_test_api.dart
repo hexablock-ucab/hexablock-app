@@ -50,10 +50,12 @@ class GameViewModelTestApi {
       _clock,
     );
     final sessions = SessionManager();
+    final results = BestResults(progress);
     final startGame = StartGameUseCase(
       registry,
       levels,
       progress,
+      results,
       savedGames,
       _clock,
       player,
@@ -72,7 +74,7 @@ class GameViewModelTestApi {
       RetryGameUseCase(sessions, startGame),
       PlayNextLevelUseCase(sessions, levels, startGame),
       LeaveGameUseCase(sessions, savedGames),
-      ApplyMoveUseCase(sessions, progress, savedGames, levels, player, _clock),
+      ApplyMoveUseCase(sessions, results, savedGames, levels, player, _clock),
       CanApplyMoveUseCase(sessions),
       UndoMoveUseCase(sessions),
       RedoMoveUseCase(sessions),

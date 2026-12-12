@@ -117,7 +117,7 @@ package "hexablock_application / use_cases" {
   }
   class StartGameUseCase << (■,#7E57C2) Use Case >> #ECE2F7 {
     --
-    +StartGameUseCase(registry : VariantRegistry, levels : ILevelRepository, progress : IProgressRepository, savedGames : ISavedGameRepository, clock : IClock, player : CurrentPlayer, sessions : SessionManager)
+    +StartGameUseCase(registry : VariantRegistry, levels : ILevelRepository, progress : IProgressRepository, results : BestResults, savedGames : ISavedGameRepository, clock : IClock, player : CurrentPlayer, sessions : SessionManager)
     +execute(gameId : String, levelId : String, output : ISessionListener) : Future<StartResult>
   }
   class ContinueGameUseCase << (■,#7E57C2) Use Case >> #ECE2F7 {
@@ -142,7 +142,7 @@ package "hexablock_application / use_cases" {
   }
   class ApplyMoveUseCase << (■,#7E57C2) Use Case >> #ECE2F7 {
     --
-    +ApplyMoveUseCase(sessions : SessionManager, progress : IProgressRepository, savedGames : ISavedGameRepository, levels : ILevelRepository, player : CurrentPlayer, clock : IClock)
+    +ApplyMoveUseCase(sessions : SessionManager, results : BestResults, savedGames : ISavedGameRepository, levels : ILevelRepository, player : CurrentPlayer, clock : IClock)
     +execute(intent : PlayerIntent) : Future<MoveResult>
   }
   class CanApplyMoveUseCase << (■,#7E57C2) Use Case >> #ECE2F7 {

@@ -2,7 +2,6 @@ import 'package:hexablock_engine/hexablock_engine.dart';
 
 import '../ports/input/apply_move_use_case.dart';
 import '../ports/output/level_repository.dart';
-import '../ports/output/progress_repository.dart';
 import '../ports/output/saved_game_repository.dart';
 import '../services/best_results.dart';
 import '../services/current_player.dart';
@@ -16,13 +15,13 @@ class ApplyMoveUseCase implements IApplyMoveUseCase {
   /// Creates the use case.
   ApplyMoveUseCase(
     SessionManager sessions,
-    IProgressRepository progress,
+    BestResults results,
     ISavedGameRepository savedGames,
     ILevelRepository levels,
     CurrentPlayer player,
     IClock clock,
   ) : _sessions = sessions,
-      _results = BestResults(progress),
+      _results = results,
       _savedGames = savedGames,
       _levels = levels,
       _player = player,

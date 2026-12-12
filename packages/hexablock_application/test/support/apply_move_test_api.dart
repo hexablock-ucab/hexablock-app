@@ -57,10 +57,12 @@ class ApplyMoveTestApi {
       player,
       savedGames: savedGames,
     );
+    final results = BestResults(progress);
     startGame = StartGameUseCase(
       registry,
       levels,
       progress,
+      results,
       savedGames,
       clock,
       player,
@@ -79,7 +81,7 @@ class ApplyMoveTestApi {
     leaveGame = LeaveGameUseCase(sessions, savedGames);
     applyMove = ApplyMoveUseCase(
       sessions,
-      progress,
+      results,
       savedGames,
       levels,
       player,

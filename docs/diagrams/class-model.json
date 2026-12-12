@@ -13080,6 +13080,10 @@
               "type": "IProgressRepository"
             },
             {
+              "name": "results",
+              "type": "BestResults"
+            },
+            {
               "name": "savedGames",
               "type": "ISavedGameRepository"
             },
@@ -14067,8 +14071,8 @@
               "type": "SessionManager"
             },
             {
-              "name": "progress",
-              "type": "IProgressRepository"
+              "name": "results",
+              "type": "BestResults"
             },
             {
               "name": "savedGames",
@@ -16275,7 +16279,7 @@
         "RANK-4"
       ],
       "invariant": null,
-      "summary": "What ApplyMoveUseCase and StartGameUseCase share: a game that is over, because it was won, lost or discarded (RANK-4), keeps its result when the owner has none yet or it beats the stored one (IPlayableSession.beats, RANK-1), and that marks the game pending sync (ADR-0009). It answers whether the result was kept."
+      "summary": "What ApplyMoveUseCase and StartGameUseCase share, created once by the composition root and injected into both: a game that is over, because it was won, lost or discarded (RANK-4), keeps its result when the owner has none yet or it beats the stored one (IPlayableSession.beats, RANK-1), and that marks the game pending sync (ADR-0009). It answers whether the result was kept."
     },
     {
       "name": "CurrentPlayer",

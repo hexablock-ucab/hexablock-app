@@ -351,10 +351,12 @@ void main() {
           clock,
         );
         final sessions = SessionManager();
+        final results = BestResults(progress);
         final startGame = StartGameUseCase(
           registry,
           levels,
           progress,
+          results,
           savedGames,
           clock,
           player,
@@ -372,7 +374,7 @@ void main() {
         final pauseGame = PauseGameUseCase(sessions, savedGames);
         final applyMove = ApplyMoveUseCase(
           sessions,
-          progress,
+          results,
           savedGames,
           levels,
           player,
