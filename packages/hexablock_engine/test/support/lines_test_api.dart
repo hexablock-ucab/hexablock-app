@@ -50,6 +50,7 @@ class LinesTestApi {
     final initial = LinesState.start(
       LinesMother.board(radius: radius, occupied: occupied),
       source,
+      entries ?? LinesMother.catalog(),
     );
     return LinesTestApi._(
       factory,

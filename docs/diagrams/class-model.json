@@ -5733,6 +5733,10 @@
             {
               "name": "source",
               "type": "IPieceSource<LinesPiece>"
+            },
+            {
+              "name": "catalog",
+              "type": "List<LinesPiece>"
             }
           ],
           "returns": "LinesState",
@@ -5933,7 +5937,12 @@
         },
         {
           "name": "withTrayRefilled",
-          "parameters": [],
+          "parameters": [
+            {
+              "name": "catalog",
+              "type": "List<LinesPiece>"
+            }
+          ],
           "returns": "LinesState",
           "visibility": "public",
           "static": false,
@@ -5979,10 +5988,11 @@
         "FR-35",
         "FR-36",
         "FR-16",
-        "LINES-3"
+        "LINES-3",
+        "LINES-6"
       ],
       "invariant": "score >= 0; streak >= 0; 0 <= cellsPlacedLastMove <= 5; linesClearedLastMove >= 0.",
-      "summary": "The whole state of a Hexa Lines game. start draws the first tray of three slots from the source; the constructor refuses a tray of another capacity (FR-31). Immutable; each transition returns a new state and keeps its own consistency (the placed cells are free; the slot held a piece). offered() gives the pieces of the tray by slot, so no reader reaches into the tray. cellsPlacedLastMove and linesClearedLastMove are what the last move did, for the scoring policy. Saved whole for FR-16 (the unnamed constructor is the codec's); sourceCursor is the generator state. It shares its Tray with the states that follow (aggregation, not composition: the tray outlives one state)."
+      "summary": "The whole state of a Hexa Lines game. start draws the first tray of three slots from the source; the constructor refuses a tray of another capacity (FR-31). withTrayRefilled asks the tray for at least one piece that fits on the board while the catalog has one, and draws once otherwise, so the game can end (LINES-6, FR-35). Immutable; each transition returns a new state and keeps its own consistency (the placed cells are free; the slot held a piece). offered() gives the pieces of the tray by slot, so no reader reaches into the tray. cellsPlacedLastMove and linesClearedLastMove are what the last move did, for the scoring policy. Saved whole for FR-16 (the unnamed constructor is the codec's); sourceCursor is the generator state. It shares its Tray with the states that follow (aggregation, not composition: the tray outlives one state)."
     },
     {
       "name": "Tray",
@@ -6125,6 +6135,24 @@
           "static": false,
           "abstract": false,
           "kind": "query"
+        },
+        {
+          "name": "refilledWithOneThat",
+          "parameters": [
+            {
+              "name": "fits",
+              "type": "bool Function(TPiece)"
+            },
+            {
+              "name": "source",
+              "type": "IPieceSource<TPiece>"
+            }
+          ],
+          "returns": "TrayRefill<TPiece>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -6132,12 +6160,13 @@
       "patterns": [],
       "traces": [
         "FR-31",
+        "LINES-6",
         "SORT-6",
         "NFR-04",
         "C-19d"
       ],
       "invariant": "at least one slot; each holds a piece or nothing.",
-      "summary": "The slots of pieces a variant offers at once; a slot may be empty (the Dart list holds null there). Generic over the piece, without a bound: it only stores and hands out pieces, as Board stores contents. Hexa Lines offers Tray<LinesPiece> and Hexa Sort Tray<ColorStack>, three slots each; each state chooses the capacity (empty(capacity)). A taken slot stays empty until the tray is empty; pieceAt answers only where hasPieceAt. refilled draws one piece per slot, slot 0 first, and returns the source after them, so the same source gives the same trays (NFR-05)."
+      "summary": "The slots of pieces a variant offers at once; a slot may be empty (the Dart list holds null there). Generic over the piece, without a bound: it only stores and hands out pieces, as Board stores contents. Hexa Lines offers Tray<LinesPiece> and Hexa Sort Tray<ColorStack>, three slots each; each state chooses the capacity (empty(capacity)). A taken slot stays empty until the tray is empty; pieceAt answers only where hasPieceAt. refilled draws one piece per slot, slot 0 first, and returns the source after them, so the same source gives the same trays (NFR-05). refilledWithOneThat draws the whole tray again while none of its pieces meets the check it is given (LINES-6): it knows the question, not the board or the rules that ask it. The caller makes sure some piece can meet it."
     },
     {
       "name": "LinesPiece",
@@ -6339,7 +6368,7 @@
         "NFR-05"
       ],
       "invariant": "the catalog has at least one piece.",
-      "summary": "Draws one catalog entry uniformly (LINES-6). The catalog is configuration (LINES-5): a new shape is a new entry, not a new class."
+      "summary": "Draws one catalog entry uniformly, without looking at the board; the tray repeats the draw (LINES-6). The catalog is configuration (LINES-5): a new shape is a new entry, not a new class."
     },
     {
       "name": "HexaLinesRules",
@@ -6363,6 +6392,12 @@
           "type": "LineClearRule<TileColor>",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "catalog",
+          "type": "List<LinesPiece>",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -6376,6 +6411,10 @@
             {
               "name": "clearRule",
               "type": "LineClearRule<TileColor>"
+            },
+            {
+              "name": "catalog",
+              "type": "List<LinesPiece>"
             }
           ],
           "returns": null,
@@ -6520,6 +6559,15 @@
           "bindings": null
         },
         {
+          "type": "aggregation",
+          "target": "LinesPiece",
+          "targetType": "LinesPiece",
+          "label": null,
+          "multiplicity": "*",
+          "role": "catalog",
+          "bindings": null
+        },
+        {
           "type": "association",
           "target": "LinesCleared",
           "targetType": "LinesCleared",
@@ -6546,7 +6594,7 @@
         "C-19c"
       ],
       "invariant": null,
-      "summary": "Orchestrates; the state holds the logic. validate: state.canPlace(slot, at), else the key \"hexa-lines-does-not-fit\". apply: state.withPiecePlaced. resolve: LineClearRule finds and empties the full rows, state.withLinesCleared keeps them and extends or breaks the streak, the scoring policy gives the points from the state after the move, state.withPointsAdded adds them, state.withTrayRefilled refills an empty tray; LinesCleared is the event. evaluate: lost when not state.anyPieceFits(). Strategy context of IScoringPolicy. outcomeOf: the end and the statistics \"score\"."
+      "summary": "Orchestrates; the state holds the logic. validate: state.canPlace(slot, at), else the key \"hexa-lines-does-not-fit\". apply: state.withPiecePlaced. resolve: LineClearRule finds and empties the full rows, state.withLinesCleared keeps them and extends or breaks the streak, the scoring policy gives the points from the state after the move, state.withPointsAdded adds them, state.withTrayRefilled(catalog) refills an empty tray with at least one piece that fits while the catalog has one (LINES-6); LinesCleared is the event. evaluate: lost when not state.anyPieceFits(). Strategy context of IScoringPolicy. outcomeOf: the end and the statistics \"score\"."
     },
     {
       "name": "LinesScoringPolicy",

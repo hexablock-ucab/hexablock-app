@@ -66,14 +66,21 @@ class LinesState {
   /// The pieces the tray offers at once (FR-31).
   static const int _traySlots = 3;
 
-  /// A new game on [board], drawing its first tray from [source].
+  /// A new game on [board], drawing its first tray from [source], which
+  /// gives pieces of [catalog] (LINES-6).
   static LinesState start(
     Board<TileColor> board,
     IPieceSource<LinesPiece> source,
-  ) {
-    final refill = Tray<LinesPiece>.empty(_traySlots).refilled(source);
-    return LinesState(board, refill.tray, 0, 0, refill.source, 0, 0);
-  }
+    List<LinesPiece> catalog,
+  ) => LinesState(
+    board,
+    Tray<LinesPiece>.empty(_traySlots),
+    0,
+    0,
+    source,
+    0,
+    0,
+  ).withTrayRefilled(catalog);
 
   final Board<TileColor> _board;
   final Tray<LinesPiece> _tray;
@@ -114,15 +121,15 @@ class LinesState {
       _board.canPlace(_tray.pieceAt(slot).cellsAt(at));
 
   /// Whether at least one offered piece fits somewhere on the board (FR-35).
-  bool get anyPieceFits {
-    for (final entry in _tray.offered.entries) {
-      for (final target in _board.coordinates) {
-        // Any cell of the piece may land on the target: its origin need not
-        // be one of its cells, so it may fall outside the board.
-        for (final offset in entry.value.cells) {
-          if (canPlace(entry.key, _originPutting(offset, target))) {
-            return true;
-          }
+  bool get anyPieceFits => _tray.offered.values.any(_fitsSomewhere);
+
+  bool _fitsSomewhere(LinesPiece piece) {
+    for (final target in _board.coordinates) {
+      // Any cell of the piece may land on the target: its origin need not
+      // be one of its cells, so it may fall outside the board.
+      for (final offset in piece.cells) {
+        if (_board.canPlace(piece.cellsAt(_originPutting(offset, target)))) {
+          return true;
         }
       }
     }
@@ -181,12 +188,16 @@ class LinesState {
     _linesClearedLastMove,
   );
 
-  /// The state with the tray refilled when all three slots were used (FR-31).
-  LinesState withTrayRefilled() {
+  /// The state with the tray refilled when all three slots were used
+  /// (FR-31), with at least one piece that fits on the board while [catalog]
+  /// has one (LINES-6).
+  LinesState withTrayRefilled(List<LinesPiece> catalog) {
     if (!_tray.isEmpty) {
       return this;
     }
-    final refill = _tray.refilled(_source);
+    final refill = catalog.any(_fitsSomewhere)
+        ? _tray.refilledWithOneThat(_fitsSomewhere, _source)
+        : _tray.refilled(_source);
     return LinesState(
       _board,
       refill.tray,

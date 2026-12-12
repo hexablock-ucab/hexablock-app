@@ -52,12 +52,15 @@ class HexaLinesFactory
       BoardBuilder<TileColor>(_topology).regular(_radius).build();
 
   @override
-  IGameRules<TileColor, LinesMove, LinesState> createRules() =>
-      HexaLinesRules(_createScoringPolicy(), LineClearRule<TileColor>());
+  IGameRules<TileColor, LinesMove, LinesState> createRules() => HexaLinesRules(
+    _createScoringPolicy(),
+    LineClearRule<TileColor>(),
+    _catalog,
+  );
 
   @override
   LinesState createInitialState(Board<TileColor> board) =>
-      LinesState.start(board, _createPieceSource());
+      LinesState.start(board, _createPieceSource(), _catalog);
 
   @override
   CapabilitySet createCapabilities(

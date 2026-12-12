@@ -123,7 +123,11 @@ abstract final class LinesMother {
 
   /// Standard [HexaLinesRules].
   static HexaLinesRules rules({IScoringPolicy<LinesState>? scoringPolicy}) =>
-      HexaLinesRules(scoringPolicy ?? scoring(), LineClearRule<TileColor>());
+      HexaLinesRules(
+        scoringPolicy ?? scoring(),
+        LineClearRule<TileColor>(),
+        catalog(),
+      );
 
   /// A [HexaLinesFactory] configured with optional overrides.
   static HexaLinesFactory factory({

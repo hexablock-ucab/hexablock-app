@@ -32,9 +32,9 @@ void main() {
       final api = LinesTestApi.onBoard(
         radius: 1,
         pieces: [single, single, single, wide, wide, wide, wide, bar, wide],
-      ).givenMovesPlayed([(0, 0, 0), (1, 1, 0)]);
+      ).givenMovesPlayed([(0, -1, 1), (1, 1, -1)]);
 
-      api.whenPlacing(2, -1, 1);
+      api.whenPlacing(2, 0, 1);
 
       expect(api.thenOfferedSizes, [5, 3, 5]);
       expect(api.thenPhase, PhaseKind.playing);
@@ -45,7 +45,7 @@ void main() {
         catalog: [bar, LinesMother.domino()],
       );
 
-      api.whenPlayingSequence([(0, 0, 0), (1, 1, 1), (2, 2, 2)]);
+      api.whenPlayingSequence([(0, 0, 0), (1, 1, 1), (2, -1, -1)]);
 
       expect(api.thenPhase, PhaseKind.lost);
     });
@@ -53,7 +53,7 @@ void main() {
     test('should_draw_the_same_tray_when_resumed_before_a_repeated_draw', () {
       final catalog = [for (var i = 0; i < 20; i++) bar, single];
       const moves = [(0, 0, 0), (1, 1, 1)];
-      const last = (2, 2, 2);
+      const last = (2, -1, -1);
       final straight = LinesTestApi.withOnlySingleCellsFree(catalog: catalog)
           .givenMovesPlayed([...moves, last]);
       final resumed = LinesTestApi.withOnlySingleCellsFree(catalog: catalog)

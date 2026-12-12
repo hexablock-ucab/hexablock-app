@@ -184,9 +184,9 @@ Board: radius 4, 61 cells **[hex]** (FR-30).
 
 ### LINES-6 — Drawing the pieces
 
-- **Decision:** each piece of the tray is drawn at random among the catalog entries, with a seeded generator, and with no check that it fits. The game ends when none of the available pieces fits (FR-35).
-- **Reason:** FR-31 asks for 3 pieces and a new tray when the 3 are used; FR-35 ends the game when none fits, which only happens if the draw does not guarantee a fit. NFR-05 requires the generator to be injectable and replayable.
-- **Example:** two games started with the same seed offer the same three pieces, in the same order, in their first tray.
+- **Decision:** each piece of the tray is drawn at random among the catalog entries, with a seeded generator. Each new tray brings at least one piece that fits on the board at that moment, as long as some piece of the catalog does: when none of the 3 drawn fits, the 3 are drawn again with the same generator, until one fits. The other two have no guarantee. When no piece of the catalog fits, the tray is drawn once. The game ends when none of the available pieces fits (FR-35).
+- **Reason:** FR-31 asks for 3 pieces and a new tray when the 3 are used. A new tray without any possible move would end the game by chance, with nothing the player could do; a piece that stops fitting after the others are placed is the result of how they were placed, so FR-35 still ends the game. NFR-05 requires the generator to be injectable and replayable: the same seed and the same moves give the same trays, also after saving and continuing, because the new draws go on from where the generator stands and depend only on the board.
+- **Example:** the only empty cells are three that do not touch each other. A tray with a bar of 3, a bar of 2 and a bar of 4 is drawn again, with the 3 pieces, until one has a single cell.
 
 ### LINES-7 — Piece colors
 
