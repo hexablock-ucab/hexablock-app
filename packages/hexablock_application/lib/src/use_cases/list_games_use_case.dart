@@ -24,8 +24,11 @@ class ListGamesUseCase implements IListGamesUseCase {
   @override
   Future<List<GameSummary>> execute() async {
     final owner = _player == null ? null : await _player.owner();
-    final hasLast = _savedGames != null && await _savedGames.hasLastPlayed();
-    final last = hasLast ? await _savedGames.lastPlayed() : null;
+    final hasLast =
+        _savedGames != null &&
+        owner != null &&
+        await _savedGames.hasLastPlayed(owner);
+    final last = hasLast ? await _savedGames.lastPlayed(owner) : null;
 
     final summaries = <GameSummary>[];
     for (final module in _registry.all()) {
@@ -49,10 +52,11 @@ class ListGamesUseCase implements IListGamesUseCase {
       }
       final hasSaved =
           _savedGames != null &&
+          owner != null &&
           module.savesGames &&
-          await _savedGames.hasSaved(module.gameId);
+          await _savedGames.hasSaved(owner, module.gameId);
       final savedLevelId = hasSaved
-          ? (await _savedGames.load(module.gameId)).levelId
+          ? (await _savedGames.load(owner, module.gameId)).levelId
           : '';
       final isLastPlayed = last != null && last.gameId == module.gameId;
 

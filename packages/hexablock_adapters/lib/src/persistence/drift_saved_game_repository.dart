@@ -2,9 +2,12 @@ import 'package:drift/drift.dart';
 import 'package:hexablock_application/hexablock_application.dart';
 
 import 'app_database.dart';
+import 'progress_row_mapper.dart';
 
-/// Drift SQLite implementation of [ISavedGameRepository] (ADR-0007, ADR-0012,
-/// FR-16, FR-19).
+/// Drift SQLite implementation of [ISavedGameRepository] (ADR-0007, ADR-0009 §6,
+/// ADR-0012, FR-16, FR-19).
+///
+/// Its rows carry the same owner key as the progress rows.
 class DriftSavedGameRepository implements ISavedGameRepository {
   /// Creates the repository over [database].
   DriftSavedGameRepository(AppDatabase database) : _database = database;
@@ -12,32 +15,43 @@ class DriftSavedGameRepository implements ISavedGameRepository {
   final AppDatabase _database;
 
   @override
-  Future<void> save(SavedGame game) async {
+  Future<void> save(ProgressOwner owner, SavedGame game) async {
     await _database.customStatement(
-      'INSERT OR REPLACE INTO saved_games (game_id, level_id, payload) '
-      'VALUES (?, ?, ?)',
-      [game.gameId, game.levelId, game.payload],
+      'INSERT OR REPLACE INTO saved_games '
+      '(owner_id, game_id, level_id, payload) VALUES (?, ?, ?, ?)',
+      [
+        ProgressRowMapper.ownerKey(owner),
+        game.gameId,
+        game.levelId,
+        game.payload,
+      ],
     );
   }
 
   @override
-  Future<bool> hasSaved(String gameId) async {
+  Future<bool> hasSaved(ProgressOwner owner, String gameId) async {
     final rows = await _database
         .customSelect(
-          'SELECT 1 FROM saved_games WHERE game_id = ? LIMIT 1',
-          variables: [Variable.withString(gameId)],
+          'SELECT 1 FROM saved_games WHERE owner_id = ? AND game_id = ? LIMIT 1',
+          variables: [
+            Variable.withString(ProgressRowMapper.ownerKey(owner)),
+            Variable.withString(gameId),
+          ],
         )
         .get();
     return rows.isNotEmpty;
   }
 
   @override
-  Future<SavedGame> load(String gameId) async {
+  Future<SavedGame> load(ProgressOwner owner, String gameId) async {
     final row = await _database
         .customSelect(
           'SELECT game_id, level_id, payload FROM saved_games '
-          'WHERE game_id = ? LIMIT 1',
-          variables: [Variable.withString(gameId)],
+          'WHERE owner_id = ? AND game_id = ? LIMIT 1',
+          variables: [
+            Variable.withString(ProgressRowMapper.ownerKey(owner)),
+            Variable.withString(gameId),
+          ],
         )
         .getSingleOrNull();
     if (row == null) {
@@ -51,35 +65,40 @@ class DriftSavedGameRepository implements ISavedGameRepository {
   }
 
   @override
-  Future<void> discard(String gameId) async {
+  Future<void> discard(ProgressOwner owner, String gameId) async {
     await _database.customStatement(
-      'DELETE FROM saved_games WHERE game_id = ?',
-      [gameId],
+      'DELETE FROM saved_games WHERE owner_id = ? AND game_id = ?',
+      [ProgressRowMapper.ownerKey(owner), gameId],
     );
   }
 
   @override
-  Future<void> rememberLastPlayed(LastPlayed game) async {
+  Future<void> rememberLastPlayed(ProgressOwner owner, LastPlayed game) async {
     await _database.customStatement(
-      'INSERT OR REPLACE INTO last_played (slot, game_id, level_id) '
-      'VALUES (1, ?, ?)',
-      [game.gameId, game.levelId],
+      'INSERT OR REPLACE INTO last_played (owner_id, game_id, level_id) '
+      'VALUES (?, ?, ?)',
+      [ProgressRowMapper.ownerKey(owner), game.gameId, game.levelId],
     );
   }
 
   @override
-  Future<bool> hasLastPlayed() async {
+  Future<bool> hasLastPlayed(ProgressOwner owner) async {
     final rows = await _database
-        .customSelect('SELECT 1 FROM last_played WHERE slot = 1 LIMIT 1')
+        .customSelect(
+          'SELECT 1 FROM last_played WHERE owner_id = ? LIMIT 1',
+          variables: [Variable.withString(ProgressRowMapper.ownerKey(owner))],
+        )
         .get();
     return rows.isNotEmpty;
   }
 
   @override
-  Future<LastPlayed> lastPlayed() async {
+  Future<LastPlayed> lastPlayed(ProgressOwner owner) async {
     final row = await _database
         .customSelect(
-          'SELECT game_id, level_id FROM last_played WHERE slot = 1 LIMIT 1',
+          'SELECT game_id, level_id FROM last_played '
+          'WHERE owner_id = ? LIMIT 1',
+          variables: [Variable.withString(ProgressRowMapper.ownerKey(owner))],
         )
         .getSingleOrNull();
     if (row == null) {
