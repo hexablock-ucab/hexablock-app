@@ -911,6 +911,31 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** `dart format --output=none --set-exit-if-changed .`, `flutter analyze --fatal-infos`, the tests of the four packages (engine 321, application 111, adapters 125, app 125), `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, `node tool/class-model/generate.mjs --check`, `node tool/generate-ui.mjs --check`, `node --test "tool/**/*.test.mjs"`, on Flutter 3.47.8 in Docker; captures of the web build next to the prototype at 390 × 844 and 360 × 640 in `docs/ui/compare/onix-c/`. The class diagram images were not rendered again (PlantUML is not installed); their sources are.
 - **Lessons:** A font without a glyph fails silently in a screenshot and never in a widget test; compare captures, not only keys. Giving the presenter the shape of each figure keeps the screen free of variant conditions while each game shows different columns.
 
+### 2026-12-12 — Ónix UI Block D, steps 9 to 13: gestures and animations ([odd/tasks/0033-onix-block-d.md](odd/tasks/0033-onix-block-d.md))
+
+- **Author:** Valentina Maza, relaying Eduard Velasco's prompt 5 of 6
+- **Tool / model:** Claude Code — Claude Opus 5.5
+- **Task:** Build block D of §15 on `feat/onix-d`, from `feat/onix-c` with the three Sort stacks merged: the common drag and the move sequences of the four games (spec §7.1 to §7.5). At the team's request the block stops after step 13; steps 14, 15, 17, 19 and 20 go to a teammate.
+- **Prompt (verbatim, Spanish):**
+  > PROMPT 5 de 6 (gestos y animaciones) — Antes de empezar, prepara el entorno tú mismo: junto a este repositorio deben estar hexablock-api y hexablock-workspace (si falta alguno, clónalo de https://github.com/hexablock-ucab/<nombre>). En hexablock-workspace haz git fetch, git checkout docs/trabajo-nocturno-2026-12-01 y git pull; si tiene cambios sin guardar, no los toques y avísame. Si falta alguna herramienta (Flutter, un navegador), instálala o dime qué hace falta. Después lee ../hexablock-workspace/prompts/2026-12-10/UI-onix.md y ejecuta el bloque D (pasos 9 a 15, 17, 19 y 20) con las reglas de su sección «Prompt», incluida la de fidelidad. Rama feat/onix-d, creada desde feat/onix-c. Antes haz merge de la rama de las tres pilas de Sort. Cada animación debe tener la secuencia, duración, curva y efectos del prototipo: grábala o captura fotogramas en ambos y compáralos. Haz commit y push al cerrar cada paso. No uses AskUserQuestion ni subagentes.
+  >
+  > Follow-ups (Spanish): «continua intenta ser rapido y optimizar los tokens pero hacer todo bien»; «please continue, dont ask me fro more acces you have all of them and all the permits, beacuse i need to go out and finish this pr fro today»; «i think we can leave it until step 12 and make a pr and i wil teal my team mate to continue with the other steps because this is taking too long».
+- **Result:** A red test before each behavior change, then the implementation:
+  - Step 9: the held piece lifts, marks its target and settles or goes back like the prototype (`DragMarksPainter`, `IBoardRenderer.liftScale`/`liftRise`).
+  - Step 10: `GameEvent` gains a generic `amount`; Sort reports each transfer and removal with its tiles, and `StackCascade` replays them tile by tile with the prototype's arcs, light and shrink.
+  - Step 11: `LinesCleared.amount` is the number of lines; `LineClear` plays the seat, the flash, the wave by rings of the topology, the combo shake and the «Combo ×L» / «Racha ×s» label.
+  - Step 12: `SlideMergeRule.slide` answers where every tile went and `HexaMergeRules` publishes `TilesSlid`; `MergeSlide` plays the slide with stretch, the pulses smallest first with the number swap, and the new tile; undo fades the board.
+  - Step 13: `FitMotion` and `FitWave`: the tray piece turns back from 60°, the drop snaps in 140 ms, the sheen crosses the piece, and a complete figure rises column by column.
+  - `HB_SLOW_MOTION` (a `--dart-define`, 1 by default) slows a build down to capture mid-animation frames.
+- **Team modifications:** Pending review on the pull request.
+- **Errors and corrections:**
+  - A red test expected 2810 ms for the Sort cascade from a wrong sum; the right total is 2660 ms, said in the commit.
+  - Flutter's `Curves.easeOutCubic` is a Bézier, not the exact cubic, so a test that compared to 1e-9 was loosened to 1e-3.
+  - Literal durations outside `OnixMotion` were caught by `check-architecture.mjs` and moved there.
+  - Captures at normal speed missed 260 ms flights; the prototype was slowed in a scratch copy and the app with `HB_SLOW_MOTION=8`.
+- **Verification:** `dart format`, `flutter analyze --fatal-infos`, `node tool/run-tests.mjs`, `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, `node tool/class-model/generate.mjs --check`, on Flutter 3.47.8 in Docker. Frame-by-frame comparison at 390 only for the Sort transfer; the rest is checked by the timeline tests (see the task's remaining differences).
+- **Lessons:** Replaying the effects the engine already returns keeps every animation free of rules; when the engine knew more than it said (where a tile slid), saying it generically was enough. A timeline as a pure class (`frameAt(t)`) can be tested without pumping widgets.
+
 ### 2026-12-10 — Hexa Sort offers three stacks in a generic tray ([odd/tasks/0031-sort-three-stacks.md](odd/tasks/0031-sort-three-stacks.md))
 
 - **Author:** Valentina Maza
