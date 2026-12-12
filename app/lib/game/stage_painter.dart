@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show mapEquals;
+import 'package:flutter/foundation.dart' show listEquals, mapEquals;
 import 'package:hexablock_application/hexablock_application.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -171,7 +171,16 @@ class StagePainter extends CustomPainter {
     for (final ring in merge?.rings ?? const <MergeRing>[]) {
       renderer.paintRing(canvas, ring.at, ring.progress);
     }
-    renderer.paintCells(canvas, board, palette, symbols);
+    final cascade = this.cascade;
+    renderer.paintCells(
+      canvas,
+      board,
+      palette,
+      symbols,
+      over: cascade == null
+          ? null
+          : (position) => _paintCascade(canvas, cascade, position),
+    );
     if (merge != null) {
       _paintMerge(canvas, merge);
     }
@@ -195,10 +204,6 @@ class StagePainter extends CustomPainter {
       _paintPreview(canvas, preview);
     }
     _paintTray(canvas);
-    final cascade = this.cascade;
-    if (cascade != null) {
-      _paintCascade(canvas, cascade);
-    }
     for (final flight in flights) {
       renderer
           .sized(renderer.cellSize * flight.scale)
@@ -274,11 +279,16 @@ class StagePainter extends CustomPainter {
     }
   }
 
-  /// The loose tiles of a Sort cascade, lower ones first, then the flying
-  /// ones on their arcs (spec §7.2).
-  void _paintCascade(Canvas canvas, StackFrame frame) {
+  /// What moves over the cell at [position], so the stacks in front of it
+  /// hide it: its loose tiles, lower ones first, then the flying ones on
+  /// their arcs (spec §7.2). A tile flies over the stack it leaves and, from
+  /// the peak of its arc, above both, over the one it lands on.
+  void _paintCascade(Canvas canvas, StackFrame frame, List<int> position) {
     final renderer = layout.board;
-    final loose = [...frame.loose]..sort((a, b) => a.level - b.level);
+    final loose = [
+      for (final tile in frame.loose)
+        if (listEquals(tile.at, position)) tile,
+    ]..sort((a, b) => a.level - b.level);
     for (final tile in loose) {
       renderer.paintLooseTile(
         canvas,
@@ -294,6 +304,9 @@ class StagePainter extends CustomPainter {
     // The arc peaks 0.75 cell widths above the taller of the two stacks.
     final lift = renderer.cellSize * math.sqrt(3) * OnixMotion.sortArc;
     for (final tile in frame.flights) {
+      if (!listEquals(tile.progress < .5 ? tile.from : tile.to, position)) {
+        continue;
+      }
       final from = renderer.stackTileCentre(tile.from, tile.fromLevel);
       final to = renderer.stackTileCentre(tile.to, tile.toLevel);
       final peak =
