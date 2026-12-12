@@ -4,10 +4,9 @@
  *   - the class diagram (assignment §4.1): class-diagram.svg, .png and .drawio;
  *   - the Clean Architecture layers diagram (§4.2): clean-architecture.svg, .png and .drawio;
  *   - the extensibility diagram (§4.3): extensibility.svg, .png and .drawio;
- *   - the interactive explorer class-explorer.html (one file, opens offline);
  *   - the sections of docs/domain-model.md between BEGIN GENERATED and END GENERATED markers.
  * Layout: ELK Layered (vendor/elk.bundled.js) through layout.mjs; drawing: uml.mjs and figures.mjs;
- * editable sources: drawio.mjs. The explorer inlines the same modules, so it draws the same boxes.
+ * editable sources: drawio.mjs.
  *
  * Usage: node tool/class-model/generate.mjs [--check] [--root <repo>]
  *   --check  writes nothing. It exits 1 and lists every generated file that differs from the
@@ -22,6 +21,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import zlib from 'node:zlib';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { renderDiagram } from './uml.mjs';
@@ -29,7 +29,6 @@ import { layoutDiagram, linesThroughBoxes, linesThroughTitles, labelsOverBoxes }
 import { layersFigure, extensibilityFigure, renderFigureSvg } from './figures.mjs';
 import { drawioFile, classDiagramPage, figurePage } from './drawio.mjs';
 
-const HERE = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 
 /** The three diagrams: base path, title, and the zoom of their PNG (1 = one SVG unit per pixel). */
@@ -294,7 +293,7 @@ export function modelViolations(json) {
  * Returns { files: Map<path relative to the repository, text>, svgs: Map<base path, svg>,
  * errors, warnings, scene }. Without `elk` the diagrams are not generated (the Markdown still is).
  */
-export async function generate(json, { domainModel, template, elkSource, modules, elk } = {}) {
+export async function generate(json, { domainModel, elk } = {}) {
   const classes = json.classes;
   const byName = new Map();
   const errors = [];
@@ -322,7 +321,7 @@ export async function generate(json, { domainModel, template, elkSource, modules
     return { files: new Map(), svgs: new Map(), errors: [...errors, ...violations.map((v) => `[${v.rule}] ${v.cls}: ${v.text}`)], warnings: [] };
   }
 
-  // ---------------------------------------------------------------- warnings (same rules as the explorer)
+  // ---------------------------------------------------------------- warnings
   const SPANISH = /(tablero|celda|pieza|ficha|jugada|movimiento|partida|juego|nivel|puntaje|puntuacion|estrella|color(es)?$|pila|bandeja|linea|ficha|reloj|semilla|estado|evento|regla|fabrica|constructor$|usuario|progreso|tiempo|deshacer|rehacer|pausa|ganad|perdid|[áéíóúñ])/i;
   function warningsOf(cs) {
     const out = [];
@@ -481,40 +480,8 @@ export async function generate(json, { domainModel, template, elkSource, modules
       files.set(`${DIAGRAMS[key].base}.svg`, `${svg}\n`);
       files.set(`${DIAGRAMS[key].base}.drawio`, drawioFile([figurePage(fig, { id: key, name })]));
     }
-    if (template !== undefined) files.set('docs/diagrams/class-explorer.html', explorerPage(json, scene, { template, elkSource, modules }));
   }
   return { files, svgs, errors, warnings, scene };
-}
-
-/** The scene without the class objects: the positions and routes the explorer draws at once. */
-export function compactScene(scene) {
-  const r = (n) => Math.round(n * 100) / 100;
-  return {
-    width: scene.width,
-    height: scene.height,
-    containers: scene.containers,
-    nodes: scene.nodes.map((n) => [n.id, r(n.x), r(n.y)]),
-    edges: scene.edges.map((e) => [e.id, e.points.map((p) => [r(p.x), r(p.y)]), e.labels.map((l) => [l.text, r(l.x), r(l.y), l.width, l.height])]),
-  };
-}
-
-/**
- * The explorer: the template with ELK, the shared modules (uml.mjs, layout.mjs), the model and the
- * precomputed layout inlined, one file that opens offline with a double click.
- */
-export function explorerPage(json, scene, { template, elkSource, modules }) {
-  // Inside a script element, "</script" would end it early.
-  const safe = (s) => s.replace(/<\/(script)/gi, '<\\/$1');
-  const data = JSON.stringify({ model: json, scene: compactScene(scene) }).replace(/<\//g, '<\\/');
-  const code = modules
-    .map((m) => m.replace(/^import [^;]*;$/gm, '').replace(/^export (?=(const|function|async function|let|class) )/gm, ''))
-    .join('\n');
-  const banner = '<!-- Generated from docs/diagrams/class-model.json by tool/class-model/generate.mjs; do not edit by hand. Includes elkjs 0.12.2 (Eclipse Layout Kernel, EPL-2.0). -->';
-  return template
-    .replace('<!doctype html>', () => `<!doctype html>\n${banner}`)
-    .replace('/*ELK*/', () => safe(elkSource))
-    .replace('/*MODULES*/', () => safe(code))
-    .replace('/*DATA*/', () => data);
 }
 
 // ---------------------------------------------------------------- PNG files
@@ -534,16 +501,58 @@ function crc32(buf) {
   return (c ^ 0xffffffff) >>> 0;
 }
 
-/** A PNG with a tEXt chunk (keyword, text) inserted after its IHDR chunk. */
-export function withPngText(png, keyword, text) {
-  const data = Buffer.concat([Buffer.from(keyword, 'latin1'), Buffer.from([0]), Buffer.from(text, 'latin1')]);
-  const type = Buffer.from('tEXt', 'latin1');
+/** One chunk of a PNG: its length, type, data and CRC. */
+function pngChunk(name, data) {
+  const type = Buffer.from(name, 'latin1');
   const len = Buffer.alloc(4);
   len.writeUInt32BE(data.length);
   const crc = Buffer.alloc(4);
   crc.writeUInt32BE(crc32(Buffer.concat([type, data])));
+  return Buffer.concat([len, type, data, crc]);
+}
+
+/**
+ * A PNG of 8 bits per pixel with a palette, from opaque RGBA pixels. A diagram has few colors, and
+ * the rest only smooth the edges of text and lines: the 256 most used stay exact, the others take
+ * the nearest one. The image keeps its size in pixels and weighs a third of a true-color PNG.
+ */
+export function indexedPng(rgba, width, height) {
+  const count = new Map();
+  const colorAt = (i) => (rgba[i] << 16) | (rgba[i + 1] << 8) | rgba[i + 2];
+  for (let i = 0; i < rgba.length; i += 4) count.set(colorAt(i), (count.get(colorAt(i)) || 0) + 1);
+  const palette = [...count].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 256).map(([c]) => c);
+  const index = new Map(palette.map((c, i) => [c, i]));
+  const nearest = (c) => {
+    let best = 0;
+    let least = Infinity;
+    palette.forEach((p, i) => {
+      const d = ((p >> 16) - (c >> 16)) ** 2 + (((p >> 8) & 255) - ((c >> 8) & 255)) ** 2 + ((p & 255) - (c & 255)) ** 2;
+      if (d < least) [best, least] = [i, d];
+    });
+    return best;
+  };
+  for (const c of count.keys()) if (!index.has(c)) index.set(c, nearest(c));
+  // One filter byte (none) before each row.
+  const rows = Buffer.alloc((width + 1) * height);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) rows[y * (width + 1) + x + 1] = index.get(colorAt((y * width + x) * 4));
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header.set([8, 3, 0, 0, 0], 8);
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    pngChunk('IHDR', header),
+    pngChunk('PLTE', Buffer.from(palette.flatMap((c) => [c >> 16, (c >> 8) & 255, c & 255]))),
+    pngChunk('IDAT', zlib.deflateSync(rows, { level: 9 })),
+    pngChunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
+/** A PNG with a tEXt chunk (keyword, text) inserted after its IHDR chunk. */
+export function withPngText(png, keyword, text) {
+  const chunk = pngChunk('tEXt', Buffer.concat([Buffer.from(keyword, 'latin1'), Buffer.from([0]), Buffer.from(text, 'latin1')]));
   const ihdrEnd = 8 + 4 + 4 + 13 + 4;
-  return Buffer.concat([png.subarray(0, ihdrEnd), len, type, data, crc, png.subarray(ihdrEnd)]);
+  return Buffer.concat([png.subarray(0, ihdrEnd), chunk, png.subarray(ihdrEnd)]);
 }
 
 /** The text of a PNG's tEXt chunk with the given keyword, or null. */
@@ -571,8 +580,8 @@ export function renderPng(svg, zoom) {
   } catch {
     throw new Error('Rendering the PNG files needs @resvg/resvg-js: run npm install at the repository root.');
   }
-  const png = new Resvg(svg, { fitTo: { mode: 'zoom', value: zoom }, font: { loadSystemFonts: true, defaultFontFamily: 'Arial' } }).render().asPng();
-  return withPngText(png, PNG_KEY, sha256(svg));
+  const image = new Resvg(svg, { fitTo: { mode: 'zoom', value: zoom }, font: { loadSystemFonts: true, defaultFontFamily: 'Arial' } }).render();
+  return withPngText(indexedPng(image.pixels, image.width, image.height), PNG_KEY, sha256(svg));
 }
 
 /** The PNG files that are missing or were rendered from another SVG. */
@@ -594,9 +603,6 @@ export async function generateRepo(root, { model } = {}) {
   const ELK = require('./vendor/elk.bundled.js');
   return generate(json, {
     domainModel: fs.existsSync(mdPath) ? fs.readFileSync(mdPath, 'utf8') : undefined,
-    template: fs.readFileSync(path.join(HERE, 'explorer-template.html'), 'utf8'),
-    elkSource: fs.readFileSync(path.join(HERE, 'vendor/elk.bundled.js'), 'utf8'),
-    modules: ['uml.mjs', 'layout.mjs'].map((f) => fs.readFileSync(path.join(HERE, f), 'utf8')),
     elk: new ELK(),
   });
 }

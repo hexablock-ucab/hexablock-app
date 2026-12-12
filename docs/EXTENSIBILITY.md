@@ -107,7 +107,7 @@ Hexa Fill (assignment §3.1): paint cells under constraints. Say its cell holds 
 
 ## 4. Checklist for the demonstration
 
-1. Show the typedef of one variant and its `«bind»` in the [class explorer](diagrams/class-explorer.html) (filter by the variant) or in the [class diagram](diagrams/class-diagram.svg).
+1. Show the typedef of one variant and its `«bind»` in the [class diagram](diagrams/class-diagram.svg).
 2. Show `GameEngine.submit` and that `core/` has no variant name (`node tool/check-architecture.mjs`).
 3. Walk section 1 for Hexa Fill: list the files to create, then the files that do not change.
 4. For a jury change, point at the row of section 2 and at the class to add.

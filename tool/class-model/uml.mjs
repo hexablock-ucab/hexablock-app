@@ -1,10 +1,8 @@
 /**
- * UML 2.5 class boxes and relations as SVG, shared by the static class diagram and the explorer.
+ * UML 2.5 class boxes and relations as SVG, for the class diagram.
  *
- * Pure and browser-safe: no imports, no I/O and no DOM. The generator imports it in Node, and it
- * inlines the same source in class-explorer.html, so the image and the explorer cannot draw a
- * class differently. Sizes come from a table of font widths, not from a browser, so the layout is
- * the same on every machine and `generate.mjs --check` can compare the output byte by byte.
+ * Pure: no imports and no I/O. Sizes come from a table of font widths, so the layout is the same on
+ * every machine and `generate.mjs --check` can compare the output byte by byte.
  */
 
 // ------------------------------------------------------------------ text metrics
@@ -241,7 +239,7 @@ export const RELATION = {
 };
 
 /** Line colors: «bind» stands out, the rest is dark. */
-export const RELATION_COLOR = { strong: '#333333', bind: '#B0306A', highlight: '#D9480F' };
+export const RELATION_COLOR = { strong: '#333333', bind: '#B0306A' };
 const colorKey = (type) => (type === 'bind' ? 'bind' : 'strong');
 
 /** The markers every diagram defines once: one set per line color (renderers differ on context-stroke). */

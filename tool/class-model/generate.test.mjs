@@ -5,12 +5,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { generate, generateRepo, differences, pngDifferences, typeArgs, withPngText, pngText, explorerPage } from './generate.mjs';
+import { generate, generateRepo, differences, pngDifferences, typeArgs, withPngText, pngText, indexedPng } from './generate.mjs';
 import { measureClass, relationLabels, renderClass, renderDiagram, renderRelation } from './uml.mjs';
 import { layoutDiagram, drawnRelations, measureClasses, drawnStretches, linesThroughBoxes, linesThroughTitles, labelsOverBoxes, coveredLabels, assignTracks } from './layout.mjs';
-import { arrowsThroughBoxes, extensionPoints, layersFigure, extensibilityFigure, overlappingBoxes, renderFigureSvg } from './figures.mjs';
+import { arrowsThroughBoxes, boxesWithoutLine, extensionPoints, layersFigure, extensibilityFigure, overlappingBoxes, renderFigureSvg } from './figures.mjs';
 import { drawioFile, classDiagramPage } from './drawio.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -277,12 +278,31 @@ test('should_draw_rings_ports_and_tests_without_crossing_a_box_when_building_the
   assert.match(svg, />Tests</);
 });
 
+test('should_report_a_box_when_no_line_of_the_figure_starts_or_ends_in_it', () => {
+  const box = (id) => ({ type: 'box', id, x: 0, y: 0, w: 10, h: 10 });
+  const figure = { items: [box('GameScreen'), box('GameViewModel'), box('Board'), { type: 'box' }, { type: 'arrow', from: 'GameScreen', to: 'GameViewModel', points: [] }, { type: 'arrow', points: [] }] };
+
+  const alone = boxesWithoutLine(figure);
+
+  assert.deepEqual(alone, ['Board'], 'a swatch of the legend has no id and needs no line');
+});
+
+test('should_report_an_error_when_a_class_of_the_layers_diagram_loses_its_only_line', () => {
+  const classes = structuredClone(loadModel().classes);
+  const session = classes.find((c) => c.name === 'CurrentPlayer');
+  session.relations = session.relations.filter((r) => r.target !== 'ISessionStore');
+
+  const { errors } = layersFigure(classes);
+
+  assert.deepEqual(errors, ['layers diagram: the model has no relation from CurrentPlayer to ISessionStore', 'layers diagram: CurrentPlayer has no line']);
+});
+
 test('should_report_an_error_when_the_layers_diagram_names_a_class_the_model_does_not_have', () => {
   const classes = loadModel().classes.filter((c) => c.name !== 'GameEngine');
 
   const { errors } = layersFigure(classes);
 
-  assert.deepEqual(errors, ['layers diagram: GameEngine is not a class of the domain layer']);
+  assert.ok(errors.includes('layers diagram: GameEngine is not a class of the domain layer'), errors.join('\n'));
 });
 
 test('should_number_every_extension_point_around_the_engine_when_building_the_extensibility_diagram', () => {
@@ -317,21 +337,6 @@ test('should_write_one_cell_per_class_and_line_when_exporting_to_drawio', async 
   assert.equal(opened, closed);
 });
 
-test('should_inline_elk_the_modules_and_the_layout_when_building_the_explorer', async () => {
-  const classes = fixture();
-  const scene = await layoutDiagram(classes, new ELK());
-  const template = fs.readFileSync(path.join(HERE, 'explorer-template.html'), 'utf8');
-  const modules = ['uml.mjs', 'layout.mjs'].map((f) => fs.readFileSync(path.join(HERE, f), 'utf8'));
-
-  const page = explorerPage({ classes }, scene, { template, elkSource: '/* elk */', modules });
-
-  assert.ok(!/\/\*(ELK|MODULES|DATA)\*\//.test(page), 'every placeholder is filled');
-  assert.ok(!/^(import|export) /m.test(page), 'the modules run as a classic script');
-  assert.match(page, /function renderDiagram\(/);
-  assert.match(page, /async function layoutDiagram\(/);
-  assert.ok(page.includes('"TestRules"'));
-});
-
 test('should_read_back_the_svg_hash_when_it_is_written_into_a_png', () => {
   const chunk = (type, data) => {
     const len = Buffer.alloc(4);
@@ -344,6 +349,38 @@ test('should_read_back_the_svg_hash_when_it_is_written_into_a_png', () => {
 
   assert.equal(pngText(tagged, 'hexablock:test'), 'abc123');
   assert.equal(pngText(png, 'hexablock:test'), null);
+});
+
+/** The colors of an indexed PNG without row filters: [[r, g, b], …], row by row. */
+function pixelsOf(png) {
+  const chunks = new Map();
+  for (let at = 8; at < png.length;) {
+    const len = png.readUInt32BE(at);
+    chunks.set(png.toString('latin1', at + 4, at + 8), png.subarray(at + 8, at + 8 + len));
+    at += 12 + len;
+  }
+  const width = chunks.get('IHDR').readUInt32BE(0);
+  const raw = zlib.inflateSync(chunks.get('IDAT'));
+  const palette = chunks.get('PLTE');
+  return [...raw].filter((_, i) => i % (width + 1) !== 0).map((c) => [...palette.subarray(c * 3, c * 3 + 3)]);
+}
+
+test('should_keep_every_color_when_an_image_has_at_most_256', () => {
+  const colors = [[255, 255, 255], [51, 51, 51], [176, 48, 106], [255, 255, 255]];
+
+  const png = indexedPng(Uint8Array.from(colors.flatMap((c) => [...c, 255])), 2, 2);
+
+  assert.deepEqual(pixelsOf(png), colors);
+});
+
+test('should_keep_the_most_used_colors_and_stay_close_to_the_rest_when_an_image_has_more_than_256', () => {
+  const used = Array.from({ length: 256 }, (_, i) => [i, 120, 200]);
+  const rare = Array.from({ length: 88 }, (_, i) => [i, 121, 200]);
+  const colors = [...used, ...used, ...rare];
+
+  const pixels = pixelsOf(indexedPng(Uint8Array.from(colors.flatMap((c) => [...c, 255])), 30, 20));
+
+  assert.deepEqual(pixels, [...used, ...used, ...rare.map(([red]) => [red, 120, 200])]);
 });
 
 test('should_split_nested_type_arguments_when_reading_a_bound_type', () => {
