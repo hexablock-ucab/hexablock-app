@@ -11,7 +11,9 @@
     "generate:class-model": "node tool/class-model/generate.mjs",
     "test:tool": "node --test \"tool/**/*.test.mjs\"",
     "sync:levels": "node tool/sync-levels.mjs",
-    "check:levels-sync": "node tool/sync-levels.mjs --check"
+    "check:levels-sync": "node tool/sync-levels.mjs --check",
+    "generate:ui": "node tool/generate-ui.mjs",
+    "check:ui": "node tool/generate-ui.mjs --check"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",

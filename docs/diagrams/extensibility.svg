@@ -1,157 +1,235 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="2260" height="1908" viewBox="0 0 2260 1908" font-family="Arial, 'Liberation Sans', Helvetica, sans-serif" font-size="12">
-<rect width="2260" height="1908" fill="#FFFFFF"/>
-<text x="50" y="56" font-size="30" font-weight="bold" fill="#1A1A1A">HexaBlock Suite — extensibility: one engine, four variants</text>
-<text x="50" y="86" font-size="14" fill="#555555">Generated from docs/diagrams/class-model.json. An extension point is a generic class that a variant realizes, specializes or binds; arrows point to the engine.</text>
-<rect x="50" y="130" width="510" height="524" rx="10" fill="#FFFFFF" stroke="#B0306A" stroke-width="2"/>
-<text x="305" y="164" font-size="22" font-weight="bold" text-anchor="middle" fill="#7A1E49">Hexa Lines</text>
-<rect x="60" y="184" width="490" height="22" rx="3" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.2"/>
-<text x="68" y="200" font-size="13" font-weight="bold" fill="#5C4500">▲ Domain (entities)</text>
-<text x="70" y="225" font-size="13" fill="#1A1A1A">HexaLinesEngine → GameEngine «bind» &lt;ColorId, LinesMove, LinesState&gt;</text>
-<text x="70" y="247" font-size="13" fill="#1A1A1A">HexaLinesFactory → IGameFactory</text>
-<text x="70" y="269" font-size="13" fill="#1A1A1A">CatalogRecipe → IPieceRecipe</text>
-<text x="70" y="291" font-size="13" fill="#1A1A1A">HexaLinesRules → IGameRules</text>
-<text x="70" y="313" font-size="13" fill="#1A1A1A">LinesScoringPolicy → IScoringPolicy</text>
-<text x="70" y="335" font-size="13" fill="#1A1A1A">LinesCleared → GameEvent</text>
-<text x="70" y="357" font-size="13" fill="#1A1A1A">TrayRefilled → GameEvent</text>
-<rect x="60" y="364" width="490" height="22" rx="3" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.2"/>
-<text x="68" y="380" font-size="13" font-weight="bold" fill="#3E2370">■ Application (use cases)</text>
-<text x="70" y="405" font-size="13" fill="#1A1A1A">HexaLinesModule → VariantModule</text>
-<text x="70" y="427" font-size="13" fill="#1A1A1A">HexaLinesModule → IResumableVariant</text>
-<rect x="60" y="434" width="490" height="22" rx="3" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.2"/>
-<text x="68" y="450" font-size="13" font-weight="bold" fill="#163D6B">● Interface adapters</text>
-<text x="70" y="475" font-size="13" fill="#1A1A1A">LinesIntentTranslator → IIntentTranslator</text>
-<text x="70" y="497" font-size="13" fill="#1A1A1A">LinesPresenter → ISessionPresenter</text>
-<text x="70" y="519" font-size="13" fill="#1A1A1A">LinesStateMapper → IStateCodec</text>
-<rect x="60" y="526" width="490" height="22" rx="3" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.2"/>
-<text x="68" y="542" font-size="13" font-weight="bold" fill="#163D6B">● Frameworks and drivers</text>
-<text x="70" y="567" font-size="13" fill="#1A1A1A">LinesCellPainter → ICellPainter</text>
-<rect x="600" y="130" width="510" height="524" rx="10" fill="#FFFFFF" stroke="#B0306A" stroke-width="2"/>
-<text x="855" y="164" font-size="22" font-weight="bold" text-anchor="middle" fill="#7A1E49">Hexa Fit</text>
-<rect x="610" y="184" width="490" height="22" rx="3" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.2"/>
-<text x="618" y="200" font-size="13" font-weight="bold" fill="#5C4500">▲ Domain (entities)</text>
-<text x="620" y="225" font-size="13" fill="#1A1A1A">HexaFitEngine → GameEngine «bind» &lt;PieceId, FitMove, FitState&gt;</text>
-<text x="620" y="247" font-size="13" fill="#1A1A1A">HexaFitFactory → IGameFactory</text>
-<text x="620" y="269" font-size="13" fill="#1A1A1A">HexaFitRules → IGameRules</text>
-<text x="620" y="291" font-size="13" fill="#1A1A1A">FitState → ISnapshotable</text>
-<text x="620" y="313" font-size="13" fill="#1A1A1A">FitLevelProgress → IProgressModel</text>
-<rect x="610" y="320" width="490" height="22" rx="3" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.2"/>
-<text x="618" y="336" font-size="13" font-weight="bold" fill="#3E2370">■ Application (use cases)</text>
-<text x="620" y="361" font-size="13" fill="#1A1A1A">HexaFitModule → VariantModule</text>
-<rect x="610" y="368" width="490" height="22" rx="3" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.2"/>
-<text x="618" y="384" font-size="13" font-weight="bold" fill="#163D6B">● Interface adapters</text>
-<text x="620" y="409" font-size="13" fill="#1A1A1A">FitIntentTranslator → IIntentTranslator</text>
-<text x="620" y="431" font-size="13" fill="#1A1A1A">FitPresenter → ISessionPresenter</text>
-<rect x="610" y="438" width="490" height="22" rx="3" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.2"/>
-<text x="618" y="454" font-size="13" font-weight="bold" fill="#163D6B">● Frameworks and drivers</text>
-<text x="620" y="479" font-size="13" fill="#1A1A1A">FitCellPainter → ICellPainter</text>
-<rect x="1150" y="130" width="510" height="524" rx="10" fill="#FFFFFF" stroke="#B0306A" stroke-width="2"/>
-<text x="1405" y="164" font-size="22" font-weight="bold" text-anchor="middle" fill="#7A1E49">Hexa Sort</text>
-<rect x="1160" y="184" width="490" height="22" rx="3" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.2"/>
-<text x="1168" y="200" font-size="13" font-weight="bold" fill="#5C4500">▲ Domain (entities)</text>
-<text x="1170" y="225" font-size="13" fill="#1A1A1A">HexaSortEngine → GameEngine «bind» &lt;ColorStack, SortMove, SortState&gt;</text>
-<text x="1170" y="247" font-size="13" fill="#1A1A1A">HexaSortFactory → IGameFactory</text>
-<text x="1170" y="269" font-size="13" fill="#1A1A1A">StackRecipe → IPieceRecipe</text>
-<text x="1170" y="291" font-size="13" fill="#1A1A1A">HexaSortRules → IGameRules</text>
-<text x="1170" y="313" font-size="13" fill="#1A1A1A">SortScoringPolicy → IScoringPolicy</text>
-<text x="1170" y="335" font-size="13" fill="#1A1A1A">StackTransferred → GameEvent</text>
-<text x="1170" y="357" font-size="13" fill="#1A1A1A">BlockRemoved → GameEvent</text>
-<text x="1170" y="379" font-size="13" fill="#1A1A1A">SortLevelProgress → IProgressModel</text>
-<rect x="1160" y="386" width="490" height="22" rx="3" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.2"/>
-<text x="1168" y="402" font-size="13" font-weight="bold" fill="#3E2370">■ Application (use cases)</text>
-<text x="1170" y="427" font-size="13" fill="#1A1A1A">HexaSortModule → VariantModule</text>
-<rect x="1160" y="434" width="490" height="22" rx="3" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.2"/>
-<text x="1168" y="450" font-size="13" font-weight="bold" fill="#163D6B">● Interface adapters</text>
-<text x="1170" y="475" font-size="13" fill="#1A1A1A">SortIntentTranslator → IIntentTranslator</text>
-<text x="1170" y="497" font-size="13" fill="#1A1A1A">SortPresenter → ISessionPresenter</text>
-<rect x="1160" y="504" width="490" height="22" rx="3" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.2"/>
-<text x="1168" y="520" font-size="13" font-weight="bold" fill="#163D6B">● Frameworks and drivers</text>
-<text x="1170" y="545" font-size="13" fill="#1A1A1A">SortCellPainter → ICellPainter</text>
-<rect x="1700" y="130" width="510" height="524" rx="10" fill="#FFFFFF" stroke="#B0306A" stroke-width="2"/>
-<text x="1955" y="164" font-size="22" font-weight="bold" text-anchor="middle" fill="#7A1E49">Hexa Merge</text>
-<rect x="1710" y="184" width="490" height="22" rx="3" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.2"/>
-<text x="1718" y="200" font-size="13" font-weight="bold" fill="#5C4500">▲ Domain (entities)</text>
-<text x="1720" y="225" font-size="13" fill="#1A1A1A">HexaMergeEngine → GameEngine «bind» &lt;TileValue, MergeMove, MergeState&gt;</text>
-<text x="1720" y="247" font-size="13" fill="#1A1A1A">HexaMergeFactory → IGameFactory</text>
-<text x="1720" y="269" font-size="13" fill="#1A1A1A">TileSpawnRecipe → IPieceRecipe</text>
-<text x="1720" y="291" font-size="13" fill="#1A1A1A">HexaMergeRules → IGameRules</text>
-<text x="1720" y="313" font-size="13" fill="#1A1A1A">MergeScoringPolicy → IScoringPolicy</text>
-<text x="1720" y="335" font-size="13" fill="#1A1A1A">TilesMerged → GameEvent</text>
-<text x="1720" y="357" font-size="13" fill="#1A1A1A">TileSpawned → GameEvent</text>
-<text x="1720" y="379" font-size="13" fill="#1A1A1A">TargetReached → GameEvent</text>
-<text x="1720" y="401" font-size="13" fill="#1A1A1A">MergeState → ISnapshotable</text>
-<text x="1720" y="423" font-size="13" fill="#1A1A1A">TileValue → IMergeable</text>
-<rect x="1710" y="430" width="490" height="22" rx="3" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.2"/>
-<text x="1718" y="446" font-size="13" font-weight="bold" fill="#3E2370">■ Application (use cases)</text>
-<text x="1720" y="471" font-size="13" fill="#1A1A1A">HexaMergeModule → VariantModule</text>
-<text x="1720" y="493" font-size="13" fill="#1A1A1A">HexaMergeModule → IResumableVariant</text>
-<rect x="1710" y="500" width="490" height="22" rx="3" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.2"/>
-<text x="1718" y="516" font-size="13" font-weight="bold" fill="#163D6B">● Interface adapters</text>
-<text x="1720" y="541" font-size="13" fill="#1A1A1A">MergeIntentTranslator → IIntentTranslator</text>
-<text x="1720" y="563" font-size="13" fill="#1A1A1A">MergePresenter → ISessionPresenter</text>
-<text x="1720" y="585" font-size="13" fill="#1A1A1A">MergeStateMapper → IStateCodec</text>
-<rect x="1710" y="592" width="490" height="22" rx="3" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.2"/>
-<text x="1718" y="608" font-size="13" font-weight="bold" fill="#163D6B">● Frameworks and drivers</text>
-<text x="1720" y="633" font-size="13" fill="#1A1A1A">MergeCellPainter → ICellPainter</text>
-<rect x="750" y="804" width="760" height="522" rx="12" fill="#FFFBEA" stroke="#A67C00" stroke-width="3"/>
-<text x="1130" y="838" font-size="22" font-weight="bold" text-anchor="middle" fill="#5C4500">Generic engine — the extension points</text>
-<text x="1130" y="860" font-size="13" text-anchor="middle" fill="#555555">bold: every variant fills it · (n/4): how many variants fill it</text>
-<rect x="760" y="878" width="740" height="22" rx="3" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.2"/>
-<text x="768" y="894" font-size="13" font-weight="bold" fill="#5C4500">▲ Domain (entities)</text>
-<text x="770" y="919" font-size="13" font-weight="bold" fill="#1A1A1A">GameEngine&lt;TCell, TMove, TState&gt;  (4/4)</text>
-<text x="770" y="941" font-size="13" font-weight="bold" fill="#1A1A1A">«interface» IGameFactory&lt;TCell, TMove, TState&gt;  (4/4)</text>
-<text x="770" y="963" font-size="13" fill="#1A1A1A">«interface» IPieceRecipe&lt;TPiece&gt;  (3/4)</text>
-<text x="770" y="985" font-size="13" font-weight="bold" fill="#1A1A1A">«interface» IGameRules&lt;TCell, TMove, TState&gt;  (4/4)</text>
-<text x="770" y="1007" font-size="13" fill="#1A1A1A">«interface» IScoringPolicy&lt;TState&gt;  (3/4)</text>
-<text x="770" y="1029" font-size="13" fill="#1A1A1A">{abstract} GameEvent  (3/4)</text>
-<text x="770" y="1051" font-size="13" fill="#1A1A1A">«interface» ISnapshotable&lt;TSelf, TSnapshot&gt;  (2/4)</text>
-<text x="770" y="1073" font-size="13" fill="#1A1A1A">«interface» IProgressModel  (2/4)</text>
-<text x="770" y="1095" font-size="13" fill="#1A1A1A">«interface» IMergeable&lt;T&gt;  (1/4)</text>
-<rect x="760" y="1102" width="740" height="22" rx="3" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.2"/>
-<text x="768" y="1118" font-size="13" font-weight="bold" fill="#3E2370">■ Application (use cases)</text>
-<text x="770" y="1143" font-size="13" font-weight="bold" fill="#1A1A1A">«interface» VariantModule  (4/4)</text>
-<text x="770" y="1165" font-size="13" fill="#1A1A1A">«interface» IResumableVariant  (2/4)</text>
-<rect x="760" y="1172" width="740" height="22" rx="3" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.2"/>
-<text x="768" y="1188" font-size="13" font-weight="bold" fill="#163D6B">● Interface adapters</text>
-<text x="770" y="1213" font-size="13" font-weight="bold" fill="#1A1A1A">«interface» IIntentTranslator&lt;TMove, TState&gt;  (4/4)</text>
-<text x="770" y="1235" font-size="13" font-weight="bold" fill="#1A1A1A">«interface» ISessionPresenter&lt;TCell, TState&gt;  (4/4)</text>
-<text x="770" y="1257" font-size="13" fill="#1A1A1A">«interface» IStateCodec&lt;TState&gt;  (2/4)</text>
-<rect x="760" y="1264" width="740" height="22" rx="3" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.2"/>
-<text x="768" y="1280" font-size="13" font-weight="bold" fill="#163D6B">● Frameworks and drivers</text>
-<text x="770" y="1305" font-size="13" font-weight="bold" fill="#1A1A1A">«interface» ICellPainter  (4/4)</text>
-<path d="M305,654 L305,729 L810,729 L810,804" fill="none" stroke="#B0306A" stroke-width="2" stroke-dasharray="7 5"/>
-<path d="M810,804 L818,788 L802,788 z" fill="#FFFFFF" stroke="#B0306A" stroke-width="2"/>
-<text x="820" y="790" font-size="12" fill="#7A1E49">realizes · «bind»</text>
-<path d="M855,654 L855,804" fill="none" stroke="#B0306A" stroke-width="2" stroke-dasharray="7 5"/>
-<path d="M855,804 L863,788 L847,788 z" fill="#FFFFFF" stroke="#B0306A" stroke-width="2"/>
-<text x="865" y="790" font-size="12" fill="#7A1E49">realizes · «bind»</text>
-<path d="M1405,654 L1405,804" fill="none" stroke="#B0306A" stroke-width="2" stroke-dasharray="7 5"/>
-<path d="M1405,804 L1413,788 L1397,788 z" fill="#FFFFFF" stroke="#B0306A" stroke-width="2"/>
-<text x="1415" y="790" font-size="12" fill="#7A1E49">realizes · «bind»</text>
-<path d="M1955,654 L1955,729 L1450,729 L1450,804" fill="none" stroke="#B0306A" stroke-width="2" stroke-dasharray="7 5"/>
-<path d="M1450,804 L1458,788 L1442,788 z" fill="#FFFFFF" stroke="#B0306A" stroke-width="2"/>
-<text x="1460" y="790" font-size="12" fill="#7A1E49">realizes · «bind»</text>
-<rect x="810" y="1446" width="640" height="412" rx="10" fill="#FFFFFF" stroke="#555555" stroke-width="2" stroke-dasharray="8 5"/>
-<text x="1130" y="1480" font-size="22" font-weight="bold" text-anchor="middle" fill="#333333">A fifth variant: new classes only</text>
-<text x="1130" y="1502" font-size="13" text-anchor="middle" fill="#555555">docs/EXTENSIBILITY.md lists the files to create and the files that must not change</text>
-<rect x="820" y="1520" width="620" height="22" rx="3" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.2"/>
-<text x="828" y="1536" font-size="13" font-weight="bold" fill="#5C4500">▲ Domain (entities)</text>
-<text x="830" y="1561" font-size="13" fill="#1A1A1A">new class → GameEngine&lt;TCell, TMove, TState&gt;</text>
-<text x="830" y="1583" font-size="13" fill="#1A1A1A">new class → «interface» IGameFactory&lt;TCell, TMove, TState&gt;</text>
-<text x="830" y="1605" font-size="13" fill="#1A1A1A">new class → «interface» IGameRules&lt;TCell, TMove, TState&gt;</text>
-<rect x="820" y="1612" width="620" height="22" rx="3" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.2"/>
-<text x="828" y="1628" font-size="13" font-weight="bold" fill="#3E2370">■ Application (use cases)</text>
-<text x="830" y="1653" font-size="13" fill="#1A1A1A">new class → «interface» VariantModule</text>
-<rect x="820" y="1660" width="620" height="22" rx="3" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.2"/>
-<text x="828" y="1676" font-size="13" font-weight="bold" fill="#163D6B">● Interface adapters</text>
-<text x="830" y="1701" font-size="13" fill="#1A1A1A">new class → «interface» IIntentTranslator&lt;TMove, TState&gt;</text>
-<text x="830" y="1723" font-size="13" fill="#1A1A1A">new class → «interface» ISessionPresenter&lt;TCell, TState&gt;</text>
-<rect x="820" y="1730" width="620" height="22" rx="3" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.2"/>
-<text x="828" y="1746" font-size="13" font-weight="bold" fill="#163D6B">● Frameworks and drivers</text>
-<text x="830" y="1771" font-size="13" fill="#1A1A1A">new class → «interface» ICellPainter</text>
-<text x="830" y="1796" font-size="13" fill="#333333">Register its module, its cell painter and its sounds in CompositionRoot.</text>
-<text x="830" y="1816" font-size="13" fill="#333333">Optional points (not bold above) only if the variant needs them.</text>
-<text x="830" y="1836" font-size="13" fill="#333333">No class of the generic engine changes.</text>
-<path d="M1130,1446 L1130,1326" fill="none" stroke="#555555" stroke-width="2" stroke-dasharray="7 5"/>
-<path d="M1130,1326 L1122,1342 L1138,1342 z" fill="#FFFFFF" stroke="#555555" stroke-width="2"/>
-<text x="1140" y="1406" font-size="12" fill="#555555">realizes · «bind»</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="2240" height="1407" viewBox="0 0 2240 1407" font-family="Arial, 'Liberation Sans', Helvetica, sans-serif" font-size="12">
+<rect width="2240" height="1407" fill="#FFFFFF"/>
+<text x="24" y="52" font-size="34" font-weight="bold" fill="#1A1A1A">HexaBlock Suite</text>
+<text x="24" y="88" font-size="28" fill="#1A1A1A">extensibility: one engine, four variants</text>
+<text x="24" y="122" font-size="20" fill="#555555">An extension point is a generic class that a variant implements, specializes or binds. Every arrow points to the engine, which never names a variant.</text>
+<rect x="730" y="150" width="780" height="902" rx="14" fill="#FFFBEA" stroke="#A67C00" stroke-width="4"/>
+<text x="1120" y="198" font-size="34" font-weight="bold" text-anchor="middle" fill="#5C4500">Generic engine</text>
+<text x="754" y="248" font-size="22" font-weight="bold" fill="#5C4500">Extension points every variant fills</text>
+<rect x="754" y="270" width="36" height="26" rx="13" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="772" y="288.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#5C4500">1</text>
+<text x="806" y="290" font-size="23" font-weight="bold" fill="#1A1A1A">GameEngine&lt;TCell, TMove, TState&gt;</text>
+<text x="806" y="313" font-size="18" fill="#444444">the engine of the variant («bind»)</text>
+<rect x="754" y="330" width="36" height="26" rx="13" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="772" y="348.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#5C4500">2</text>
+<text x="806" y="350" font-size="17" fill="#555555">«interface» </text>
+<text x="899" y="350" font-size="23" font-weight="bold" fill="#1A1A1A">IGameFactory&lt;TCell, TMove, TState&gt;</text>
+<text x="806" y="373" font-size="18" fill="#444444">builds the objects of the variant</text>
+<rect x="754" y="390" width="36" height="26" rx="13" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="772" y="408.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#5C4500">3</text>
+<text x="806" y="410" font-size="17" fill="#555555">«interface» </text>
+<text x="899" y="410" font-size="23" font-weight="bold" fill="#1A1A1A">IGameRules&lt;TCell, TMove, TState&gt;</text>
+<text x="806" y="433" font-size="18" fill="#444444">validates, applies, resolves and evaluates a move</text>
+<rect x="754" y="450" width="36" height="26" rx="13" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
+<text x="772" y="468.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#3E2370">4</text>
+<text x="806" y="470" font-size="17" fill="#555555">«interface» </text>
+<text x="899" y="470" font-size="23" font-weight="bold" fill="#1A1A1A">IVariantModule</text>
+<text x="806" y="493" font-size="18" fill="#444444">registers the variant in the app</text>
+<rect x="754" y="510" width="36" height="26" rx="13" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
+<text x="772" y="528.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#3E2370">5</text>
+<text x="806" y="530" font-size="17" fill="#555555">«interface» </text>
+<text x="899" y="530" font-size="23" font-weight="bold" fill="#1A1A1A">IVariantPresenter&lt;TMove, TState&gt;</text>
+<text x="806" y="553" font-size="18" fill="#444444">turns gestures into moves and the state into a view</text>
+<rect x="754" y="570" width="36" height="26" rx="13" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
+<text x="772" y="588.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#3E2370">6</text>
+<text x="806" y="590" font-size="17" fill="#555555">«interface» </text>
+<text x="899" y="590" font-size="23" font-weight="bold" fill="#1A1A1A">IStateCodec&lt;TState&gt;</text>
+<text x="806" y="613" font-size="18" fill="#444444">saves and restores a game in progress</text>
+<text x="754" y="656" font-size="22" font-weight="bold" fill="#5C4500">Extension points only some variants need</text>
+<rect x="754" y="678" width="36" height="26" rx="13" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="772" y="696.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#5C4500">7</text>
+<text x="806" y="698" font-size="17" fill="#555555">«interface» </text>
+<text x="899" y="698" font-size="23" font-weight="bold" fill="#1A1A1A">IPieceRecipe&lt;TPiece&gt;</text>
+<text x="806" y="721" font-size="18" fill="#444444">draws a random piece</text>
+<rect x="754" y="738" width="36" height="26" rx="13" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="772" y="756.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#5C4500">8</text>
+<text x="806" y="758" font-size="17" fill="#555555">«interface» </text>
+<text x="899" y="758" font-size="23" font-weight="bold" fill="#1A1A1A">IScoringPolicy&lt;TState&gt;</text>
+<text x="806" y="781" font-size="18" fill="#444444">gives the points of a move</text>
+<rect x="754" y="798" width="36" height="26" rx="13" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="772" y="816.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#5C4500">9</text>
+<text x="806" y="818" font-size="23" font-weight="bold" font-style="italic" fill="#1A1A1A">GameEvent</text>
+<text x="806" y="841" font-size="18" fill="#444444">says what happened in a move</text>
+<rect x="754" y="858" width="36" height="26" rx="13" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="772" y="876.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#5C4500">10</text>
+<text x="806" y="878" font-size="17" fill="#555555">«interface» </text>
+<text x="899" y="878" font-size="23" font-weight="bold" fill="#1A1A1A">ISnapshotable&lt;TSelf, TSnapshot&gt;</text>
+<text x="806" y="901" font-size="18" fill="#444444">lets the history undo a move (Memento)</text>
+<rect x="754" y="918" width="36" height="26" rx="13" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="772" y="936.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#5C4500">11</text>
+<text x="806" y="938" font-size="17" fill="#555555">«interface» </text>
+<text x="899" y="938" font-size="23" font-weight="bold" fill="#1A1A1A">IProgressModel</text>
+<text x="806" y="961" font-size="18" fill="#444444">decides the stars or the best score</text>
+<rect x="754" y="978" width="36" height="26" rx="13" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="772" y="996.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#5C4500">12</text>
+<text x="806" y="998" font-size="17" fill="#555555">«interface» </text>
+<text x="899" y="998" font-size="23" font-weight="bold" fill="#1A1A1A">IMergeable&lt;T&gt;</text>
+<text x="806" y="1021" font-size="18" fill="#444444">merges two cells</text>
+<rect x="24" y="150" width="620" height="377" rx="12" fill="#FFFFFF" stroke="#B0306A" stroke-width="3"/>
+<text x="48" y="188" font-size="28" font-weight="bold" fill="#7A1E49">Hexa Lines</text>
+<text x="48" y="218" font-size="19" fill="#B0306A">&lt;TCell = TileColor, TMove = LinesMove, TState = LinesState&gt;</text>
+<rect x="48" y="237" width="36" height="26" rx="13" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="66" y="255.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#5C4500">1</text>
+<text x="98" y="257" font-size="21" fill="#1A1A1A">HexaLinesEngine</text>
+<rect x="48" y="268" width="36" height="26" rx="13" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="66" y="286.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#5C4500">2</text>
+<text x="98" y="288" font-size="21" fill="#1A1A1A">HexaLinesFactory</text>
+<rect x="48" y="299" width="36" height="26" rx="13" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="66" y="317.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#5C4500">3</text>
+<text x="98" y="319" font-size="21" fill="#1A1A1A">HexaLinesRules</text>
+<rect x="48" y="330" width="36" height="26" rx="13" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
+<text x="66" y="348.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#3E2370">4</text>
+<text x="98" y="350" font-size="21" fill="#1A1A1A">HexaLinesModule</text>
+<rect x="48" y="361" width="36" height="26" rx="13" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
+<text x="66" y="379.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#3E2370">5</text>
+<text x="98" y="381" font-size="21" fill="#1A1A1A">LinesPresenter</text>
+<rect x="48" y="392" width="36" height="26" rx="13" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
+<text x="66" y="410.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#3E2370">6</text>
+<text x="98" y="412" font-size="21" fill="#1A1A1A">LinesStateMapper</text>
+<rect x="48" y="423" width="36" height="26" rx="13" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="66" y="441.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#5C4500">7</text>
+<text x="98" y="443" font-size="21" fill="#1A1A1A">CatalogRecipe</text>
+<rect x="48" y="454" width="36" height="26" rx="13" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="66" y="472.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#5C4500">8</text>
+<text x="98" y="474" font-size="21" fill="#1A1A1A">LinesScoringPolicy</text>
+<rect x="48" y="485" width="36" height="26" rx="13" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="66" y="503.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#5C4500">9</text>
+<text x="98" y="505" font-size="21" fill="#1A1A1A">LinesCleared</text>
+<path d="M644,190 L730,190" fill="none" stroke="#B0306A" stroke-width="3" stroke-dasharray="7 5"/>
+<path d="M730,190 L714,182 L714,198 z" fill="#FFFFFF" stroke="#B0306A" stroke-width="3"/>
+<rect x="24" y="561" width="620" height="408" rx="12" fill="#FFFFFF" stroke="#B0306A" stroke-width="3"/>
+<text x="48" y="599" font-size="28" font-weight="bold" fill="#7A1E49">Hexa Sort</text>
+<text x="48" y="629" font-size="19" fill="#B0306A">&lt;TCell = ColorStack, TMove = SortMove, TState = SortState&gt;</text>
+<rect x="48" y="648" width="36" height="26" rx="13" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="66" y="666.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#5C4500">1</text>
+<text x="98" y="668" font-size="21" fill="#1A1A1A">HexaSortEngine</text>
+<rect x="48" y="679" width="36" height="26" rx="13" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="66" y="697.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#5C4500">2</text>
+<text x="98" y="699" font-size="21" fill="#1A1A1A">HexaSortFactory</text>
+<rect x="48" y="710" width="36" height="26" rx="13" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="66" y="728.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#5C4500">3</text>
+<text x="98" y="730" font-size="21" fill="#1A1A1A">HexaSortRules</text>
+<rect x="48" y="741" width="36" height="26" rx="13" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
+<text x="66" y="759.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#3E2370">4</text>
+<text x="98" y="761" font-size="21" fill="#1A1A1A">HexaSortModule</text>
+<rect x="48" y="772" width="36" height="26" rx="13" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
+<text x="66" y="790.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#3E2370">5</text>
+<text x="98" y="792" font-size="21" fill="#1A1A1A">SortPresenter</text>
+<rect x="48" y="803" width="36" height="26" rx="13" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
+<text x="66" y="821.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#3E2370">6</text>
+<text x="98" y="823" font-size="21" fill="#1A1A1A">SortStateMapper</text>
+<rect x="48" y="834" width="36" height="26" rx="13" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="66" y="852.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#5C4500">7</text>
+<text x="98" y="854" font-size="21" fill="#1A1A1A">StackRecipe</text>
+<rect x="48" y="865" width="36" height="26" rx="13" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="66" y="883.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#5C4500">8</text>
+<text x="98" y="885" font-size="21" fill="#1A1A1A">SortScoringPolicy</text>
+<rect x="48" y="896" width="36" height="26" rx="13" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="66" y="914.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#5C4500">9</text>
+<text x="98" y="916" font-size="21" fill="#1A1A1A">StackTransferred, BlockRemoved</text>
+<rect x="48" y="927" width="36" height="26" rx="13" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="66" y="945.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#5C4500">11</text>
+<text x="98" y="947" font-size="21" fill="#1A1A1A">SortLevelProgress</text>
+<path d="M644,601 L730,601" fill="none" stroke="#B0306A" stroke-width="3" stroke-dasharray="7 5"/>
+<path d="M730,601 L714,593 L714,609 z" fill="#FFFFFF" stroke="#B0306A" stroke-width="3"/>
+<rect x="1596" y="150" width="620" height="346" rx="12" fill="#FFFFFF" stroke="#B0306A" stroke-width="3"/>
+<text x="1620" y="188" font-size="28" font-weight="bold" fill="#7A1E49">Hexa Fit</text>
+<text x="1620" y="218" font-size="19" fill="#B0306A">&lt;TCell = int, TMove = FitMove, TState = FitState&gt;</text>
+<rect x="1620" y="237" width="36" height="26" rx="13" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="1638" y="255.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#5C4500">1</text>
+<text x="1670" y="257" font-size="21" fill="#1A1A1A">HexaFitEngine</text>
+<rect x="1620" y="268" width="36" height="26" rx="13" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="1638" y="286.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#5C4500">2</text>
+<text x="1670" y="288" font-size="21" fill="#1A1A1A">HexaFitFactory</text>
+<rect x="1620" y="299" width="36" height="26" rx="13" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="1638" y="317.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#5C4500">3</text>
+<text x="1670" y="319" font-size="21" fill="#1A1A1A">HexaFitRules</text>
+<rect x="1620" y="330" width="36" height="26" rx="13" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
+<text x="1638" y="348.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#3E2370">4</text>
+<text x="1670" y="350" font-size="21" fill="#1A1A1A">HexaFitModule</text>
+<rect x="1620" y="361" width="36" height="26" rx="13" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
+<text x="1638" y="379.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#3E2370">5</text>
+<text x="1670" y="381" font-size="21" fill="#1A1A1A">FitPresenter</text>
+<rect x="1620" y="392" width="36" height="26" rx="13" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
+<text x="1638" y="410.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#3E2370">6</text>
+<text x="1670" y="412" font-size="21" fill="#1A1A1A">FitStateMapper, FitSessionCodec</text>
+<rect x="1620" y="423" width="36" height="26" rx="13" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="1638" y="441.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#5C4500">10</text>
+<text x="1670" y="443" font-size="21" fill="#1A1A1A">FitState</text>
+<rect x="1620" y="454" width="36" height="26" rx="13" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="1638" y="472.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#5C4500">11</text>
+<text x="1670" y="474" font-size="21" fill="#1A1A1A">FitLevelProgress</text>
+<path d="M1596,190 L1510,190" fill="none" stroke="#B0306A" stroke-width="3" stroke-dasharray="7 5"/>
+<path d="M1510,190 L1526,198 L1526,182 z" fill="#FFFFFF" stroke="#B0306A" stroke-width="3"/>
+<rect x="1596" y="530" width="620" height="439" rx="12" fill="#FFFFFF" stroke="#B0306A" stroke-width="3"/>
+<text x="1620" y="568" font-size="28" font-weight="bold" fill="#7A1E49">Hexa Merge</text>
+<text x="1620" y="598" font-size="19" fill="#B0306A">&lt;TCell = NumberTile, TMove = MergeMove, TState = MergeState&gt;</text>
+<rect x="1620" y="617" width="36" height="26" rx="13" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="1638" y="635.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#5C4500">1</text>
+<text x="1670" y="637" font-size="21" fill="#1A1A1A">HexaMergeEngine</text>
+<rect x="1620" y="648" width="36" height="26" rx="13" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="1638" y="666.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#5C4500">2</text>
+<text x="1670" y="668" font-size="21" fill="#1A1A1A">HexaMergeFactory</text>
+<rect x="1620" y="679" width="36" height="26" rx="13" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="1638" y="697.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#5C4500">3</text>
+<text x="1670" y="699" font-size="21" fill="#1A1A1A">HexaMergeRules</text>
+<rect x="1620" y="710" width="36" height="26" rx="13" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
+<text x="1638" y="728.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#3E2370">4</text>
+<text x="1670" y="730" font-size="21" fill="#1A1A1A">HexaMergeModule</text>
+<rect x="1620" y="741" width="36" height="26" rx="13" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
+<text x="1638" y="759.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#3E2370">5</text>
+<text x="1670" y="761" font-size="21" fill="#1A1A1A">MergePresenter</text>
+<rect x="1620" y="772" width="36" height="26" rx="13" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
+<text x="1638" y="790.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#3E2370">6</text>
+<text x="1670" y="792" font-size="21" fill="#1A1A1A">MergeStateMapper</text>
+<rect x="1620" y="803" width="36" height="26" rx="13" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="1638" y="821.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#5C4500">7</text>
+<text x="1670" y="823" font-size="21" fill="#1A1A1A">TileSpawnRecipe</text>
+<rect x="1620" y="834" width="36" height="26" rx="13" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="1638" y="852.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#5C4500">8</text>
+<text x="1670" y="854" font-size="21" fill="#1A1A1A">MergeScoringPolicy</text>
+<rect x="1620" y="865" width="36" height="26" rx="13" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="1638" y="883.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#5C4500">9</text>
+<text x="1670" y="885" font-size="21" fill="#1A1A1A">TilesMerged, TileSpawned, TargetReached</text>
+<rect x="1620" y="896" width="36" height="26" rx="13" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="1638" y="914.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#5C4500">10</text>
+<text x="1670" y="916" font-size="21" fill="#1A1A1A">MergeState</text>
+<rect x="1620" y="927" width="36" height="26" rx="13" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="1638" y="945.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#5C4500">12</text>
+<text x="1670" y="947" font-size="21" fill="#1A1A1A">NumberTile</text>
+<path d="M1596,570 L1510,570" fill="none" stroke="#B0306A" stroke-width="3" stroke-dasharray="7 5"/>
+<path d="M1510,570 L1526,578 L1526,562 z" fill="#FFFFFF" stroke="#B0306A" stroke-width="3"/>
+<rect x="24" y="1122" width="2192" height="213" rx="12" fill="#FFFFFF" stroke="#444444" stroke-width="3" stroke-dasharray="8 5"/>
+<text x="48" y="1164" font-size="28" font-weight="bold" fill="#1A1A1A">A fifth variant (for example Hexa Fill): new classes, and its registration in CompositionRoot</text>
+<text x="48" y="1196" font-size="20" fill="#555555">It fills the points every variant fills, and one of the others only if its rules need it:</text>
+<rect x="48" y="1214" width="36" height="26" rx="13" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="66" y="1232.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#5C4500">1</text>
+<text x="98" y="1234" font-size="21" fill="#1A1A1A">a new typedef binds GameEngine</text>
+<rect x="48" y="1245" width="36" height="26" rx="13" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="66" y="1263.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#5C4500">2</text>
+<text x="98" y="1265" font-size="21" fill="#1A1A1A">a new class implements IGameFactory</text>
+<rect x="48" y="1276" width="36" height="26" rx="13" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="66" y="1294.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#5C4500">3</text>
+<text x="98" y="1296" font-size="21" fill="#1A1A1A">a new class implements IGameRules</text>
+<rect x="608" y="1214" width="36" height="26" rx="13" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
+<text x="626" y="1232.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#3E2370">4</text>
+<text x="658" y="1234" font-size="21" fill="#1A1A1A">a new class implements IVariantModule</text>
+<rect x="608" y="1245" width="36" height="26" rx="13" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
+<text x="626" y="1263.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#3E2370">5</text>
+<text x="658" y="1265" font-size="21" fill="#1A1A1A">a new class implements IVariantPresenter</text>
+<rect x="608" y="1276" width="36" height="26" rx="13" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
+<text x="626" y="1294.58" font-size="18" font-weight="bold" text-anchor="middle" fill="#3E2370">6</text>
+<text x="658" y="1296" font-size="21" fill="#1A1A1A">a new class implements IStateCodec (if it saves games)</text>
+<text x="1218" y="1234" font-size="21" font-weight="bold" fill="#1A1A1A">No class of the engine, the use cases, the screens or the</text>
+<text x="1218" y="1265" font-size="21" font-weight="bold" fill="#1A1A1A">other variants changes. docs/EXTENSIBILITY.md lists the</text>
+<text x="1218" y="1296" font-size="21" font-weight="bold" fill="#1A1A1A">files to create and the ones that stay as they are.</text>
+<path d="M1120,1122 L1120,1052" fill="none" stroke="#444444" stroke-width="3" stroke-dasharray="7 5"/>
+<path d="M1120,1052 L1112,1068 L1128,1068 z" fill="#FFFFFF" stroke="#444444" stroke-width="3"/>
+<rect x="24" y="1357" width="36" height="26" rx="13" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="72" y="1377" font-size="20" fill="#1A1A1A">Extension point in Domain (entities)</text>
+<rect x="524" y="1357" width="36" height="26" rx="13" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
+<text x="572" y="1377" font-size="20" fill="#1A1A1A">Extension point in Application (use cases)</text>
+<path d="M1024,1370 L1086,1370" fill="none" stroke="#B0306A" stroke-width="3" stroke-dasharray="7 5"/>
+<path d="M1086,1370 L1070,1362 L1070,1378 z" fill="#FFFFFF" stroke="#B0306A" stroke-width="3"/>
+<text x="1100" y="1377" font-size="20" fill="#1A1A1A">The variant implements, specializes or binds the points it numbers</text>
 </svg>

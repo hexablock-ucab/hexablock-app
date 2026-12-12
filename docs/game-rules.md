@@ -8,7 +8,7 @@ This document records one decision for each open rule, so the engine, the rule t
   Each example is written so that a rule test can reuse it as its Arrange – Act – Assert data (C-23b).
 - **Topology:** the rules speak of "the topology's axes and neighbors", not of hexagons, because the grid geometry may change (ADR-0004).
   Values that hold only for the current hexagonal topology are marked **[hex]**.
-- **Value objects:** scores, stars, moves, time and goals are domain concepts (`Score`, `StarCount`, `MoveCount`, `ElapsedTime`, `GoalCount`), not bare numbers.
+- **Values:** scores, stars, moves, time and goals are integers and durations; the class that owns each rule checks its range when it creates its object (C-32, ADR-0010).
   This document names them only; it does not design the classes.
 
 Rules are labeled (`SORT-1`, `LINES-1`, ...) so tests and the final table can refer to them.
@@ -73,23 +73,32 @@ Board: radius 2, 19 cells **[hex]** (FR-50). Each cell holds a stack of colored 
 
 ### SORT-5 — End of game
 
-- **Decision:** the end of game is checked once the cascade stops.
+- **Decision:** the end of game is checked once the cascade stops and the tray is refilled (SORT-6).
   First, if the goal count of the level is met, the player wins, even if no empty cell remains.
   Otherwise, if no empty cell remains, the player loses.
   Otherwise, the game goes on.
-- **Reason:** FR-54 (assignment 1.3). In Hexa Sort the only move is to place a stack on an empty cell (FR-51), so a full board means no valid move remains. Checking victory first rewards the move that reaches the goal.
+- **Reason:** FR-54 (assignment 1.3). In Hexa Sort the only move is to place a stack on an empty cell (FR-51), and the tray always offers at least one stack (SORT-6), so a full board means no valid move remains. Checking victory first rewards the move that reaches the goal.
 - **Example:** the level goal is 3 goals and the player has 2. Only one cell is empty.
   - The player places a stack there and the cascade removes a block: 3 goals, so the player wins, even though the board may still be full.
-  - If instead the cascade removes nothing and empties no cell, the board is full with 2 goals: the player loses.
+  - If instead the cascade removes nothing and empties no cell, the board is full with 2 goals: the player loses, whatever stacks the tray still offers.
   - If a transfer or a removal empties a cell, the game goes on.
 
 ### SORT-6 — Tray
 
-- **Decision:** the tray offers one stack at a time. A seeded generator draws each stack, and the level's parameters set what a stack may contain (SORT-8).
-  The generator gets its randomness through an injected random source, so the same seed and the same parameters give the same sequence of stacks.
+- **Decision:** the tray offers three stacks at a time, in three slots. The player chooses which one to place, and where (FR-51).
+  A used slot stays empty until the three stacks are used; then, after the cascade, the tray offers three new stacks, as the tray of Hexa Lines does (FR-31).
+  A move from an empty slot is refused (`hexa-sort-slot-empty`), as a move onto a cell that holds a stack is (`hexa-sort-cell-taken`).
+  A seeded generator draws each stack, slot 0 first, and the level's parameters set what a stack may contain (SORT-8).
+  The generator gets its randomness through an injected random source, so the same seed and the same parameters give the same trays.
   The level stores the seed, so every player gets the same stacks.
-- **Reason:** FR-51 says the player places "the stack offered by the tray". NFR-05 requires every random source to be injectable and replayable. Level parameters let each level tune its difficulty without code. A seed stored in the level keeps the per-level leaderboard fair (RANK-1), because every player faces the same sequence, and lets the designer calibrate the move thresholds (SORT-7) against a known sequence.
-- **Example:** two games of the same level both start with seed 42. Both trays offer the same first stack, the same second stack, and so on.
+- **Reason:** the assignment (§1.3) asks the player to place "the stack the tray offers". Offering three still meets it and adds a choice, as in the games of the genre, so the player plans instead of only reacting; Eduard decided it on 2026-12-08.
+  The engine already had a tray of three slots for Hexa Lines; Hexa Sort uses the same generic `Tray<TPiece>`, so the rule exists once (NFR-04).
+  Refilling only when the three are used keeps one rule for both trays and makes the order of draws fixed, so a replay gives the same game (NFR-05).
+  NFR-05 requires every random source to be injectable and replayable. Level parameters let each level tune its difficulty without code. A seed stored in the level keeps the per-level leaderboard fair (RANK-1), because every player faces the same sequence, and lets the designer calibrate the move thresholds (SORT-7) against a known sequence.
+- **Example:** a game starts and the tray offers red×2, cyan and green×3 in slots 0, 1 and 2.
+  The player drags the cyan stack of slot 1 to an empty cell; the tray now offers red×2 and green×3, in slots 0 and 2.
+  A move from slot 1 is refused until the tray is refilled. Once slots 0 and 2 are used and the cascade stops, the tray offers the next three stacks of the sequence.
+  Two games of the same level both start with the same seed: both trays offer the same three stacks, and the same three after them, and so on.
 
 ### SORT-7 — Moves and stars
 
@@ -98,6 +107,7 @@ Board: radius 2, 19 cells **[hex]** (FR-50). Each cell holds a stack of colored 
   Each level has two move thresholds, so the maximum is 3 stars, as in Hexa Fit.
 - **Reason:** FR-05 lets the team define the scoring; FR-06 and FR-08 need a result per level (score and stars), and C-19e names a progress model with stars. Two thresholds give the same 3-star scale as Hexa Fit (FIT-3).
   Assignment §1.5 gives Hexa Sort the progress model "levels", without stars; the team adds stars because FR-05 lets it define the scoring and FR-08 saves stars per level, so the level select screen shows the same progress for both level-based variants.
+  The thresholds of each level come from a greedy player that plays the level with the tray of three stacks (`tool/simulate-sort.mjs` and `levels/README.md` of `hexablock-api`).
 - **Example:** a level with a goal of one 10-tile block and thresholds 30 and 24. The player wins with 25 moves.
   25 ≤ 30 meets the first threshold; 25 > 24 misses the second. Stars = 1 + 1 + 0 = 2.
 
@@ -197,7 +207,7 @@ Hexa Lines is endless; its result is the score (RANK-1).
 
 ### FIT-2 — Pieces
 
-- **Decision:** a piece rotates by the topology's rotation step (60° **[hex]**), only while it is off the board (FIT-7), and never mirrors.
+- **Decision:** a piece rotates by the topology's rotation step (60° **[hex]**, in either direction), only while it is off the board (FIT-7), and never mirrors.
   A level may contain the same piece more than once. Equal pieces are interchangeable: the win check looks only at which cells are covered, not at which copy covers them.
 - **Reason:** FR-42 asks for rotation and says nothing about mirroring; leaving mirroring out keeps the level design under control. FR-43 defines victory by coverage only.
 - **Example:** a level has two identical 3-cell pieces. The player places them in either order and wins the same way. A piece whose mirror image differs cannot be flipped to fit.
@@ -211,16 +221,16 @@ Hexa Lines is endless; its result is the score (RANK-1).
 
 ### FIT-4 — Counting moves
 
-- **Decision:** place, remove and rotate each add 1 to the move count. A rotation adds 1 per rotation step of the topology (60° **[hex]**), so turning a piece 180° adds 3.
+- **Decision:** place, relocate, remove and rotate each add 1 to the move count. A rotation adds 1 per rotation step of the topology (60° **[hex]**, left or right), so turning a piece 180° adds 3 and turning it one step in either direction adds 1.
   Undo and redo add nothing and subtract nothing: the move count only grows.
-- **Reason:** FR-44 counts moves and FR-45 offers unlimited undo and redo. If undo subtracted moves, the player could rewind for free; a count that only grows keeps the par meaningful.
+- **Reason:** FR-44 counts moves and FR-45 offers unlimited undo and redo. Relocating a placed piece to another position on the figure is one atomic action (FIT-8), so it adds 1 move. If undo subtracted moves, the player could rewind for free; a count that only grows keeps the par meaningful.
 - **Example:** place, undo, place again = 2 moves.
-  A longer one: place A (1), rotate B by one step (2), place B (3), undo (3), redo (3), remove A (4) = 4 moves.
-  Turning a piece 180° adds 3 moves, one per 60° step.
+  A longer one: place A (1), rotate B by one step (2), place B (3), relocate A to another position (4), undo (4), redo (4), remove A (5) = 5 moves.
+  Turning a piece 180° adds 3 moves, one per 60° step; turning one step left (−60°) adds 1 move.
 
 ### FIT-5 — Counting time
 
-- **Decision:** the time starts at the player's first action, which is any place, remove or rotate (the actions that count as moves, FIT-4). It pauses while the app is in the background or the game is paused (FIT-6), and stops on victory.
+- **Decision:** the time starts at the player's first action, which is any place, relocate, remove or rotate (the actions that count as moves, FIT-4). It pauses while the app is in the background or the game is paused (FIT-6), and stops on victory.
   It is counted in whole seconds: the total is truncated to the second below.
   It comes from an injected `Clock`, never from the system clock directly.
 - **Reason:** FR-44 counts time. The player should not lose time for reading the level before acting, or for leaving the app. NFR-05 requires an injectable, testable source, so tests use a fake clock.
@@ -238,6 +248,19 @@ Hexa Lines is endless; its result is the score (RANK-1).
 - **Decision:** a piece rotates only while it is off the board. A piece on the board does not rotate: to turn it, the player removes it, rotates it and places it again, and each of those actions counts (FIT-4).
 - **Reason:** FR-42 asks for rotation but not where. A piece rotated on the board would need a pivot and a rule for every case where the turned piece overlaps another one or leaves the figure (FR-41). Rotating off the board leaves one check, at placement, and matches the example of FIT-4 (rotate B, then place B) and the level format's solution, which turns a piece and then places it.
 - **Example:** piece A is on the board. The player wants it turned one step: remove A (1), rotate A by one step (2), place A (3) = 3 moves. Asking to rotate A while it is on the board is not a valid action: the board and the move count stay the same.
+
+### FIT-8 — Relocating a placed piece
+
+- **Decision:** a placed piece can be moved straight to another position on the figure in its current orientation, without removing it first and without undoing later moves.
+  Relocating counts as 1 move (FIT-4) and records one undo snapshot: one undo puts the piece back where it was before the relocation, and one redo relocates it again.
+  Moving a placed piece to its own current origin, or to a position where it overlaps another piece or leaves the figure, is not a valid move: the board and the move count stay the same.
+  Releasing a dragged placed piece off the figure (or over the tray) removes it (1 move, FIT-4), returning it to the tray.
+  Level move pars do not change, because a level's reference solution never relocates a piece.
+- **Reason:** FR-41 lets the player "remove and reposition" pieces freely, and FR-45 offers unlimited undo and redo. Moving a placed piece in one drag avoids a two-move remove-and-place penalty and lets the player adjust an earlier piece while keeping later placements on the board, with one atomic undo step.
+- **Example:** piece A covers `(0, 0)` and `(1, 0)` (move 1), and piece B covers `(0, 1)` (move 2).
+  The player relocates A to `(1, 0)` and `(2, 0)`: A vacates `(0, 0)` and covers `(1, 0)` and `(2, 0)` in one step, B stays at `(0, 1)`, and moves = 3.
+  One undo puts A back on `(0, 0)` and `(1, 0)` (moves = 3); one redo moves A back to `(1, 0)` and `(2, 0)` (moves = 3).
+  Trying to relocate A onto `(0, 1)` (overlapping B) or to `(1, 0)` (its own current origin) is refused: A stays at `(1, 0)` and `(2, 0)`, and moves stay 3.
 
 ### What a Hexa Fit level file must provide
 
@@ -352,7 +375,7 @@ The leaderboard exists per `gameId` and, for level-based variants (Hexa Fit and 
 | SORT-3 | Cascade order | FR-52, NFR-05 |
 | SORT-4 | Removal at 10 tiles | FR-53 |
 | SORT-5 | End of game | FR-54, FR-51 |
-| SORT-6 | Tray | FR-51, NFR-05 |
+| SORT-6 | Tray | FR-51, FR-31, NFR-04, NFR-05 |
 | SORT-7 | Moves and stars | FR-05, FR-06, FR-08, C-19e |
 | SORT-8 | How the tray draws a stack | FR-51, FR-52, NFR-05 |
 | LINES-1 | What a line is | FR-33 |
@@ -369,6 +392,7 @@ The leaderboard exists per `gameId` and, for level-based variants (Hexa Fit and 
 | FIT-5 | Counting time | FR-44, NFR-05 |
 | FIT-6 | Pause | FR-44, FR-17 |
 | FIT-7 | Rotation off the board | FR-41, FR-42, FR-44 |
+| FIT-8 | Relocating a placed piece | FR-41, FR-44, FR-45 |
 | MERGE-1 | Target tile and end of game | FR-64, FR-67 |
 | MERGE-2 | Merge order | FR-62 |
 | MERGE-3 | New tiles | FR-63, NFR-05 |

@@ -80,6 +80,10 @@
   "@actionClose": {
     "description": "Close button (accessibility label)."
   },
+  "actionLeaderboard": "Ranking",
+  "@actionLeaderboard": {
+    "description": "Leaderboard button (accessibility label)."
+  },
   "homeSuite": "SUITE",
   "@homeSuite": {
     "description": "Under the logo."
@@ -99,6 +103,52 @@
         "type": "int"
       }
     }
+  },
+  "savedGameBadge": "Partida guardada",
+  "@savedGameBadge": {
+    "description": "Badge on a home card with an in-progress saved game."
+  },
+  "savedGameLevelBadge": "Guardada · Nivel {level}",
+  "@savedGameLevelBadge": {
+    "description": "Badge on a home card of a level game with a saved level.",
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "resumeTitle": "¿Continuar partida?",
+  "@resumeTitle": {
+    "description": "Dialog title when opening a variant with a saved game."
+  },
+  "resumeBody": "Tienes una partida guardada en {game}.",
+  "@resumeBody": {
+    "description": "Dialog body for an endless variant with a saved game.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "resumeLevelBody": "Tienes el nivel {level} guardado en {game}.",
+  "@resumeLevelBody": {
+    "description": "Dialog body for a level variant with a saved level.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      },
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "resumeContinue": "Continuar",
+  "@resumeContinue": {
+    "description": "Button that resumes the saved game."
+  },
+  "resumeNewGame": "Nueva partida",
+  "@resumeNewGame": {
+    "description": "Button that discards the saved game and starts fresh."
   },
   "homeLinesDescription": "Completa líneas en los 3 ejes.",
   "@homeLinesDescription": {
@@ -263,8 +313,8 @@
   "@sortNextStack": {
     "description": "Tray label in Hexa Sort."
   },
-  "sortTapEmpty": "Toca una celda vacía",
-  "@sortTapEmpty": {
+  "sortDragStack": "Arrastra una pila a una celda vacía",
+  "@sortDragStack": {
     "description": "Tray text in Hexa Sort."
   },
   "sortCascade": "Cascada · ¡+{count} {color}!",
@@ -500,7 +550,7 @@
   "@howToLinesStep3": {
     "description": "Hexa Lines, step 3."
   },
-  "howToSortStep1": "Toca una casilla vacía para poner la pila de la bandeja.",
+  "howToSortStep1": "Arrastra cualquiera de las tres pilas de la bandeja a una casilla vacía. Al usar las tres llegan otras tres.",
   "@howToSortStep1": {
     "description": "Hexa Sort, step 1."
   },
@@ -585,6 +635,43 @@
   "@accountMergeNote": {
     "description": "Note under the sign-in form."
   },
+  "accountSignOut": "Cerrar sesión",
+  "@accountSignOut": {
+    "description": "Button that signs out of the active account."
+  },
+  "accountSignedInAs": "Sesión iniciada como {username}",
+  "@accountSignedInAs": {
+    "description": "Signed-in heading on the account screen.",
+    "placeholders": {
+      "username": {
+        "type": "String"
+      }
+    }
+  },
+  "accountUsernameTaken": "Este nombre ya está en uso.",
+  "@accountUsernameTaken": {
+    "description": "Error under the display name field on 409 USERNAME_TAKEN."
+  },
+  "accountUsernameInvalid": "Usa de 3 a 30 letras, números o guion bajo.",
+  "@accountUsernameInvalid": {
+    "description": "Validation help for the display name field."
+  },
+  "accountEmailInvalid": "Ingresa un correo válido.",
+  "@accountEmailInvalid": {
+    "description": "Validation error under the email field."
+  },
+  "accountSessionExpired": "Tu sesión venció. Inicia sesión de nuevo para seguir sincronizando.",
+  "@accountSessionExpired": {
+    "description": "Notice shown after a 401 or expired session."
+  },
+  "accountOfflineError": "No se pudo conectar con el servidor. Intenta más tarde.",
+  "@accountOfflineError": {
+    "description": "Error shown when an auth request cannot reach the server."
+  },
+  "accountSyncNow": "Sincronizar ahora",
+  "@accountSyncNow": {
+    "description": "Button that triggers an on-demand sync."
+  },
   "leaderboardTitle": "Ranking",
   "@leaderboardTitle": {
     "description": "Screen title."
@@ -626,6 +713,22 @@
   "@leaderboardOffline": {
     "description": "Shown offline."
   },
+  "leaderboardEmpty": "Todavía no hay resultados registrados.",
+  "@leaderboardEmpty": {
+    "description": "Shown when a leaderboard has no entries yet."
+  },
+  "leaderboardError": "No se pudo cargar el ranking.",
+  "@leaderboardError": {
+    "description": "Shown when loading the leaderboard fails."
+  },
+  "leaderboardLevelsHeader": "Niveles",
+  "@leaderboardLevelsHeader": {
+    "description": "Column header for completed levels on global level-based boards."
+  },
+  "leaderboardLoadMore": "Cargar más",
+  "@leaderboardLoadMore": {
+    "description": "Button that loads the next page of leaderboard rows."
+  },
   "creditsTitle": "Créditos",
   "@creditsTitle": {
     "description": "Screen title."
@@ -634,7 +737,7 @@
   "@creditsTeam": {
     "description": "Section."
   },
-  "creditsAssets": "Fuentes, sonidos y música",
+  "creditsAssets": "Sonidos y música",
   "@creditsAssets": {
     "description": "Section."
   },
@@ -645,6 +748,38 @@
   "creditsOpenSource": "Licencias de código abierto",
   "@creditsOpenSource": {
     "description": "Row that opens Flutter's license page."
+  },
+  "creditsSoundsBody": "Efectos de sonido · Kenney",
+  "@creditsSoundsBody": {
+    "description": "Row under Interface Sounds."
+  },
+  "creditsMusic": "Música y jingles",
+  "@creditsMusic": {
+    "description": "Row title of the team's own music."
+  },
+  "creditsMusicBody": "Originales del equipo · hechos con código",
+  "@creditsMusicBody": {
+    "description": "Row under the music."
+  },
+  "creditsOwn": "Propia",
+  "@creditsOwn": {
+    "description": "Badge of the team's own music."
+  },
+  "creditsHexGridsBody": "Coordenadas axiales · Red Blob Games",
+  "@creditsHexGridsBody": {
+    "description": "Row under Hexagonal Grids."
+  },
+  "creditsMulberryBody": "Generador aleatorio con semilla · Tommy Ettinger",
+  "@creditsMulberryBody": {
+    "description": "Row under Mulberry32."
+  },
+  "creditsOpenSourceBody": "Flutter y sus paquetes",
+  "@creditsOpenSourceBody": {
+    "description": "Row under the open-source licenses."
+  },
+  "creditsCourse": "Desarrollo de Software · UCAB 2026-2",
+  "@creditsCourse": {
+    "description": "Footer of the credits."
   },
   "leaveTitle": "¿Salir del nivel?",
   "@leaveTitle": {
@@ -742,7 +877,7 @@
   "@settingsCredits": {
     "description": "Row."
   },
-  "settingsCreditsBody": "Fuentes, sonidos y referencias",
+  "settingsCreditsBody": "Sonidos, música y referencias",
   "@settingsCreditsBody": {
     "description": "Row subtitle."
   },

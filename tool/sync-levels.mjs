@@ -28,7 +28,8 @@ export function levelFiles(root) {
   if (!existsSync(root)) return files;
   for (const game of readdirSync(root).filter((d) => statSync(path.join(root, d)).isDirectory()).sort()) {
     for (const file of readdirSync(path.join(root, game)).filter((f) => f.endsWith('.json')).sort()) {
-      files.set(path.join(game, file), path.join(root, game, file));
+      // A level is named with `/` on every system; only its full path is the system's own.
+      files.set(`${game}/${file}`, path.join(root, game, file));
     }
   }
   return files;

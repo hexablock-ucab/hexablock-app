@@ -2,83 +2,112 @@
 
 How to extend HexaBlock Suite **without modifying the engine** (NFR-01, NFR-02). This guide is a deliverable (C-12) and the script for the live demonstration in the defense.
 
-The rule for this guide is that every name in it is a class of the domain model ([`docs/domain-model.md`](domain-model.md), [`docs/diagrams/class-model.json`](diagrams/class-model.json)). Once the code exists, every name must also exist in the code.
+Every name in this guide is a class of the domain model ([`docs/domain-model.md`](domain-model.md), [`docs/diagrams/class-model.json`](diagrams/class-model.json)); once the code of a class exists, the class carries the same name. The names the assignment uses (`HexBoard<TCell>`, `HexCoord`, `IRandomSeeded`, …) map to the model's in [`docs/domain-model.md` §3.4](domain-model.md#34-names-of-the-assignment-and-names-of-the-model).
 
-> **Status:** follows the domain model (D1). There is no code yet. The package paths follow the layout of ADR-0003, and the folders are those of `docs/domain-model.md` §2:
-> - in `hexablock_engine`, the generic engine lives under `core/`;
-> - in `hexablock_application`, every folder is generic;
-> - in `hexablock_adapters` and `app`, every folder is generic except `variants/<id>/`, which holds one variant's classes.
->
-> Each section lists the files to **create**, the files to **configure** and the files that must **not change**.
+Packages follow ADR-0003 and the folders of `docs/domain-model.md` §2: in `hexablock_engine` the generic engine lives under `core/` and each variant under `variants/<id>/`; `hexablock_application` is generic; in `hexablock_adapters` only `variants/<id>/` belongs to one variant; `app/` is generic except the composition root, which wires the variants. Each section lists the files to **create**, the files to **configure** and the files that must **not change**.
 
 ## Extension points
 
-| Extension point | Interface | Existing implementations | Created or registered by | ADR |
+[![The generic engine and its numbered extension points in the center, two variants on each side with the class that fills each point, and a fifth variant below](diagrams/extensibility.png)](diagrams/extensibility.svg)
+
+The diagram numbers the generic classes that a class of a variant realizes, specializes or binds. The table adds the dimensions that change by configuration or outside a variant.
+
+Each dimension of variability of the assignment (§1.5) has its place; `docs/domain-model.md` §3.3 shows how each variant fills it.
+
+| Extension point | Interface | Existing implementations | Created or registered by | Source |
 |---|---|---|---|---|
-| Variant (the whole game) | `VariantModule` (layer 2) | `HexaLinesModule`, `HexaFitModule`, `HexaSortModule`, `HexaMergeModule` | `CompositionRoot`, into `VariantRegistry` | — |
-| Variant family | `IGameFactory<TCell, TMove, TState>` (Abstract Factory) | `HexaLinesFactory`, `HexaFitFactory`, `HexaSortFactory`, `HexaMergeFactory` | the variant's module | ADR-0006 |
-| Game rules | `IGameRules<TCell, TMove, TState>` | `HexaLinesRules`, `HexaFitRules`, `HexaSortRules`, `HexaMergeRules` | the variant's factory | — |
-| Piece source | `IPieceSource<TPiece>` | `SeededPieceSource`, `FixedPieceSource` | the variant's factory | — |
-| Piece recipe | `IPieceRecipe<TPiece>` | `CatalogRecipe`, `StackRecipe`, `TileSpawnRecipe` | the variant's factory | — |
-| Scoring policy | `IScoringPolicy<TState>` | `LinesScoringPolicy`, `SortScoringPolicy`, `MergeScoringPolicy` | the variant's rules | — |
-| Progress model | `IProgressModel` | `HighScoreProgress`, `FitLevelProgress`, `SortLevelProgress` | the variant's factory | — |
-| Intent translation | `IIntentTranslator<TMove, TState>` (layer 3) | one per variant (`LinesIntentTranslator`, …) | the variant's module | — |
-| State presentation | `ISessionPresenter<TCell, TState>` (layer 3) | one per variant (`LinesPresenter`, …) | the variant's module | — |
-| Saved game (FR-16) | `IStateCodec<TState>` (layer 3) | `LinesStateMapper`, `MergeStateMapper` | the variant's module | — |
-| Cell drawing | `ICellPainter` (layer 4) | `LinesCellPainter`, `FitCellPainter`, `SortCellPainter`, `MergeCellPainter` | `CompositionRoot`, into `CellPainterRegistry` | — |
-| Grid topology | `ITopology` | `HexTopology` | `CompositionRoot`, into `TopologyRegistry` | [ADR-0004](adr/0004-grid-topology-extension-point.md) |
-| Board renderer | `IBoardRenderer` (layer 4) | `HexBoardRenderer` | `CompositionRoot`, with the topology it draws | [ADR-0004](adr/0004-grid-topology-extension-point.md) |
-| Randomness and time | `IRandomSourceFactory`, `Clock` | `Mulberry32Factory`, `SystemClock` | `CompositionRoot` | — |
-| Remote API and storage | output ports in `hexablock_application` (`ILevelRepository`, `IProgressGateway`, `ILeaderboardGateway`, …) | `LocalLevelRepository`, `HttpProgressGateway`, `HttpLeaderboardGateway`, … | `CompositionRoot` | ADR-0003 |
+| Variant (the whole game) | `IVariantModule` (layer 2; `savesGames()` says whether `resumeSession` applies) | `HexaLinesModule`, `HexaFitModule`, `HexaSortModule`, `HexaMergeModule` | `CompositionRoot`, into `VariantRegistry` | C-20 |
+| Variant engine | `GameEngine<TCell, TMove, TState>`, bound by a typedef (`«bind»`), never subclassed | `HexaLinesEngine`, `HexaFitEngine`, `HexaSortEngine`, `HexaMergeEngine` | the variant's typedef | C-19c |
+| Variant family | `IGameFactory<TCell, TMove, TState>` (Abstract Factory) | `HexaLinesFactory`, `HexaFitFactory`, `HexaSortFactory`, `HexaMergeFactory` | the variant's module | §3.3 |
+| Game rules (resolution, end of game) | `IGameRules<TCell, TMove, TState>` | `HexaLinesRules`, `HexaFitRules`, `HexaSortRules`, `HexaMergeRules` | the variant's factory | C-19b |
+| Cell content | type argument `TCell`; `IMergeable<T>` when cells merge | `TileColor`, `int`, `ColorStack`, `NumberTile` | the variant's typedef (`«bind»`) | C-19a, C-19f |
+| Scoring | `IScoringPolicy<TState>` (Strategy) | `LinesScoringPolicy`, `SortScoringPolicy`, `MergeScoringPolicy` | the variant's factory, into its rules | C-19e |
+| Progress | `IProgressModel` (Strategy) | `HighScoreProgress`, `FitLevelProgress`, `SortLevelProgress` | the variant's factory | C-19e |
+| Result | the statistics of `GameOutcome` and `GameResult`, key → value | `score`; `stars`, `moves`, `seconds` | the variant's rules (`outcomeOf`) and progress model | P-1, NFR-01 |
+| Piece source | `IPieceSource<TPiece>`, `IPieceRecipe<TPiece>`; `Tray<TPiece>` when the player chooses among several offered pieces | `SeededPieceSource` with `CatalogRecipe`, `StackRecipe`, `TileSpawnRecipe`; `FixedPieceSource`; `Tray<LinesPiece>` and `Tray<ColorStack>` of 3 slots | the variant's factory or level; the state holds its tray | C-19d, FR-31 |
+| State that can be undone | `ISnapshotable<TSelf, TSnapshot>` (Memento originator), only when the variant offers undo | `FitState`, `MergeState` | the variant's state | C-21 |
+| Events of one variant | subclasses of `GameEvent` (Observer) | `LinesCleared`; `StackTransferred`, `BlockRemoved`; `TilesMerged`, `TileSpawned`, `TargetReached` | the variant's rules, which return them | §3.3 |
+| Undo, redo, timer | `IUndoable`, `IRedoable`, `ITimed` in a `CapabilitySet` | `SnapshotHistory`, `RedoableSnapshotHistory`, `GameStopwatch` | the variant's factory (`createCapabilities`) | C-21 |
+| Intents, views and notices of one variant | `IVariantPresenter<TMove, TState>` (layer 2 port): `understands`/`toMove`, `present` (the `SessionView` with its `TrayUse` and `hintKeys`), `noticeOf` (its own events → `Notice`) | `LinesPresenter`, `FitPresenter`, `SortPresenter`, `MergePresenter` | the variant's module, into its `GameSession` | C-20, C-22 |
+| Saved game in progress | `IStateCodec<TState>` (layer 2 port) | `LinesStateMapper`, `FitStateMapper`, `SortStateMapper`, `MergeStateMapper` | the variant's module | FR-16 |
+| Level file | a level entity and its builder (GoF Builder) | `FitLevel` with `FitLevelBuilder`, `SortLevel` with `SortLevelBuilder`, directed by `FitLevelMapper`, `SortLevelMapper` | the variant's module; `DriftLevelRepository` finds the files of every game in `assets/levels/<gameId>/` through `IAssetReader.pathsIn` | ADR-0006, FR-04 |
+| Lines piece catalog | configuration asset `app/assets/catalogs/hexa-lines.json` | read by `AssetLinesCatalog` (checks 1–5 cells and a known color) | `CompositionRoot`, which loads it once and gives it to `HexaLinesModule` | LINES-5 |
+| Cell shape | `ITopology` (Strategy) and `IBoardRenderer` | `HexTopology`, `HexBoardRenderer` | `CompositionRoot`, into `TopologyRegistry` | ADR-0004, C-31 |
+| Random algorithm | `IRandomSource` | `Mulberry32` (layer 3) | `CompositionRoot` | ADR-0011 |
+| Persistence, network, audio, connectivity | the output ports of layers 2 and 3 | `Drift…Repository`, `KeyValuePreferencesRepository`, `SecureSessionStore`, `SilentAudioOutput` and the plugin drivers (designed, not yet in the code: `Http…Gateway`, `AudioManager`, `ConnectivityPlusMonitor`) | `CompositionRoot` | ADR-0007, ADR-0012, NFR-02 |
 
-## Add a fifth variant: the example *Hexa Fill* (paint cells under constraints)
+## The engine never changes
 
-A new variant is a new `VariantModule`. The module builds its own factory, and the factory creates everything the generic engine needs.
+These classes are written once and serve every variant. No step below edits them (NFR-01; the CI rule `engine-has-no-variant-conditionals` forbids a variant name in `core/`):
 
-1. **Domain:** create `packages/hexablock_engine/.../variants/hexa_fill/` with:
-   - `FillState`, which owns its transitions;
-   - `FillMove`;
-   - `HexaFillRules` (`IGameRules`);
-   - `HexaFillFactory` (`IGameFactory`), which creates the board, the rules, the initial state, the capabilities and the progress model;
-   - the typedef `HexaFillEngine = GameEngine<…>`.
+- **Domain, `core/`:** `GameEngine`, `IGameRules`, `IGameFactory`, `GameAssembler`, `Board`, `BoardBuilder`, `Coordinate`, `ITopology`, `TopologyRegistry`, `Shape`, the phases (`GamePhase` and its four phases), `GameEvent`, `StateChange`, `IStateListener`, `CapabilitySet`, the histories, `GameStopwatch`, `IRandomSource`, the piece sources, `IScoringPolicy`, `IProgressModel`, `GameOutcome`, `GameResult`, `LevelHeader`, `LevelCatalog`, `LineClearRule`, `SlideMergeRule`.
+- **Use cases:** every input port and use case, `SessionManager`, `CurrentPlayer`, `GameSession`, `IPlayableSession`, `IVariantModule`, `VariantRegistry`, the output ports, the request and response models.
+- **Adapters and app:** the repositories (including `DriftLevelRepository`: it lists the level folder of any game id), gateways, view models and controllers, the screens (`HomeScreen`, `LevelSelectScreen`, `GameScreen`: it draws the tray, the hint and the notices from the `SessionView`, `SessionUpdate` and `GameViewModel`, and never names a variant), `IBoardRenderer`, `HexBoardRenderer`, `FlutterAssetReader`.
 
-   If the variant needs them, also create a scoring policy, a piece recipe, a level builder and a progress model.
-2. **Adapters:** create `packages/hexablock_adapters/.../variants/hexa_fill/` with:
-   - `HexaFillModule` (`VariantModule`);
-   - `FillIntentTranslator`;
-   - `FillPresenter`.
+## 1. Add a fifth variant (for example Hexa Fill)
 
-   Also create a `FillLevelMapper` if the variant has level files, and a `FillStateMapper` if a game can be saved.
-3. **App:** create a `FillCellPainter` and the translations named in `VariantTexts`.
-4. **Levels**, if the variant has them: add the level files, and add the new `gameId` as a value in the API level schema.
-5. **Wiring:** add three lines in `CompositionRoot`:
-   - register `HexaFillModule` in `VariantRegistry`;
-   - register `FillCellPainter` in `CellPainterRegistry`;
-   - add the variant's sounds to `SoundCueMap`, one `EventKind` → `SoundCue` entry per kind it raises.
+Hexa Fill (assignment §3.1): paint cells under constraints. Say its cell holds a paint color, its move paints one cell, and it is level-based with stars.
 
-**Files that must not change:**
-- `core/` of `hexablock_engine`;
-- all of `hexablock_application`;
-- every folder of `hexablock_adapters` and `app` outside `variants/`, except `CompositionRoot`;
-- the other variants.
+**Create** (`<id>` = `hexa_fill`, game id `"hexa-fill"`):
 
-The last group includes `GameSessionService`, `GameViewModel`, `GameScreen` and `IBoardRenderer`.
-
-**Check:** `git diff --stat main -- packages/hexablock_engine/lib/src/core packages/hexablock_application ':(glob)packages/hexablock_adapters/lib/src/*' ':(exclude)packages/hexablock_adapters/lib/src/variants'` is empty. The paths assume the usual `lib/src/` layout; adjust them once the packages exist.
-
-**Two additions that would reach outside the variant**, as `docs/domain-model.md` §10 explains:
-- A new kind of gesture adds a `PlayerIntent` subtype.
-- A new kind of result adds a field to `GameOutcome` and `GameResult`.
-
-The four variants of the assignment need neither.
-
-## Changes the defense may ask for
-
-| Change | Where it goes | Engine touched? |
+| Layer | File (folder `variants/hexa_fill/`) | What it is |
 |---|---|---|
-| New board size | Hexa Fit and Hexa Sort: the level file (`board.shape`). Hexa Lines and Hexa Merge: the `Radius` their factory holds. | No |
-| Different scoring policy | A new `IScoringPolicy<TState>`, created by the variant's factory. | No |
-| New piece shape | Hexa Lines: the piece catalog asset, read by `LinesCatalogMapper`. Hexa Fit: the level file. | No |
-| Another grid shape (for example squares), which may be requested the day before the defense (C-31) | A `SquareTopology` (`ITopology`, id `"square"`) registered in `TopologyRegistry`, a `SquareBoardRenderer` (`IBoardRenderer`) and `"square"` in the API level schema. `CompositionRoot` hands the new topology to Hexa Lines and Hexa Merge, which have no level file. The Hexa Lines piece catalog asset is written in the coordinates of its topology, so it gets a square version. Levels that keep `"hex"` stay valid. | No |
-| Another way to draw the board (for example 3D) | A new `IBoardRenderer` implementation, chosen by `CompositionRoot`. | No |
-| Another database or backend | A new adapter for the output port (`ILevelRepository`, `IProgressGateway`, …), chosen by `CompositionRoot`. | No |
+| 1 | `fill_state.dart` | `FillState`: the board, what the level demands, the moves; its transitions (`withPainted`) and questions (`isSolved()`); immutable, it checks its invariants in its constructor |
+| 1 | `fill_move.dart` | `typedef FillMove = ({Coordinate at, TileColor color});`: the cell to paint and the color (a record; `HexaFillRules.validate` checks it) |
+| 1 | `hexa_fill_rules.dart` | `HexaFillRules implements IGameRules<TileColor, FillMove, FillState>`: validate, apply, resolve, evaluate, and `outcomeOf` with the statistics the variant measures (for example `moves` and a new `painted`) |
+| 1 | `hexa_fill_factory.dart` | `HexaFillFactory implements IGameFactory<TileColor, FillMove, FillState>`: board from the level, rules, initial state, `CapabilitySet` (for example undo with a `SnapshotHistory` if the state implements `ISnapshotable`), progress model |
+| 1 | `hexa_fill_engine.dart` | `typedef HexaFillEngine = GameEngine<TileColor, FillMove, FillState>;` (the `«bind»`) |
+| 1 | `fill_level.dart`, `fill_level_builder.dart`, `fill_level_progress.dart` | the level entity (its checks, its empty board, its stars), its builder (assembles a level file) and its `IProgressModel` (which statistics earn stars, and its RANK-1 order) |
+| 3 | `hexa_fill_module.dart` | `HexaFillModule implements IVariantModule`: maps the level document, builds the factory, `GameAssembler().newGame(factory)`, wraps the engine in a `GameSession` with its presenter; `checkLevel` runs its level builder; `isBetter` is its progress model's order |
+| 3 | `fill_presenter.dart` | `FillPresenter implements IVariantPresenter<FillMove, FillState>`: understands a tap (`Gesture.tap`) and turns it into a `FillMove`; the state → `SessionView` (fills, labels, stats, how the tray is used as a `TrayUse` literal, and the translation keys of the hint under the board); `noticeOf` turns its own events into a `Notice` (key and values) or answers an empty key |
+| 3 | `fill_level_mapper.dart` | `FillLevelMapper`: level document → `FillLevel` through `FillLevelBuilder` |
+| ui | entries in `docs/ui/l10n/app_es.arb` and `app_en.arb`, then `node tool/generate-ui.mjs` | its name and rules (`nameKey`, `rulesKey`), one label per new statistic key, its hint and notice keys, its How to play steps and, for a level game, its level-select hint |
+| ui | `variant-fill` in both themes of `docs/ui/tokens.json`, then `node tool/generate-ui.mjs` | the color of its card, How to play and Continue (`DesignColors.gameColor` reads `variant-<name>` for `hexa-<name>`) |
+| data | `levels/hexa-fill/*.json` in `hexablock-api`, copied to `app/assets/levels/hexa-fill/` by `node tool/sync-levels.mjs` | its levels, with `"gameId": "hexa-fill"` (a new value in the API level schema) |
+| tests | `test/variants/hexa_fill/…` | rule tests through `GameEngine` with a seeded fake source; a level-loading test with the real files |
+
+**Configure** (additions only):
+
+- `app/lib/composition_root.dart`: register the module in `VariantRegistry` (one line), add its entry to the How to play map (`_howTo`: step keys, stars key, whether it stops a clock) and, for a level game, its level-select hint (`levelSelectHints`).
+- `app/pubspec.yaml`: for a level game, declare its folder `assets/levels/hexa-fill/` under `flutter: assets:` (Flutter bundles only the folders listed there, one level deep). Nothing else names its levels: `DriftLevelRepository` lists that folder.
+- `app/lib/rendering/board_palette.dart`: only if the presenter emits a fill key that is not a tile color, `piece-<id>` or `merge-<value>`.
+- Audio: the app wires `SilentAudioOutput` today, so there is no cue map to extend yet.
+
+**An endless fifth variant** follows the same steps without a level entity, level mapper, level folder or level-select hint. Any variant (endless or level-based) that saves games in progress (FR-16) adds a codec `implements IStateCodec<TState>` in `variants/<id>/` and answers `savesGames` true; Continue, pausing, leaving and background saves then work through `ContinueGameUseCase`, `PauseGameUseCase` and `LeaveGameUseCase` unchanged. Its configuration (a radius, a target) is a value the composition root passes to its module.
+
+**Do not change:** everything in *The engine never changes*, the other variants, `GameScreen` and `GameViewModel` (they render the neutral `SessionView`, the `Notice` of each `SessionUpdate` and the game and level each `StartResult` names), `DriftLevelRepository` and the use cases (they reach the variant only through `IVariantModule` and `IPlayableSession`).
+
+**A new kind of result needs no new field (P-1).** A finished game reports its statistics as key → value pairs (`GameOutcome`, `GameResult`, `MoveResult`, `LevelSummary`); the core never reads a key, only the variant's progress model does, and the screen shows each statistic with the label of its key. So a variant that measures something new (cells painted, a combo) adds a key and a label: `GameOutcome`, `GameResult`, the response models and the progress repository stay as they are.
+
+**What reaches outside the variant, and only as an addition:**
+- A gesture that is not a tap, a drop, a swipe, a rotate or a lift adds a `Gesture` literal and a named constructor of `PlayerIntent` (layer 2), and its recognition in `GameScreen` (layer 4). It touches no class of the engine: a gesture is user interface, and the changes the assignment lists for the defense (§3.1: board size, scoring, piece shape) do not include one. The five gestures cover the four variants and Hexa Fill (decision P-2 of 2026-12-02). The other presenters do not understand the new gesture, so they are untouched (`docs/domain-model.md` §10).
+- A cell content the engine must merge implements `IMergeable` and reuses `SlideMergeRule`.
+- Something a variant shows on a cell besides its content (an obstacle, a constraint) travels as a key in `CellView.marks`; the renderer needs a symbol for the new key, nothing else.
+
+## 2. Changes the jury may ask for (§3.1)
+
+| Change | Where | What changes | What does not |
+|---|---|---|---|
+| A new board size | `CompositionRoot` (the `radius` of `HexaLinesModule` or `HexaMergeModule`) or the level file (`board` of Fit or Sort) | one value of configuration | every class |
+| A different scoring policy | a new class `implements IScoringPolicy<LinesState>` (or another state) in `variants/<id>/` | one line in that variant's factory (`createScoringPolicy`) | the rules, the engine, the use cases |
+| A new piece shape | Lines: a new entry `{"color": "<tile color>", "cells": [[q, r], …]}` in `app/assets/catalogs/hexa-lines.json` (LINES-5; `AssetLinesCatalog` refuses a shape outside 1–5 cells or an unknown color when the app starts); Fit: the level file | data only | every class |
+| A new spawn rule in Merge | a new `IPieceRecipe<TileSpawn>` | one line in `HexaMergeFactory` (`createPieceSource`) | `SeededPieceSource`, `MergeState` |
+
+## 3. Change a low-level detail (C-31, NFR-02)
+
+| Detail | Create | Configure | Do not change |
+|---|---|---|---|
+| Square cells instead of hexagons | `SquareTopology implements ITopology` (id `"square"`), `SquareBoardRenderer implements IBoardRenderer` | register the topology in `TopologyRegistry` and pick the renderer in `CompositionRoot`; the value `"square"` in the API level schema | rules, states, use cases, `GameScreen`, `Board` |
+| Another database | a new adapter for each repository port (`IProgressRepository`, `ISavedGameRepository`, `ILevelRepository`), or another `AppDatabase` opener | `CompositionRoot` (a new opener: `app/lib/platform/database_opener.dart`) | the use cases and the domain |
+| Another key-value or secure store | a new driver for `IKeyValueStore` or `ISecureStorage` (layer 4) | `CompositionRoot` | the repositories (layer 3), the use cases and the domain |
+| Another backend | new gateways for `IProgressGateway`, `ILeaderboardGateway`, `IAccountGateway`, `ILevelGateway` | `CompositionRoot` | the use cases and the domain |
+| Another random algorithm | a class `implements IRandomSource` in `hexablock_adapters` | `CompositionRoot` | factories, recipes, states; but the levels of Sort were tuned on Mulberry32, so their thresholds must be checked again (`docs/domain-model.md` §9) |
+| Another user interface | new widgets and renderer in `app/` | `CompositionRoot` | the view models and everything inward |
+| New levels | level files (API `levels/`, then `node tool/sync-levels.mjs`, which copies them to `app/assets/levels/<gameId>/`) | none for an existing game: the folder is already declared and `DriftLevelRepository` lists it (a level 016 of Fit is found as is) | every class |
+
+## 4. Checklist for the demonstration
+
+1. Show the typedef of one variant and its `«bind»` in the [class explorer](diagrams/class-explorer.html) (filter by the variant) or in the [class diagram](diagrams/class-diagram.svg).
+2. Show `GameEngine.submit` and that `core/` has no variant name (`node tool/check-architecture.mjs`).
+3. Walk section 1 for Hexa Fill: list the files to create, then the files that do not change.
+4. For a jury change, point at the row of section 2 and at the class to add.

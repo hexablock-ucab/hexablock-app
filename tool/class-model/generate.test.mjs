@@ -8,9 +8,9 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { generate, generateRepo, differences, pngDifferences, typeArgs, withPngText, pngText, explorerPage } from './generate.mjs';
-import { measureClass, renderClass, renderDiagram } from './uml.mjs';
-import { layoutDiagram, drawnRelations, assignTracks } from './layout.mjs';
-import { extensionPoints, layersFigure, extensibilityFigure, renderFigureSvg } from './figures.mjs';
+import { measureClass, relationLabels, renderClass, renderDiagram, renderRelation } from './uml.mjs';
+import { layoutDiagram, drawnRelations, measureClasses, drawnStretches, linesThroughBoxes, linesThroughTitles, labelsOverBoxes, coveredLabels, assignTracks } from './layout.mjs';
+import { arrowsThroughBoxes, extensionPoints, layersFigure, extensibilityFigure, overlappingBoxes, renderFigureSvg } from './figures.mjs';
 import { drawioFile, classDiagramPage } from './drawio.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -27,30 +27,36 @@ function cls(name, layer, extra = {}) {
   };
 }
 const rel = (type, target, extra = {}) => ({ type, target, targetType: target, label: null, multiplicity: null, role: null, bindings: [], ...extra });
+const op = (name, extra = {}) => ({ name, parameters: [], returns: 'void', visibility: 'public', static: false, abstract: false, kind: 'command', ...extra });
+const attr = (name, type, extra = {}) => ({ name, type, visibility: 'private', static: false, ...extra });
 
 /** Four layers, one variant, a port, an adapter and a template class: every case the layout handles. */
 function fixture() {
   return [
-    cls('IRules', 'domain', { kind: 'interface', stereotypes: ['interface'], typeParameters: [{ name: 'TCell', bound: 'IMergeable<TCell>' }], operations: [{ name: 'apply', parameters: [{ name: 'cell', type: 'TCell' }], returns: 'bool', visibility: 'public', static: false, abstract: true, kind: 'query' }] }),
+    cls('IRules', 'domain', { kind: 'interface', stereotypes: ['interface'], typeParameters: [{ name: 'TCell', bound: 'IMergeable<TCell>' }], operations: [op('apply', { parameters: [{ name: 'cell', type: 'TCell' }], returns: 'bool', abstract: true, kind: 'query' })] }),
     cls('IMergeable', 'domain', { kind: 'interface', stereotypes: ['interface'], typeParameters: [{ name: 'T', bound: null }] }),
     cls('Board', 'domain', {
-      attributes: [{ name: 'size', type: 'int', visibility: 'public', readOnly: true, static: false, derived: false }],
+      attributes: [attr('size', 'int')],
       operations: [
-        { name: 'Board', parameters: [{ name: 'size', type: 'int' }], returns: 'Board', visibility: 'public', static: false, abstract: false, kind: 'constructor' },
-        { name: 'empty', parameters: [], returns: 'Board', visibility: 'public', static: true, abstract: false, kind: 'factory' },
+        op('Board', { parameters: [{ name: 'size', type: 'int' }], returns: null, kind: 'constructor', exceptions: ['InvalidValueError'] }),
+        op('empty', { returns: 'Board', static: true, kind: 'factory' }),
+        op('clear'),
+        op('mapped', { typeParameters: ['R'], returns: 'List<R>', kind: 'query' }),
       ],
       patterns: [{ pattern: 'Builder', role: 'product' }],
     }),
+    cls('InvalidValueError', 'domain', { stereotypes: ['Error'] }),
     cls('Tile', 'domain', { scope: 'hexa-test', folder: 'variants/test', relations: [rel('realization', 'IMergeable', { targetType: 'IMergeable<Tile>', bindings: [{ parameter: 'T', argument: 'Tile' }] })] }),
     cls('TestRules', 'domain', {
       scope: 'hexa-test', folder: 'variants/test',
-      attributes: [{ name: 'board', type: 'Board', visibility: 'private', readOnly: true, static: false, derived: false }],
-      relations: [rel('realization', 'IRules', { targetType: 'IRules<Tile>', bindings: [{ parameter: 'TCell', argument: 'Tile' }] }), rel('association', 'Board', { role: 'board', multiplicity: '1' }), rel('association', 'Tile', { role: 'tiles', multiplicity: '0..*' })],
+      attributes: [attr('board', 'Board'), attr('tiles', 'List<Tile>')],
+      relations: [rel('realization', 'IRules', { targetType: 'IRules<Tile>', bindings: [{ parameter: 'TCell', argument: 'Tile' }] }), rel('association', 'Board', { role: 'board', multiplicity: '1' }), rel('aggregation', 'Tile', { role: 'tiles', multiplicity: '*' })],
     }),
+    cls('OtherRules', 'domain', { scope: 'hexa-test', folder: 'variants/test', relations: [rel('realization', 'IRules', { targetType: 'IRules<Tile>', bindings: [{ parameter: 'TCell', argument: 'Tile' }] })] }),
     cls('IStore', 'application', { kind: 'interface', stereotypes: ['interface'], port: 'output', folder: 'ports/output' }),
-    cls('PlayService', 'application', { stereotypes: ['Use Case'], relations: [rel('dependency', 'IStore', { label: 'use' }), rel('association', 'Board', { role: 'unlisted', multiplicity: '1' })] }),
-    cls('SqlStore', 'adapters', { stereotypes: ['Adapter'], relations: [rel('realization', 'IStore'), rel('dependency', 'Board', { label: 'use' })] }),
-    cls('Screen', 'frameworks', { relations: [rel('dependency', 'PlayService', { label: 'use' })] }),
+    cls('PlayUseCase', 'application', { stereotypes: ['Use Case'], attributes: [attr('store', 'IStore')], relations: [rel('association', 'IStore', { role: 'store', multiplicity: '1' }), rel('association', 'Board', { label: 'creates' })] }),
+    cls('SqlStore', 'adapters', { relations: [rel('realization', 'IStore'), rel('association', 'Board', { label: 'creates' })] }),
+    cls('Screen', 'frameworks', { relations: [rel('association', 'PlayUseCase', { label: 'uses' })] }),
   ];
 }
 
@@ -86,41 +92,80 @@ test('should_report_an_error_when_a_relation_targets_an_unknown_class', async ()
   assert.ok(errors.some((e) => e.includes('unknown relation target NoSuchClass')), errors.join('\n'));
 });
 
-test('should_draw_every_constructor_with_create_when_the_class_declares_it', () => {
+test('should_draw_a_constructor_without_create_or_return_type_when_the_class_declares_it', () => {
   const board = fixture().find((c) => c.name === 'Board');
 
   const svg = renderClass(board, measureClass(board), 0, 0);
 
-  assert.match(svg, />\+ «create» Board\(size : int\)</);
-  assert.match(svg, /text-decoration="underline">\+ «create» empty\(\) : Board</);
-  assert.match(svg, />\+ size : int \{readOnly\}</);
+  assert.match(svg, />\+ Board\(size : int\) \{exception InvalidValueError\}</);
+  assert.match(svg, /text-decoration="underline">\+ empty\(\) : Board</);
+  assert.match(svg, />- size : int</);
+  assert.doesNotMatch(svg, /«create»|readOnly/);
 });
 
-test('should_write_the_uml_bound_in_the_template_box_when_a_type_parameter_has_one', () => {
-  const rules = fixture().find((c) => c.name === 'IRules');
-
-  const svg = renderClass(rules, measureClass(rules), 0, 0);
-
-  assert.match(svg, /stroke-dasharray="4 2"/);
-  assert.match(svg, />TCell &gt; IMergeable&lt;TCell&gt;</);
-  assert.match(svg, />«interface»</);
-});
-
-test('should_attach_a_note_with_the_pattern_when_the_class_takes_part_in_one', () => {
+test('should_show_void_and_its_own_type_parameters_when_an_operation_has_them', () => {
   const board = fixture().find((c) => c.name === 'Board');
 
   const svg = renderClass(board, measureClass(board), 0, 0);
 
-  assert.match(svg, /class="note"/);
+  assert.match(svg, />\+ clear\(\) : void</);
+  assert.match(svg, />\+ mapped&lt;R&gt;\(\) : List&lt;R&gt;</);
+});
+
+test('should_write_only_the_names_in_the_template_box_and_the_bound_in_the_legend_when_a_type_parameter_has_one', async () => {
+  const classes = fixture();
+
+  const box = renderClass(classes[0], measureClass(classes[0]), 0, 0);
+  const diagram = renderDiagram(await layoutDiagram(classes, new ELK()), { title: 'Fixture' });
+
+  assert.match(box, /stroke-dasharray="4 2"\/><text [^>]*>TCell</);
+  assert.doesNotMatch(box, /IMergeable/);
+  assert.match(diagram, />IRules: TCell &gt; IMergeable&lt;TCell&gt;</);
+});
+
+test('should_put_a_badge_with_the_pattern_under_the_name_when_the_class_takes_part_in_one', () => {
+  const board = fixture().find((c) => c.name === 'Board');
+
+  const svg = renderClass(board, measureClass(board), 0, 0);
+
+  assert.match(svg, />Board<\/text><rect class="badge"/);
   assert.match(svg, />Builder: product</);
+});
+
+test('should_draw_the_diamond_only_when_the_relation_is_an_aggregation_or_a_composition', () => {
+  const line = [{ x: 0, y: 0 }, { x: 100, y: 0 }];
+
+  const svg = ['aggregation', 'composition'].map((type) => renderRelation({ type, target: 'Tile' }, line, []));
+
+  for (const s of svg) {
+    assert.match(s, /marker-start="url\(#m-(filled-)?diamond-strong\)"/);
+    assert.doesNotMatch(s, /marker-end/);
+  }
+});
+
+test('should_write_the_bindings_with_an_equals_sign_when_a_class_binds_a_template', () => {
+  const relation = rel('bind', 'IRules', { bindings: [{ parameter: 'TCell', argument: 'Tile' }, { parameter: 'TMove', argument: 'Drop' }] });
+
+  const [label] = relationLabels(relation);
+
+  assert.equal(label.text, '«bind» <TCell = Tile, TMove = Drop>');
+});
+
+test('should_not_repeat_the_attribute_when_its_reference_is_drawn_as_a_line', () => {
+  const classes = fixture();
+
+  const measures = measureClasses(classes, drawnRelations(classes));
+
+  const lines = measures.get('TestRules').compartments[0].map((l) => l.text);
+  assert.deepEqual(lines, ['- board : Board'], 'tiles is a line, board belongs to another block');
 });
 
 test('should_draw_a_cross_block_association_as_an_attribute_when_the_box_lists_it', () => {
   const ids = drawnRelations(fixture()).map((e) => `${e.source}->${e.target}:${e.rel.type}`);
 
   assert.ok(!ids.includes('TestRules->Board:association'), 'listed as the attribute board');
-  assert.ok(ids.includes('TestRules->Tile:association'), 'same block: drawn as a line');
-  assert.ok(ids.includes('PlayService->Board:association'), 'not listed as an attribute: drawn as a line');
+  assert.ok(ids.includes('TestRules->Tile:aggregation'), 'same block: drawn as a line');
+  assert.ok(ids.includes('PlayUseCase->Board:association'), 'not listed as an attribute: drawn as a line');
   assert.ok(ids.includes('TestRules->IRules:realization'));
 });
 
@@ -151,6 +196,43 @@ test('should_point_every_line_between_bands_up_and_end_on_its_boxes_when_laid_ou
   }
 });
 
+test('should_report_a_line_through_a_box_when_a_class_sits_on_its_way', async () => {
+  const scene = await layoutDiagram(fixture(), new ELK());
+  const clean = [linesThroughBoxes(scene), labelsOverBoxes(scene), coveredLabels(scene)];
+  const tile = scene.nodes.find((n) => n.id === 'Tile');
+  const y = tile.y + tile.m.box.y + tile.m.box.height / 2;
+
+  scene.edges.push({ id: 'Screen#9', source: 'Screen', target: 'Board', rel: rel('association', 'Board'), labels: [], points: [{ x: tile.x - 50, y }, { x: tile.x + 500, y }] });
+  const hits = linesThroughBoxes(scene);
+
+  assert.deepEqual(clean, [[], [], []]);
+  assert.ok(hits.some((h) => h.edge === 'Screen#9' && h.node === 'Tile'), JSON.stringify(hits));
+});
+
+test('should_report_a_line_over_a_title_when_it_crosses_the_strip_of_the_layer', async () => {
+  const scene = await layoutDiagram(fixture(), new ELK());
+  const band = scene.containers.find((c) => c.kind === 'band' && c.layer === 'frameworks');
+  const x = band.titleX + 20;
+
+  scene.edges.push({ id: 'Screen#9', source: 'Screen', target: 'Board', rel: rel('association', 'Board'), labels: [], points: [{ x, y: band.y - 5 }, { x, y: band.y + band.height }] });
+  const hits = linesThroughTitles(scene);
+
+  assert.ok(hits.some((h) => h.edge === 'Screen#9' && h.title === 'Frameworks and drivers'), JSON.stringify(hits));
+});
+
+test('should_draw_a_shared_stretch_once_when_two_lines_end_in_the_same_class', () => {
+  const into = (id, source, points) => ({ id, source, target: 'IRules', rel: rel('realization', 'IRules'), points });
+  const edges = [
+    into('A#0', 'A', [{ x: 0, y: 100 }, { x: 0, y: 50 }, { x: 80, y: 50 }, { x: 80, y: 0 }]),
+    into('B#0', 'B', [{ x: 40, y: 100 }, { x: 40, y: 50 }, { x: 80, y: 50 }, { x: 80, y: 0 }]),
+  ];
+
+  const own = drawnStretches(edges);
+
+  assert.deepEqual(own.get('A#0'), { points: edges[0].points, start: true, end: true });
+  assert.deepEqual(own.get('B#0'), { points: [{ x: 40, y: 100 }, { x: 40, y: 50 }], start: true, end: false });
+});
+
 test('should_give_lines_crossing_free_tracks_when_both_ends_keep_the_same_order', () => {
   const nets = [
     { n: 'a', x1: 0, x2: 100, up: true },
@@ -168,24 +250,47 @@ test('should_give_lines_crossing_free_tracks_when_both_ends_keep_the_same_order'
 test('should_list_the_extension_points_when_a_variant_realizes_a_generic_class', () => {
   const points = extensionPoints(fixture()).map((p) => `${p.cls.name}:${p.implementations.map((i) => i.name).join(',')}`);
 
-  assert.deepEqual(points.sort(), ['IMergeable:Tile', 'IRules:TestRules']);
+  assert.deepEqual(points.sort(), ['IMergeable:Tile', 'IRules:TestRules,OtherRules']);
 });
 
-test('should_draw_the_rings_ports_and_tests_when_building_the_layers_diagram', () => {
-  const svg = renderFigureSvg(layersFigure(fixture()));
+test('should_draw_rings_ports_and_tests_without_crossing_a_box_when_building_the_layers_diagram', () => {
+  const figure = layersFigure(loadModel().classes);
 
+  const svg = renderFigureSvg(figure);
+
+  assert.deepEqual(figure.errors, []);
+  assert.deepEqual([arrowsThroughBoxes(figure), overlappingBoxes(figure)], [[], []]);
   assert.equal((svg.match(/<circle /g) || []).length, 5);
-  assert.match(svg, />► IStore</);
-  assert.match(svg, />SqlStore</);
+  assert.match(svg, />► «interface»</);
   assert.match(svg, />Tests</);
 });
 
-test('should_put_the_variant_and_a_fifth_variant_around_the_engine_when_building_the_extensibility_diagram', () => {
-  const svg = renderFigureSvg(extensibilityFigure(fixture()));
+test('should_report_an_error_when_the_layers_diagram_names_a_class_the_model_does_not_have', () => {
+  const classes = loadModel().classes.filter((c) => c.name !== 'GameEngine');
 
-  assert.match(svg, />Hexa Test</);
-  assert.match(svg, />TestRules → IRules</);
-  assert.match(svg, />A fifth variant: new classes only</);
+  const { errors } = layersFigure(classes);
+
+  assert.deepEqual(errors, ['layers diagram: GameEngine is not a class of the domain layer']);
+});
+
+test('should_number_every_extension_point_around_the_engine_when_building_the_extensibility_diagram', () => {
+  const classes = loadModel().classes;
+
+  const figure = extensibilityFigure(classes);
+  const svg = renderFigureSvg(figure);
+
+  assert.deepEqual(figure.errors, []);
+  for (const v of ['Hexa Lines', 'Hexa Fit', 'Hexa Sort', 'Hexa Merge']) assert.ok(svg.includes(`>${v}<`), v);
+  assert.match(svg, />A fifth variant/);
+  for (const p of extensionPoints(classes)) assert.ok(svg.includes(p.cls.name), p.cls.name);
+});
+
+test('should_name_every_extension_point_of_the_diagram_when_reading_the_extensibility_guide', () => {
+  const guide = fs.readFileSync(path.join(ROOT, 'docs/EXTENSIBILITY.md'), 'utf8');
+
+  const missing = extensionPoints(loadModel().classes).map((p) => p.cls.name).filter((n) => !guide.includes(n));
+
+  assert.deepEqual(missing, []);
 });
 
 test('should_write_one_cell_per_class_and_line_when_exporting_to_drawio', async () => {
@@ -194,7 +299,7 @@ test('should_write_one_cell_per_class_and_line_when_exporting_to_drawio', async 
   const xml = drawioFile([classDiagramPage(scene, { title: 'Fixture' })]);
 
   for (const c of fixture()) assert.ok(xml.includes(`id="class:${c.name}"`), c.name);
-  for (const e of scene.edges) assert.ok(xml.includes(`id="rel:${e.id}"`), e.id);
+  for (const id of scene.stretches.keys()) assert.ok(xml.includes(`id="rel:${id}"`), id);
   const opened = (xml.match(/<mxCell /g) || []).length;
   const closed = (xml.match(/<\/mxCell>/g) || []).length + (xml.match(/<mxCell [^>]*\/>/g) || []).length;
   assert.equal(opened, closed);

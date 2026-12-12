@@ -1,15 +1,376 @@
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/widgets.dart';
+import 'package:hexablock_adapters/hexablock_adapters.dart';
+import 'package:hexablock_application/hexablock_application.dart';
+import 'package:hexablock_engine/hexablock_engine.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import 'common/how_to_play.dart';
 import 'hexablock_app.dart';
+import 'platform/audio_manager.dart';
+import 'platform/connectivity_plus_monitor.dart';
+import 'platform/flutter_asset_reader.dart';
+import 'platform/flutter_secure_store.dart';
+import 'platform/shared_preferences_store.dart';
+import 'platform/silent_audio_output.dart';
+import 'platform/sound_player.dart';
+import 'platform/system_clock.dart';
+import 'rendering/hex_board_renderer.dart';
+
+/// The wired Layer 2/3 graph assembled by [CompositionRoot] (ADR-0003,
+/// ADR-0009, ADR-0012).
+typedef ApplicationGraph = ({
+  AppDatabase database,
+  VariantRegistry variants,
+  IProgressRepository progress,
+  ISavedGameRepository savedGames,
+  ILevelRepository levels,
+  ISessionStore sessions,
+  CurrentPlayer player,
+  SessionManager sessionManager,
+  IListGamesUseCase listGames,
+  IListLevelsUseCase listLevels,
+  IStartGameUseCase startGame,
+  IContinueGameUseCase continueGame,
+  IRetryGameUseCase retryGame,
+  IPlayNextLevelUseCase playNextLevel,
+  ILeaveGameUseCase leaveGame,
+  IApplyMoveUseCase applyMove,
+  ICanApplyMoveUseCase canApplyMove,
+  IUndoMoveUseCase undoMove,
+  IRedoMoveUseCase redoMove,
+  IPauseGameUseCase pauseGame,
+  IResumeGameUseCase resumeGame,
+  ISyncWithServerUseCase syncWithServer,
+  IRegisterUseCase register,
+  ISignInUseCase signIn,
+  ISignOutUseCase signOut,
+  IGetAccountUseCase getAccount,
+  IGetLeaderboardUseCase getLeaderboard,
+  IConnectivity connectivity,
+});
 
 /// The only place that creates and wires the objects of the app.
 ///
 /// Dependencies are wired by hand, with no dependency injection or state
-/// management library (ADR-0003, ADR-0007). Adapters, use cases and view
-/// models are created here as later tasks add them.
+/// management library (ADR-0003, ADR-0007, ADR-0012). Tests pass in-memory
+/// ports.
 class CompositionRoot {
-  const CompositionRoot();
+  /// Creates the root over [database], which each platform opens its own way;
+  /// optional ports replace the device's defaults for tests.
+  CompositionRoot({
+    required this.database,
+    this.store,
+    this.secureStorage,
+    IAssetReader? assets,
+    IAudioOutput? audio,
+    IClock? clock,
+    IRandomSource? random,
+    IHttpClient? httpClient,
+    IConnectivity? connectivity,
+    Uri? apiBaseUrl,
+    this.deviceLanguage,
+  }) : _assets = assets ?? const FlutterAssetReader(),
+       _audio = audio ?? const SilentAudioOutput(),
+       _clock = clock ?? const SystemClock(),
+       _random = random ?? Mulberry32(0),
+       _httpClient = httpClient ?? PackageHttpClient(),
+       _connectivity = connectivity ?? ConnectivityPlusMonitor(),
+       _apiBaseUrl =
+           apiBaseUrl ??
+           Uri.parse(
+             const String.fromEnvironment(
+               'API_BASE_URL',
+               defaultValue: defaultApiBaseUrl,
+             ),
+           );
+
+  /// Where preferences are kept; null means the device's `shared_preferences`.
+  final IKeyValueStore? store;
+
+  /// Where auth sessions are kept; null means `flutter_secure_storage`.
+  final ISecureStorage? secureStorage;
+
+  /// Local SQLite database.
+  final AppDatabase database;
+
+  /// The phone's language code; null means the device's.
+  final String? deviceLanguage;
+
+  final IAssetReader _assets;
+  final IAudioOutput _audio;
+  final IClock _clock;
+  final IRandomSource _random;
+  final IHttpClient _httpClient;
+  final IConnectivity _connectivity;
+  final Uri _apiBaseUrl;
+
+  /// The cue of each effect kind, strongest first (FR-09; the sound map of
+  /// `docs/ui/audio/README.md`).
+  static const Map<String, String> cues = {
+    'game-won': 'audio/jingle_win.wav',
+    'game-lost': 'audio/jingle_lose.wav',
+    'target-reached': 'audio/maximize_006.wav',
+    'block-removed': 'audio/confirmation_003.wav',
+    'lines-cleared': 'audio/confirmation_002.wav',
+    'tiles-merged': 'audio/pluck_001.wav',
+    'stack-transferred': 'audio/glass_002.wav',
+    'move-rejected': 'audio/error_008.wav',
+    'state-restored': 'audio/back_002.wav',
+    'move-applied': 'audio/drop_002.wav',
+  };
+
+  /// The audio of the device: two players of the audio package, one for the
+  /// effects and one for the music.
+  static AudioManager deviceAudio() => AudioManager(
+    cues,
+    AudioplayersSoundPlayer(AudioPlayer()),
+    AudioplayersSoundPlayer(AudioPlayer()),
+    'audio/music_loop.wav',
+  );
+
+  static const int _linesBoardRadius = 4;
+  static const int _mergeBoardRadius = 2;
+
+  /// How each game is played (FR-17, mockups 19 to 19d); only Hexa Fit has
+  /// a clock to stop and a stars rule to tell.
+  static const Map<String, HowToPlay> _howTo = {
+    'hexa-lines': (
+      gameId: 'hexa-lines',
+      nameKey: 'gameLines',
+      stepKeys: ['howToLinesStep1', 'howToLinesStep2', 'howToLinesStep3'],
+      starsKey: '',
+      stopsClock: false,
+    ),
+    'hexa-fit': (
+      gameId: 'hexa-fit',
+      nameKey: 'gameFit',
+      stepKeys: ['howToFitStep1', 'howToFitStep2', 'howToFitStep3'],
+      starsKey: 'howToFitStars',
+      stopsClock: true,
+    ),
+    'hexa-sort': (
+      gameId: 'hexa-sort',
+      nameKey: 'gameSort',
+      stepKeys: ['howToSortStep1', 'howToSortStep2', 'howToSortStep3'],
+      starsKey: '',
+      stopsClock: false,
+    ),
+    'hexa-merge': (
+      gameId: 'hexa-merge',
+      nameKey: 'gameMerge',
+      stepKeys: ['howToMergeStep1', 'howToMergeStep2', 'howToMergeStep3'],
+      starsKey: '',
+      stopsClock: false,
+    ),
+  };
+
+  // The cell shape of every board: the rules and the screen share it (C-31).
+  final ITopology _topology = HexTopology();
+
+  /// Assembles Layer 3 repositories, all four variant modules and Layer 2
+  /// gameplay use cases (ADR-0012); it reads the Lines catalog asset first
+  /// (LINES-5).
+  Future<ApplicationGraph> buildGraph() async {
+    final hexTopology = _topology;
+    final topologies = TopologyRegistry()..register(hexTopology);
+    const levelMapper = LevelMapper();
+    final linesCatalog = await AssetLinesCatalog(_assets, hexTopology).load();
+
+    final registry = VariantRegistry()
+      ..register(
+        HexaLinesModule(
+          linesCatalog,
+          _random,
+          hexTopology,
+          _linesBoardRadius,
+          LinesPresenter(hexTopology),
+          LinesStateMapper(hexTopology, _random, linesCatalog),
+        ),
+      )
+      ..register(
+        HexaFitModule(
+          FitLevelMapper(topologies, levelMapper),
+          _clock,
+          FitPresenter(hexTopology),
+        ),
+      )
+      ..register(
+        HexaSortModule(
+          SortLevelMapper(topologies, levelMapper),
+          _random,
+          const SortPresenter(),
+        ),
+      )
+      ..register(
+        HexaMergeModule(
+          _random,
+          hexTopology,
+          _mergeBoardRadius,
+          const MergePresenter(),
+          MergeStateMapper(hexTopology, _random),
+        ),
+      );
+
+    final levels = DriftLevelRepository(_assets, database, levelMapper);
+    final savedGames = DriftSavedGameRepository(database);
+    final progress = DriftProgressRepository(
+      database,
+      const ProgressRowMapper(),
+      variants: registry,
+    );
+    final sessions = SecureSessionStore(secureStorage ?? FlutterSecureStore());
+    final player = CurrentPlayer(sessions, _clock);
+    final sessionManager = SessionManager([
+      if (_audio case final ISessionListener listener) listener,
+    ]);
+
+    final startGame = StartGameUseCase(
+      registry,
+      levels,
+      progress,
+      savedGames,
+      _clock,
+      player,
+      sessionManager,
+    );
+
+    final accountGateway = HttpAccountGateway(_httpClient, _apiBaseUrl, _clock);
+    final progressGateway = HttpProgressGateway(_httpClient, _apiBaseUrl);
+    final leaderboardGateway = HttpLeaderboardGateway(_httpClient, _apiBaseUrl);
+    final levelGateway = HttpLevelGateway(
+      _httpClient,
+      _apiBaseUrl,
+      levelMapper,
+    );
+
+    final syncWithServer = SyncWithServerUseCase(
+      levels,
+      levelGateway,
+      progress,
+      progressGateway,
+      registry,
+      player,
+      _connectivity,
+    );
+
+    return (
+      database: database,
+      variants: registry,
+      progress: progress,
+      savedGames: savedGames,
+      levels: levels,
+      sessions: sessions,
+      player: player,
+      sessionManager: sessionManager,
+      listGames: ListGamesUseCase(
+        registry,
+        progress: progress,
+        savedGames: savedGames,
+        player: player,
+      ),
+      listLevels: ListLevelsUseCase(
+        levels,
+        progress,
+        player,
+        savedGames: savedGames,
+      ),
+      startGame: startGame,
+      continueGame: ContinueGameUseCase(
+        savedGames,
+        levels,
+        registry,
+        sessionManager,
+        startGame,
+      ),
+      retryGame: RetryGameUseCase(sessionManager, startGame),
+      playNextLevel: PlayNextLevelUseCase(sessionManager, levels, startGame),
+      leaveGame: LeaveGameUseCase(sessionManager, savedGames),
+      applyMove: ApplyMoveUseCase(
+        sessionManager,
+        progress,
+        savedGames,
+        levels,
+        player,
+        _clock,
+      ),
+      canApplyMove: CanApplyMoveUseCase(sessionManager),
+      undoMove: UndoMoveUseCase(sessionManager),
+      redoMove: RedoMoveUseCase(sessionManager),
+      pauseGame: PauseGameUseCase(sessionManager, savedGames),
+      resumeGame: ResumeGameUseCase(sessionManager),
+      syncWithServer: syncWithServer,
+      register: RegisterUseCase(accountGateway, player, syncWithServer),
+      signIn: SignInUseCase(accountGateway, player, syncWithServer),
+      signOut: SignOutUseCase(player),
+      getAccount: GetAccountUseCase(player),
+      getLeaderboard: GetLeaderboardUseCase(leaderboardGateway, player, 50),
+      connectivity: _connectivity,
+    );
+  }
 
   /// Builds the root widget with every dependency it needs.
-  Widget buildApp() => const HexaBlockApp();
+  Future<Widget> buildApp() async {
+    final device = WidgetsFlutterBinding.ensureInitialized().platformDispatcher;
+    final preferences = KeyValuePreferencesRepository(
+      store ?? SharedPreferencesStore(SharedPreferencesAsync()),
+    );
+    final graph = await buildGraph();
+    final home = HomeViewModel(
+      graph.listGames,
+      sync: graph.syncWithServer,
+      getAccount: graph.getAccount,
+    );
+    SyncController(
+      graph.connectivity,
+      graph.syncWithServer,
+      onStatusChanged: home.updateSyncStatus,
+    ).start();
+
+    return HexaBlockApp(
+      settings: SettingsViewModel(
+        GetPreferencesUseCase(
+          preferences,
+          _audio,
+          deviceLanguage ?? device.locale.languageCode,
+        ),
+        ChangePreferencesUseCase(preferences, _audio),
+      ),
+      home: home,
+      levelSelect: LevelSelectViewModel(graph.listLevels),
+      game: GameViewModel(
+        graph.startGame,
+        graph.continueGame,
+        graph.retryGame,
+        graph.playNextLevel,
+        graph.leaveGame,
+        graph.applyMove,
+        graph.canApplyMove,
+        graph.undoMove,
+        graph.redoMove,
+        graph.pauseGame,
+        graph.resumeGame,
+        sync: graph.syncWithServer,
+      ),
+      account: AccountViewModel(
+        graph.register,
+        graph.signIn,
+        graph.signOut,
+        graph.getAccount,
+        sync: graph.syncWithServer,
+      ),
+      leaderboard: LeaderboardViewModel(
+        graph.getLeaderboard,
+        listLevels: graph.listLevels,
+      ),
+      levelSelectHints: const {
+        'hexa-fit': 'levelSelectFitHint',
+        'hexa-sort': 'levelSelectSortHint',
+      },
+      howTo: _howTo,
+      timedGameIds: const {'hexa-fit'},
+      renderer: HexBoardRenderer(1, Offset.zero),
+      topology: _topology,
+    );
+  }
 }

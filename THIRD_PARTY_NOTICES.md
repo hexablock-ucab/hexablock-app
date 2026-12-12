@@ -1,13 +1,21 @@
 # Third-Party Notices and Credits
 
-The team cites every source of code, algorithms, assets and tools that it did not write. Code adapted from a source also carries an `// Adapted from: <title>, <url>` comment where it is used.
+The team cites every source of code, algorithms, assets and tools that it did not write. The app shows the assets it ships and the references of its algorithms in Settings → Credits (`app/lib/settings/credits_screen.dart`), and Flutter's license page lists the open-source packages. Code adapted from a source also carries an `// Adapted from: <title>, <url>` comment where it is used.
 
 ## Algorithms and references
 
 | Source | Used for | Where |
 |---|---|---|
-| Red Blob Games, *Hexagonal Grids* — https://www.redblobgames.com/grids/hexagons/ | Axial coordinates, neighbors, rotation and lines on hex grids (reference for algorithms) | TODO: files that adapt it, each with an `// Adapted from:` comment |
-| Tommy Ettinger, *Mulberry32* (2017, public domain, CC0) — https://gist.github.com/tommyettinger/46a874533244883189143505d203312c | The seeded random generator of the domain (NFR-05) | `docs/domain-model.md` §9; the generator class once it is written |
+| Red Blob Games, *Hexagonal Grids* — https://www.redblobgames.com/grids/hexagons/ | Axial coordinates, neighbors, rotation and lines on hex grids (reference for algorithms) | [`hex_topology.dart`](packages/hexablock_engine/lib/src/core/geometry/hex_topology.dart) (axial directions, neighbors, rotation and rows), with an `// Adapted from:` comment |
+| Red Blob Games, *Introduction to the A\* Algorithm* (breadth-first search) — https://www.redblobgames.com/pathfinding/a-star/introduction.html | Step distance between the cells of a piece over any grid topology, to find the cell a piece is dropped by | `packages/hexablock_adapters/lib/src/variants/drop_anchor.dart` |
+| Tommy Ettinger, *Mulberry32* (2017, public domain, CC0) — https://gist.github.com/tommyettinger/46a874533244883189143505d203312c | The seeded random generator of the domain (NFR-05) | `docs/domain-model.md` §9; `packages/hexablock_adapters/lib/src/random/mulberry32.dart` |
+
+## Binaries in the repository (web preview only)
+
+| File | Source | License |
+|---|---|---|
+| `app/web/sqlite3.wasm` | [sqlite3.dart](https://github.com/simolus3/sqlite3.dart) release of the version in `app/web/sqlite-web.json`, Simon Binder: [SQLite](https://sqlite.org) compiled to WebAssembly | MIT (the package); SQLite is public domain |
+| `app/web/drift_worker.js` | [drift](https://github.com/simolus3/drift) release of the version in `app/web/sqlite-web.json`, Simon Binder | MIT |
 
 ## Development tools (not shipped in the app)
 
@@ -17,6 +25,7 @@ The team cites every source of code, algorithms, assets and tools that it did no
 | [lefthook](https://github.com/evilmartians/lefthook) | MIT | Git hooks |
 | [actions/checkout](https://github.com/actions/checkout), [actions/setup-node](https://github.com/actions/setup-node) | MIT | CI |
 | [subosito/flutter-action](https://github.com/subosito/flutter-action) | MIT | Installs Flutter in CI |
+| [actions/upload-artifact](https://github.com/actions/upload-artifact) | MIT | Publishes the unsigned IPA |
 | [wagoid/commitlint-github-action](https://github.com/wagoid/commitlint-github-action) | MIT | Checks commit messages in CI |
 | [amannn/action-semantic-pull-request](https://github.com/amannn/action-semantic-pull-request) | MIT | Checks pull request titles in CI |
 | [elkjs](https://github.com/kieler/elkjs) 0.12.2 (Eclipse Layout Kernel), Kiel University and contributors | EPL-2.0 (the file is kept unchanged in `tool/class-model/vendor/elk.bundled.js`) | Lays out the diagrams in `docs/diagrams/`; embedded in `class-explorer.html` so it opens offline |
@@ -29,6 +38,4 @@ The team cites every source of code, algorithms, assets and tools that it did no
 |---|---|---|---|
 | [Fredoka](https://fonts.google.com/specimen/Fredoka) (latin subset, weights 500–700, via [Fontsource](https://fontsource.org)) | The Fredoka Project Authors | SIL Open Font License 1.1 | `docs/ui/src/fonts/` (UI mockups) |
 | [Nunito](https://fonts.google.com/specimen/Nunito) (latin subset, weights 600–800, via [Fontsource](https://fontsource.org)) | The Nunito Project Authors | SIL Open Font License 1.1 | `docs/ui/src/fonts/` (UI mockups) |
-| [Interface Sounds](https://kenney.nl/assets/interface-sounds): 12 effects, unchanged (`click_002`, `toggle_001`, `drop_002`, `tick_002`, `back_002`, `error_008`, `confirmation_002`, `confirmation_003`, `confirmation_004`, `glass_002`, `pluck_001`, `maximize_006`) | Kenney (www.kenney.nl) | CC0 1.0 (public domain; crediting is optional, done here) | `docs/ui/audio/` (proposed sound map) |
-| [Sci-fi Puzzle In-Game 3](https://opengameart.org/node/181258): background music loop | MintoDog (OpenGameArt) | CC0 1.0 (public domain; crediting is optional, done here and on the credits screen) | The app's background music (FR-09); the file is added with the app's audio assets |
-| TODO (the win and lose jingles, see `docs/ui/audio/README.md`) | | | |
+| [Interface Sounds](https://kenney.nl/assets/interface-sounds): 12 effects, unchanged (`click_002`, `toggle_001`, `drop_002`, `tick_002`, `back_002`, `error_008`, `confirmation_002`, `confirmation_003`, `confirmation_004`, `glass_002`, `pluck_001`, `maximize_006`) | Kenney (www.kenney.nl) | CC0 1.0 (public domain; crediting is optional, done here) | `docs/ui/audio/` (proposed sound map); `app/assets/audio/` (the 9 the app plays) |

@@ -2,7 +2,7 @@
 
 - **Status:** Verifying
 - **Owner:** Eduard
-- **Branch / PR:** `feat/diagram-renderer` · PR to be opened (not merged)
+- **Branch / PR:** `feat/diagram-renderer` · PR #31
 - **Requirements:** C-11 (a, b, c), C-12, C-05, C-31, NFR-02
 - **ADRs:** ADR-0003 (one package per layer), ADR-0004 (grid topology extension point)
 
@@ -30,6 +30,16 @@ The workspace audit of 2026-12-01 (diagrams) found that the 14 PlantUML views sp
 - **S7** (C-11c, C-12): the extensibility diagram shows the engine in the center with the extension points computed from the model, the four variants with the class that fills each point, and a fifth variant.
 - **S8** (C-11): the explorer is one offline HTML file with the same boxes, highlights a class with its relations on click, filters by layer, variant and pattern, and lays out again what a filter leaves.
 - **S9**: `generate.mjs --check` fails when any generated file, PNG included, differs from the JSON; it needs no rasterizer.
+
+### Revision of 2026-12-11
+
+The decisions on UML notation taken after the first review replace parts of S1, S3 and S6:
+
+- **S1:** constructors without «create» and without return type; every attribute private and without `{readOnly}`; `: void` shown; only the names of the type parameters in the dashed box, their bounds in the legend.
+- **S3:** no dependency arrows; the diamond alone on the side of the whole; the GoF pattern as a badge under the class name; `«bind» <TCell = …>`.
+- **S4:** the generator fails when a line crosses a box or a label covers one.
+- **S6:** the rings show the main classes by name, with stereotype, and each port with its main client or adapter.
+- **S7:** every extension point has a number, and each variant lists the class that fills it; a test compares the points with `docs/EXTENSIBILITY.md`.
 
 ## Allowed edit surfaces
 
@@ -68,14 +78,24 @@ node tool/check-architecture.mjs
 | S8 | headless Brave: loads in 0.4 s, 0 console errors; selection highlights 23 elements for `GameEngine`; filters (layers, Hexa Sort only, State only), neighbours view and "every association as a line" (5 s) lay out again | Pass |
 | S9 | test `should_report_the_class_diagram_as_different_when_the_json_changes` (SVG, draw.io and PNG reported) | Pass |
 
+Evidence of the revision (2026-12-11, model of 254 classes):
+
+| Spec | Evidence | Verdict |
+|---|---|---|
+| S1 | tests `should_draw_a_constructor_without_create_or_return_type_when_the_class_declares_it`, `should_show_void_and_its_own_type_parameters_when_an_operation_has_them`, `should_write_only_the_names_in_the_template_box_and_the_bound_in_the_legend_when_a_type_parameter_has_one` | Pass |
+| S3 | tests `should_put_a_badge_with_the_pattern_under_the_name_when_the_class_takes_part_in_one`, `should_draw_the_diamond_only_when_the_relation_is_an_aggregation_or_a_composition`, `should_write_the_bindings_with_an_equals_sign_when_a_class_binds_a_template` | Pass |
+| S4 | `--check`: 0 lines through boxes, 0 labels over boxes; 1,467 crossings (1,999 with the first version on the same model); test `should_report_a_line_through_a_box_when_a_class_sits_on_its_way` | Pass |
+| S6 | tests `should_draw_rings_ports_and_tests_without_crossing_a_box_when_building_the_layers_diagram`, `should_report_an_error_when_the_layers_diagram_names_a_class_the_model_does_not_have` | Pass |
+| S7 | tests `should_number_every_extension_point_around_the_engine_when_building_the_extensibility_diagram`, `should_name_every_extension_point_of_the_diagram_when_reading_the_extensibility_guide` | Pass |
+| S8 | opened in a browser: selecting `GameEngine` highlights its 9 lines whole and 10 classes; hiding a layer and the neighbors view lay out again; no console error | Pass |
+
 ## Open questions
 
-- Most remaining crossings are in the domain band, where the four variants point at the same extension points. The pruning to fewer than 200 classes and the removal of value objects (decisions 1 and 5) will lower them; regenerate after that change.
-- `class-model.json` still says in `sourceOfTruth` that `.puml` views come from it; the session that owns the model should update that string.
+- None. The crossings that remain are in the domain band, where the four variants point at the same extension points.
 
 ## Next step
 
-Eduard reviews the PR and its images; after the model change merges, regenerate (`node tool/class-model/generate.mjs`) and commit.
+Review and merge the pull request.
 
 ## Log
 
@@ -86,3 +106,5 @@ Eduard reviews the PR and its images; after the model change merges, regenerate 
 - 2026-12-01 — Claude: the 14 PlantUML views, their images and Cytoscape are removed in this PR; merging it is the approval of the replacement (audit, decision 3).
 - 2026-12-01 — Eduard (prompt, after a usage-limit pause): "continua la tarea que fue interrumpida por alcanzar el limite de 5 horas"
 - 2026-12-01 — `odd-verify`: S1–S9 Pass, no blockers. Evidence: `--check` deterministic over three runs; all 299 classes in the SVG; of 483 relations, 393 drawn and 90 shown as attributes (none hidden otherwise); 0 lines pointing down between bands; 1,111 crossings reproduced; draw.io files well-formed with 0 duplicate or dangling ids; class-model.json unchanged versus `origin/main`. Its limits: no browser (S8 covered by the headless Brave run above) and draw.io not opened (S5). Note: `tool/check-test-names.mjs` checks Dart tests only, so the tool tests' names were checked by hand.
+- 2026-12-11 — Eduard (prompt): "El PR #31 (feat/diagram-renderer, ELK) ya trae el diagrama de capas. Ali pidió cambios: sus diagramas siguen sobre el modelo viejo de main, hay conflicto con los .puml y falta completar AI_USAGE.md. Haz merge de origin/main (sin rebase), regenera con el class-model.json actual y revisa sus comentarios antes de empezar."
+- 2026-12-11 — Claude: merged `origin/main`; the `.puml` views stay removed; the rules of `modelViolations` from `main` are kept as they are. `explorer-preview.png`, a screenshot made by hand that no check could keep true, is removed; the README links the explorer.

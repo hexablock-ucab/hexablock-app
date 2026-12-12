@@ -10,9 +10,9 @@
 // ------------------------------------------------------------------ text metrics
 
 /** Advance widths of Arial (per 1000 em), read from the font files; italic shares the regular ones. */
-const CHARS = ' !"#$%&\'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~«»▲■◄►●→…áéíóúñ·—–';
-const REGULAR = [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584, 556, 556, 990, 604, 990, 990, 604, 1000, 1000, 556, 556, 278, 556, 556, 556, 333, 1000, 556];
-const BOLD = [278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611, 975, 722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556, 333, 556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611, 611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584, 556, 556, 990, 604, 990, 990, 604, 1000, 1000, 556, 556, 278, 611, 611, 611, 333, 1000, 556];
+const CHARS = ' !"#$%&\'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~«»▲■◄►●→◆…áéíóúñ·—–';
+const REGULAR = [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584, 556, 556, 990, 604, 990, 990, 604, 1000, 775, 1000, 556, 556, 278, 556, 556, 556, 333, 1000, 556];
+const BOLD = [278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611, 975, 722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556, 333, 556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611, 611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584, 556, 556, 990, 604, 990, 990, 604, 1000, 775, 1000, 556, 556, 278, 611, 611, 611, 333, 1000, 556];
 const WIDTH_INDEX = new Map([...CHARS].map((ch, i) => [ch, i]));
 
 export const FONT_FAMILY = "Arial, 'Liberation Sans', Helvetica, sans-serif";
@@ -37,31 +37,36 @@ export function esc(text) {
 
 // ------------------------------------------------------------------ layer style (docs/diagrams/README.md, Legend)
 
-/** The course convention: a color and a mark per layer; ports are green whatever their layer. */
+/** A color and a mark per layer; a port keeps the color of its layer and has its own mark. */
 export const STYLE = {
   domain: { mark: '▲', stroke: '#A67C00', fill: '#FFF1B8', band: '#FFFAE6', text: '#5C4500', name: 'Domain (entities)' },
   application: { mark: '■', stroke: '#6A44B0', fill: '#E9DDF8', band: '#F7F2FD', text: '#3E2370', name: 'Application (use cases)' },
-  input: { mark: '◄', stroke: '#2E7D4F', fill: '#D5EFDD', band: null, text: '#1B4D30', name: 'Input port' },
-  output: { mark: '►', stroke: '#2E7D4F', fill: '#D5EFDD', band: null, text: '#1B4D30', name: 'Output port' },
   adapters: { mark: '●', stroke: '#2F6DB5', fill: '#D9E8FA', band: '#F1F6FD', text: '#163D6B', name: 'Interface adapters' },
-  frameworks: { mark: '●', stroke: '#2F6DB5', fill: '#D9E8FA', band: '#E8F0FB', text: '#163D6B', name: 'Frameworks and drivers' },
+  frameworks: { mark: '◆', stroke: '#5F6B7A', fill: '#E1E5EA', band: '#F4F5F7', text: '#333D49', name: 'Frameworks and drivers' },
 };
 
+export const PORT_MARK = { input: '◄', output: '►' };
+
 export function styleOf(c) {
-  if (c.port === 'input' || c.port === 'output') return STYLE[c.port];
-  return STYLE[c.layer] || STYLE.adapters;
+  const style = STYLE[c.layer] || STYLE.adapters;
+  return PORT_MARK[c.port] ? { ...style, mark: PORT_MARK[c.port] } : style;
 }
 
-export const PATTERN_STYLE = { stroke: '#8A6D3B', fill: '#FFFDF5', text: '#4A3A1A' };
+/** The badge that names a GoF pattern and the role of the class in it. */
+export const PATTERN_STYLE = { stroke: '#B4552D', fill: '#FFF0E6', text: '#7A3314' };
 
 // ------------------------------------------------------------------ class box
 
-const SIZE = { name: 13, member: 11, small: 10.5, note: 10.5 };
-const LINE = { name: 17, member: 15, small: 14, note: 14 };
+const SIZE = { name: 13, member: 11, small: 10.5, badge: 10 };
+const LINE = { name: 17, member: 15, small: 14, badge: 17 };
 const PAD = { x: 8, y: 5 };
 /** Longest member line before it wraps; a wrapped line keeps every parameter, indented. */
-const MAX_LINE = 470;
+const MAX_LINE = 330;
+/** Indentation of the continuation lines of a wrapped operation. */
+export const INDENT = 18;
 const MIN_WIDTH = 120;
+/** How far the template box sticks out of the right side of its class. */
+export const TEMPLATE_OUT = 14;
 const VIS = { public: '+', private: '-', protected: '#', package: '~' };
 
 /** Height of a compartment of member lines (an empty one keeps a small gap, as UML draws it). */
@@ -69,43 +74,42 @@ export const compartmentHeight = (lines) => Math.max(lines.length * LINE.member 
 /** Height of one member line and the space above the first one. */
 export const MEMBER_LINE = LINE.member;
 export const MEMBER_PAD = PAD;
-const CREATES = new Set(['constructor', 'factory']);
-
-/** A type as UML writes it: `T?` becomes `T [0..1]`. */
-export const umlType = (t) => String(t).replace(/^(.*)\?$/, '$1 [0..1]');
 
 export const roleText = (role) => String(role || '').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
 
-/** The text of a template parameter in UML 2.5 notation: `TCell > IMergeable<TCell>`. */
-export const templateParameter = (p) => (p.bound ? `${p.name} > ${p.bound}` : p.name);
+/** The bound of a template parameter in UML 2.5 notation: `TCell > IMergeable<TCell>`. */
+export const templateBound = (p) => `${p.name} > ${p.bound}`;
 
-function attributeText(a) {
-  return `${VIS[a.visibility] || '+'} ${a.derived ? '/' : ''}${a.name} : ${umlType(a.type)}${a.readOnly ? ' {readOnly}' : ''}`;
-}
+/** Every bounded type parameter of the model, for the legend: the template boxes show names only. */
+export const boundsOf = (classes) => classes.flatMap((c) => (c.typeParameters || []).filter((p) => p.bound).map((p) => `${c.name}: ${templateBound(p)}`));
 
+const attributeText = (a) => `${VIS[a.visibility] || '-'} ${a.name} : ${a.type}`;
+
+/**
+ * An operation as UML writes it: `name<T>(p : Type) : Return {exception E}`. A constructor is
+ * named like its class and has no return type; every other operation shows it, void included.
+ */
 function operationParts(o) {
-  const head = `${VIS[o.visibility] || '+'} ${CREATES.has(o.kind) ? '«create» ' : ''}${o.name}(`;
-  const params = (o.parameters || []).map((p) => `${p.name} : ${umlType(p.type)}`);
-  const tail = `)${o.kind === 'constructor' || o.returns === 'void' || !o.returns ? '' : ` : ${umlType(o.returns)}`}`;
-  return { head, params, tail };
+  const own = (o.typeParameters || []).length ? `<${o.typeParameters.join(', ')}>` : '';
+  const raises = (o.exceptions || []).length ? ` {exception ${o.exceptions.join(', ')}}` : '';
+  const params = (o.parameters || []).map((p) => `${p.name} : ${p.type}`);
+  return { head: `${VIS[o.visibility] || '+'} ${o.name}${own}(`, params, tail: `)${o.kind === 'constructor' ? '' : ` : ${o.returns}`}`, raises };
 }
 
-/** Splits a member line into lines no wider than MAX_LINE, breaking only between parameters. */
+/** Splits an operation into lines no wider than MAX_LINE, between parameters or before its exception. */
 function wrapOperation(o, size) {
-  const { head, params, tail } = operationParts(o);
-  const whole = head + params.join(', ') + tail;
-  if (textWidth(whole, size) <= MAX_LINE || params.length < 2) return [whole];
+  const { head, params, tail, raises } = operationParts(o);
+  const pieces = params.length ? params.map((p, i) => p + (i < params.length - 1 ? ', ' : tail)) : [tail];
+  if (raises) pieces.push(raises);
   const lines = [];
   let cur = head;
-  params.forEach((p, i) => {
-    const piece = p + (i < params.length - 1 ? ',' : tail);
-    const candidate = cur === head || cur.endsWith('(') ? cur + piece : `${cur} ${piece}`;
-    if (textWidth(candidate, size) > MAX_LINE && cur.trim() !== head.trim()) {
-      lines.push(cur);
-      cur = `      ${piece}`;
-    } else cur = candidate;
-  });
-  lines.push(cur);
+  for (const piece of pieces) {
+    if (textWidth(cur + piece.trimEnd(), size) + (lines.length ? INDENT : 0) > MAX_LINE && cur !== head) {
+      lines.push(cur.trimEnd());
+      cur = piece.trimStart();
+    } else cur += piece;
+  }
+  lines.push(cur.trimEnd());
   return lines;
 }
 
@@ -119,11 +123,12 @@ function headerLines(c) {
 }
 
 /**
- * The measured box of a class: compartments, sizes and the extra room its template box and its
- * pattern comment need. `node` is the rectangle the layout reserves; `box` is the class itself,
- * relative to the node.
+ * The measured box of a class: compartments, sizes and the extra room its template box needs.
+ * `node` is the rectangle the layout reserves; `box` is the class itself, relative to the node.
+ * `drawnRoles` holds the association ends drawn as lines: an end shown as a line is not written
+ * again as an attribute (Larman, *Applying UML and Patterns*, 7.4).
  */
-export function measureClass(c) {
+export function measureClass(c, drawnRoles = new Set()) {
   const style = styleOf(c);
   const abstract = c.kind === 'abstract' || c.kind === 'sealed';
   const header = headerLines(c);
@@ -132,45 +137,44 @@ export function measureClass(c) {
   if (c.kind === 'enum') {
     compartments.push((c.literals || []).map((l) => ({ text: l })));
   } else {
-    compartments.push((c.attributes || []).map((a) => ({ text: attributeText(a), static: !!a.static })));
+    compartments.push((c.attributes || []).filter((a) => !drawnRoles.has(a.name)).map((a) => ({ text: attributeText(a), static: !!a.static })));
     const ops = [];
     for (const o of c.operations || []) {
       const lines = wrapOperation(o, SIZE.member);
       lines.forEach((text, i) => ops.push({
         text,
-        static: !!o.static || (o.kind === 'factory' && !!o.static),
+        static: !!o.static,
         abstract: !!o.abstract && c.kind !== 'interface',
         continuation: i > 0,
       }));
     }
     compartments.push(ops);
   }
-  let width = Math.max(MIN_WIDTH, nameWidth, ...header.map((h) => textWidth(h, SIZE.small) + 2 * PAD.x));
-  for (const comp of compartments) for (const l of comp) width = Math.max(width, textWidth(l.text, SIZE.member) + 2 * PAD.x);
+  const badges = (c.patterns || []).map((p) => {
+    const text = `${p.pattern}: ${roleText(p.role)}`;
+    return { text, width: Math.ceil(textWidth(text, SIZE.badge)) + 14, height: LINE.badge - 3 };
+  });
+  let width = Math.max(MIN_WIDTH, nameWidth, ...badges.map((b) => b.width + 2 * PAD.x), ...header.map((h) => textWidth(h, SIZE.small) + 2 * PAD.x));
+  for (const comp of compartments) for (const l of comp) width = Math.max(width, textWidth(l.text, SIZE.member) + (l.continuation ? INDENT : 0) + 2 * PAD.x);
   width = Math.ceil(width);
-  const headerHeight = PAD.y * 2 + header.length * LINE.small + LINE.name;
+  const headerHeight = PAD.y * 2 + header.length * LINE.small + LINE.name + badges.length * LINE.badge;
   let height = headerHeight;
   for (const comp of compartments) height += compartmentHeight(comp);
   height = Math.ceil(height);
 
-  const tparams = (c.typeParameters || []).map(templateParameter);
-  const template = tparams.length
-    ? { lines: tparams, width: Math.ceil(Math.max(...tparams.map((t) => textWidth(t, SIZE.small))) + 12), height: tparams.length * LINE.small + 6 }
-    : null;
-  const notes = (c.patterns || []).map((p) => `${p.pattern}: ${roleText(p.role)}`);
-  const comment = notes.length
-    ? { lines: notes, width: Math.ceil(Math.max(...notes.map((t) => textWidth(t, SIZE.note))) + 22), height: notes.length * LINE.note + 10 }
-    : null;
-
-  // The template box overlaps the top-right corner (UML 2.5, 9.3.4); the comment sits to the right.
+  const tparams = (c.typeParameters || []).map((p) => p.name).join(', ');
+  const template = tparams ? { text: tparams, width: Math.ceil(textWidth(tparams, SIZE.small)) + 12, height: LINE.small + 6 } : null;
+  // The template box overlaps the top-right corner of the class (UML 2.5, 9.3.4).
   const top = template ? template.height - 8 : 0;
-  const right = Math.max(template ? 14 : 0, comment ? comment.width + 18 : 0);
   return {
-    style, abstract, header, compartments, headerHeight, template, comment,
+    style, abstract, header, badges, compartments, headerHeight, template,
     box: { x: 0, y: top, width, height },
-    node: { width: width + right, height: top + Math.max(height, comment ? comment.height : 0) },
+    node: { width: width + (template ? TEMPLATE_OUT : 0), height: top + height },
   };
 }
+
+/** Top y of each pattern badge inside the header, relative to the class box. */
+export const badgeTop = (m, i) => m.headerHeight - PAD.y - (m.badges.length - i) * LINE.badge + 2;
 
 function textEl(x, y, text, { size = SIZE.member, bold = false, italic = false, underline = false, anchor = 'start', fill = '#1A1A1A' } = {}) {
   const attrs = [`x="${r2(x)}"`, `y="${r2(y)}"`];
@@ -200,31 +204,25 @@ export function renderClass(c, m, x, y, { id = c.name } = {}) {
   }
   ty += LINE.name;
   out.push(textEl(bx + w / 2, ty - 4, c.name, { size: SIZE.name, bold: true, italic: m.abstract, anchor: 'middle' }));
+  m.badges.forEach((b, i) => {
+    const top = by + badgeTop(m, i);
+    out.push(`<rect class="badge" x="${r2(bx + (w - b.width) / 2)}" y="${r2(top)}" width="${b.width}" height="${b.height}" rx="7" fill="${PATTERN_STYLE.fill}" stroke="${PATTERN_STYLE.stroke}"/>`);
+    out.push(textEl(bx + w / 2, top + b.height - 3.5, b.text, { size: SIZE.badge, anchor: 'middle', fill: PATTERN_STYLE.text }));
+  });
   let cy = by + m.headerHeight;
   for (const comp of m.compartments) {
     out.push(`<line x1="${r2(bx)}" y1="${r2(cy)}" x2="${r2(bx + w)}" y2="${r2(cy)}" stroke="${s.stroke}" stroke-width="1"/>`);
     let ly = cy + PAD.y;
     for (const l of comp) {
       ly += LINE.member;
-      out.push(textEl(bx + PAD.x, ly - 4, l.text, { underline: l.static && !l.continuation, italic: l.abstract }));
+      out.push(textEl(bx + PAD.x + (l.continuation ? INDENT : 0), ly - 4, l.text, { underline: l.static, italic: l.abstract }));
     }
     cy += compartmentHeight(comp);
   }
   if (m.template) {
-    const tx = bx + w + 14 - m.template.width;
-    const tyy = y;
-    out.push(`<rect x="${r2(tx)}" y="${r2(tyy)}" width="${m.template.width}" height="${m.template.height}" fill="#FFFFFF" stroke="#333333" stroke-dasharray="4 2"/>`);
-    m.template.lines.forEach((t, i) => out.push(textEl(tx + 6, tyy + 3 + (i + 1) * LINE.small - 3, t, { size: SIZE.small })));
-  }
-  if (m.comment) {
-    const nx = bx + w + 18;
-    const ny = by;
-    const nw = m.comment.width;
-    const nh = m.comment.height;
-    const fold = 8;
-    out.push(`<path class="note" d="M${r2(nx)},${r2(ny)} h${r2(nw - fold)} l${fold},${fold} v${r2(nh - fold)} h${r2(-nw)} z M${r2(nx + nw - fold)},${r2(ny)} v${fold} h${fold}" fill="${PATTERN_STYLE.fill}" stroke="${PATTERN_STYLE.stroke}"/>`);
-    out.push(`<line x1="${r2(bx + w)}" y1="${r2(ny + 10)}" x2="${r2(nx)}" y2="${r2(ny + 10)}" stroke="${PATTERN_STYLE.stroke}" stroke-dasharray="3 2"/>`);
-    m.comment.lines.forEach((t, i) => out.push(textEl(nx + 7, ny + 5 + (i + 1) * LINE.note - 3, t, { size: SIZE.note, fill: PATTERN_STYLE.text })));
+    const tx = bx + w + TEMPLATE_OUT - m.template.width;
+    out.push(`<rect x="${r2(tx)}" y="${r2(y)}" width="${m.template.width}" height="${m.template.height}" fill="#FFFFFF" stroke="#333333" stroke-dasharray="4 2"/>`);
+    out.push(textEl(tx + 6, y + LINE.small, m.template.text, { size: SIZE.small }));
   }
   out.push('</g>');
   return out.join('');
@@ -232,20 +230,19 @@ export function renderClass(c, m, x, y, { id = c.name } = {}) {
 
 // ------------------------------------------------------------------ relations
 
-/** How each relation of the model is drawn (UML 2.5, 9.9 and 7.8). */
+/** How each relation of the model is drawn (UML 2.5, 9.9 and 11.5): an aggregation and a composition carry the diamond on the side of the whole and nothing else. */
 export const RELATION = {
   generalization: { dashed: false, end: 'triangle', start: null, name: 'Generalization' },
   realization: { dashed: true, end: 'triangle', start: null, name: 'Realization' },
   association: { dashed: false, end: 'open', start: null, name: 'Association (navigable)' },
-  aggregation: { dashed: false, end: 'open', start: 'diamond', name: 'Aggregation' },
-  composition: { dashed: false, end: 'open', start: 'filled-diamond', name: 'Composition' },
-  dependency: { dashed: true, end: 'open', start: null, name: 'Dependency «use» «create» «send»' },
+  aggregation: { dashed: false, end: null, start: 'diamond', name: 'Aggregation' },
+  composition: { dashed: false, end: null, start: 'filled-diamond', name: 'Composition' },
   bind: { dashed: true, end: 'open', start: null, name: 'Template binding «bind»' },
 };
 
-/** Line colors: dependencies stay grey to reduce noise, «bind» stands out, the rest is dark. */
-export const RELATION_COLOR = { strong: '#333333', dependency: '#808080', bind: '#B0306A', highlight: '#D9480F' };
-const colorKey = (type) => (type === 'dependency' ? 'dependency' : type === 'bind' ? 'bind' : 'strong');
+/** Line colors: «bind» stands out, the rest is dark. */
+export const RELATION_COLOR = { strong: '#333333', bind: '#B0306A', highlight: '#D9480F' };
+const colorKey = (type) => (type === 'bind' ? 'bind' : 'strong');
 
 /** The markers every diagram defines once: one set per line color (renderers differ on context-stroke). */
 export function markerDefs(prefix = 'm') {
@@ -261,28 +258,34 @@ export function markerDefs(prefix = 'm') {
   return out.join('');
 }
 
-/** The labels of a relation: the middle one (keyword) and the one at the target end. */
+/**
+ * The labels of a relation: in the middle the bindings (`<T = Argument>`, with the keyword on a
+ * «bind») or the name of the association; at the target end its role and multiplicity.
+ */
 export function relationLabels(r) {
   const out = [];
-  const binds = r.bindings && r.bindings.some((b) => b.parameter !== b.argument);
-  if (r.type === 'bind') out.push({ where: 'center', text: `«bind» <${(r.bindings || []).map((b) => `${b.parameter} → ${b.argument}`).join(', ')}>` });
-  else if (binds) out.push({ where: 'center', text: `<${r.bindings.map((b) => `${b.parameter} → ${b.argument}`).join(', ')}>` });
-  if (r.type === 'dependency' && r.label) out.push({ where: 'center', text: `«${r.label}»` });
+  const list = (r.bindings || []).map((b) => `${b.parameter} = ${b.argument}`).join(', ');
+  const binds = (r.bindings || []).some((b) => b.parameter !== b.argument);
+  if (r.type === 'bind') out.push({ where: 'center', text: `«bind» <${list}>` });
+  else if (binds) out.push({ where: 'center', text: `<${list}>` });
+  else if (r.label) out.push({ where: 'center', text: r.label });
   const end = [r.role, r.multiplicity].filter(Boolean).join(' ');
   if (['association', 'aggregation', 'composition'].includes(r.type) && end) out.push({ where: 'head', text: end });
   return out.map((l) => ({ ...l, width: Math.ceil(textWidth(l.text, SIZE.small)) + 4, height: LINE.small }));
 }
 
-/** The SVG of one relation from its routed points. Colors in dependencies stay grey to reduce noise. */
-export function renderRelation(r, points, labels, { id = '', source = '', target = '', prefix = 'm' } = {}) {
+/**
+ * The SVG of one relation from its routed points. `start` and `end` are false when the line joins
+ * another one before it reaches its class, so that one already draws the marker.
+ */
+export function renderRelation(r, points, labels, { id = '', source = '', target = '', prefix = 'm', start = true, end = true, key = colorKey(r.type) } = {}) {
   const k = RELATION[r.type];
   const d = points.map((p, i) => `${i ? 'L' : 'M'}${r2(p.x)},${r2(p.y)}`).join(' ');
-  const key = colorKey(r.type);
   const color = RELATION_COLOR[key];
   const attrs = [`d="${d}"`, 'fill="none"', `stroke="${color}"`, `stroke-width="${r.type === 'bind' ? 1.6 : 1.1}"`];
   if (k.dashed) attrs.push('stroke-dasharray="6 4"');
-  if (k.end) attrs.push(`marker-end="url(#${prefix}-${k.end}-${key})"`);
-  if (k.start) attrs.push(`marker-start="url(#${prefix}-${k.start}-${key})"`);
+  if (k.end && end) attrs.push(`marker-end="url(#${prefix}-${k.end}-${key})"`);
+  if (k.start && start) attrs.push(`marker-start="url(#${prefix}-${k.start}-${key})"`);
   const out = [`<g class="rel rel-${r.type}" data-id="${esc(id)}" data-source="${esc(source)}" data-target="${esc(target)}">`, `<path ${attrs.join(' ')}/>`];
   for (const l of labels) {
     out.push(`<rect x="${r2(l.x)}" y="${r2(l.y)}" width="${l.width}" height="${l.height}" fill="#FFFFFF" fill-opacity="0.85"/>`);
@@ -294,60 +297,85 @@ export function renderRelation(r, points, labels, { id = '', source = '', target
 
 // ------------------------------------------------------------------ the whole diagram
 
-/** Room above the bands for the title and the legend, and the margin around the diagram. */
-export const HEADER_HEIGHT = 150;
+/** The margin around the diagram, and the header (title and legend) at scale 1. */
 export const DIAGRAM_PAD = 30;
+const HEADER = { width: 1900, height: 252 };
+/** Text size of the titles of the layers and of the generic part and variants: readable with the whole diagram on screen. */
+export const TITLE_SIZE = { band: 92, scope: 44 };
 
-function legendSvg(x0, y0, prefix) {
-  const out = [];
-  let x = x0;
-  const title = (t) => out.push(textEl(x, y0 + 14, t, { size: 13, bold: true }));
-  // Layers.
-  title('Layer (color and mark)');
-  const layerRows = [
-    [STYLE.domain, 'Domain (entities)'], [STYLE.application, 'Application (use cases)'],
-    [{ ...STYLE.input, mark: '◄ ►' }, 'Port: input ◄, output ►'], [STYLE.adapters, 'Interface adapters, frameworks and drivers'],
+/** The header grows with the diagram, so the legend stays readable at the zoom that shows the whole. */
+export const headerScale = (sceneWidth) => r2(Math.min(Math.max((sceneWidth * 0.75) / HEADER.width, 1), 5));
+export const headerHeight = (sceneWidth) => Math.ceil(HEADER.height * headerScale(sceneWidth));
+
+/**
+ * The title and the legend as a flat list of items (rect, text, line) at scale 1, which the SVG
+ * and the draw.io file draw each in its own way, so both explain the notation with the same words.
+ */
+export function headerItems({ title = '', subtitle = '', bounds = [] } = {}) {
+  const out = [
+    { type: 'text', x: 0, y: 22, text: title, size: 24, bold: true },
+    { type: 'text', x: 0, y: 44, text: subtitle, size: 12, fill: '#555555' },
   ];
-  layerRows.forEach(([s, t], i) => {
-    const yy = y0 + 26 + i * 22;
-    out.push(`<rect x="${x}" y="${yy}" width="34" height="16" fill="${s.fill}" stroke="${s.stroke}"/>`);
-    out.push(textEl(x + 17, yy + 12, s.mark, { size: SIZE.small, anchor: 'middle', fill: s.stroke }));
-    out.push(textEl(x + 42, yy + 12, t, { size: 11.5 }));
-  });
-  x += 300;
-  title('Relation');
-  const rels = ['generalization', 'realization', 'association', 'aggregation', 'composition', 'dependency', 'bind'];
-  rels.forEach((type, i) => {
-    const col = Math.floor(i / 4);
-    const yy = y0 + 34 + (i % 4) * 22;
-    const lx = x + col * 300;
-    const k = RELATION[type];
-    const key = colorKey(type);
-    const attrs = [`d="M${lx + (k.start ? 0 : 4)},${yy} L${lx + 70},${yy}"`, 'fill="none"', `stroke="${RELATION_COLOR[key]}"`, 'stroke-width="1.2"'];
-    if (k.dashed) attrs.push('stroke-dasharray="6 4"');
-    attrs.push(`marker-end="url(#${prefix}-${k.end}-${key})"`);
-    if (k.start) attrs.push(`marker-start="url(#${prefix}-${k.start}-${key})"`);
-    out.push(`<path ${attrs.join(' ')}/>`);
-    out.push(textEl(lx + 80, yy + 4, k.name, { size: 11.5 }));
-  });
-  x += 600;
-  title('Notation (UML 2.5)');
-  const notes = [
-    '«create» constructor (named ones are static)',
-    'value read from outside: attribute {readOnly}; underlined: static; italic: abstract',
-    'dashed box: template parameters, T > Bound; «bind» <T → Argument>',
-    'note: GoF pattern and role of the class',
-  ];
-  notes.forEach((t, i) => out.push(textEl(x, y0 + 38 + i * 20, t, { size: 11.5 })));
-  x += 470;
-  title('Reading the lines');
+  const top = 66;
+  const text = (x, y, t, more = {}) => out.push({ type: 'text', x, y, text: t, size: 11.5, ...more });
+  const heading = (x, t) => text(x, top + 12, t, { size: 13, bold: true });
+
+  heading(0, 'Layer (color and mark)');
   [
-    'Every arrow between bands points up: the Dependency Rule.',
-    'Associations across blocks appear as typed attributes in the box,',
-    'not as lines (UML 2.5, 9.5.4); inside a block they are lines.',
-    'Lines into the same class and of the same kind share one entry.',
-  ].forEach((t, i) => out.push(textEl(x, y0 + 38 + i * 20, t, { size: 11.5 })));
-  return out.join('');
+    ...Object.values(STYLE).map((st) => [st, st.mark, st.name]),
+    [{ stroke: '#555555', fill: '#FFFFFF' }, '◄ ►', 'Port: ◄ input, ► output, in the color of its layer'],
+  ].forEach(([st, mark, name], i) => {
+    const y = top + 24 + i * 22;
+    out.push({ type: 'rect', x: 0, y, w: 34, h: 16, fill: st.fill, stroke: st.stroke });
+    text(17, y + 12, mark, { size: SIZE.small, anchor: 'middle', fill: st.stroke });
+    text(42, y + 12, name);
+  });
+
+  heading(340, 'Relation');
+  Object.keys(RELATION).forEach((type, i) => {
+    const y = top + 32 + i * 22;
+    out.push({ type: 'line', x: 340, y, w: 66, relation: type });
+    text(418, y + 4, RELATION[type].name);
+  });
+
+  heading(610, 'Notation (UML 2.5)');
+  [
+    '- private, + public, ~ package; underlined: static; italic: abstract',
+    'Constructor: named like its class, without return type. A named constructor is static and returns the class.',
+    '{exception E}: the operation raises E',
+    'Dashed box: the type parameters. <T = Argument>: how a class binds them',
+    'Reference drawn as a line: not repeated as an attribute (Larman 7.4)',
+  ].forEach((t, i) => text(610, top + 34 + i * 20, t));
+  out.push({ type: 'rect', x: 610, y: top + 34 + 5 * 20 - 11, w: 112, h: 14, rx: 7, fill: PATTERN_STYLE.fill, stroke: PATTERN_STYLE.stroke });
+  text(666, top + 34 + 5 * 20 - 1, 'Strategy: context', { size: SIZE.badge, anchor: 'middle', fill: PATTERN_STYLE.text });
+  text(730, top + 34 + 5 * 20, 'GoF pattern and role of the class in it');
+
+  heading(1230, 'Reading the lines');
+  [
+    'Every arrow between bands points up, to the domain: the Dependency Rule.',
+    'A reference to a class of another layer or variant is the typed attribute of',
+    'its box (UML 2.5, 9.5.4), not a line; inside a block it is a line.',
+    'Lines of one kind into the same class share their last stretch.',
+  ].forEach((t, i) => text(1230, top + 34 + i * 20, t));
+  if (bounds.length) {
+    text(1230, top + 34 + 4 * 20 + 8, 'Bounds of the type parameters', { size: 13, bold: true });
+    bounds.forEach((t, i) => text(1230, top + 34 + 5 * 20 + 8 + i * 17, t));
+  }
+  return out;
+}
+
+function headerSvg(items, prefix) {
+  return items.map((it) => {
+    if (it.type === 'rect') return `<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" rx="${it.rx || 0}" fill="${it.fill}" stroke="${it.stroke}"/>`;
+    if (it.type === 'text') return it.text ? textEl(it.x, it.y, it.text, it) : '';
+    const k = RELATION[it.relation];
+    const key = colorKey(it.relation);
+    const attrs = [`d="M${it.x},${it.y} L${it.x + it.w},${it.y}"`, 'fill="none"', `stroke="${RELATION_COLOR[key]}"`, 'stroke-width="1.2"'];
+    if (k.dashed) attrs.push('stroke-dasharray="6 4"');
+    if (k.end) attrs.push(`marker-end="url(#${prefix}-${k.end}-${key})"`);
+    if (k.start) attrs.push(`marker-start="url(#${prefix}-${k.start}-${key})"`);
+    return `<path ${attrs.join(' ')}/>`;
+  }).join('');
 }
 
 /**
@@ -355,9 +383,10 @@ function legendSvg(x0, y0, prefix) {
  * containers, classes and relations. Relations come after classes so a line is never hidden.
  */
 export function renderDiagram(scene, { title = '', subtitle = '', prefix = 'm', legend = true } = {}) {
-  const top = legend ? HEADER_HEIGHT : 0;
+  const scale = headerScale(scene.width);
+  const top = legend ? headerHeight(scene.width) : 0;
   const pad = DIAGRAM_PAD;
-  const width = Math.ceil(Math.max(scene.width, legend ? 1800 : 0) + 2 * pad);
+  const width = Math.ceil(Math.max(scene.width, legend ? HEADER.width : 0) + 2 * pad);
   const height = Math.ceil(scene.height + top + 2 * pad);
   const out = [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="${FONT_FAMILY.replace(/"/g, "'")}" font-size="11">`,
@@ -365,23 +394,25 @@ export function renderDiagram(scene, { title = '', subtitle = '', prefix = 'm', 
     `<rect width="${width}" height="${height}" fill="#FFFFFF"/>`,
   ];
   if (legend) {
-    out.push(textEl(pad, pad + 22, title, { size: 24, bold: true }));
-    if (subtitle) out.push(textEl(pad, pad + 44, subtitle, { size: 12, fill: '#555555' }));
-    out.push(legendSvg(pad, pad + 56, prefix));
+    const items = headerItems({ title, subtitle, bounds: boundsOf(scene.nodes.map((n) => n.cls)) });
+    out.push(`<g transform="translate(${pad},${pad}) scale(${scale})">${headerSvg(items, prefix)}</g>`);
   }
   out.push(`<g transform="translate(${pad},${pad + top})">`);
   for (const c of scene.containers) {
     const s = STYLE[c.layer] || STYLE.adapters;
     if (c.kind === 'band') {
       out.push(`<g class="band" data-layer="${esc(c.layer)}"><rect x="${r2(c.x)}" y="${r2(c.y)}" width="${r2(c.width)}" height="${r2(c.height)}" rx="14" fill="${s.band}" stroke="${s.stroke}" stroke-width="1.5"/>`);
-      out.push(textEl(c.x + 22, c.y + 34, `${s.mark}  ${c.title}`, { size: 22, bold: true, fill: s.text }), '</g>');
+      out.push(textEl(c.titleX, c.y + TITLE_SIZE.band, s.mark, { size: TITLE_SIZE.band, bold: true, fill: s.text }), textEl(c.titleX + TITLE_SIZE.band * 1.2, c.y + TITLE_SIZE.band, c.title, { size: TITLE_SIZE.band, bold: true, fill: s.text }), '</g>');
     } else {
       out.push(`<g class="scope" data-scope="${esc(c.scope)}"><rect x="${r2(c.x)}" y="${r2(c.y)}" width="${r2(c.width)}" height="${r2(c.height)}" rx="8" fill="#FFFFFF" fill-opacity="0.55" stroke="${s.stroke}" stroke-dasharray="7 4"/>`);
-      out.push(textEl(c.x + 14, c.y + 28, c.title, { size: 16, bold: true, fill: s.text }), '</g>');
+      out.push(textEl(c.titleX, c.y + TITLE_SIZE.scope, c.title, { size: TITLE_SIZE.scope, bold: true, fill: s.text }), '</g>');
     }
   }
   for (const n of scene.nodes) out.push(renderClass(n.cls, n.m, n.x, n.y));
-  for (const e of scene.edges) out.push(renderRelation(e.rel, e.points, e.labels, { id: e.id, source: e.source, target: e.target, prefix }));
+  for (const e of scene.edges) {
+    const own = scene.stretches ? scene.stretches.get(e.id) : e;
+    if (own) out.push(renderRelation(e.rel, own.points, e.labels, { id: e.id, source: e.source, target: e.target, prefix, start: own.start, end: own.end }));
+  }
   out.push('</g></svg>');
   return out.join('\n');
 }

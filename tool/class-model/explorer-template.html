@@ -35,7 +35,7 @@
   #busy { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(255,255,255,.7); font-size: 15px; }
   #busy.on { display: flex; }
   .cls { cursor: pointer; }
-  svg.focus .cls:not(.hl), svg.focus .rel:not(.hl) { opacity: .12; }
+  svg.focus .cls:not(.hl), svg.focus > g > .rel { opacity: .12; }
   svg.focus .band, svg.focus .scope { opacity: .55; }
   .cls.sel rect.box { stroke: var(--accent); stroke-width: 3.5; }
   #details .empty { color: var(--muted); }
@@ -70,7 +70,6 @@
   <h2>Variant</h2><div id="f-scope"></div>
   <h2>GoF pattern</h2><div class="row-actions"><button data-all="pattern">all</button><button data-none="pattern">none</button></div><div id="f-pattern"></div>
   <h2>Lines</h2>
-  <label><input type="checkbox" id="deps" checked> Dependencies («use», «create», «send»)</label>
   <label><input type="checkbox" id="allAssoc"> Associations across blocks as lines</label>
   <h2>Legend</h2><div id="legend"></div>
 </aside>
@@ -95,7 +94,7 @@ const canvas = $('canvas');
 const HINT = '<p class="empty">Click a class to see its relations; the rest of the diagram fades. Double-click to zoom in. Drag to move, scroll to zoom.</p>';
 
 // ------------------------------------------------------------------ filters
-const state = { layers: new Set(), scopes: new Set(), patterns: new Set(), deps: true, allAssoc: false, only: null, selected: null };
+const state = { layers: new Set(), scopes: new Set(), patterns: new Set(), allAssoc: false, only: null, selected: null };
 const patternsOf = (c) => (c.patterns || []).map((p) => p.pattern);
 const NO_PATTERN = '(no pattern)';
 const layerNames = { domain: 'Domain (entities)', application: 'Application (use cases)', adapters: 'Interface adapters', frameworks: 'Frameworks and drivers' };
@@ -130,7 +129,7 @@ document.addEventListener('change', (ev) => {
     if (t.checked) state[t.dataset.key].add(t.value); else state[t.dataset.key].delete(t.value);
     state.only = null;
     refresh();
-  } else if (t.id === 'deps' || t.id === 'allAssoc') {
+  } else if (t.id === 'allAssoc') {
     state[t.id] = t.checked;
     refresh();
   }
@@ -152,15 +151,15 @@ for (const b of document.querySelectorAll('[data-all],[data-none]')) {
   const rows = [];
   for (const type of Object.keys(RELATION)) {
     const k = RELATION[type];
-    const key = type === 'dependency' ? 'dependency' : type === 'bind' ? 'bind' : 'strong';
+    const key = type === 'bind' ? 'bind' : 'strong';
     const attrs = [`d="M${k.start ? 2 : 4},8 L52,8"`, 'fill="none"', `stroke="${RELATION_COLOR[key]}"`, 'stroke-width="1.2"'];
     if (k.dashed) attrs.push('stroke-dasharray="6 4"');
-    attrs.push(`marker-end="url(#lg-${k.end}-${key})"`);
+    if (k.end) attrs.push(`marker-end="url(#lg-${k.end}-${key})"`);
     if (k.start) attrs.push(`marker-start="url(#lg-${k.start}-${key})"`);
     rows.push(`<div class="legend-line"><svg width="66" height="16"><path ${attrs.join(' ')}/></svg><span>${esc(k.name)}</span></div>`);
   }
   rows.unshift(`<svg width="0" height="0" style="position:absolute"><defs>${markerDefs('lg')}</defs></svg>`);
-  rows.push('<div class="legend-line"><span>«create» constructor · {readOnly} read from outside · underlined: static · italic: abstract · dashed box: template parameters · note: GoF pattern and role.</span></div>');
+  rows.push('<div class="legend-line"><span>A constructor is named like its class and has no return type · underlined: static · italic: abstract · dashed box: type parameters · colored badge: GoF pattern and role · a reference drawn as a line is not repeated as an attribute.</span></div>');
   rows.push('<div class="legend-line"><span>Arrows between bands point up: the Dependency Rule. Associations across blocks are attributes of the box unless the switch above draws them.</span></div>');
   $('legend').innerHTML = rows.join('');
 })();
@@ -168,13 +167,14 @@ for (const b of document.querySelectorAll('[data-all],[data-none]')) {
 // ------------------------------------------------------------------ scenes
 function fullScene(compact) {
   const relById = new Map(drawnRelations(CLASSES).map((e) => [e.id, e]));
+  const measures = measureClasses(CLASSES, [...relById.values()]);
   return {
     width: compact.width,
     height: compact.height,
     containers: compact.containers,
     nodes: compact.nodes.map(([id, x, y]) => {
       const cls = BY_NAME.get(id);
-      const m = measureClass(cls);
+      const m = measures.get(id);
       return { id, x, y, width: m.node.width, height: m.node.height, cls, m };
     }),
     edges: compact.edges.map(([id, pts, labels]) => {
@@ -210,13 +210,13 @@ function draw(sc) {
 let pending = 0;
 async function refresh() {
   const cs = visibleClasses();
-  const isAll = !state.only && cs.length === CLASSES.length && state.deps && !state.allAssoc;
+  const isAll = !state.only && cs.length === CLASSES.length && !state.allAssoc;
   if (isAll) { draw(PRECOMPUTED); return; }
   const ticket = ++pending;
   $('busy').classList.add('on');
   await new Promise((r) => setTimeout(r, 30));
   try {
-    const sc = cs.length ? await layoutDiagram(cs, elkEngine, { dependencies: state.deps, all: state.allAssoc }) : { width: 400, height: 200, containers: [], nodes: [], edges: [] };
+    const sc = cs.length ? await layoutDiagram(cs, elkEngine, { all: state.allAssoc }) : { width: 400, height: 200, containers: [], nodes: [], edges: [] };
     if (ticket === pending) draw(sc);
   } finally {
     if (ticket === pending) $('busy').classList.remove('on');
@@ -289,17 +289,11 @@ $('zoomIn').addEventListener('click', () => { const r = view.getBoundingClientRe
 $('zoomOut').addEventListener('click', () => { const r = view.getBoundingClientRect(); zoomAt(1.4, r.left + r.width / 2, r.top + r.height / 2); });
 
 // ------------------------------------------------------------------ selection
-const HIGHLIGHT = (url) => url.replace(/-(strong|dependency|bind)\)$/, '-highlight)');
 function clearHighlight() {
   if (!svg) return;
   svg.classList.remove('focus');
   for (const el of svg.querySelectorAll('.hl, .sel')) el.classList.remove('hl', 'sel');
-  for (const p of svg.querySelectorAll('path[data-stroke]')) {
-    p.setAttribute('stroke', p.dataset.stroke);
-    if (p.dataset.end) p.setAttribute('marker-end', p.dataset.end);
-    if (p.dataset.start) p.setAttribute('marker-start', p.dataset.start);
-    delete p.dataset.stroke;
-  }
+  for (const el of svg.querySelectorAll('.overlay')) el.remove();
 }
 function select(id) {
   clearHighlight();
@@ -307,21 +301,14 @@ function select(id) {
   $('neighbours').disabled = !id;
   if (!id || !svg) { details(null); return; }
   svg.classList.add('focus');
-  const mark = (sel) => { const el = svg.querySelector(sel); if (el) el.classList.add('hl'); return el; };
-  const self = mark(`.cls[data-id="${CSS.escape(id)}"]`);
+  const mark = (name) => { const el = svg.querySelector(`.cls[data-id="${CSS.escape(name)}"]`); if (el) el.classList.add('hl'); return el; };
+  const self = mark(id);
   if (self) self.classList.add('sel');
-  for (const { other, edge } of adjacency.get(id) || []) {
-    mark(`.cls[data-id="${CSS.escape(other)}"]`);
-    const g = mark(`.rel[data-id="${CSS.escape(edge.id)}"]`);
-    const p = g && g.querySelector('path');
-    if (!p) continue;
-    p.dataset.stroke = p.getAttribute('stroke');
-    p.setAttribute('stroke', RELATION_COLOR.highlight);
-    const end = p.getAttribute('marker-end');
-    const start = p.getAttribute('marker-start');
-    if (end) { p.dataset.end = end; p.setAttribute('marker-end', HIGHLIGHT(end)); }
-    if (start) { p.dataset.start = start; p.setAttribute('marker-start', HIGHLIGHT(start)); }
-  }
+  const around = adjacency.get(id) || [];
+  for (const { other } of around) mark(other);
+  // The image draws a stretch that several lines share once, so the lines of the selected class are drawn again, whole, on top.
+  const lines = [...new Set(around.map(({ edge }) => edge))];
+  svg.querySelector('g[transform]').insertAdjacentHTML('beforeend', `<g class="overlay">${lines.map((e) => renderRelation(e.rel, e.points, e.labels, { prefix: 'x', key: 'highlight' })).join('')}</g>`);
   details(id);
 }
 
@@ -330,11 +317,11 @@ function details(id) {
   if (!id) { box.innerHTML = HINT; return; }
   const c = BY_NAME.get(id);
   const link = (n) => `<a data-go="${esc(n)}">${esc(n)}</a>`;
-  const kindOf = (r) => esc(r.type === 'dependency' ? `«${r.label || 'use'}»` : r.type);
+  const kindOf = (r) => esc(r.type === 'association' && r.label ? r.label : r.type);
   const outgoing = (c.relations || []).map((r) => `<li>${kindOf(r)} → ${link(r.target)}${r.multiplicity ? ` [${esc(r.multiplicity)}]` : ''}${r.role ? ` <code>${esc(r.role)}</code>` : ''}</li>`);
   const incoming = [];
   for (const o of CLASSES) for (const r of o.relations || []) if (r.target === id && o.name !== id) incoming.push(`<li>${link(o.name)} — ${kindOf(r)}</li>`);
-  const tp = (c.typeParameters || []).map((p) => `<code>${esc(templateParameter(p))}</code>${p.boundReason ? ` — ${esc(p.boundReason)}` : ''}`);
+  const tp = (c.typeParameters || []).map((p) => `<code>${esc(p.bound ? templateBound(p) : p.name)}</code>${p.boundReason ? ` — ${esc(p.boundReason)}` : ''}`);
   box.innerHTML = `
     <p class="name">${esc(c.name)}</p>
     <p class="kind">${esc([c.kind, ...(c.stereotypes || []).filter((s) => s !== 'interface')].join(' · '))}${c.port ? ` · ${esc(c.port)} port` : ''}</p>

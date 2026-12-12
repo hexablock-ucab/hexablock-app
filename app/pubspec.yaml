@@ -23,12 +23,31 @@ dependencies:
   # Material widgets from the package maintained by the Flutter team: the SDK copy
   # is frozen since Flutter 3.44 and deprecated in 3.50 (ADR-0002).
   material_ui: ^1.12.0
+  # The effects and the music (FR-09), behind AudioManager.
+  audioplayers: ^6.4.0
+  # Network connectivity detection for offline-first sync recovery (FR-15, ADR-0009).
+  connectivity_plus: ^6.1.3
+  # The executor type the database receives, and the in-memory one of the widget tests.
+  drift: ^2.35.4
+  # Opens SQLite on each platform: a file on phones, WebAssembly on the web (ADR-0007).
+  drift_flutter: ^0.3.1
+  # The app-support folder where the SQLite file of the progress lives (ADR-0007).
+  path_provider: ^2.1.6
   # Player preferences: sound, language, theme and tile symbols (ADR-0007).
   shared_preferences: ^2.5.6
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  # The in-memory store of SharedPreferencesAsync, for the tests of SharedPreferencesStore.
+  shared_preferences_platform_interface: ^2.4.2
 
 flutter:
   uses-material-design: true
+  # The hand-designed levels, copied from hexablock-api by tool/sync-levels.mjs (FR-04, task 0004).
+  assets:
+    - assets/levels/hexa-fit/
+    - assets/levels/hexa-sort/
+    - assets/audio/
+    # The Hexa Lines piece catalog: configuration, not code (LINES-5).
+    - assets/catalogs/
