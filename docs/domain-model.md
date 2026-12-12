@@ -99,6 +99,7 @@ Every generic class of the model:
 | `FixedPieceSource` | `TPiece` |
 | `GameStopwatch` | `TState` |
 | `IScoringPolicy` | `TState` |
+| `Tray` | `TPiece` |
 | `IVariantPresenter` | `TMove`, `TState` |
 | `IStateCodec` | `TState` |
 | `GameSession` | `TCell`, `TMove`, `TState` |
@@ -290,8 +291,8 @@ How to add a fifth variant, and what it does not touch: [`docs/EXTENSIBILITY.md`
 | | Hexa Lines | Hexa Fit | Hexa Sort | Hexa Merge |
 |---|---|---|---|---|
 | Board | radius 4, 61 cells (FR-30) | the level's figure (FR-40) | the level's radius, 2 (FR-50) | radius 2, 19 cells (FR-60) |
-| Move | place a tray piece (FR-32) | place, remove, rotate (FR-41, FR-42) | place the offered stack (FR-51) | swipe in 6 directions (FR-61) |
-| Resolve | clear full lines on 3 axes, score, refill the tray (LINES-1..3) | nothing | cascade, remove blocks of 10, score (SORT-1..4, SCORE-1) | merge the collisions, score, spawn one tile, notice the target (FR-62..65, SCORE-2) |
+| Move | place a tray piece (FR-32) | place, remove, rotate (FR-41, FR-42) | place one of the three offered stacks (FR-51, SORT-6) | swipe in 6 directions (FR-61) |
+| Resolve | clear full lines on 3 axes, score, refill the tray (LINES-1..3) | nothing | cascade, remove blocks of 10, score, refill the tray (SORT-1..4, SORT-6, SCORE-1) | merge the collisions, score, spawn one tile, notice the target (FR-62..65, SCORE-2) |
 | End | lost when no tray piece fits (FR-35, LINES-6) | won when covered; never lost (FR-43) | won at the goal, else lost on a full board (SORT-5) | lost when no swipe changes the board (MERGE-1) |
 | Pieces | `SeededPieceSource<LinesPiece>` with `CatalogRecipe` (LINES-4..6) | `FixedPieceSource<FitPiece>`, from the level | `SeededPieceSource<ColorStack>` with `StackRecipe`, from the level (SORT-6, SORT-8) | `SeededPieceSource<TileSpawn>` with `TileSpawnRecipe` (FR-63) |
 | Scoring | `LinesScoringPolicy`: cells + 10 × L × L × streak (LINES-3) | none | `SortScoringPolicy`: 10 per tile removed (SCORE-1) | `MergeScoringPolicy`: sum of merged values (SCORE-2) |
@@ -417,8 +418,8 @@ Every group of values without behavior is a named record (a Dart `typedef` with 
 | `PieceDraw<TPiece>` | `({TPiece piece, IPieceSource<TPiece> rest})` | domain · `core/pieces` | `IPieceSource.next`, called only while `isExhausted()` is false | One piece and the source that gives the pieces after it. | C-19d |
 | `GameResult` | `({Map<String, int> stats, DateTime achievedAt})` | domain · `core/progress` | the `IProgressModel` that creates it (`HighScoreProgress`, `FitLevelProgress`, `SortLevelProgress`): the keys of its variant, no negative value, 1 ≤ "stars" ≤ 3 and "moves" ≥ 1 when the result has stars (the contract's `LevelProgressItem`), `achievedAt` in UTC; `ProgressRowMapper` checks the same when it reads a row | The result of one game as it is saved, synced and ranked: the statistics its progress model keeps ("score"; or "stars" with "moves" and, in Fit, "seconds"), keyed by name so a new kind of result adds a key and no field (P-1), and when it was reached. | FR-08, FR-12, RANK-1, RANK-2 |
 | `LinesMove` | `({int slot, Coordinate at})` | domain · `variants/hexa_lines` | `HexaLinesRules.validate`: the slot holds a piece and the piece fits at the cell (refused with a translation key, not an error) | Place the piece of one tray slot with its origin at a cell. | FR-32 |
-| `TrayRefill` | `({Tray tray, IPieceSource<LinesPiece> source})` | domain · `variants/hexa_lines` | `Tray.refilled` | A refilled tray and the piece source after its three draws. | FR-31 |
-| `SortMove` | `({Coordinate at})` | domain · `variants/hexa_sort` | `HexaSortRules.validate`: the cell is on the board and empty | Place the offered stack on an empty cell. | FR-51, SORT-7 |
+| `TrayRefill<TPiece>` | `({Tray<TPiece> tray, IPieceSource<TPiece> source})` | domain · `core/pieces` | `Tray.refilled` | A refilled tray and the piece source after its draws, one per slot. | FR-31, SORT-6 |
+| `SortMove` | `({int slot, Coordinate at})` | domain · `variants/hexa_sort` | `HexaSortRules.validate`: the slot holds a stack and the cell is on the board and empty | Place the stack of one tray slot on an empty cell. | FR-51, SORT-6, SORT-7 |
 | `Cascade` | `({Board<ColorStack> board, List<TopBlock> removed, List<GameEvent> events})` | domain · `variants/hexa_sort` | `CascadeTransferRule.resolveFrom` | The board after a cascade, the blocks it removed and its events in order. | FR-52, FR-53, SORT-1, SORT-4 |
 | `MergeMove` | `({int direction})` | domain · `variants/hexa_merge` | `HexaMergeRules.validate`: the direction is below `Board.directionCount()` and the swipe changes the board (`SlideMergeRule.changes`) | Swipe in one of the topology's directions. | FR-61 |
 | `SpawnedState` | `({MergeState state, Coordinate at})` | domain · `variants/hexa_merge` | `MergeState.withTileSpawned`: `at` was an empty cell before the spawn and holds the new tile in `state` | The state after one tile spawned and the cell where it appeared. The Dart code writes this record inline as the return type of withTileSpawned. | FR-63 |
@@ -869,6 +870,16 @@ A piece source over a fixed list, delivered in order; cursor is the index of the
 - **Operations:** `+FixedPieceSource(pieces : List<TPiece>) {exception InvalidValueError}`, `+cursor() : int`, `+isExhausted() : bool`, `+next() : PieceDraw<TPiece>`, `+restoredAt(cursor : int) : IPieceSource<TPiece> {exception InvalidValueError}`
 - **Relations:** realization `IPieceSource`
 
+#### `Tray<TPiece>` — class
+
+domain · `hexablock_engine` · `core/pieces` · Traces: FR-31, SORT-6, NFR-04, C-19d
+
+The slots of pieces a variant offers at once; a slot may be empty (the Dart list holds null there). Generic over the piece, without a bound: it only stores and hands out pieces, as Board stores contents. Hexa Lines offers Tray<LinesPiece> and Hexa Sort Tray<ColorStack>, three slots each; each state chooses the capacity (empty(capacity)). A taken slot stays empty until the tray is empty; pieceAt answers only where hasPieceAt. refilled draws one piece per slot, slot 0 first, and returns the source after them, so the same source gives the same trays (NFR-05).
+
+- **Invariant:** at least one slot; each holds a piece or nothing.
+- **Attributes:** `-slots: List<TPiece>`
+- **Operations:** `+Tray(slots : List<TPiece>) {exception InvalidValueError}`, `static +empty(capacity : int) : Tray<TPiece> {exception InvalidValueError}`, `+capacity() : int`, `+hasPieceAt(slot : int) : bool`, `+pieceAt(slot : int) : TPiece`, `+offered() : Map<int, TPiece>`, `+taken(slot : int) : Tray<TPiece>`, `+isEmpty() : bool`, `+refilled(source : IPieceSource<TPiece>) : TrayRefill<TPiece>`
+
 **Folder `core/time`**
 
 #### `IClock` — interface (output port)
@@ -966,23 +977,12 @@ Creates the whole Hexa Lines family (§3.3): a regular board of the configured r
 
 domain · `hexablock_engine` · `variants/hexa_lines` · Traces: FR-31, FR-32, FR-34, FR-35, FR-36, FR-16, LINES-3
 
-The whole state of a Hexa Lines game. start draws the first tray from the source. Immutable; each transition returns a new state and keeps its own consistency (the placed cells are free; the slot held a piece). offered() gives the pieces of the tray by slot, so no reader reaches into the tray. cellsPlacedLastMove and linesClearedLastMove are what the last move did, for the scoring policy. Saved whole for FR-16 (the unnamed constructor is the codec's); sourceCursor is the generator state. It shares its Tray with the states that follow (aggregation, not composition: the tray outlives one state).
+The whole state of a Hexa Lines game. start draws the first tray of three slots from the source; the constructor refuses a tray of another capacity (FR-31). Immutable; each transition returns a new state and keeps its own consistency (the placed cells are free; the slot held a piece). offered() gives the pieces of the tray by slot, so no reader reaches into the tray. cellsPlacedLastMove and linesClearedLastMove are what the last move did, for the scoring policy. Saved whole for FR-16 (the unnamed constructor is the codec's); sourceCursor is the generator state. It shares its Tray with the states that follow (aggregation, not composition: the tray outlives one state).
 
 - **Invariant:** score >= 0; streak >= 0; 0 <= cellsPlacedLastMove <= 5; linesClearedLastMove >= 0.
-- **Attributes:** `-board: Board<TileColor>`, `-tray: Tray`, `-score: int`, `-streak: int`, `-source: IPieceSource<LinesPiece>`, `-cellsPlacedLastMove: int`, `-linesClearedLastMove: int`
-- **Operations:** `static +start(board : Board<TileColor>, source : IPieceSource<LinesPiece>) : LinesState`, `+LinesState(board : Board<TileColor>, tray : Tray, score : int, streak : int, source : IPieceSource<LinesPiece>, cellsPlacedLastMove : int, linesClearedLastMove : int) {exception InvalidValueError}`, `+board() : Board<TileColor>`, `+offered() : Map<int, LinesPiece>`, `+score() : int`, `+streak() : int`, `+cellsPlacedLastMove() : int`, `+linesClearedLastMove() : int`, `+sourceCursor() : int`, `+canPlace(slot : int, at : Coordinate) : bool`, `+anyPieceFits() : bool`, `+withPiecePlaced(slot : int, at : Coordinate) : LinesState`, `+withLinesCleared(lines : List<List<Coordinate>>, cleared : Set<Coordinate>) : LinesState`, `+withPointsAdded(points : int) : LinesState`, `+withTrayRefilled() : LinesState`
+- **Attributes:** `-board: Board<TileColor>`, `-tray: Tray<LinesPiece>`, `-score: int`, `-streak: int`, `-source: IPieceSource<LinesPiece>`, `-cellsPlacedLastMove: int`, `-linesClearedLastMove: int`
+- **Operations:** `static +start(board : Board<TileColor>, source : IPieceSource<LinesPiece>) : LinesState`, `+LinesState(board : Board<TileColor>, tray : Tray<LinesPiece>, score : int, streak : int, source : IPieceSource<LinesPiece>, cellsPlacedLastMove : int, linesClearedLastMove : int) {exception InvalidValueError}`, `+board() : Board<TileColor>`, `+offered() : Map<int, LinesPiece>`, `+score() : int`, `+streak() : int`, `+cellsPlacedLastMove() : int`, `+linesClearedLastMove() : int`, `+sourceCursor() : int`, `+canPlace(slot : int, at : Coordinate) : bool`, `+anyPieceFits() : bool`, `+withPiecePlaced(slot : int, at : Coordinate) : LinesState`, `+withLinesCleared(lines : List<List<Coordinate>>, cleared : Set<Coordinate>) : LinesState`, `+withPointsAdded(points : int) : LinesState`, `+withTrayRefilled() : LinesState`
 - **Relations:** association `Board` [1] board; aggregation `Tray` [1] tray; association `IPieceSource` [1] source
-
-#### `Tray` — class
-
-domain · `hexablock_engine` · `variants/hexa_lines` · Traces: FR-31
-
-The three slots of offered pieces; a slot may be empty (the Dart list holds null there). A taken slot stays empty until the tray is empty; pieceAt answers only where hasPieceAt. refilled draws three pieces and returns the source after them.
-
-- **Invariant:** exactly 3 slots; each holds a piece or nothing.
-- **Attributes:** `-slots: List<LinesPiece>`
-- **Operations:** `+Tray(slots : List<LinesPiece>) {exception InvalidValueError}`, `+hasPieceAt(slot : int) : bool`, `+pieceAt(slot : int) : LinesPiece`, `+offered() : Map<int, LinesPiece>`, `+taken(slot : int) : Tray`, `+isEmpty() : bool`, `+refilled(source : IPieceSource<LinesPiece>) : TrayRefill`
-- **Relations:** aggregation `LinesPiece` [0..3] slots
 
 #### `LinesPiece` — class
 
@@ -1246,17 +1246,17 @@ The contiguous run of same-color tiles at the top of a stack: the unit of transf
 
 domain · `hexablock_engine` · `variants/hexa_sort` · Traces: FR-51, FR-53, FR-54, SORT-5, SORT-6, SORT-7, SCORE-1, FR-16
 
-The state of a Hexa Sort game: the board of stacks, the offered stack, the tray source, goals, moves, score, and the blocks the last cascade removed (tilesRemovedLastMove, for the scoring policy). start draws the first offered stack. canPlaceAt answers whether a cell is on the board and empty, so the rules ask instead of reading the board (tell, don't ask). Each transition returns a new state; goals, moves and score only grow.
+The state of a Hexa Sort game: the board of stacks, the tray of three stacks and its source, goals, moves, score, and the blocks the last cascade removed (tilesRemovedLastMove, for the scoring policy). start fills the tray with the first three stacks. hasStackAt and canPlaceAt answer whether a slot still holds a stack and whether a cell is on the board and empty, so the rules ask instead of reading the board (tell, don't ask). withStackPlaced empties the slot; withTrayRefilled draws three new stacks once the three are used (SORT-6). offered() gives the stacks by slot; tray() is for the codec. Each transition returns a new state; goals, moves and score only grow. It shares its Tray with the states that follow (aggregation).
 
-- **Attributes:** `-board: Board<ColorStack>`, `-offered: ColorStack`, `-source: IPieceSource<ColorStack>`, `-goals: int`, `-moves: int`, `-score: int`, `-lastRemoved: List<TopBlock>`
-- **Operations:** `static +start(board : Board<ColorStack>, source : IPieceSource<ColorStack>) : SortState`, `+board() : Board<ColorStack>`, `+offered() : ColorStack`, `+goals() : int`, `+moves() : int`, `+score() : int`, `+tilesRemovedLastMove() : int`, `+canPlaceAt(at : Coordinate) : bool`, `+hasEmptyCell() : bool`, `+withStackPlaced(at : Coordinate) : SortState {exception InvalidValueError}`, `+withCascade(board : Board<ColorStack>, removed : List<TopBlock>) : SortState`, `+withPointsAdded(points : int) : SortState {exception InvalidValueError}`, `static +restore(board : Board<ColorStack>, offered : ColorStack, source : IPieceSource<ColorStack>, goals : int, moves : int, score : int) : SortState {exception InvalidValueError}`, `+sourceCursor() : int`
-- **Relations:** association `Board` [1] board; association `ColorStack` [1] offered; association `IPieceSource` [1] source; aggregation `TopBlock` [*] lastRemoved
+- **Attributes:** `-board: Board<ColorStack>`, `-tray: Tray<ColorStack>`, `-source: IPieceSource<ColorStack>`, `-goals: int`, `-moves: int`, `-score: int`, `-lastRemoved: List<TopBlock>`
+- **Operations:** `static +start(board : Board<ColorStack>, source : IPieceSource<ColorStack>) : SortState`, `+board() : Board<ColorStack>`, `+offered() : Map<int, ColorStack>`, `+tray() : Tray<ColorStack>`, `+hasStackAt(slot : int) : bool`, `+goals() : int`, `+moves() : int`, `+score() : int`, `+tilesRemovedLastMove() : int`, `+canPlaceAt(at : Coordinate) : bool`, `+hasEmptyCell() : bool`, `+withStackPlaced(slot : int, at : Coordinate) : SortState {exception InvalidValueError}`, `+withTrayRefilled() : SortState`, `+withCascade(board : Board<ColorStack>, removed : List<TopBlock>) : SortState`, `+withPointsAdded(points : int) : SortState {exception InvalidValueError}`, `static +restore(board : Board<ColorStack>, tray : Tray<ColorStack>, source : IPieceSource<ColorStack>, goals : int, moves : int, score : int) : SortState {exception InvalidValueError}`, `+sourceCursor() : int`
+- **Relations:** association `Board` [1] board; aggregation `Tray` [1] tray; association `IPieceSource` [1] source; aggregation `TopBlock` [*] lastRemoved
 
 #### `HexaSortRules` — class
 
 domain · `hexablock_engine` · `variants/hexa_sort` · Strategy (concrete strategy), Strategy (context) · Traces: FR-51, FR-52, FR-53, FR-54, SORT-5, C-19c
 
-Orchestrates; the level and the state hold the logic. validate: state.canPlaceAt(at), else "hexa-sort-cell-taken". apply: state.withStackPlaced(at) puts the offered stack there, counts the move and draws the next stack. resolve: CascadeTransferRule runs the cascade from the placed cell, state.withCascade applies it and counts the goals, the scoring policy gives the points, state.withPointsAdded adds them. evaluate: won when level.isGoalMet(state.goals()), else lost when not state.hasEmptyCell() (SORT-5). Strategy context of IScoringPolicy. outcomeOf: the end and the statistics "score" and "moves".
+Orchestrates; the level and the state hold the logic. validate: state.hasStackAt(slot), else "hexa-sort-slot-empty"; state.canPlaceAt(at), else "hexa-sort-cell-taken". apply: state.withStackPlaced(slot, at) puts the stack of that slot there and counts the move. resolve: CascadeTransferRule runs the cascade from the placed cell, state.withCascade applies it and counts the goals, the scoring policy gives the points, state.withPointsAdded adds them, state.withTrayRefilled refills an empty tray. evaluate: won when level.isGoalMet(state.goals()), else lost when not state.hasEmptyCell() (SORT-5). Strategy context of IScoringPolicy. outcomeOf: the end and the statistics "score" and "moves".
 
 - **Attributes:** `-level: SortLevel`, `-cascade: CascadeTransferRule`, `-scoring: IScoringPolicy<SortState>`
 - **Operations:** `+HexaSortRules(level : SortLevel, cascade : CascadeTransferRule, scoring : IScoringPolicy<SortState>)`, `+boardOf(state : SortState) : Board<ColorStack>`, `+validate(state : SortState, move : SortMove) : Validation`, `+apply(state : SortState, move : SortMove) : SortState`, `+resolve(state : SortState) : Resolution<SortState>`, `+evaluate(state : SortState) : GameEnd`, `+outcomeOf(state : SortState) : GameOutcome`
@@ -1649,7 +1649,7 @@ Answers a locked level as a StartResult with isLocked and starts nothing (LEVEL-
 
 application · `hexablock_application` · `use_cases` · Traces: FR-16, FR-19, C-22
 
-Continues the game it is given (gameId): resumes that game's saved game when its variant saves games and one is stored (IVariantModule.savesGames(), ISavedGameRepository.hasSaved, IVariantModule.resumeSession, FR-16) and remembers it as the last game played; otherwise starts again, through IStartGameUseCase, the last level played when that game is the last one played (ISavedGameRepository.lastPlayed()), a new game when it is endless, or its first level (LevelCatalog.inOrder(), always unlocked by LEVEL-1) when another game was played last. Its answer is a StartResult that names the game and the level that actually started, locked only when the last level is no longer unlocked for the current player.
+Continues the game it is given (gameId): resumes that game's saved game when its variant saves games and one is stored (IVariantModule.savesGames(), ISavedGameRepository.hasSaved, IVariantModule.resumeSession, FR-16) and remembers it as the last game played; otherwise starts again, through IStartGameUseCase, the last level played when that game is the last one played (ISavedGameRepository.lastPlayed()), a new game when it is endless, or its first level (LevelCatalog.inOrder(), always unlocked by LEVEL-1) when another game was played last. Its answer is a StartResult that names the game and the level that actually started, locked only when the last level is no longer unlocked for the current player. A save whose level left the catalog, or that its codec refuses (InvalidValueError), is discarded and its level starts again.
 
 - **Attributes:** `-savedGames: ISavedGameRepository`, `-levels: ILevelRepository`, `-registry: VariantRegistry`, `-sessions: SessionManager`, `-startGame: IStartGameUseCase`
 - **Operations:** `+ContinueGameUseCase(savedGames : ISavedGameRepository, levels : ILevelRepository, registry : VariantRegistry, sessions : SessionManager, startGame : IStartGameUseCase)`, `+execute(gameId : String, output : ISessionListener) : Future<StartResult>`
@@ -1958,7 +1958,7 @@ Output port that one variant implements in layer 3, with two roles of Martin's c
 
 application · `hexablock_application` · `ports/output` · Traces: FR-16, NFR-05, MD-02
 
-Output port: encodes a whole state, its piece source cursor included, as a saved-game payload and back. Every variant implements it in layer 3 (FR-16).
+Output port: encodes a whole state, its piece source cursor included, as a saved-game payload and back. Every variant implements it in layer 3 (FR-16). decode refuses a payload it cannot read, such as one of an older format, with InvalidValueError, so ContinueGameUseCase discards it.
 
 - **Operations:** `+encode(state : TState) : String`, `+decode(payload : String) : TState`
 
@@ -2007,7 +2007,7 @@ The session of one typed game, in the use-case layer (MD-02), written once for e
 
 application · `hexablock_application` · `session` · Traces: C-20, C-22, FR-03, FR-51, FR-32, FR-41, FR-61, FR-42
 
-What the player did on screen, independent of the variant (a request model, Martin, ch. 22): tap a cell (Sort), drop a tray piece on a cell (Lines, Fit), swipe (Merge), rotate a piece (Fit) or lift a placed piece (Fit). A cell is the numbers of its position, as the renderer reads it; the presenter builds the Coordinate. slot is the tray position the screen got in PieceView.slot (the same name as LinesMove.slot). Each variant's presenter turns it into its move when it understands the gesture, so a new gesture does not break the other variants (MD-17).
+What the player did on screen, independent of the variant (a request model, Martin, ch. 22): tap a cell, drop a tray piece on a cell (Lines, Fit, Sort), swipe (Merge), rotate a piece (Fit) or lift a placed piece (Fit). A cell is the numbers of its position, as the renderer reads it; the presenter builds the Coordinate. slot is the tray position the screen got in PieceView.slot (the same name as LinesMove.slot). Each variant's presenter turns it into its move when it understands the gesture, so a new gesture does not break the other variants (MD-17).
 
 - **Invariant:** Each named constructor takes the values of its gesture: tap and lift a cell, drop a tray slot and a cell, swipe a direction, rotate a tray slot; a slot or a direction below 0 raises InvalidValueError. The values a gesture does not use are 0 and an empty cell, and no presenter reads them.
 - **Attributes:** `-gesture: Gesture`, `-cell: List<int>`, `-slot: int`, `-direction: int`, `-steps: int`
@@ -2054,10 +2054,10 @@ One cell to draw: its position (the numbers of its Coordinate, read by the rende
 
 application · `hexablock_application` · `session` · Traces: C-20
 
-A tray piece to draw: its slot, which the drop and rotate intents send back (PlayerIntent.drop, PlayerIntent.rotate), the positions of its cells and its palette key.
+A tray piece to draw: its slot, which the drop and rotate intents send back (PlayerIntent.drop, PlayerIntent.rotate), the positions of its cells, its palette key and, for a Hexa Sort stack, the palette keys of the layers of its cell, bottom first; fills() answers the layers, or the palette key when it has none, so the renderer draws a tray piece as it draws a board cell.
 
-- **Attributes:** `-slot: int`, `-cells: List<List<int>>`, `-fill: String`, `-isPlaced: bool`, `-canRotate: bool`
-- **Operations:** `+PieceView(slot : int, cells : List<List<int>>, fill : String, isPlaced : bool, canRotate : bool)`, `+slot() : int`, `+cells() : List<List<int>>`, `+fill() : String`, `+isPlaced() : bool`, `+canRotate() : bool`
+- **Attributes:** `-slot: int`, `-cells: List<List<int>>`, `-fill: String`, `-isPlaced: bool`, `-canRotate: bool`, `-layers: List<String>`
+- **Operations:** `+PieceView(slot : int, cells : List<List<int>>, fill : String, isPlaced : bool, canRotate : bool, layers : List<String>)`, `+slot() : int`, `+cells() : List<List<int>>`, `+fill() : String`, `+isPlaced() : bool`, `+canRotate() : bool`, `+fills() : List<String>`
 
 #### `SessionUpdate` — response model
 
@@ -2200,7 +2200,7 @@ How the game screen draws one figure of the HUD (spec 6.3): as text, against a g
 
 application · `hexablock_application` · `session` · Traces: C-20, NFR-01, FR-32, FR-41, FR-42, FR-51, FR-61
 
-How the player uses the tray of a variant, which the game screen obeys without naming the variant: none (no tray, Merge), pick (pick a piece, then a cell; Lines), pickAndRotate (pick, and a picked piece turns; Fit) and given (the piece is given and a tap on a cell plays it; Sort).
+How the player uses the tray of a variant, which the game screen obeys without naming the variant: none (no tray, Merge), pick (pick a piece, then a cell; Lines, Sort), pickAndRotate (pick, and a picked piece turns; Fit) and given (the piece is given and a tap on a cell plays it; no variant uses it since the Sort tray offers three stacks).
 
 - **Literals:** `none`, `pick`, `pickAndRotate`, `given`
 
@@ -2665,7 +2665,7 @@ Hexa Sort variant module in layer 3: parses levels through SortLevelMapper, asse
 
 adapters · `hexablock_adapters` · `variants/hexa_sort` · Traces: FR-16, NFR-05
 
-SortState ⇄ saved-game payload (JSON with board stacks, offered stack, goals, moves, score and seeded generator cursor). decode restores the seeded source via source.restoredAt(cursor).
+SortState ⇄ saved-game payload (JSON with board stacks, the three tray slots (a list of stacks or null), goals, moves, score and seeded generator cursor). decode restores the seeded source via source.restoredAt(cursor). decode refuses a payload without "tray", such as one saved with one offered stack, with InvalidValueError (check sort-state).
 
 - **Attributes:** `-topology: ITopology`, `-source: IPieceSource<ColorStack>`
 - **Operations:** `+SortStateMapper(topology : ITopology, source : IPieceSource<ColorStack>)`, `+encode(state : SortState) : String`, `+decode(payload : String) : SortState {exception InvalidValueError}`
@@ -2673,9 +2673,9 @@ SortState ⇄ saved-game payload (JSON with board stacks, offered stack, goals, 
 
 #### `SortPresenter` — class
 
-adapters · `hexablock_adapters` · `variants/hexa_sort` · Strategy (concrete strategy) · Traces: C-20, FR-51, FR-54
+adapters · `hexablock_adapters` · `variants/hexa_sort` · Strategy (concrete strategy) · Traces: C-20, FR-51, FR-54, SORT-6
 
-Hexa Sort: understands a tap, which becomes a SortMove; presents the stacks as fills bottom to top, the offered stack, and the blocks, score and moves; with its level (forLevel) the blocks read against the goal, the moves tell the next star limit and the stars in play are shown. Its tray is given, with the hint sortTapEmpty; it tells no notice. The level is absent until forLevel gives one.
+Hexa Sort: understands a drop, which becomes a SortMove of that slot and cell; presents the stacks as fills bottom to top, each offered stack as a tray piece of one cell that carries all its tiles, and the blocks, score and moves; with its level (forLevel) the blocks read against the goal, the moves tell the next star limit and the stars in play are shown. Its tray is pick, with the hint sortDragStack; it tells no notice. The level is absent until forLevel gives one.
 
 - **Attributes:** `-level: SortLevel`
 - **Operations:** `+SortPresenter()`, `+forLevel(level : SortLevel) : SortPresenter`, `+understands(intent : PlayerIntent) : bool`, `+toMove(intent : PlayerIntent, state : SortState) : SortMove`, `+present(state : SortState, phase : PhaseKind) : SessionView`, `+noticeOf(events : List<GameEvent>, state : SortState) : Notice`

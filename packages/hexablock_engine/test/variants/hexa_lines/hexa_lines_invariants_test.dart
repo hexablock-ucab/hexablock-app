@@ -54,7 +54,8 @@ void main() {
         LinesMother.domino(),
       ];
 
-      Tray creating() => LinesMother.tray(twoSlots);
+      LinesState creating() =>
+          LinesMother.rawState(withTray: LinesMother.tray(twoSlots));
 
       expect(creating, throwsCheck('tray-slots'));
     });
@@ -87,7 +88,7 @@ void main() {
     test('should_throw_state_error_when_taking_an_empty_tray_slot', () {
       final tray = LinesMother.tray([null, LinesMother.domino(), null]);
 
-      Tray taking() => tray.taken(0);
+      Tray<LinesPiece> taking() => tray.taken(0);
 
       expect(taking, throwsStateError);
     });

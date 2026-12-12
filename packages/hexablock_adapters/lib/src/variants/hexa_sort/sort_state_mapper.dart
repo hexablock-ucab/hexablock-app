@@ -3,8 +3,13 @@ import 'dart:convert';
 import 'package:hexablock_application/hexablock_application.dart';
 import 'package:hexablock_engine/hexablock_engine.dart';
 
-/// Encodes and decodes [SortState] (including its seeded generator cursor) as
-/// JSON for saved games (FR-16, C-22, NFR-05).
+/// Encodes and decodes [SortState] (including its tray of three stacks and
+/// its seeded generator cursor) as JSON for saved games (FR-16, C-22,
+/// NFR-05).
+///
+/// A game saved before the tray offered three stacks has `offered` and no
+/// `tray`; [decode] refuses it with check `sort-state`, so the use case
+/// discards it and starts a new game.
 class SortStateMapper implements IStateCodec<SortState> {
   /// Creates the codec over [topology] and the level's tray [source].
   const SortStateMapper(ITopology topology, IPieceSource<ColorStack> source)
@@ -24,7 +29,12 @@ class SortStateMapper implements IStateCodec<SortState> {
           'tiles': [for (final color in entry.value.tiles) color.name],
         },
     ],
-    'offered': [for (final color in state.offered.tiles) color.name],
+    'tray': [
+      for (var slot = 0; slot < state.tray.capacity; slot++)
+        state.tray.hasPieceAt(slot)
+            ? [for (final color in state.tray.pieceAt(slot).tiles) color.name]
+            : null,
+    ],
     'cursor': state.sourceCursor,
     'goals': state.goals,
     'moves': state.moves,
@@ -39,7 +49,14 @@ class SortStateMapper implements IStateCodec<SortState> {
     if (rawStacks is! List<Object?>) {
       throw InvalidValueError('stacks must be a JSON list', 'sort-state');
     }
-    final offered = ColorStack(_decodeColors(map['offered']));
+    final rawTray = map['tray'];
+    if (rawTray is! List<Object?>) {
+      throw InvalidValueError('tray must be a JSON list', 'sort-state');
+    }
+    final tray = Tray<ColorStack>([
+      for (final slot in rawTray)
+        slot == null ? null : ColorStack(_decodeColors(slot)),
+    ]);
     final cursor = _requireInt(map['cursor'], 'cursor');
     final goals = _requireNonNegativeInt(map['goals'], 'goals');
     final moves = _requireNonNegativeInt(map['moves'], 'moves');
@@ -57,7 +74,7 @@ class SortStateMapper implements IStateCodec<SortState> {
 
     return SortState.restore(
       builder.build(),
-      offered,
+      tray,
       _source.restoredAt(cursor),
       goals,
       moves,

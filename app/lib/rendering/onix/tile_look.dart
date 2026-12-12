@@ -33,14 +33,15 @@ abstract interface class ITileLook {
     bool symbols,
   );
 
-  /// Draws one cell of a tray piece of [fill], centred on [centre], on a
-  /// board with cells of [radius].
+  /// Draws one cell of a tray piece whose cells carry [fills] bottom to top
+  /// (one fill, or a whole Sort stack), centred on [centre], on a board with
+  /// cells of [radius].
   void paintPieceCell(
     Canvas canvas,
     TileSpriteCache sprites,
     Offset centre,
     double radius,
-    String fill,
+    List<String> fills,
     Map<String, Color> palette,
   );
 }
@@ -140,14 +141,14 @@ class StackTileLook implements ITileLook {
     TileSpriteCache sprites,
     Offset centre,
     double radius,
-    String fill,
+    List<String> fills,
     Map<String, Color> palette,
   ) => paintCell(
     canvas,
     sprites,
     centre,
     radius,
-    CellView(const [0, 0], [fill], '', const []),
+    CellView(const [0, 0], fills, '', const []),
     palette,
     true,
   );
@@ -214,7 +215,7 @@ class NumberTileLook implements ITileLook {
     TileSpriteCache sprites,
     Offset centre,
     double radius,
-    String fill,
+    List<String> fills,
     Map<String, Color> palette,
   ) {}
 }
@@ -268,9 +269,9 @@ class OutlineTileLook implements ITileLook {
     TileSpriteCache sprites,
     Offset centre,
     double radius,
-    String fill,
+    List<String> fills,
     Map<String, Color> palette,
-  ) => _tile(canvas, sprites, centre, radius, fill, palette, null);
+  ) => _tile(canvas, sprites, centre, radius, fills.last, palette, null);
 
   void _tile(
     Canvas canvas,

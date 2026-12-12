@@ -118,6 +118,19 @@ package "hexablock_engine / core/pieces" {
     +next() : PieceDraw<TPiece>
     +restoredAt(cursor : int) : IPieceSource<TPiece> {exception InvalidValueError}
   }
+  class Tray<TPiece> << (▲,#D4A300) >> #FFF4C2 {
+    -slots : List<TPiece>
+    --
+    +Tray(slots : List<TPiece>) {exception InvalidValueError}
+    {static} +empty(capacity : int) : Tray<TPiece> {exception InvalidValueError}
+    +capacity() : int
+    +hasPieceAt(slot : int) : bool
+    +pieceAt(slot : int) : TPiece
+    +offered() : Map<int, TPiece>
+    +taken(slot : int) : Tray<TPiece>
+    +isEmpty() : bool
+    +refilled(source : IPieceSource<TPiece>) : TrayRefill<TPiece>
+  }
 }
 package "hexablock_engine / core/time" {
   interface IClock << (►,#D4A300) interface >> #FFF4C2 {

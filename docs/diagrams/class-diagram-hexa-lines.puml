@@ -43,7 +43,7 @@ package "hexablock_engine / variants/hexa_lines" {
     -linesClearedLastMove : int
     --
     {static} +start(board : Board<TileColor>, source : IPieceSource<LinesPiece>) : LinesState
-    +LinesState(board : Board<TileColor>, tray : Tray, score : int, streak : int, source : IPieceSource<LinesPiece>, cellsPlacedLastMove : int, linesClearedLastMove : int) {exception InvalidValueError}
+    +LinesState(board : Board<TileColor>, tray : Tray<LinesPiece>, score : int, streak : int, source : IPieceSource<LinesPiece>, cellsPlacedLastMove : int, linesClearedLastMove : int) {exception InvalidValueError}
     +board() : Board<TileColor>
     +offered() : Map<int, LinesPiece>
     +score() : int
@@ -57,16 +57,6 @@ package "hexablock_engine / variants/hexa_lines" {
     +withLinesCleared(lines : List<List<Coordinate>>, cleared : Set<Coordinate>) : LinesState
     +withPointsAdded(points : int) : LinesState
     +withTrayRefilled() : LinesState
-  }
-  class Tray << (▲,#D4A300) >> #FFF4C2 {
-    --
-    +Tray(slots : List<LinesPiece>) {exception InvalidValueError}
-    +hasPieceAt(slot : int) : bool
-    +pieceAt(slot : int) : LinesPiece
-    +offered() : Map<int, LinesPiece>
-    +taken(slot : int) : Tray
-    +isEmpty() : bool
-    +refilled(source : IPieceSource<LinesPiece>) : TrayRefill
   }
   class LinesPiece << (▲,#D4A300) >> #FFF4C2 {
     -color : TileColor
@@ -163,6 +153,7 @@ package "hexablock_engine / core/geometry" {
 }
 package "hexablock_engine / core/pieces" {
   class SeededPieceSource<TPiece> << (▲,#D4A300) >> #FFF4C2
+  class Tray<TPiece> << (▲,#D4A300) >> #FFF4C2
   interface IPieceSource<TPiece> << (▲,#D4A300) interface >> #FFF4C2
   interface IPieceRecipe<TPiece> << (▲,#D4A300) interface >> #FFF4C2
 }
@@ -208,6 +199,7 @@ hide HighScoreProgress members
 hide LineClearRule members
 hide BoardBuilder members
 hide Board members
+hide Tray members
 hide IPieceSource members
 hide Shape members
 hide IPieceRecipe members
@@ -239,7 +231,6 @@ HexaLinesFactory --> BoardBuilder : directs >
 LinesState --> "1" Board : board
 LinesState o--> "1" Tray : tray
 LinesState --> "1" IPieceSource : source
-Tray o--> "0..3" LinesPiece : slots
 LinesPiece --> "1" Shape : shape
 CatalogRecipe ..|> IPieceRecipe : <TPiece -> LinesPiece>
 CatalogRecipe o--> "*" LinesPiece : catalog
