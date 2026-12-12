@@ -206,6 +206,7 @@ The assignment says its names are indicative (§3.1). A reader of the assignment
 | `LinesCleared` (`lines-cleared`) | `HexaLinesRules` | a move cleared lines | the cleared cells | the cleared lines | FR-33 |
 | `StackTransferred` (`stack-transferred`) | `CascadeTransferRule` | a top block moved | `[from, to]` | the tiles moved | FR-52, SORT-1 |
 | `BlockRemoved` (`block-removed`) | `CascadeTransferRule` | a block of 10 or more left the board | `[at]` | the tiles removed | FR-53, SORT-4 |
+| `TilesSlid` (`tiles-slid`) | `HexaMergeRules` | a swipe moved tiles | pairs of the cell left and the cell reached | the tiles moved | FR-61 |
 | `TilesMerged` (`tiles-merged`) | `HexaMergeRules` | a swipe merged tiles | the cells of the merged tiles | 0 | FR-62 |
 | `TileSpawned` (`tile-spawned`) | `HexaMergeRules` | a new tile appeared | `[at]` | 0 | FR-63 |
 | `TargetReached` (`target-reached`) | `HexaMergeRules` | 2048 appeared for the first time | the cells whose merged tile reached the target on that move | 0 | FR-64, MERGE-1 |
@@ -648,7 +649,7 @@ domain · `hexablock_engine` · `core/rules` · Traces: C-19f, NFR-04, FR-61, FR
 
 The merge-on-collision rule of §1.5, reusable by any variant whose cells merge. compact moves every content to the edge in one of the board's directions without merging. mergeCollisions merges each pair of equal contents that touch along that direction, once per content and nearest to the edge first (MERGE-2), and compacts again; it answers the board and each merged content keyed by the cell where it now lies. changes says whether a swipe would move or merge anything; canSlide whether any direction would.
 
-- **Operations:** `+SlideMergeRule()`, `+compact(board : Board<TCell>, towards : int) : Board<TCell>`, `+mergeCollisions(board : Board<TCell>, towards : int) : MergedBoard<TCell>`, `+changes(board : Board<TCell>, towards : int) : bool`, `+canSlide(board : Board<TCell>) : bool`
+- **Operations:** `+SlideMergeRule()`, `+compact(board : Board<TCell>, towards : int) : Board<TCell>`, `+mergeCollisions(board : Board<TCell>, towards : int) : MergedBoard<TCell>`, `+slide(board : Board<TCell>, towards : int) : MergedBoard<TCell>`, `+changes(board : Board<TCell>, towards : int) : bool`, `+canSlide(board : Board<TCell>) : bool`
 - **Relations:** association `Board` (uses); association `IMergeable` (uses)
 
 #### `LineClearRule<TCell>` — class
@@ -1359,8 +1360,8 @@ domain · `hexablock_engine` · `variants/hexa_merge` · Memento (originator) ·
 The state of a Hexa Merge game. start spawns two tiles (MERGE-3); its target may be absent and then defaults to 2048 (FR-64). withSlideApplied keeps the board after the slide and the merged tiles with their cells (mergedLastMove); targetReachedCellsLastMove gives the cells whose merged tile reaches the target; withTargetReached records the first time; withTileSpawned adds one tile on an empty cell and answers the new state with that cell. Undoing the move that reached the target restores targetReached = false, so the notice can show again. Saved whole for FR-16 (the unnamed constructor is the codec's); sourceCursor is the generator state.
 
 - **Invariant:** score >= 0.
-- **Attributes:** `-board: Board<NumberTile>`, `-score: int`, `-source: IPieceSource<TileSpawn>`, `-target: NumberTile`, `-targetReached: bool`, `-mergedLastMove: Map<Coordinate, NumberTile>`
-- **Operations:** `static +start(board : Board<NumberTile>, source : IPieceSource<TileSpawn>, target : NumberTile) : MergeState`, `+MergeState(board : Board<NumberTile>, score : int, source : IPieceSource<TileSpawn>, target : NumberTile, targetReached : bool, mergedLastMove : Map<Coordinate, NumberTile>) {exception InvalidValueError}`, `+board() : Board<NumberTile>`, `+score() : int`, `+target() : NumberTile`, `+targetReached() : bool`, `+mergedLastMove() : Map<Coordinate, NumberTile>`, `+targetReachedCellsLastMove() : List<Coordinate>`, `+sourceCursor() : int`, `+toSnapshot() : MergeSnapshot`, `+restoredFrom(snapshot : MergeSnapshot) : MergeState`, `+withSlideApplied(board : Board<NumberTile>, merged : Map<Coordinate, NumberTile>) : MergeState`, `+withPointsAdded(points : int) : MergeState`, `+withTargetReached() : MergeState`, `+withTileSpawned() : SpawnedState`
+- **Attributes:** `-board: Board<NumberTile>`, `-score: int`, `-source: IPieceSource<TileSpawn>`, `-target: NumberTile`, `-targetReached: bool`, `-mergedLastMove: Map<Coordinate, NumberTile>`, `-slidLastMove: Map<Coordinate, Coordinate>`
+- **Operations:** `static +start(board : Board<NumberTile>, source : IPieceSource<TileSpawn>, target : NumberTile) : MergeState`, `+MergeState(board : Board<NumberTile>, score : int, source : IPieceSource<TileSpawn>, target : NumberTile, targetReached : bool, mergedLastMove : Map<Coordinate, NumberTile>, slidLastMove : Map<Coordinate, Coordinate>) {exception InvalidValueError}`, `+board() : Board<NumberTile>`, `+score() : int`, `+target() : NumberTile`, `+targetReached() : bool`, `+mergedLastMove() : Map<Coordinate, NumberTile>`, `+slidLastMove() : Map<Coordinate, Coordinate>`, `+targetReachedCellsLastMove() : List<Coordinate>`, `+sourceCursor() : int`, `+toSnapshot() : MergeSnapshot`, `+restoredFrom(snapshot : MergeSnapshot) : MergeState`, `+withSlideApplied(board : Board<NumberTile>, merged : Map<Coordinate, NumberTile>, slid : Map<Coordinate, Coordinate>) : MergeState`, `+withPointsAdded(points : int) : MergeState`, `+withTargetReached() : MergeState`, `+withTileSpawned() : SpawnedState`
 - **Relations:** realization `ISnapshotable<MergeState, MergeSnapshot>`; association `Board` [1] board; association `IPieceSource` [1] source; association `NumberTile` [1] target; association `MergeSnapshot` (creates)
 
 #### `MergeSnapshot` — memento
@@ -1381,7 +1382,7 @@ Orchestrates; the reusable rule and the state hold the logic. validate: the dire
 
 - **Attributes:** `-scoring: IScoringPolicy<MergeState>`, `-slideRule: SlideMergeRule<NumberTile>`
 - **Operations:** `+HexaMergeRules(scoring : IScoringPolicy<MergeState>, slideRule : SlideMergeRule<NumberTile>)`, `+boardOf(state : MergeState) : Board<NumberTile>`, `+validate(state : MergeState, move : MergeMove) : Validation`, `+apply(state : MergeState, move : MergeMove) : MergeState`, `+resolve(state : MergeState) : Resolution<MergeState>`, `+evaluate(state : MergeState) : GameEnd`, `+outcomeOf(state : MergeState) : GameOutcome`
-- **Relations:** realization `IGameRules<NumberTile, MergeMove, MergeState>`; association `IScoringPolicy` [1] scoring; association `SlideMergeRule` [1] slideRule; association `TilesMerged` (creates); association `TileSpawned` (creates); association `TargetReached` (creates)
+- **Relations:** realization `IGameRules<NumberTile, MergeMove, MergeState>`; association `IScoringPolicy` [1] scoring; association `SlideMergeRule` [1] slideRule; association `TilesMerged` (creates); association `TileSpawned` (creates); association `TargetReached` (creates); association `TilesSlid` (creates)
 
 #### `TileSpawn` — class
 
@@ -1413,6 +1414,15 @@ Points of one move: the sum of the values in after.mergedLastMove(); spawned til
 
 - **Operations:** `+MergeScoringPolicy()`, `+pointsFor(after : MergeState) : int`
 - **Relations:** realization `IScoringPolicy<MergeState>`
+
+#### `TilesSlid` — event
+
+domain · `hexablock_engine` · `variants/hexa_merge` · Traces: FR-61, C-06
+
+Tiles moved on a swipe (kind "tiles-slid"); the cells come in pairs, the cell a tile left and the cell it reached, and the amount is the number of tiles that moved, so the screen can slide each tile.
+
+- **Operations:** `+TilesSlid(moves : Map<Coordinate, Coordinate>)`, `+kind() : String`
+- **Relations:** generalization `GameEvent`
 
 #### `TilesMerged` — event
 

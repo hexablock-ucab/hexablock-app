@@ -2298,6 +2298,24 @@
           "kind": "query"
         },
         {
+          "name": "slide",
+          "parameters": [
+            {
+              "name": "board",
+              "type": "Board<TCell>"
+            },
+            {
+              "name": "towards",
+              "type": "int"
+            }
+          ],
+          "returns": "MergedBoard<TCell>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
           "name": "changes",
           "parameters": [
             {
@@ -11347,6 +11365,12 @@
           "type": "Map<Coordinate, NumberTile>",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "slidLastMove",
+          "type": "Map<Coordinate, Coordinate>",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -11398,6 +11422,10 @@
             {
               "name": "mergedLastMove",
               "type": "Map<Coordinate, NumberTile>"
+            },
+            {
+              "name": "slidLastMove",
+              "type": "Map<Coordinate, Coordinate>"
             }
           ],
           "returns": null,
@@ -11455,6 +11483,15 @@
           "kind": "query"
         },
         {
+          "name": "slidLastMove",
+          "parameters": [],
+          "returns": "Map<Coordinate, Coordinate>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
           "name": "targetReachedCellsLastMove",
           "parameters": [],
           "returns": "List<Coordinate>",
@@ -11505,6 +11542,10 @@
             {
               "name": "merged",
               "type": "Map<Coordinate, NumberTile>"
+            },
+            {
+              "name": "slid",
+              "type": "Map<Coordinate, Coordinate>"
             }
           ],
           "returns": "MergeState",
@@ -11944,6 +11985,12 @@
           "target": "TargetReached",
           "targetType": "TargetReached",
           "label": "creates"
+        },
+        {
+          "type": "association",
+          "target": "TilesSlid",
+          "targetType": "TilesSlid",
+          "label": "creates"
         }
       ],
       "patterns": [
@@ -12213,6 +12260,64 @@
       ],
       "invariant": null,
       "summary": "Points of one move: the sum of the values in after.mergedLastMove(); spawned tiles add nothing."
+    },
+    {
+      "name": "TilesSlid",
+      "kind": "class",
+      "stereotypes": [
+        "Event"
+      ],
+      "layer": "domain",
+      "port": null,
+      "package": "hexablock_engine",
+      "folder": "variants/hexa_merge",
+      "scope": "hexa-merge",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "TilesSlid",
+          "parameters": [
+            {
+              "name": "moves",
+              "type": "Map<Coordinate, Coordinate>"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "kind",
+          "parameters": [],
+          "returns": "String",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "generalization",
+          "target": "GameEvent",
+          "targetType": "GameEvent",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "FR-61",
+        "C-06"
+      ],
+      "invariant": null,
+      "summary": "Tiles moved on a swipe (kind \"tiles-slid\"); the cells come in pairs, the cell a tile left and the cell it reached, and the amount is the number of tiles that moved, so the screen can slide each tile."
     },
     {
       "name": "TilesMerged",

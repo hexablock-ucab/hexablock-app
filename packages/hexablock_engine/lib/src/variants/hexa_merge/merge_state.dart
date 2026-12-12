@@ -29,13 +29,15 @@ class MergeState implements ISnapshotable<MergeState, MergeSnapshot> {
     IPieceSource<TileSpawn> source,
     NumberTile target,
     bool targetReached,
-    Map<Coordinate, NumberTile> mergedLastMove,
-  ) : _board = board,
-      _score = score,
-      _source = source,
-      _target = target,
-      _targetReached = targetReached,
-      _mergedLastMove = Map.unmodifiable(mergedLastMove) {
+    Map<Coordinate, NumberTile> mergedLastMove, [
+    Map<Coordinate, Coordinate> slidLastMove = const {},
+  ]) : _board = board,
+       _score = score,
+       _source = source,
+       _target = target,
+       _targetReached = targetReached,
+       _mergedLastMove = Map.unmodifiable(mergedLastMove),
+       _slidLastMove = Map.unmodifiable(slidLastMove) {
     if (score < 0) {
       throw InvalidValueError('score $score is below 0', 'merge-score');
     }
@@ -69,6 +71,7 @@ class MergeState implements ISnapshotable<MergeState, MergeSnapshot> {
   final NumberTile _target;
   final bool _targetReached;
   final Map<Coordinate, NumberTile> _mergedLastMove;
+  final Map<Coordinate, Coordinate> _slidLastMove;
 
   /// The board of numbered tiles.
   Board<NumberTile> get board => _board;
@@ -85,6 +88,10 @@ class MergeState implements ISnapshotable<MergeState, MergeSnapshot> {
   /// The tiles produced by merges on the last swipe, keyed by coordinate.
   Map<Coordinate, NumberTile> get mergedLastMove => _mergedLastMove;
 
+  /// Where each tile that moved on the last swipe went, keyed by the cell
+  /// it left.
+  Map<Coordinate, Coordinate> get slidLastMove => _slidLastMove;
+
   /// The coordinates of tiles produced on the last move that reached [target].
   List<Coordinate> get targetReachedCellsLastMove => [
     for (final entry in _mergedLastMove.entries)
@@ -94,11 +101,16 @@ class MergeState implements ISnapshotable<MergeState, MergeSnapshot> {
   /// The generator cursor of the spawn source, for saving the game (FR-16).
   int get sourceCursor => _source.cursor;
 
-  /// The state after a swipe produced [board] and [merged] tiles.
+  /// The state after a swipe produced [board] and [merged] tiles, moving
+  /// the tiles as [slid] says.
   MergeState withSlideApplied(
     Board<NumberTile> board,
-    Map<Coordinate, NumberTile> merged,
-  ) => MergeState(board, _score, _source, _target, _targetReached, merged);
+    Map<Coordinate, NumberTile> merged, [
+    Map<Coordinate, Coordinate> slid = const {},
+  ]) => MergeState(board, _score, _source, _target, _targetReached, merged, {
+    for (final MapEntry(key: from, value: to) in slid.entries)
+      if (from != to) from: to,
+  });
 
   /// The state with [points] added to the score (FR-65).
   MergeState withPointsAdded(int points) => MergeState(
@@ -108,11 +120,19 @@ class MergeState implements ISnapshotable<MergeState, MergeSnapshot> {
     _target,
     _targetReached,
     _mergedLastMove,
+    _slidLastMove,
   );
 
   /// The state recording that the target tile was reached (FR-64).
-  MergeState withTargetReached() =>
-      MergeState(_board, _score, _source, _target, true, _mergedLastMove);
+  MergeState withTargetReached() => MergeState(
+    _board,
+    _score,
+    _source,
+    _target,
+    true,
+    _mergedLastMove,
+    _slidLastMove,
+  );
 
   /// The state with one new tile spawned on an empty cell, together with the
   /// coordinate where it appeared (FR-63).
@@ -126,6 +146,7 @@ class MergeState implements ISnapshotable<MergeState, MergeSnapshot> {
         _target,
         _targetReached,
         _mergedLastMove,
+        _slidLastMove,
       ),
       at: spawned.at,
     );

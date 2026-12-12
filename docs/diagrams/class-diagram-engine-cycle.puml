@@ -89,6 +89,7 @@ package "hexablock_engine / core/rules" {
     +SlideMergeRule()
     +compact(board : Board<TCell>, towards : int) : Board<TCell>
     +mergeCollisions(board : Board<TCell>, towards : int) : MergedBoard<TCell>
+    +slide(board : Board<TCell>, towards : int) : MergedBoard<TCell>
     +changes(board : Board<TCell>, towards : int) : bool
     +canSlide(board : Board<TCell>) : bool
   }

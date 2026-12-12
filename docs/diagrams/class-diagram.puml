@@ -39,7 +39,7 @@ package "hexablock_engine (domain)" as hexablock_engine #FFF4C2 {
   }
   package "hexa-sort\n14 classes" as hexablock_engine_hexa_sort #FFF4C2 {
   }
-  package "hexa-merge\n12 classes" as hexablock_engine_hexa_merge #FFF4C2 {
+  package "hexa-merge\n13 classes" as hexablock_engine_hexa_merge #FFF4C2 {
   }
 }
 

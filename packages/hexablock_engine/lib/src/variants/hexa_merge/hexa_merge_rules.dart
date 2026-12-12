@@ -45,9 +45,8 @@ class HexaMergeRules implements IGameRules<NumberTile, MergeMove, MergeState> {
 
   @override
   MergeState apply(MergeState state, MergeMove move) {
-    final compacted = _slideRule.compact(state.board, move.direction);
-    final merged = _slideRule.mergeCollisions(compacted, move.direction);
-    return state.withSlideApplied(merged.board, merged.merged);
+    final slid = _slideRule.slide(state.board, move.direction);
+    return state.withSlideApplied(slid.board, slid.merged, slid.moves);
   }
 
   @override
@@ -60,6 +59,7 @@ class HexaMergeRules implements IGameRules<NumberTile, MergeMove, MergeState> {
     return (
       state: spawned.state,
       events: <GameEvent>[
+        if (state.slidLastMove.isNotEmpty) TilesSlid(state.slidLastMove),
         if (state.mergedLastMove.isNotEmpty)
           TilesMerged(state.mergedLastMove.keys),
         if (newlyReached) TargetReached(reachedCells),
