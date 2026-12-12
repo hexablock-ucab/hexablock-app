@@ -3,7 +3,7 @@
 - **Status:** Done (in review)
 - **Owner:** Eduard Velasco
 - **Branch / PR:** `feat/onix-f` (from `feat/onix-e`) · #63, paired with hexablock-api #55
-- **Requirements:** FR-05, FR-06, FR-09, FR-10, FR-15, FR-16, FR-18, FR-19, FR-52, FR-61, NFR-05, NFR-07
+- **Requirements:** FR-05, FR-06, FR-08, FR-09, FR-10, FR-13, FR-15, FR-16, FR-18, FR-19, FR-36, FR-52, FR-61, FR-67, NFR-05, NFR-07
 - **ADRs:** ADR-0002, ADR-0003
 
 ## Objective
@@ -12,8 +12,8 @@ The faults found while playing the four games on an iPhone are gone, and the cas
 
 ## Scope
 
-- **In scope:** the pause and its settings, the swipes of Merge, the order of the Sort cascade, the last move of a game, what the app does when the player leaves and comes back, a game without moves.
-- **Out of scope:** the fit of the Lines tray, when a score reaches the leaderboard, and the speed of the animations: only investigated, see *Findings*.
+- **In scope:** the pause and its settings, the swipes of Merge, the order of the Sort cascade, the last move of a game, what the app does when the player leaves and comes back, a game without moves, the score of a discarded game, and the work of each frame of the Sort and Lines animations.
+- **Out of scope:** the fit of the Lines tray: only investigated, see *Findings*.
 
 ## Specs
 
@@ -25,12 +25,14 @@ The faults found while playing the four games on an iPhone are gone, and the cas
 - **S28** (FR-09): no sound plays while the app is hidden, and none waits to play when it comes back.
 - **S29** (FR-16): an animation goes on where it was when the player comes back, and the points of its blocks count. A browser that hides the app pauses and saves the game, as a phone does. The board stays until the screen has gone when the player leaves the game.
 - **S30** (FR-16, FR-19): a game in which the player made no move is not saved, shows no saved badge and is not what Continue offers. A move that was undone counts as a move. A saved game that is continued and left without a new move stays saved.
+- **S31** (RANK-4; FR-08, FR-13, FR-36, FR-67): when a new game or a restart discards a saved game of Hexa Lines or Hexa Merge, its score counts as when no move is left: it is stored if it beats the best one of whoever played it, an account or the guest, and waits to be sent. The record on screen follows it. Leaving only saves, and a level in progress gives no result.
+- **S32** (FR-52, LINES-2, SORT-3): while tiles move, only the layer that has them is drawn again, and the moving tiles use the images of the tiles at rest. The look stays the same.
 
 ## Allowed edit surfaces
 
 - `app/lib/**`, `app/test/**`, `docs/ui/l10n/**`
 - `packages/hexablock_engine/lib/src/variants/hexa_sort/cascade_transfer_rule.dart` and its test
-- `packages/hexablock_application/**`: only what S30 needs, and its tests; `packages/hexablock_adapters/test/variants/**`
+- `packages/hexablock_application/**`: only what S30 and S31 need, and its tests; `packages/hexablock_adapters/test/variants/**`; `game_view_model.dart` and its tests
 - `docs/game-rules.md`, `docs/domain-model.md`, `docs/diagrams/**`, `AI_USAGE.md`, this document
 - hexablock-api: `tool/simulate-sort.mjs`, `levels/**`, `AI_USAGE.md`
 
@@ -43,6 +45,8 @@ The faults found while playing the four games on an iPhone are gone, and the cas
 - [x] **T5** (S28, S29) Leaving and coming back.
 - [x] **T6** Findings, class model, `AI_USAGE.md` and pull request.
 - [x] **T8** (S30) Games without moves.
+- [x] **T9** (S31) The score of a discarded game.
+- [x] **T10** (S32) Only what moves is drawn again, measured before and after.
 - [ ] **T7** After hexablock-api #55 merges: `node tool/sync-levels.mjs`, for the new thresholds of Sort levels 4, 5, 7 and 10.
 
 ## Verification
@@ -67,15 +71,34 @@ node --test "tool/**/*.test.mjs"
 | S28 | `audio_manager_test.dart`, `sound_player_test.dart` | Pass; not heard on a phone |
 | S29 | `leaving_test.dart`, `save_all_variants_test.dart` | Pass |
 | S30 | `games_without_moves_test.dart`, `save_all_variants_test.dart` | Pass |
+| S31 | `discarded_games_test.dart`, `game_view_model_test.dart`, `hud_test.dart` | Pass |
+| S32 | `stage_test.dart`; the measurement below; 33 frames of a cascade and a line clear compared before and after | Pass; not measured on a phone |
 
-## Findings (investigated, nothing changed)
+### S32, measured
+
+Release build for the web in a headless browser of this PC, 390 × 844 at density 2, with the processor slowed down four times; two rounds of three plays per build, each round on one row as a range. It compares both builds; it does not say how an iPhone does.
+
+| Move | | Time per frame, median | 90 % of the frames under | Frames drawn | Frames over 16.7 ms |
+|---|---|---|---|---|---|
+| Sort: transfer and block of ten | before | 22 to 26 ms | 67 to 87 ms | 92 to 110 | 60 % |
+| | after | 15 to 18 ms | 28 to 37 ms | 152 to 183 | 40 to 56 % |
+| Lines: two lines at once | before | 19 to 22 ms | 42 to 50 ms | 50 to 54 | 76 to 81 % |
+| | after | 13 to 14 ms | 30 to 31 ms | 82 to 85 | 29 to 36 % |
+
+The compared frames differ only in the smoothing of the edges, one pixel wide: it is the one the tiles at rest already had, because both now come from the same image. The reference images of the tests did not change.
+
+## Findings
+
+Investigated first, without a change. S31 and S32 came later and change the last two; the line numbers are the ones of that moment.
 
 - **Do the three pieces of the Lines tray always fit? No.** `CatalogRecipe.draw` takes any entry of the catalog (`catalog_recipe.dart:27`), without looking at the board, and `LinesState.withTrayRefilled` (`lines_state.dart:185`) adds no check. It is the rule LINES-6. The game ends only when none of the three fits (`hexa_lines_rules.dart:56`), so one or two that do not fit are normal.
-- **When does a game of Lines or Merge reach the leaderboard?** Only when it ends because no move is left: `ApplyMoveUseCase` stores nothing while the game goes on (`apply_move_use_case.dart:41`) and saves the result only if it beats the best one (`:58` to `:81`). The screen then asks for a synchronization (`game_view_model.dart:100` to `:104`), which sends it if there is a connection and a session (`sync_with_server_use_case.dart:60` and `:76`). Leaving only saves the game (`leave_game_use_case.dart:32`), and a new game or a retry discards it (`start_game_use_case.dart:63`), so its score is lost.
+- **When does a game of Lines or Merge reach the leaderboard?** Only when it ends because no move is left: `ApplyMoveUseCase` stores nothing while the game goes on (`apply_move_use_case.dart:41`) and saves the result only if it beats the best one (`:58` to `:81`). The screen then asks for a synchronization (`game_view_model.dart:100` to `:104`), which sends it if there is a connection and a session (`sync_with_server_use_case.dart:60` and `:76`). Leaving only saves the game (`leave_game_use_case.dart:32`), and a new game or a retry discards it (`start_game_use_case.dart:63`), so its score was lost. S31 changes that.
 - **Why do Sort and the combos of Lines stutter?** By reading the code, not measured on a phone:
   1. Each tick of an animation rebuilds the whole game screen (`game_screen.dart:802`), and the frame of the animation is computed twice per build (`:2463` and `:2469`).
   2. A tile at rest is a sprite, but one that moves is drawn again with its paths and gradients in every frame (`tile_look.dart:184` for Sort, `:469` for Lines), and one that lights up or fades adds one or two `saveLayer`, which are costly. A combo of Lines lights and fades every cleared cell at the same time.
   3. `StagePainter.shouldRepaint` is always true (`stage_painter.dart:395`), and for each cell it filters all the moving tiles.
+
+  S32 removes the first two. The third stays: the painter only runs when something moves, and the profile shows no cost in that filter.
 
 ## Remaining differences
 
@@ -118,3 +141,9 @@ Merge hexablock-api #55, synchronize the levels (T7) and play on the phone: hide
 - 2026-12-12 — Follow-up of the orchestrating session (verbatim, Spanish): «app#61 (partidas guardadas por usuario) ya está fusionado en main (a37a6e1) y api#54 en el main de la API (054a5bc). Al resolver los conflictos, trae el main nuevo a feat/onix-a y propágalo a toda la cadena, cuidando que no se pierda el guardado por cuenta/invitado. Con eso, agrega a feat/onix-f: una partida sin ninguna jugada no se guarda (ni aparece como continuar), con prueba en rojo primero.»
 - 2026-12-12 — `main` (a37a6e1) is in the six branches, by merges. The only conflicts were the generated class explorer, generated again, and `AI_USAGE.md`; the tests of the saved games of each account pass in every branch.
 - 2026-12-12 — S30. Opening a game was enough to remember it for Continue. Now the pause, leaving and the move that ends the game remember it, only when it has a move, for whoever opened it (ADR-0009 §6). A new game still discards the saved one of its variant when it starts, as before. Four tests described the old behavior and changed with it.
+- 2026-12-12 — Request of the orchestrating session (verbatim, Spanish):
+  > Eduard aprobó dos cambios; agrégalos a app#63 (feat/onix-f), en commits separados, cuidando el cupo y sin bajar calidad:
+  > 1) Fluidez en Sort y en los combos de Lines: redibujar solo lo que se mueve (causas que reportaste), sin cambiar cómo se ve (las imágenes de referencia deben seguir igual). Mide antes y después y dilo en el PR, sin afirmar mejora en iPhone que no se haya probado.
+  > 2) Leaderboard en Lines y Merge: al descartar una partida guardada con jugadas (empezar otra o reintentar), registrar antes su puntaje como resultado terminado, con las mismas condiciones que al perder (supera la mejor marca, por cuenta o invitado, cola de envío sin conexión). Salir solo sigue guardando, sin enviar. No aplica a niveles sin ganar. Revisa si game-rules o requirements dicen cuándo termina una partida y actualízalos si hace falta (requirements idéntico en app y API). Pruebas en rojo primero.
+- 2026-12-12 — S31: red 5433d30. The assignment and `docs/requirements.md` say that the two endless games record the high score (FR-36, FR-67), not when a game ends, so the requirements stay as they are, the same in both repositories, and `docs/game-rules.md` has the new rule RANK-4. `ApplyMoveUseCase` and `StartGameUseCase` share the service `BestResults`. No condition on the variant: a game without levels is the one that counts.
+- 2026-12-12 — S32: the test of the moving layer fails when a tick builds the whole screen again, checked with that fault put back. Merge keeps its own drawing of the moving tiles and gains only from the layer.

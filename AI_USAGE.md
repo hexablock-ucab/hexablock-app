@@ -1040,11 +1040,17 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
   > No toques aún el guardado de partidas sin jugadas (depende de app#61).
   >
   > Follow-up (Spanish): «app#61 (partidas guardadas por usuario) ya está fusionado en main (a37a6e1) y api#54 en el main de la API (054a5bc). Al resolver los conflictos, trae el main nuevo a feat/onix-a y propágalo a toda la cadena, cuidando que no se pierda el guardado por cuenta/invitado. Con eso, agrega a feat/onix-f: una partida sin ninguna jugada no se guarda (ni aparece como continuar), con prueba en rojo primero.»
-- **Result:** The settings open once and over the pause; a swipe of Merge that moves nothing shakes the board and says so, and one made during a slide is played; SORT-3 takes the neighbor with the smallest top block first; the stacks stay while the last move of a game is stored; animations, sounds and the saved game survive leaving the app and coming back. A game without a move is neither saved nor offered by Continue. The three questions are answered in the task document, with no change.
+  >
+  > Second follow-up (Spanish):
+  > Eduard aprobó dos cambios; agrégalos a app#63 (feat/onix-f), en commits separados, cuidando el cupo y sin bajar calidad:
+  > 1) Fluidez en Sort y en los combos de Lines: redibujar solo lo que se mueve (causas que reportaste), sin cambiar cómo se ve (las imágenes de referencia deben seguir igual). Mide antes y después y dilo en el PR, sin afirmar mejora en iPhone que no se haya probado.
+  > 2) Leaderboard en Lines y Merge: al descartar una partida guardada con jugadas (empezar otra o reintentar), registrar antes su puntaje como resultado terminado, con las mismas condiciones que al perder (supera la mejor marca, por cuenta o invitado, cola de envío sin conexión). Salir solo sigue guardando, sin enviar. No aplica a niveles sin ganar. Revisa si game-rules o requirements dicen cuándo termina una partida y actualízalos si hace falta (requirements idéntico en app y API). Pruebas en rojo primero.
+- **Result:** The settings open once and over the pause; a swipe of Merge that moves nothing shakes the board and says so, and one made during a slide is played; SORT-3 takes the neighbor with the smallest top block first; the stacks stay while the last move of a game is stored; animations, sounds and the saved game survive leaving the app and coming back. A game without a move is neither saved nor offered by Continue. The three questions are answered in the task document; two of the answers led to changes: the score of a discarded game of Lines or Merge counts (RANK-4), and a frame of an animation draws only the layer that moves.
 - **Team modifications:** Pending review in the pull request. The new SORT-3 is a decision of the team.
 - **Errors and corrections:**
   - The first fix for a sound that starts late threw its player away; it is now muted, so the rotation of voices stays whole.
   - The first test of the last move asked for the victory panel too early; the test now checks only the board.
+  - The first measurement ran with the screen reader of the browser on, which adds work to every build of the screen; the numbers of the pull request are without it.
 - **Verification:** see the task document; nothing was heard on a phone.
 - **Lessons:** A test whose storage answers at once hides what a player sees while a phone writes. The test storage can now answer late.
 
