@@ -2,7 +2,7 @@
 
 - **Status:** Done (in review)
 - **Owner:** Eduard Velasco
-- **Branch / PR:** `feat/onix-f` (from `feat/onix-e`), paired with hexablock-api #55
+- **Branch / PR:** `feat/onix-f` (from `feat/onix-e`) · #63, paired with hexablock-api #55
 - **Requirements:** FR-05, FR-06, FR-09, FR-10, FR-15, FR-16, FR-18, FR-19, FR-52, FR-61, NFR-05, NFR-07
 - **ADRs:** ADR-0002, ADR-0003
 
@@ -71,9 +71,9 @@ node --test "tool/**/*.test.mjs"
 ## Findings (investigated, nothing changed)
 
 - **Do the three pieces of the Lines tray always fit? No.** `CatalogRecipe.draw` takes any entry of the catalog (`catalog_recipe.dart:27`), without looking at the board, and `LinesState.withTrayRefilled` (`lines_state.dart:185`) adds no check. It is the rule LINES-6. The game ends only when none of the three fits (`hexa_lines_rules.dart:56`), so one or two that do not fit are normal.
-- **When does a game of Lines or Merge reach the leaderboard?** Only when it ends because no move is left: `ApplyMoveUseCase` stores nothing while the game goes on (`apply_move_use_case.dart:41`) and saves the result only if it beats the best one (`:53` to `:76`). The screen then asks for a synchronization (`game_view_model.dart:100` to `:104`), which sends it if there is a connection and a session (`sync_with_server_use_case.dart:60` and `:76`). Leaving only saves the game (`leave_game_use_case.dart:21`), and a new game or a retry discards it (`start_game_use_case.dart:63`), so its score is lost.
+- **When does a game of Lines or Merge reach the leaderboard?** Only when it ends because no move is left: `ApplyMoveUseCase` stores nothing while the game goes on (`apply_move_use_case.dart:41`) and saves the result only if it beats the best one (`:58` to `:81`). The screen then asks for a synchronization (`game_view_model.dart:100` to `:104`), which sends it if there is a connection and a session (`sync_with_server_use_case.dart:60` and `:76`). Leaving only saves the game (`leave_game_use_case.dart:32`), and a new game or a retry discards it (`start_game_use_case.dart:63`), so its score is lost.
 - **Why do Sort and the combos of Lines stutter?** By reading the code, not measured on a phone:
-  1. Each tick of an animation rebuilds the whole game screen (`game_screen.dart`, `_repaint`), and the frame of the animation is computed twice per build (`_presentedBoard` and the painter).
+  1. Each tick of an animation rebuilds the whole game screen (`game_screen.dart:802`), and the frame of the animation is computed twice per build (`:2463` and `:2469`).
   2. A tile at rest is a sprite, but one that moves is drawn again with its paths and gradients in every frame (`tile_look.dart:184` for Sort, `:469` for Lines), and one that lights up or fades adds one or two `saveLayer`, which are costly. A combo of Lines lights and fades every cleared cell at the same time.
   3. `StagePainter.shouldRepaint` is always true (`stage_painter.dart:395`), and for each cell it filters all the moving tiles.
 
