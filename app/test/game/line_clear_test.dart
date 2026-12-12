@@ -124,6 +124,28 @@ void main() {
     expect((held.opacity, held.scale, held.rise), (1, 1, 0));
     expect((gone.opacity, gone.rise), (0, 12));
   });
+
+  test('should_tell_the_lines_a_drop_would_fill_when_it_is_still_held', () {
+    final empty = {
+      Coordinate([0, 0]),
+      Coordinate([1, 0]),
+    };
+    final board = BoardView([
+      for (final at in _topology.regularShape(1))
+        _cell(at.component(0), at.component(1), empty.contains(at) ? '' : 'r'),
+    ]);
+
+    final rows = LineClear.rowsFilledBy(
+      const [
+        [0, 0],
+      ],
+      board,
+      _topology,
+    );
+
+    expect(rows, hasLength(2));
+    expect(rows.map((row) => row.length), everyElement(3));
+  });
 }
 
 CellView _cell(int q, int r, String fills) =>

@@ -10,8 +10,8 @@ import 'package:hexablock_app/common/onix/onix_buttons.dart';
 import 'package:hexablock_app/composition_root.dart';
 import 'package:hexablock_app/game/dragged_piece.dart';
 import 'package:hexablock_app/game/game_screen.dart';
+import 'package:hexablock_app/game/game_stage.dart';
 import 'package:hexablock_app/l10n/app_strings.dart';
-import 'package:hexablock_app/rendering/hex_board_renderer.dart';
 import 'package:hexablock_app/screen_keys.dart';
 import 'package:hexablock_app/theme/onix_motion.dart';
 import 'package:hexablock_application/hexablock_application.dart';
@@ -414,7 +414,6 @@ class AppTestApi {
   Future<void> whenThePlayerDragsTrayPieceToCell(
     int slot,
     List<int> cell, {
-    required List<List<int>> figure,
     List<List<int>> pieceCells = const [
       [0, 0],
     ],
@@ -423,11 +422,7 @@ class AppTestApi {
     final slotFinder = find.byKey(ScreenKeys.traySlot(slot));
     await _tester.ensureVisible(slotFinder);
     final from = _tester.getCenter(slotFinder);
-    final to = _fingerForBoardCell(
-      cell,
-      figure: figure,
-      pieceCells: pieceCells,
-    );
+    final to = _fingerForBoardCell(cell, pieceCells: pieceCells);
     if (timed) {
       await _tester.timedDrag(
         slotFinder,
@@ -445,17 +440,12 @@ class AppTestApi {
   Future<void> whenThePlayerDragsPlacedPieceBetweenCells(
     List<int> fromCell,
     List<int> toCell, {
-    required List<List<int>> figure,
     List<List<int>> pieceCells = const [
       [0, 0],
     ],
   }) async {
-    final from = _centreOfBoardCell(fromCell, figure: figure);
-    final to = _fingerForBoardCell(
-      toCell,
-      figure: figure,
-      pieceCells: pieceCells,
-    );
+    final from = _centreOfBoardCell(fromCell);
+    final to = _fingerForBoardCell(toCell, pieceCells: pieceCells);
     await _tester.timedDragFrom(
       from,
       to - from,
@@ -468,10 +458,9 @@ class AppTestApi {
   /// onto tray piece [toSlot] (removing it from the figure, FIT-8).
   Future<void> whenThePlayerDragsPlacedPieceToTray(
     List<int> fromCell,
-    int toSlot, {
-    required List<List<int>> figure,
-  }) async {
-    final from = _centreOfBoardCell(fromCell, figure: figure);
+    int toSlot,
+  ) async {
+    final from = _centreOfBoardCell(fromCell);
     final to = _tester.getCenter(find.byKey(ScreenKeys.traySlot(toSlot)));
     await _tester.timedDragFrom(
       from,
@@ -484,10 +473,9 @@ class AppTestApi {
   /// The player drags the piece on [fromCell] to a corner of the board area,
   /// away from the figure and from the tray (FIT-8).
   Future<void> whenThePlayerDragsPlacedPieceOffTheFigure(
-    List<int> fromCell, {
-    required List<List<int>> figure,
-  }) async {
-    final from = _centreOfBoardCell(fromCell, figure: figure);
+    List<int> fromCell,
+  ) async {
+    final from = _centreOfBoardCell(fromCell);
     final corner =
         _tester.getRect(find.byKey(ScreenKeys.board)).topLeft +
         const Offset(12, 12);
@@ -504,10 +492,9 @@ class AppTestApi {
   /// gesture).
   Future<void> whenTheTouchIsCancelledWhileDraggingAPlacedPiece(
     List<int> fromCell,
-    int toSlot, {
-    required List<List<int>> figure,
-  }) async {
-    final from = _centreOfBoardCell(fromCell, figure: figure);
+    int toSlot,
+  ) async {
+    final from = _centreOfBoardCell(fromCell);
     final to = _tester.getCenter(find.byKey(ScreenKeys.traySlot(toSlot)));
     final gesture = await _tester.startGesture(from);
     await _tester.pump();
@@ -524,15 +511,10 @@ class AppTestApi {
   Future<void> whenThePlayerFlicksPlacedPieceBetweenCells(
     List<int> fromCell,
     List<int> toCell, {
-    required List<List<int>> figure,
     required List<List<int>> pieceCells,
   }) async {
-    final from = _centreOfBoardCell(fromCell, figure: figure);
-    final to = _fingerForBoardCell(
-      toCell,
-      figure: figure,
-      pieceCells: pieceCells,
-    );
+    final from = _centreOfBoardCell(fromCell);
+    final to = _fingerForBoardCell(toCell, pieceCells: pieceCells);
     final gesture = await _tester.startGesture(from);
     await _tester.pump();
     await gesture.moveBy(to - from);
@@ -559,39 +541,75 @@ class AppTestApi {
     return gesture;
   }
 
+  /// The player puts a finger on tray piece [slot] and does not move it.
+  Future<TestGesture> whenThePlayerPressesTrayPiece(int slot) async {
+    final gesture = await _tester.startGesture(
+      _tester.getCenter(find.byKey(ScreenKeys.traySlot(slot))),
+    );
+    await _tester.pump();
+    return gesture;
+  }
+
+  /// The player swipes the board one way, then the other, without lifting
+  /// the finger in between steps of the same swipe; the finger stays down
+  /// after the swipe that slides.
+  Future<void> whenThePlayerSwipesWithoutLiftingTheFinger() async {
+    for (final way in const [Offset(40, 0), Offset(-40, 0), Offset(24, 42)]) {
+      final gesture = await _tester.startGesture(
+        _tester.getCenter(find.byKey(ScreenKeys.board)),
+      );
+      await gesture.moveBy(way);
+      await _tester.pumpAndSettle();
+      if (_isButtonEnabled(ScreenKeys.undoButton)) {
+        _held = gesture;
+        return;
+      }
+      await gesture.up();
+      await _tester.pumpAndSettle();
+    }
+  }
+
+  TestGesture? _held;
+
+  /// The player lifts the finger that is still down.
+  Future<void> whenThePlayerLiftsTheFinger() async {
+    await _held?.up();
+    await _tester.pumpAndSettle();
+  }
+
+  /// The player taps undo and [after] passes.
+  Future<void> whenThePlayerTapsUndoAnd(Duration after) async {
+    await _tester.tap(find.byKey(ScreenKeys.undoButton));
+    await _tester.pump();
+    await _pumpFor(after);
+  }
+
   Offset _finger = Offset.zero;
 
   /// Where the finger of the last held drag is.
   Offset get finger => _finger;
 
-  Offset _centreOfBoardCell(List<int> cell, {required List<List<int>> figure}) {
-    final rect = _tester.getRect(find.byKey(ScreenKeys.board));
-    final board = BoardView([
-      for (final c in figure) CellView(c, const [], '', const []),
-    ]);
-    final renderer = HexBoardRenderer(1, Offset.zero).fitted(board, rect.size);
-    return rect.topLeft + renderer.centreOf(cell);
-  }
+  /// The stage of the game screen on top.
+  GameStage get _stage => _tester.widget<GameStage>(find.byType(GameStage));
+
+  Offset _centreOfBoardCell(List<int> cell) =>
+      _tester.getTopLeft(find.byType(GameStage)) +
+      _stage.layout.board.centreOf(cell);
 
   Offset _fingerForBoardCell(
     List<int> cell, {
-    required List<List<int>> figure,
     required List<List<int>> pieceCells,
   }) {
-    final rect = _tester.getRect(find.byKey(ScreenKeys.board));
-    final board = BoardView([
-      for (final c in figure) CellView(c, const [], '', const []),
-    ]);
-    final renderer = HexBoardRenderer(1, Offset.zero).fitted(board, rect.size);
+    final renderer = _stage.layout.board;
     final piece = PieceView(0, pieceCells, 'red');
     final middle = dropMiddleCell(HexTopology(), pieceCells);
-    final visualLocal =
-        renderer.centreOf(cell) - renderer.pieceCellOffset(piece, middle);
     // The piece is held liftY plus one cell above the finger and its target
     // is read 0.9 cell below its centre (specification §7.1).
     final below =
         OnixMotion.liftY + renderer.cellSize * (1 - OnixMotion.liftElev);
-    return rect.topLeft + visualLocal.translate(0, below);
+    return _centreOfBoardCell(cell) -
+        renderer.pieceCellOffset(piece, middle) +
+        Offset(0, below);
   }
 
   /// The player taps the undo button.
@@ -766,30 +784,9 @@ class AppTestApi {
   SessionView get _gameView =>
       _tester.widget<GameScreen>(find.byType(GameScreen)).viewModel.view!;
 
-  /// Taps the centre of [cell], placed as the game screen fits the board to
-  /// the space it gets (the board is centred and scaled to 95 %).
+  /// Taps the centre of [cell].
   Future<void> _tapCell(List<int> cell, {bool settles = true}) async {
-    final board = _gameView.board;
-    final unit = HexBoardRenderer(1, Offset.zero);
-    final centres = [for (final c in board.cells) unit.centreOf(c.position)];
-    final minX = centres.map((c) => c.dx).reduce(math.min);
-    final maxX = centres.map((c) => c.dx).reduce(math.max);
-    final minY = centres.map((c) => c.dy).reduce(math.min);
-    final maxY = centres.map((c) => c.dy).reduce(math.max);
-    final area = _tester.getRect(find.byKey(ScreenKeys.board));
-    final size =
-        math.min(
-          area.width / (maxX - minX + math.sqrt(3)),
-          area.height / (maxY - minY + 2.4),
-        ) *
-        0.95;
-    final origin = Offset(
-      area.width / 2 - (minX + maxX) / 2 * size,
-      area.height / 2 - (minY + maxY) / 2 * size,
-    );
-    await _tester.tapAt(
-      area.topLeft + HexBoardRenderer(size, origin).centreOf(cell),
-    );
+    await _tester.tapAt(_centreOfBoardCell(cell));
     if (settles) {
       await _tester.pumpAndSettle();
     }
@@ -856,6 +853,32 @@ class AppTestApi {
   /// Tray piece [slot] is shown in the tray.
   void thenTrayPieceIsShown(int slot) {
     expect(find.byKey(ScreenKeys.traySlot(slot)), findsOneWidget);
+  }
+
+  /// Where each slot of the tray is, to compare later.
+  List<Offset> whereTheTraySlotsAre() => [
+    for (final slot in _stage.layout.slots) slot.centre,
+  ];
+
+  /// The slots of the tray are still [where] they were, empty ones included.
+  void thenTheTraySlotsAre(List<Offset> where) {
+    expect(_stage.layout.slots.map((slot) => slot.centre), where);
+  }
+
+  /// One piece is on its way between the board and its slot, at neither
+  /// scale yet (spec §7.4).
+  void thenOnePieceFliesBetweenTheBoardAndItsSlot() {
+    final layout = _stage.layout;
+    final flight = _stage.painter.flights.single;
+    expect(
+      flight.scale,
+      allOf(lessThan(1), greaterThan(layout.trayCell / layout.board.cellSize)),
+    );
+  }
+
+  /// No piece is in flight.
+  void thenNoPieceFlies() {
+    expect(_stage.painter.flights, isEmpty);
   }
 
   /// Tray piece [slot] is no longer in the tray.

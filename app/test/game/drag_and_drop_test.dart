@@ -3,16 +3,6 @@ import 'package:hexablock_app/theme/onix_motion.dart';
 
 import '../support/app_test_api.dart';
 
-const List<List<int>> _fitLevel1Figure = [
-  [0, 0],
-  [1, 0],
-  [1, -1],
-  [0, -1],
-  [-1, 0],
-  [-1, 1],
-  [0, 1],
-];
-
 const List<List<int>> _fitLevel1Piece0 = [
   [0, 0],
   [1, -1],
@@ -107,17 +97,14 @@ void main() {
       await app.whenThePlayerStartsTheApp();
       await app.whenThePlayerOpensTheGame('hexa-fit');
       await app.whenThePlayerPicksTheLevel(1);
-      await app.whenThePlayerDragsTrayPieceToCell(
+      await app.whenThePlayerDragsTrayPieceToCell(0, const [
         0,
-        const [0, -1],
-        figure: _fitLevel1Figure,
-        pieceCells: _fitLevel1Piece0,
-      );
+        -1,
+      ], pieceCells: _fitLevel1Piece0);
 
       await app.whenThePlayerDragsTrayPieceToCell(
         1,
         const [0, -1],
-        figure: _fitLevel1Figure,
         pieceCells: _fitLevel1Piece1,
         timed: true,
       );
@@ -146,12 +133,10 @@ void main() {
 
       await app.whenThePlayerRotatesPieceLeft(0);
       await app.whenThePlayerRotatesPieceRight(0);
-      await app.whenThePlayerDragsTrayPieceToCell(
+      await app.whenThePlayerDragsTrayPieceToCell(0, const [
         0,
-        const [0, -1],
-        figure: _fitLevel1Figure,
-        pieceCells: _fitLevel1Piece0,
-      );
+        -1,
+      ], pieceCells: _fitLevel1Piece0);
 
       app
         ..thenTheStatShows('hudMoves', '3')
@@ -170,17 +155,14 @@ void main() {
       await app.whenThePlayerStartsTheApp();
       await app.whenThePlayerOpensTheGame('hexa-fit');
       await app.whenThePlayerPicksTheLevel(1);
-      await app.whenThePlayerDragsTrayPieceToCell(
+      await app.whenThePlayerDragsTrayPieceToCell(0, const [
         0,
-        const [0, -1],
-        figure: _fitLevel1Figure,
-        pieceCells: _fitLevel1Piece0,
-      );
+        -1,
+      ], pieceCells: _fitLevel1Piece0);
 
       await app.whenThePlayerDragsPlacedPieceBetweenCells(
         const [0, -1],
         const [0, 0],
-        figure: _fitLevel1Figure,
         pieceCells: _fitLevel1Piece0,
       );
       app
@@ -207,17 +189,14 @@ void main() {
       await app.whenThePlayerStartsTheApp();
       await app.whenThePlayerOpensTheGame('hexa-fit');
       await app.whenThePlayerPicksTheLevel(1);
-      await app.whenThePlayerDragsTrayPieceToCell(
+      await app.whenThePlayerDragsTrayPieceToCell(0, const [
         0,
-        const [0, -1],
-        figure: _fitLevel1Figure,
-        pieceCells: _fitLevel1Piece0,
-      );
+        -1,
+      ], pieceCells: _fitLevel1Piece0);
 
       await app.whenThePlayerDragsPlacedPieceBetweenCells(
         const [0, -1],
         const [1, 0],
-        figure: _fitLevel1Figure,
         pieceCells: _fitLevel1Piece0,
       );
 
@@ -235,18 +214,12 @@ void main() {
       await app.whenThePlayerStartsTheApp();
       await app.whenThePlayerOpensTheGame('hexa-fit');
       await app.whenThePlayerPicksTheLevel(1);
-      await app.whenThePlayerDragsTrayPieceToCell(
+      await app.whenThePlayerDragsTrayPieceToCell(0, const [
         0,
-        const [0, -1],
-        figure: _fitLevel1Figure,
-        pieceCells: _fitLevel1Piece0,
-      );
+        -1,
+      ], pieceCells: _fitLevel1Piece0);
 
-      await app.whenThePlayerDragsPlacedPieceToTray(
-        const [0, -1],
-        0,
-        figure: _fitLevel1Figure,
-      );
+      await app.whenThePlayerDragsPlacedPieceToTray(const [0, -1], 0);
 
       app
         ..thenTheStatShows('hudMoves', '2')
@@ -261,17 +234,12 @@ void main() {
       await app.whenThePlayerStartsTheApp();
       await app.whenThePlayerOpensTheGame('hexa-fit');
       await app.whenThePlayerPicksTheLevel(1);
-      await app.whenThePlayerDragsTrayPieceToCell(
-        0,
-        const [0, -1],
-        figure: _fitLevel1Figure,
-        pieceCells: _fitLevel1Piece0,
-      );
-
-      await app.whenThePlayerDragsPlacedPieceOffTheFigure(const [
+      await app.whenThePlayerDragsTrayPieceToCell(0, const [
         0,
         -1,
-      ], figure: _fitLevel1Figure);
+      ], pieceCells: _fitLevel1Piece0);
+
+      await app.whenThePlayerDragsPlacedPieceOffTheFigure(const [0, -1]);
 
       app
         ..thenTheStatShows('hudMoves', '2')
@@ -286,18 +254,15 @@ void main() {
       await app.whenThePlayerStartsTheApp();
       await app.whenThePlayerOpensTheGame('hexa-fit');
       await app.whenThePlayerPicksTheLevel(1);
-      await app.whenThePlayerDragsTrayPieceToCell(
+      await app.whenThePlayerDragsTrayPieceToCell(0, const [
         0,
-        const [0, -1],
-        figure: _fitLevel1Figure,
-        pieceCells: _fitLevel1Piece0,
-      );
+        -1,
+      ], pieceCells: _fitLevel1Piece0);
 
-      await app.whenTheTouchIsCancelledWhileDraggingAPlacedPiece(
-        const [0, -1],
+      await app.whenTheTouchIsCancelledWhileDraggingAPlacedPiece(const [
         0,
-        figure: _fitLevel1Figure,
-      );
+        -1,
+      ], 0);
 
       app
         ..thenDraggedPieceOverlayIsGone()
@@ -313,17 +278,14 @@ void main() {
       await app.whenThePlayerStartsTheApp();
       await app.whenThePlayerOpensTheGame('hexa-fit');
       await app.whenThePlayerPicksTheLevel(1);
-      await app.whenThePlayerDragsTrayPieceToCell(
+      await app.whenThePlayerDragsTrayPieceToCell(0, const [
         0,
-        const [0, -1],
-        figure: _fitLevel1Figure,
-        pieceCells: _fitLevel1Piece0,
-      );
+        -1,
+      ], pieceCells: _fitLevel1Piece0);
 
       await app.whenThePlayerFlicksPlacedPieceBetweenCells(
         const [0, -1],
         const [0, 0],
-        figure: _fitLevel1Figure,
         pieceCells: _fitLevel1Piece0,
       );
 

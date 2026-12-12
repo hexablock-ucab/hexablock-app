@@ -114,6 +114,19 @@ void main() {
       expect(understood, isFalse);
     });
 
+    test('should_still_offer_three_slots_when_a_piece_left_the_tray', () {
+      final game = _linesGame();
+      final slot = presenter.present(game.state, game.phase).tray.first.slot;
+
+      game.submit(
+        presenter.toMove(PlayerIntent.drop(slot, [0, 0]), game.state),
+      );
+
+      final view = presenter.present(game.state, game.phase);
+      expect(view.tray, hasLength(2));
+      expect(view.traySlots, 3);
+    });
+
     test(
       'should_place_the_tray_piece_when_the_player_drops_it_on_the_board',
       () {
