@@ -3,7 +3,8 @@ import 'package:material_ui/material_ui.dart';
 /// The Ónix type scale (spec §2.3), in Geist 400 and 600. Widgets take a
 /// named style and add the color of their theme; the sizes, weights, line
 /// heights and tracking come from the prototype `ronda-2.html` and live here
-/// only. Tracking is given in em in the spec and stored here in pixels.
+/// only. Tracking is given in em in the spec and stored here in pixels; it is
+/// 0 where the spec gives none, or the Material theme would add its own.
 abstract final class OnixType {
   /// The bundled typeface family declared in `app/pubspec.yaml`.
   static const String family = 'Geist';
@@ -41,6 +42,7 @@ abstract final class OnixType {
   /// The points on the result sheet.
   static const TextStyle resultPoints = TextStyle(
     fontFamily: family,
+    letterSpacing: 0,
     fontSize: 40,
     fontWeight: FontWeight.w600,
     height: 1.1,
@@ -51,6 +53,7 @@ abstract final class OnixType {
   /// pixels below.
   static const TextStyle comboLabel = TextStyle(
     fontFamily: family,
+    letterSpacing: 0,
     fontSize: 34,
     fontWeight: FontWeight.w600,
     fontFeatures: tabular,
@@ -78,6 +81,7 @@ abstract final class OnixType {
   /// The text of a button.
   static const TextStyle button = TextStyle(
     fontFamily: family,
+    letterSpacing: 0,
     fontSize: 16,
     fontWeight: FontWeight.w600,
   );
@@ -85,6 +89,7 @@ abstract final class OnixType {
   /// The text of a small button.
   static const TextStyle smallButton = TextStyle(
     fontFamily: family,
+    letterSpacing: 0,
     fontSize: 14,
     fontWeight: FontWeight.w600,
   );
@@ -92,6 +97,7 @@ abstract final class OnixType {
   /// The text of sheets and cards.
   static const TextStyle body = TextStyle(
     fontFamily: family,
+    letterSpacing: 0,
     fontSize: 15,
     fontWeight: FontWeight.w400,
     height: 1.45,
@@ -100,6 +106,7 @@ abstract final class OnixType {
   /// «Nivel 5», «Partida libre»; shown in `text-muted`.
   static const TextStyle subtitle = TextStyle(
     fontFamily: family,
+    letterSpacing: 0,
     fontSize: 14,
     fontWeight: FontWeight.w400,
   );
@@ -107,6 +114,7 @@ abstract final class OnixType {
   /// HUD labels and chips, in `text-muted` and never in capitals.
   static const TextStyle label = TextStyle(
     fontFamily: family,
+    letterSpacing: 0,
     fontSize: 12,
     fontWeight: FontWeight.w400,
     height: 1.3,
@@ -116,6 +124,7 @@ abstract final class OnixType {
   /// Lines and Merge uses 15 and the line clear 19 in gold (spec §2.3).
   static const TextStyle plus = TextStyle(
     fontFamily: family,
+    letterSpacing: 0,
     fontSize: 17,
     fontWeight: FontWeight.w600,
     fontFeatures: tabular,

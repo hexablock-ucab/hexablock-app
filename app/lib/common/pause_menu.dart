@@ -145,7 +145,7 @@ class _Switches extends StatelessWidget {
           ),
           OnixSwitchLine(
             key: ScreenKeys.effectsSwitch,
-            label: strings.text('settingsEffects'),
+            label: strings.text('pauseEffects'),
             value: preferences.effectsOn,
             onChanged: settings.changeEffects,
           ),

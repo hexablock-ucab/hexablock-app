@@ -833,6 +833,10 @@
   "@settingsEffects": {
     "description": "Row."
   },
+  "pauseEffects": "Efectos",
+  "@pauseEffects": {
+    "description": "The switch of the sound effects in the pause."
+  },
   "settingsEffectsBody": "Colocar, completar, fusionar",
   "@settingsEffectsBody": {
     "description": "Row subtitle."

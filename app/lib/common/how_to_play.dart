@@ -56,6 +56,7 @@ class _HowToPlaySheet extends StatelessWidget {
     final colors = DesignColors.of(context);
     final heading = OnixType.label.copyWith(
       fontSize: 13,
+      height: 1.45,
       fontWeight: FontWeight.w600,
       color: colors.color('text-muted'),
     );
