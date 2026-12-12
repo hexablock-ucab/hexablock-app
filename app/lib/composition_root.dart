@@ -282,6 +282,7 @@ class CompositionRoot {
         savedGames,
         levels,
         registry,
+        player,
         sessionManager,
         startGame,
       ),
