@@ -4,6 +4,7 @@ import '../ports/input/apply_move_use_case.dart';
 import '../ports/output/level_repository.dart';
 import '../ports/output/progress_repository.dart';
 import '../ports/output/saved_game_repository.dart';
+import '../services/best_results.dart';
 import '../services/current_player.dart';
 import '../services/session_manager.dart';
 import '../session/move_result.dart';
@@ -21,14 +22,14 @@ class ApplyMoveUseCase implements IApplyMoveUseCase {
     CurrentPlayer player,
     IClock clock,
   ) : _sessions = sessions,
-      _progress = progress,
+      _results = BestResults(progress),
       _savedGames = savedGames,
       _levels = levels,
       _player = player,
       _clock = clock;
 
   final SessionManager _sessions;
-  final IProgressRepository _progress;
+  final BestResults _results;
   final ISavedGameRepository _savedGames;
   final ILevelRepository _levels;
   final CurrentPlayer _player;
@@ -58,27 +59,11 @@ class ApplyMoveUseCase implements IApplyMoveUseCase {
     if (session.earnsResult) {
       final result = session.resultAt(_clock.now);
       stats = result.stats;
-      final owner = await _player.owner();
-      final hasBest = await _progress.hasBest(
-        owner,
-        session.gameId,
-        session.levelId,
+      isNewBest = await _results.keepIfBest(
+        await _player.owner(),
+        session,
+        result,
       );
-      if (!hasBest ||
-          session.beats(
-            (await _progress.bestOf(
-              owner,
-              session.gameId,
-              session.levelId,
-            )).best,
-          )) {
-        await _progress.save(owner, (
-          gameId: session.gameId,
-          levelId: session.levelId,
-          best: result,
-        ));
-        isNewBest = true;
-      }
     }
 
     var nextLevelId = '';

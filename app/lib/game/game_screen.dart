@@ -762,6 +762,10 @@ class _GameScreenState extends State<GameScreen>
     });
   }
 
+  /// The best score the player has: the one known when the game opened, or a
+  /// better one of the games that ended since.
+  int get _best => math.max(widget.best, widget.viewModel.bestReached);
+
   Future<void> _retry() async {
     _cancelDrag();
     await widget.viewModel.retry();
@@ -2100,7 +2104,7 @@ class _GameScreenState extends State<GameScreen>
           rollTime: _rollTime,
           valueKeys: _figureKeys,
           seconds: _clock.seconds,
-          best: widget.best,
+          best: _best,
         ),
       ],
     );
@@ -2385,7 +2389,7 @@ class _GameScreenState extends State<GameScreen>
               summary: ending.summary,
               result: ending.result,
               seconds: ending.seconds,
-              best: widget.best,
+              best: _best,
               onStar: (star, {required last}) => _feel(
                 last ? GameMoment.lastStar : GameMoment.star,
                 step: star,

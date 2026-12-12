@@ -36,6 +36,7 @@ export 'src/ports/output/session_listener.dart';
 export 'src/ports/output/session_store.dart';
 export 'src/ports/output/state_codec.dart';
 export 'src/ports/output/variant_presenter.dart';
+export 'src/services/best_results.dart';
 export 'src/services/current_player.dart';
 export 'src/services/session_manager.dart';
 export 'src/session/account_view.dart';
