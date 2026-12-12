@@ -227,12 +227,14 @@ package "hexablock_application / session" {
     -isLocked : bool
     -gameId : String
     -levelId : String
+    -newBest : Map<String, int>
     --
-    +StartResult(isLocked : bool, gameId : String, levelId : String, view : SessionView)
+    +StartResult(isLocked : bool, gameId : String, levelId : String, view : SessionView, newBest : Map<String, int>)
     +isLocked() : bool
     +gameId() : String
     +levelId() : String
     +view() : SessionView
+    +newBest() : Map<String, int>
   }
   class LevelSummary << (■,#7E57C2) Response Model >> #ECE2F7 {
     -levelId : String

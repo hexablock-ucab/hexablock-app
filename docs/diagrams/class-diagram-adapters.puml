@@ -259,6 +259,7 @@ package "hexablock_adapters / presentation" {
     -levelLocked : bool
     -noticeKey : String
     -noticeArgs : Map<String, Object>
+    -bestReached : int
     --
     +GameViewModel(startGame : IStartGameUseCase, continueGame : IContinueGameUseCase, applyMove : IApplyMoveUseCase, canApplyMove : ICanApplyMoveUseCase, undoMove : IUndoMoveUseCase, redoMove : IRedoMoveUseCase, pauseGame : IPauseGameUseCase, resumeGame : IResumeGameUseCase, retryGame : IRetryGameUseCase, playNextLevel : IPlayNextLevelUseCase, leaveGame : ILeaveGameUseCase, sync : ISyncWithServerUseCase)
     +view() : SessionView
@@ -280,6 +281,7 @@ package "hexablock_adapters / presentation" {
     +onNextLevel() : Future<void>
     +onLeave() : Future<void>
     +onSessionUpdated(update : SessionUpdate) : void
+    +bestReached() : int
   }
   class LeaderboardViewModel << (●,#2F6DB5) ViewModel >> #DCEBFA {
     -entries : List<LeaderboardEntry>

@@ -13007,6 +13007,12 @@
           "type": "SessionManager",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "results",
+          "type": "BestResults",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -13156,6 +13162,15 @@
         },
         {
           "type": "association",
+          "target": "BestResults",
+          "targetType": "BestResults",
+          "label": null,
+          "multiplicity": "1",
+          "role": "results",
+          "bindings": null
+        },
+        {
+          "type": "association",
           "target": "StartResult",
           "targetType": "StartResult",
           "label": "creates",
@@ -13171,10 +13186,11 @@
         "C-22",
         "LEVEL-1",
         "NFR-05",
-        "FR-19"
+        "FR-19",
+        "RANK-4"
       ],
       "invariant": null,
-      "summary": "Answers a locked level as a StartResult with isLocked and starts nothing (LEVEL-1, MD-13; a locked level is not an invalid value, decision of 2026-12-02); takes a fresh seed from the clock (32 bits, NFR-05); reads the document of the level version that won (LevelCatalog.mergedWith); asks the variant's module for a session (IVariantModule.startSession) and hands it to SessionManager with the caller's output boundary. Otherwise it answers the first view in its StartResult, never the session, so every move goes through IApplyMoveUseCase. An endless game has an empty levelId."
+      "summary": "Answers a locked level as a StartResult with isLocked and starts nothing (LEVEL-1, MD-13; a locked level is not an invalid value, decision of 2026-12-02); takes a fresh seed from the clock (32 bits, NFR-05); reads the document of the level version that won (LevelCatalog.mergedWith); asks the variant's module for a session (IVariantModule.startSession) and hands it to SessionManager with the caller's output boundary. Otherwise it answers the first view in its StartResult, never the session, so every move goes through IApplyMoveUseCase. An endless game has an empty levelId. The saved game it replaces is over: before discarding it, its result goes to BestResults as if the player had lost it (RANK-4); a level in progress earns none."
     },
     {
       "name": "IContinueGameUseCase",
@@ -13964,8 +13980,8 @@
           "static": false
         },
         {
-          "name": "progress",
-          "type": "IProgressRepository",
+          "name": "results",
+          "type": "BestResults",
           "visibility": "private",
           "static": false
         },
@@ -14066,11 +14082,11 @@
         },
         {
           "type": "association",
-          "target": "IProgressRepository",
-          "targetType": "IProgressRepository",
+          "target": "BestResults",
+          "targetType": "BestResults",
           "label": null,
           "multiplicity": "1",
-          "role": "progress",
+          "role": "results",
           "bindings": null
         },
         {
@@ -14145,7 +14161,7 @@
         "LEVEL-1"
       ],
       "invariant": null,
-      "summary": "Submits the intent to the active session. When the move ends the game and the session earns a result (IPlayableSession.earnsResult(): a lost level earns none, SORT-7, LEVEL-1), it takes the result at the clock's time (resultAt), keeps it when it beats the current player's saved best (IProgressRepository.hasBest, IPlayableSession.beats, RANK-1), which marks the game pending sync (ADR-0009), discards the saved game of whoever opened the game (SessionManager.owner(), ADR-0009 §6), and answers a MoveResult with the next level when there is one (FR-06). It also remembers the ended game as the last played (FR-19). While the game goes on, the MoveResult only says so (isOver() is false)."
+      "summary": "Submits the intent to the active session. When the move ends the game and the session earns a result (IPlayableSession.earnsResult(): a lost level earns none, SORT-7, LEVEL-1), it takes the result at the clock's time (resultAt), gives it to BestResults, which keeps it when it beats the current player's saved best (RANK-1), discards the saved game of whoever opened the game (SessionManager.owner(), ADR-0009 §6), and answers a MoveResult with the next level when there is one (FR-06). It also remembers the ended game as the last played (FR-19). While the game goes on, the MoveResult only says so (isOver() is false)."
     },
     {
       "name": "CanApplyMoveUseCase",
@@ -16123,6 +16139,95 @@
       ],
       "invariant": null,
       "summary": "Holds the one active game (assignment §3.3: \"Singleton, or dependency injection with a single scope: SessionManager\"): the composition root creates one instance and injects it into the use cases of a game; there is no static accessor. activate attaches the caller's output boundary and the app-wide listeners injected in its constructor (audio) to a new session, keeps it as the active one and answers its first view. active() and owner() answer only while hasActive(). owner() is who opened the game (the guest until one is opened): it stays the same when another account signs in during the game, so a saved game never changes hands (ADR-0009 §6). hasProgress tells whether the player made a move in the game, now or before it was saved (isResumed): a game without one is neither saved nor offered by Continue (FR-16, FR-19). It decides no rule; the use cases do."
+    },
+    {
+      "name": "BestResults",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "application",
+      "port": null,
+      "package": "hexablock_application",
+      "folder": "services",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "progress",
+          "type": "IProgressRepository",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "BestResults",
+          "parameters": [
+            {
+              "name": "progress",
+              "type": "IProgressRepository"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "keepIfBest",
+          "parameters": [
+            {
+              "name": "owner",
+              "type": "ProgressOwner"
+            },
+            {
+              "name": "session",
+              "type": "IPlayableSession"
+            },
+            {
+              "name": "result",
+              "type": "GameResult"
+            }
+          ],
+          "returns": "Future<bool>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "association",
+          "target": "IProgressRepository",
+          "targetType": "IProgressRepository",
+          "label": null,
+          "multiplicity": "1",
+          "role": "progress",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "IPlayableSession",
+          "targetType": "IPlayableSession",
+          "label": "uses",
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "FR-08",
+        "FR-36",
+        "FR-67",
+        "RANK-1",
+        "RANK-2",
+        "RANK-4"
+      ],
+      "invariant": null,
+      "summary": "What ApplyMoveUseCase and StartGameUseCase share: a game that is over, because it was won, lost or discarded (RANK-4), keeps its result when the owner has none yet or it beats the stored one (IPlayableSession.beats, RANK-1), and that marks the game pending sync (ADR-0009). It answers whether the result was kept."
     },
     {
       "name": "CurrentPlayer",
@@ -19611,6 +19716,12 @@
           "type": "SessionView",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "newBest",
+          "type": "Map<String, int>",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -19632,6 +19743,10 @@
             {
               "name": "view",
               "type": "SessionView"
+            },
+            {
+              "name": "newBest",
+              "type": "Map<String, int>"
             }
           ],
           "returns": null,
@@ -19675,6 +19790,15 @@
           "static": false,
           "abstract": false,
           "kind": "query"
+        },
+        {
+          "name": "newBest",
+          "parameters": [],
+          "returns": "Map<String, int>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -19698,7 +19822,7 @@
         "FR-19"
       ],
       "invariant": null,
-      "summary": "The answer of a use case that opens a game (start, continue, retry, next level): whether the level asked for is still locked (LEVEL-1) and, when it is not, the game and the level that actually started (levelId empty for an endless game; FR-19) and the first view of the game. The view model shows the game and level of the answer, never the ones it asked for. A locked level is a state of the player's progress, not an invalid value, so it is an answer and never an InvalidValueError (decision of 2026-12-02). gameId, levelId and view are read only when isLocked is false; a locked answer starts no session. Primitives and response models only (Martin, ch. 22)."
+      "summary": "The answer of a use case that opens a game (start, continue, retry, next level): whether the level asked for is still locked (LEVEL-1) and, when it is not, the game and the level that actually started (levelId empty for an endless game; FR-19) and the first view of the game. The view model shows the game and level of the answer, never the ones it asked for. A locked level is a state of the player's progress, not an invalid value, so it is an answer and never an InvalidValueError (decision of 2026-12-02). newBest has the statistics of the saved game it replaced when they are a new best (RANK-4), and is empty otherwise. gameId, levelId and view are read only when isLocked is false; a locked answer starts no session. Primitives and response models only (Martin, ch. 22)."
     },
     {
       "name": "LevelSummary",
@@ -23633,6 +23757,12 @@
           "type": "ISyncWithServerUseCase",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "bestReached",
+          "type": "int",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -23907,6 +24037,15 @@
           "static": false,
           "abstract": false,
           "kind": "command"
+        },
+        {
+          "name": "bestReached",
+          "parameters": [],
+          "returns": "int",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -24057,7 +24196,7 @@
         "FR-09"
       ],
       "invariant": null,
-      "summary": "The game screen and its victory and defeat panels for any variant: the view the session sends (as an ISessionListener, the output boundary it passes to start, continueGame, onRetry and onNextLevel), which buttons to show (canUndo, canRedo and the timer come in the view), and the MoveResult of the last move, with retry, next level (only when hasNextLevel) and leave. It forwards every gesture to a use case and decides no rule (the board hidden while paused comes in the view, MD-22). When a start, retry or next level answers a locked level (StartResult.isLocked()), it keeps no view and answers levelLocked, and the screen returns to the level selector. The game and level it shows are the ones each StartResult names (StartResult.gameId(), StartResult.levelId()), so Continue shows the game that really started. The notice it shows is the rejection of a move or else the Notice of the variant (SessionUpdate.notice()), key and values, never a key of its own."
+      "summary": "The game screen and its victory and defeat panels for any variant: the view the session sends (as an ISessionListener, the output boundary it passes to start, continueGame, onRetry and onNextLevel), which buttons to show (canUndo, canRedo and the timer come in the view), and the MoveResult of the last move, with retry, next level (only when hasNextLevel) and leave. It forwards every gesture to a use case and decides no rule (the board hidden while paused comes in the view, MD-22). When a start, retry or next level answers a locked level (StartResult.isLocked()), it keeps no view and answers levelLocked, and the screen returns to the level selector. The game and level it shows are the ones each StartResult names (StartResult.gameId(), StartResult.levelId()), so Continue shows the game that really started. The notice it shows is the rejection of a move or else the Notice of the variant (SessionUpdate.notice()), key and values, never a key of its own. bestReached is the best score of the games that ended since the player opened this one, the discarded one included (RANK-4), so the record on screen is up to date; a new best starts a sync."
     },
     {
       "name": "LeaderboardViewModel",

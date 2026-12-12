@@ -273,7 +273,7 @@ Besides the figure and the pieces (FR-40), each Hexa Fit level provides a move p
 ### MERGE-1 — Target tile and end of game
 
 - **Decision:** Hexa Merge is an endless game. Reaching the target tile (2048) does not end it: the first time the tile appears in a game, the app tells the player that the target was reached, and play continues.
-  The game ends only when no move changes the board (FR-64). Its result is the score (SCORE-2), which updates the high score (FR-67).
+  The game ends only when no move changes the board (FR-64), or when the player discards it for a new one (RANK-4). Its result is the score (SCORE-2), which updates the high score (FR-67).
 - **Reason:** assignment §1.4 names the target tile as the victory, while §1.5 (progress model: high score) and §5.1 item 4 ask for an endless game with a high score. Ending the game at the target would cap the score and contradict §1.5 and §5.1; marking the target as reached keeps the victory of §1.4 without ending the game.
 - **Example:** the score is 20 400 and the board has two 1024 tiles in line. A swipe merges them: a 2048 tile appears, the score becomes 22 448 (SCORE-2), the app shows that the target was reached, and the next swipe is accepted.
   Later, no swipe in any of the six directions changes the board: the game ends with its current score.
@@ -368,6 +368,14 @@ The leaderboard exists per `gameId` and, for level-based variants (Hexa Fit and 
 - **Reason:** FR-13 and FR-22 ask for a leaderboard per variant as well as per level, and RANK-1 only orders one level. Stars first rewards the quality of the play, then the number of levels rewards progress; the sums break ties the same way RANK-1 does inside a level.
 - **Example:** in Hexa Fit, two users have 45 stars and 15 levels each. One has 150 moves in total, the other 160: the one with 150 ranks first.
 
+### RANK-4 — A discarded game counts
+
+- **Decision:** in Hexa Lines and Hexa Merge, a game with at least one move is over when the player starts another one or restarts it, and its score counts exactly as if no move was left: it is stored when it beats the best one of whoever played it, an account or the guest, and is sent when there is a connection and a session.
+  Leaving the game only saves it, so its score does not count yet.
+  In Hexa Fit and Hexa Sort a discarded level counts nothing, since only a won level gives a result (LEVEL-1, SORT-7).
+- **Reason:** both games are endless and record the high score (FR-36, FR-67). A score the player reached is not lost for choosing a new game in place of playing until no move is left.
+- **Example:** the best score in Hexa Lines is 800. The player reaches 1 200, pauses and restarts: the best score is now 1 200 and the new game starts at 0. With a score of 500 the best one stays at 800.
+
 ## Rules and requirements
 
 | Rule | Topic | Requirement IDs |
@@ -404,6 +412,7 @@ The leaderboard exists per `gameId` and, for level-based variants (Hexa Fit and 
 | RANK-1 | Order | FR-22, FR-13 |
 | RANK-2 | One entry per user | FR-22, FR-13 |
 | RANK-3 | Global leaderboard of the level-based variants | FR-13, FR-22 |
+| RANK-4 | A discarded game counts | FR-08, FR-13, FR-36, FR-67 |
 | LEVEL-1 | Unlocking | FR-02, FR-14 |
 | LEVEL-2 | Progressive difficulty | FR-46, FR-55 |
 
