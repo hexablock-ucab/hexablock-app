@@ -70,6 +70,59 @@ class AppTestApi {
     return this;
   }
 
+  /// The API knows every account it is asked for: the user id of an account
+  /// is its email, and it holds no progress nor new levels.
+  AppTestApi givenABackendWithAccounts() => givenBackend((request) async {
+    final path = request.uri.path;
+    final sent = request.body == null
+        ? const <String, Object?>{}
+        : jsonDecode(request.body!) as Map<String, Object?>;
+    final Object data;
+    if (path.endsWith('/auth/login')) {
+      final email = sent['email']! as String;
+      data = {
+        'user': {
+          'userId': email,
+          'email': email,
+          'username': email.split('@').first,
+          'role': 'PLAYER',
+        },
+        'accessToken': 'token-$email',
+        'tokenType': 'Bearer',
+        'expiresIn': 604800,
+      };
+    } else if (path.endsWith('/levels')) {
+      data = {
+        'syncedAt': '2026-12-08T12:00:00.000Z',
+        'levels': const <Object>[],
+      };
+    } else {
+      final gameId = sent['gameId']! as String;
+      final hasLevels = gameId == 'hexa-fit' || gameId == 'hexa-sort';
+      data = hasLevels
+          ? {
+              'gameId': gameId,
+              'progressMode': 'LEVELS',
+              'levels': const <Object>[],
+            }
+          : {
+              'gameId': gameId,
+              'progressMode': 'ENDLESS',
+              'stats': null,
+              'achievedAt': null,
+            };
+    }
+    return (
+      statusCode: 200,
+      headers: const <String, String>{},
+      body: jsonEncode({
+        'success': true,
+        'data': data,
+        'meta': {'timestamp': '2026-12-08T12:00:00.000Z'},
+      }),
+    );
+  });
+
   KeyValuePreferencesRepository get _preferences =>
       KeyValuePreferencesRepository(_store);
 
@@ -763,6 +816,11 @@ class AppTestApi {
     expect(find.byKey(ScreenKeys.continueCard), findsOneWidget);
   }
 
+  /// The home screen offers no game to continue.
+  void thenContinueCardIsHidden() {
+    expect(find.byKey(ScreenKeys.continueCard), findsNothing);
+  }
+
   /// The home card of [gameId] shows a saved-game badge.
   void thenTheSavedBadgeIsShownFor(String gameId) {
     expect(find.byKey(ScreenKeys.savedGameBadge(gameId)), findsOneWidget);
@@ -782,7 +840,7 @@ class AppTestApi {
   Future<void> thenASavedGameExistsFor(String gameId) async {
     final db = _database!;
     final repo = DriftSavedGameRepository(db);
-    expect(await repo.hasSaved(gameId), isTrue);
+    expect(await repo.hasSaved(ProgressOwner.guest(), gameId), isTrue);
   }
 
   /// The resume-or-new-game dialog is shown.
@@ -937,6 +995,33 @@ class AppTestApi {
 
   /// Opens the account screen from the home sync chip.
   Future<void> whenThePlayerOpensTheAccount() => _tap(ScreenKeys.homeSyncChip);
+
+  /// The player signs in with [email] and is back on the home screen.
+  Future<void> whenThePlayerSignsInAs(String email) async {
+    await whenThePlayerOpensTheAccount();
+    await whenThePlayerEnters(ScreenKeys.accountEmailField, email);
+    await whenThePlayerEnters(
+      ScreenKeys.accountPasswordField,
+      'correct horse battery staple',
+    );
+    await whenThePlayerSubmitsTheAccountForm();
+  }
+
+  /// The player signs out and goes back to the home screen.
+  Future<void> whenThePlayerSignsOut() async {
+    await whenThePlayerOpensTheAccount();
+    await _tap(ScreenKeys.accountSignOutButton);
+    await _tester.tap(find.byIcon(Icons.close));
+    await _tester.pumpAndSettle();
+  }
+
+  /// The player places a piece of Hexa Lines and quits the game.
+  Future<void> whenThePlayerLeavesALinesGameHalfway() async {
+    await whenThePlayerOpensTheGame('hexa-lines');
+    await whenThePlayerPicksTrayPiece(0);
+    await whenThePlayerTapsTheMiddleOfTheBoard();
+    await whenThePlayerPausesAndQuits();
+  }
 
   /// Opens the leaderboard screen from the home screen.
   Future<void> whenThePlayerOpensTheLeaderboard() =>

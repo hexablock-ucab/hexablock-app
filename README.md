@@ -75,7 +75,7 @@ Placements that are not obvious:
 
 - **`GameSession<TCell, TMove, TState>`** adapts a typed `AssembledGame` + `IVariantPresenter` + optional `IStateCodec` into the untyped `IPlayableSession` interface, translating `PlayerIntent` gestures into domain moves, projecting immutable `SessionView` snapshots, and publishing `SessionUpdate` notifications to `ISessionListener`.
 - **`SessionManager`** (single-scoped service) holds the active `IPlayableSession`, tracks the current game/level identity, and bridges `StartGameUseCase`, `ContinueGameUseCase`, `RetryGameUseCase`, `PlayNextLevelUseCase`, `LeaveGameUseCase`, `ApplyMoveUseCase`, `UndoMoveUseCase`, `RedoMoveUseCase`, `PauseGameUseCase`, and `ResumeGameUseCase`.
-- **Progress and Continue:** `ApplyMoveUseCase` evaluates end-of-game results, persists new personal bests via `IProgressRepository` (never worsening stored progress), unlocks subsequent levels in `ListLevelsUseCase`, and clears finished saved games. `LeaveGameUseCase` and `PauseGameUseCase` save in-progress games for all four variants (Hexa Lines, Hexa Fit, Hexa Sort, Hexa Merge) via `ISavedGameRepository` — one saved game per variant, keeping the last level left for level-based variants — so `ContinueGameUseCase` restores any variant independently on demand (`FR-16`).
+- **Progress and Continue:** `ApplyMoveUseCase` evaluates end-of-game results, persists new personal bests via `IProgressRepository` (never worsening stored progress), unlocks subsequent levels in `ListLevelsUseCase`, and clears finished saved games. `LeaveGameUseCase` and `PauseGameUseCase` save in-progress games for all four variants (Hexa Lines, Hexa Fit, Hexa Sort, Hexa Merge) via `ISavedGameRepository` — one saved game per owner (guest or account) and variant, keeping the last level left for level-based variants — so `ContinueGameUseCase` restores any variant independently on demand (`FR-16`).
 
 ### Local Persistence (Layer 3) — Drift Repositories
 
@@ -432,7 +432,7 @@ The app implements no aspect: C-08 requires one only in the backend. The API wra
 
 ## Offline play and sync
 
-The game is fully playable as a guest and without a network connection ([FR-11](docs/requirements.md), [FR-15](docs/requirements.md), [ADR-0009](docs/adr/0009-offline-sync.md)). All bundled levels ship inside the app (`app/assets/levels/`), local progress is stored in SQLite (`DriftProgressRepository`) keyed by `ProgressOwner` (`guest` or `userId`) with a per-`(owner, gameId)` pending-sync queue, the Bearer JWT is stored exclusively via `ISessionStore` (`SecureSessionStore` → `flutter_secure_storage`), and device preferences and saved in-progress games stay strictly local.
+The game is fully playable as a guest and without a network connection ([FR-11](docs/requirements.md), [FR-15](docs/requirements.md), [ADR-0009](docs/adr/0009-offline-sync.md)). All bundled levels ship inside the app (`app/assets/levels/`), local progress is stored in SQLite (`DriftProgressRepository`) keyed by `ProgressOwner` (`guest` or `userId`) with a per-`(owner, gameId)` pending-sync queue, the Bearer JWT is stored exclusively via `ISessionStore` (`SecureSessionStore` → `flutter_secure_storage`), and device preferences and saved in-progress games stay strictly local. Saved games and the last game played are keyed by the same owner, so accounts that share a phone never see each other's games ([ADR-0009 §6](docs/adr/0009-offline-sync.md)).
 
 [ADR-0009](docs/adr/0009-offline-sync.md) decides the policy.
 

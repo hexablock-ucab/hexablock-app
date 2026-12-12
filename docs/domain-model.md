@@ -315,13 +315,13 @@ A use case holds the **application rules**: it orchestrates entities and ports, 
 
 | Use case | Intention of the player | Application rule it decides | Behavior test that shows it |
 |---|---|---|---|
-| `ListGamesUseCase` | see the games on the home screen | games in registration order, each with the current player's best result, whether a saved game exists and whether it is the last one played | `should_mark_the_game_with_a_saved_game_when_one_is_stored` |
+| `ListGamesUseCase` | see the games on the home screen | games in registration order, each with the current player's best result, whether that player has a saved game and whether it is the last one that player played (ADR-0009 §6) | `should_mark_the_game_with_a_saved_game_when_one_is_stored` |
 | `ListLevelsUseCase` | choose a level | the bundled and downloaded catalogs merged (higher version wins), each level locked until the previous one is completed (LEVEL-1); answers `LevelSummary`, no domain object | `should_lock_level_3_when_only_level_1_is_completed` |
 | `StartGameUseCase` | play a game or a level | a locked level is answered, not raised: `StartResult.isLocked()` and no session (LEVEL-1, MD-13; a locked level is a state of the player's progress, not an invalid value); a fresh seed from the clock; the document of the level version that won; the session activated with the caller's output boundary and the audio; the game remembered as last played; the answer is a `StartResult` with the first view, never the session | `should_answer_locked_and_start_nothing_when_the_level_is_locked` |
-| `ContinueGameUseCase` | Continue (FR-19) | for the game it is given: resume its saved game when its variant saves games and one is stored (FR-16), else start again its last level played when it is the last game played, a new game when it is endless, or its first level otherwise; the answer names the game and the level that started | `should_resume_the_saved_lines_game_when_merge_was_played_after_it` |
+| `ContinueGameUseCase` | Continue (FR-19) | for the game it is given and the current player: resume that player's saved game when its variant saves games and one is stored (FR-16), else start again its last level played when it is the last game played, a new game when it is endless, or its first level otherwise; the answer names the game and the level that started | `should_resume_the_saved_lines_game_when_merge_was_played_after_it` |
 | `RetryGameUseCase` | retry, new game (FR-06, FR-07) | the same game and level again, with a new seed | `should_start_a_new_game_of_the_same_level_when_retrying` |
 | `PlayNextLevelUseCase` | next level (FR-06) | the next level of the catalog, answered as locked (`StartResult.isLocked()`) while it is | `should_start_level_2_when_level_1_was_just_won` |
-| `LeaveGameUseCase` | leave the game screen | save a game in progress when its variant can (FR-16); discard it when the game is over; close the active session | `should_save_the_game_when_leaving_an_unfinished_merge_game` |
+| `LeaveGameUseCase` | leave the game screen | save a game in progress when its variant can (FR-16), for whoever opened it even if the account changed meanwhile (ADR-0009 §6); discard it when the game is over; close the active session | `should_save_the_game_when_leaving_an_unfinished_merge_game` |
 | `ApplyMoveUseCase` | play one move | when the move ends the game: a result only if the session earns one (a lost level does not: SORT-7, LEVEL-1), kept only if it beats the current player's best (RANK-1), the game marked pending sync, the saved game discarded, the next level offered | `should_keep_the_old_best_when_the_new_score_is_lower` |
 | `UndoMoveUseCase` | undo (FR-45, FR-66) | only while the game is in progress; false where the variant cannot (FR-37, FR-56) | `should_answer_false_when_the_game_is_over` |
 | `RedoMoveUseCase` | redo (FR-45) | only while the game is in progress; false where the variant cannot | `should_answer_false_when_the_game_has_no_redo` |
@@ -338,7 +338,7 @@ A use case holds the **application rules**: it orchestrates entities and ports, 
 
 What changed and why (task 0009): `GameSessionService` implemented seven input ports with eleven operations and held the active game; the services `CatalogService`, `SyncService`, `LeaderboardService`, `AccountService` and `PreferencesService` implemented the rest (Martin, ch. 20: "a use case is an object"). Each use case is now its own class, and the active game is `SessionManager`'s. The old `SaveProgressUseCase` is a step of `ApplyMoveUseCase` (section 3.4).
 
-The ports follow the API contract (`hexablock-api/docs/openapi.yaml`, MD-05): registration with a username, a password of 12 to 128 characters, progress synced per game id with the merged progress as the answer, levels fetched since a stored cursor (`syncedAt`), leaderboards paginated. Local progress belongs to an owner (`ProgressOwner`: the guest or an account) with a pending-sync mark per owner and game, and `IConnectivity` tells the `SyncController` when the connection returns (ADR-0009, FR-15).
+The ports follow the API contract (`hexablock-api/docs/openapi.yaml`, MD-05): registration with a username, a password of 12 to 128 characters, progress synced per game id with the merged progress as the answer, levels fetched since a stored cursor (`syncedAt`), leaderboards paginated. Local progress belongs to an owner (`ProgressOwner`: the guest or an account) with a pending-sync mark per owner and game; the saved game of each variant and the last game played belong to an owner too, stay on the device and are never merged (ADR-0009 §6); and `IConnectivity` tells the `SyncController` when the connection returns (ADR-0009, FR-15).
 
 ## 13. Patterns
 
@@ -1619,7 +1619,7 @@ Change sound, music, language, theme or tile symbols.
 
 application · `hexablock_application` · `use_cases` · Traces: FR-01, FR-08, FR-19, C-22
 
-The registered games in registration order; for each, the best result of the current player (CurrentPlayer.owner()), whether a saved game exists and whether it is the last one played, so the home screen can offer Continue (FR-19).
+The registered games in registration order; for each, the best result of the current player (CurrentPlayer.owner()), whether that player has a saved game of it and whether it is the last one that player played (ADR-0009 §6), so the home screen can offer Continue (FR-19).
 
 - **Attributes:** `-registry: VariantRegistry`, `-progress: IProgressRepository`, `-savedGames: ISavedGameRepository`, `-player: CurrentPlayer`
 - **Operations:** `+ListGamesUseCase(registry : VariantRegistry, progress : IProgressRepository, savedGames : ISavedGameRepository, player : CurrentPlayer)`, `+execute() : Future<List<GameSummary>>`
@@ -1649,11 +1649,11 @@ Answers a locked level as a StartResult with isLocked and starts nothing (LEVEL-
 
 application · `hexablock_application` · `use_cases` · Traces: FR-16, FR-19, C-22
 
-Continues the game it is given (gameId): resumes that game's saved game when its variant saves games and one is stored (IVariantModule.savesGames(), ISavedGameRepository.hasSaved, IVariantModule.resumeSession, FR-16) and remembers it as the last game played; otherwise starts again, through IStartGameUseCase, the last level played when that game is the last one played (ISavedGameRepository.lastPlayed()), a new game when it is endless, or its first level (LevelCatalog.inOrder(), always unlocked by LEVEL-1) when another game was played last. Its answer is a StartResult that names the game and the level that actually started, locked only when the last level is no longer unlocked for the current player. A save whose level left the catalog, or that its codec refuses (InvalidValueError), is discarded and its level starts again.
+Continues the game it is given (gameId) for the current player (CurrentPlayer.owner(), ADR-0009 §6): resumes that game's saved game when its variant saves games and one is stored (IVariantModule.savesGames(), ISavedGameRepository.hasSaved, IVariantModule.resumeSession, FR-16) and remembers it as the last game played; otherwise starts again, through IStartGameUseCase, the last level played when that game is the last one played (ISavedGameRepository.lastPlayed()), a new game when it is endless, or its first level (LevelCatalog.inOrder(), always unlocked by LEVEL-1) when another game was played last. Its answer is a StartResult that names the game and the level that actually started, locked only when the last level is no longer unlocked for the current player. A save whose level left the catalog, or that its codec refuses (InvalidValueError), is discarded and its level starts again.
 
-- **Attributes:** `-savedGames: ISavedGameRepository`, `-levels: ILevelRepository`, `-registry: VariantRegistry`, `-sessions: SessionManager`, `-startGame: IStartGameUseCase`
-- **Operations:** `+ContinueGameUseCase(savedGames : ISavedGameRepository, levels : ILevelRepository, registry : VariantRegistry, sessions : SessionManager, startGame : IStartGameUseCase)`, `+execute(gameId : String, output : ISessionListener) : Future<StartResult>`
-- **Relations:** realization `IContinueGameUseCase`; association `ISavedGameRepository` [1] savedGames; association `ILevelRepository` [1] levels; association `VariantRegistry` [1] registry; association `SessionManager` [1] sessions; association `IStartGameUseCase` [1] startGame; association `StartResult` (creates)
+- **Attributes:** `-savedGames: ISavedGameRepository`, `-levels: ILevelRepository`, `-registry: VariantRegistry`, `-player: CurrentPlayer`, `-sessions: SessionManager`, `-startGame: IStartGameUseCase`
+- **Operations:** `+ContinueGameUseCase(savedGames : ISavedGameRepository, levels : ILevelRepository, registry : VariantRegistry, player : CurrentPlayer, sessions : SessionManager, startGame : IStartGameUseCase)`, `+execute(gameId : String, output : ISessionListener) : Future<StartResult>`
+- **Relations:** realization `IContinueGameUseCase`; association `ISavedGameRepository` [1] savedGames; association `ILevelRepository` [1] levels; association `VariantRegistry` [1] registry; association `CurrentPlayer` [1] player; association `SessionManager` [1] sessions; association `IStartGameUseCase` [1] startGame; association `StartResult` (creates)
 
 #### `RetryGameUseCase` — use case
 
@@ -1679,7 +1679,7 @@ Finds the level after the active one in the merged catalog (LevelCatalog.hasNext
 
 application · `hexablock_application` · `use_cases` · Traces: FR-16, FR-19, C-22
 
-Saves a game in progress when its variant can (IPlayableSession.canBeSaved(), FR-16), discards the saved game when the game is over, and closes the active session.
+Saves a game in progress when its variant can (IPlayableSession.canBeSaved(), FR-16), discards the saved game when the game is over, and closes the active session. The saved game belongs to whoever opened the game (SessionManager.owner(), ADR-0009 §6).
 
 - **Attributes:** `-sessions: SessionManager`, `-savedGames: ISavedGameRepository`
 - **Operations:** `+LeaveGameUseCase(sessions : SessionManager, savedGames : ISavedGameRepository)`, `+execute() : Future<void>`
@@ -1689,7 +1689,7 @@ Saves a game in progress when its variant can (IPlayableSession.canBeSaved(), FR
 
 application · `hexablock_application` · `use_cases` · Adapter (client) · Traces: FR-03, FR-06, FR-08, C-19c, C-22, RANK-1, SORT-7, LEVEL-1
 
-Submits the intent to the active session. When the move ends the game and the session earns a result (IPlayableSession.earnsResult(): a lost level earns none, SORT-7, LEVEL-1), it takes the result at the clock's time (resultAt), keeps it when it beats the current player's saved best (IProgressRepository.hasBest, IPlayableSession.beats, RANK-1), which marks the game pending sync (ADR-0009), discards the saved game, and answers a MoveResult with the next level when there is one (FR-06). While the game goes on, the MoveResult only says so (isOver() is false).
+Submits the intent to the active session. When the move ends the game and the session earns a result (IPlayableSession.earnsResult(): a lost level earns none, SORT-7, LEVEL-1), it takes the result at the clock's time (resultAt), keeps it when it beats the current player's saved best (IProgressRepository.hasBest, IPlayableSession.beats, RANK-1), which marks the game pending sync (ADR-0009), discards the saved game of whoever opened the game (SessionManager.owner(), ADR-0009 §6), and answers a MoveResult with the next level when there is one (FR-06). While the game goes on, the MoveResult only says so (isOver() is false).
 
 - **Attributes:** `-sessions: SessionManager`, `-progress: IProgressRepository`, `-savedGames: ISavedGameRepository`, `-levels: ILevelRepository`, `-player: CurrentPlayer`, `-clock: IClock`
 - **Operations:** `+ApplyMoveUseCase(sessions : SessionManager, progress : IProgressRepository, savedGames : ISavedGameRepository, levels : ILevelRepository, player : CurrentPlayer, clock : IClock)`, `+execute(intent : PlayerIntent) : Future<MoveResult>`
@@ -1729,7 +1729,7 @@ Redoes only while the game is in progress; answers false where the variant canno
 
 application · `hexablock_application` · `use_cases` · Traces: FIT-5, FIT-6, FR-16, FR-17, C-22
 
-Pauses the game and saves it when it is in progress and its variant can (IPlayableSession.canBeSaved()), so an app closed in the background loses nothing (FR-16). The view of a paused timed game hides the board when the variant asks (FIT-6).
+Pauses the game and saves it when it is in progress and its variant can (IPlayableSession.canBeSaved()), so an app closed in the background loses nothing (FR-16); the saved game belongs to whoever opened the game (SessionManager.owner(), ADR-0009 §6). The view of a paused timed game hides the board when the variant asks (FIT-6).
 
 - **Attributes:** `-sessions: SessionManager`, `-savedGames: ISavedGameRepository`
 - **Operations:** `+PauseGameUseCase(sessions : SessionManager, savedGames : ISavedGameRepository)`, `+execute() : Future<void>`
@@ -1830,13 +1830,13 @@ Stores the preferences and applies the sound ones to the audio output at once (m
 
 #### `SessionManager` — class
 
-application · `hexablock_application` · `services` · Singleton (singleton), Adapter (client) · Traces: C-06, C-22, FR-03, FR-09
+application · `hexablock_application` · `services` · Singleton (singleton), Adapter (client) · Traces: C-06, C-22, FR-16, FR-03, FR-09
 
-Holds the one active game (assignment §3.3: "Singleton, or dependency injection with a single scope: SessionManager"): the composition root creates one instance and injects it into the use cases of a game; there is no static accessor. activate attaches the caller's output boundary and the app-wide listeners injected in its constructor (audio) to a new session, keeps it as the active one and answers its first view. active() answers only while hasActive(). It decides no rule; the use cases do.
+Holds the one active game (assignment §3.3: "Singleton, or dependency injection with a single scope: SessionManager"): the composition root creates one instance and injects it into the use cases of a game; there is no static accessor. activate attaches the caller's output boundary and the app-wide listeners injected in its constructor (audio) to a new session, keeps it as the active one and answers its first view. active() and owner() answer only while hasActive(). owner() is who opened the game (the guest until one is opened): it stays the same when another account signs in during the game, so a saved game never changes hands (ADR-0009 §6). It decides no rule; the use cases do.
 
-- **Attributes:** `-listeners: List<ISessionListener>`, `-active: IPlayableSession`
-- **Operations:** `+SessionManager(listeners : List<ISessionListener>)`, `+activate(session : IPlayableSession, output : ISessionListener) : SessionView`, `+hasActive() : bool`, `+active() : IPlayableSession`, `+close() : void`
-- **Relations:** association `ISessionListener` [*] listeners; association `IPlayableSession` active
+- **Attributes:** `-listeners: List<ISessionListener>`, `-active: IPlayableSession`, `-owner: ProgressOwner`
+- **Operations:** `+SessionManager(listeners : List<ISessionListener>)`, `+activate(session : IPlayableSession, owner : ProgressOwner, output : ISessionListener) : SessionView`, `+hasActive() : bool`, `+active() : IPlayableSession`, `+owner() : ProgressOwner`, `+close() : void`
+- **Relations:** association `ISessionListener` [*] listeners; association `IPlayableSession` active; association `ProgressOwner` [1] owner
 
 #### `CurrentPlayer` — class
 
@@ -1876,11 +1876,11 @@ Bundled and downloaded level definitions and the cursor of the last level sync. 
 
 #### `ISavedGameRepository` — interface (output port)
 
-application · `hexablock_application` · `ports/output` · Traces: FR-16, FR-19, NFR-02
+application · `hexablock_application` · `ports/output` · Traces: FR-11, FR-16, FR-19, NFR-02
 
-One saved game per variant, and the last game or level played (Continue, FR-19). load answers only where hasSaved, and lastPlayed only while hasLastPlayed.
+One saved game per owner and variant, and the last game or level each owner played (Continue, FR-19): the guest and every account read and change only their own (ADR-0009 §6). load answers only where hasSaved, and lastPlayed only while hasLastPlayed.
 
-- **Operations:** `+save(game : SavedGame) : Future<void>`, `+hasSaved(gameId : String) : Future<bool>`, `+load(gameId : String) : Future<SavedGame>`, `+discard(gameId : String) : Future<void>`, `+rememberLastPlayed(game : LastPlayed) : Future<void>`, `+hasLastPlayed() : Future<bool>`, `+lastPlayed() : Future<LastPlayed>`
+- **Operations:** `+save(owner : ProgressOwner, game : SavedGame) : Future<void>`, `+hasSaved(owner : ProgressOwner, gameId : String) : Future<bool>`, `+load(owner : ProgressOwner, gameId : String) : Future<SavedGame>`, `+discard(owner : ProgressOwner, gameId : String) : Future<void>`, `+rememberLastPlayed(owner : ProgressOwner, game : LastPlayed) : Future<void>`, `+hasLastPlayed(owner : ProgressOwner) : Future<bool>`, `+lastPlayed(owner : ProgressOwner) : Future<LastPlayed>`
 
 #### `IPreferencesRepository` — interface (output port)
 
@@ -2278,10 +2278,10 @@ Progress per owner, game and level, and the pending-sync marks, in the drift dat
 
 adapters · `hexablock_adapters` · `persistence` · Adapter (adapter) · Traces: FR-16, FR-19, NFR-02, ADR-0007
 
-Saved games and the last game played in the drift database. Adapter of AppDatabase to ISavedGameRepository.
+Saved games and the last game played in the drift database, keyed by owner like the progress rows (ADR-0009 §6). Adapter of AppDatabase to ISavedGameRepository.
 
 - **Attributes:** `-database: AppDatabase`
-- **Operations:** `+DriftSavedGameRepository(database : AppDatabase)`, `+save(game : SavedGame) : Future<void>`, `+hasSaved(gameId : String) : Future<bool>`, `+load(gameId : String) : Future<SavedGame>`, `+discard(gameId : String) : Future<void>`, `+rememberLastPlayed(game : LastPlayed) : Future<void>`, `+hasLastPlayed() : Future<bool>`, `+lastPlayed() : Future<LastPlayed>`
+- **Operations:** `+DriftSavedGameRepository(database : AppDatabase)`, `+save(owner : ProgressOwner, game : SavedGame) : Future<void>`, `+hasSaved(owner : ProgressOwner, gameId : String) : Future<bool>`, `+load(owner : ProgressOwner, gameId : String) : Future<SavedGame>`, `+discard(owner : ProgressOwner, gameId : String) : Future<void>`, `+rememberLastPlayed(owner : ProgressOwner, game : LastPlayed) : Future<void>`, `+hasLastPlayed(owner : ProgressOwner) : Future<bool>`, `+lastPlayed(owner : ProgressOwner) : Future<LastPlayed>`
 - **Relations:** realization `ISavedGameRepository`; association `AppDatabase` [1] database
 
 #### `ProgressRowMapper` — mapper
@@ -2306,7 +2306,7 @@ A progress row with primitives: the owner (empty for the guest), the game, the l
 
 adapters · `hexablock_adapters` · `persistence` · Adapter (adaptee) · Traces: ADR-0007, FR-08, FR-14, FR-16, C-24
 
-The drift database (ADR-0007), in plain Dart: it receives a QueryExecutor, so the integration tests pass NativeDatabase.memory() (C-24a) and the app the native opener of drift_flutter. Its tables are the progress (by owner, game and level), the pending-sync marks (by owner and game), the downloaded levels (by level id and version), the level sync cursor, the saved games and the last game played (ADR-0009 §1). schemaVersion is drift's migration number. The adaptee of the three drift repositories.
+The drift database (ADR-0007), in plain Dart: it receives a QueryExecutor, so the integration tests pass NativeDatabase.memory() (C-24a) and the app the native opener of drift_flutter. Its tables are the progress (by owner, game and level), the pending-sync marks (by owner and game), the downloaded levels (by level id and version), the level sync cursor, the saved games (by owner and game) and the last game played (by owner; ADR-0009 §1 and §6). schemaVersion is drift's migration number. The adaptee of the three drift repositories.
 
 - **Operations:** `+AppDatabase(executor : QueryExecutor)`, `+schemaVersion() : int`
 

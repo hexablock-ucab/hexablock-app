@@ -98,7 +98,7 @@ class PersistenceTestApi {
       (await progress.bestOf(owner, 'hexa-merge', '')).best.stats['score'];
 
   /// A Hexa Lines game is saved.
-  Future<void> givenASavedLinesGame() => savedGames.save((
+  Future<void> givenASavedLinesGame() => savedGames.save(guest, (
     gameId: 'hexa-lines',
     levelId: '',
     payload: '{"score":42}',
