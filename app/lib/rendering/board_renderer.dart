@@ -84,7 +84,8 @@ abstract interface class IBoardRenderer {
   /// Draws one [fill] tile apart from its stack, centred on [at], for the
   /// cascade of Sort (spec §7.2): squashed to [flip] along [angle] while it
   /// flies, lit toward its lighter tone by [light], shrunk to [scale] and
-  /// faded to [opacity]; for Lines, a seating or clearing tile (§7.3).
+  /// faded to [opacity]; for Lines, a seating or clearing tile (§7.3), with
+  /// the symbol of its color when [symbols] (§14.2).
   void paintLooseTile(
     Canvas canvas,
     String fill,
@@ -99,6 +100,7 @@ abstract interface class IBoardRenderer {
     String oldLabel = '',
     double labelScale = 1,
     double labelOpacity = 1,
+    bool symbols = false,
   });
 
   /// Draws the plate of [board] with its empty cells, which never moves
@@ -140,13 +142,15 @@ abstract interface class IBoardRenderer {
     bool symbols,
   );
 
-  /// Draws [piece] centred on [at].
+  /// Draws [piece] centred on [at]; [symbols] adds the symbol of its color
+  /// (FR-18).
   void paintPiece(
     Canvas canvas,
     PieceView piece,
     Offset at,
-    Map<String, Color> palette,
-  );
+    Map<String, Color> palette, {
+    bool symbols = false,
+  });
 
   /// Whether [position] falls on a cell of [board].
   bool hitsCell(Offset position, BoardView board);

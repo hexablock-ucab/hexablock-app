@@ -202,7 +202,13 @@ class StagePainter extends CustomPainter {
     for (final flight in flights) {
       renderer
           .sized(renderer.cellSize * flight.scale)
-          .paintPiece(canvas, flight.piece, flight.at, palette);
+          .paintPiece(
+            canvas,
+            flight.piece,
+            flight.at,
+            palette,
+            symbols: symbols,
+          );
     }
     canvas.restore();
   }
@@ -254,7 +260,13 @@ class StagePainter extends CustomPainter {
         ..scale(scale);
       layout.board
           .sized(layout.trayCell)
-          .paintPiece(canvas, look.piece, Offset.zero, palette);
+          .paintPiece(
+            canvas,
+            look.piece,
+            Offset.zero,
+            palette,
+            symbols: symbols,
+          );
       canvas.restore();
       if (layered) {
         canvas.restore();
@@ -276,6 +288,7 @@ class StagePainter extends CustomPainter {
         light: tile.light,
         scale: tile.scale,
         opacity: tile.opacity,
+        symbols: symbols,
       );
     }
     // The arc peaks 0.75 cell widths above the taller of the two stacks.
@@ -324,6 +337,7 @@ class StagePainter extends CustomPainter {
         palette,
         layout.board.centreOf(cell.position) - Offset(0, w.lift),
         light: .35 * w.light,
+        symbols: symbols,
       );
     }
   }

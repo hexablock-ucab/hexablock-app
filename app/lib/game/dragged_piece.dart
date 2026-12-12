@@ -107,21 +107,7 @@ class _DraggedPiecePainter extends CustomPainter {
         _lerp(.55, .4) * scale,
       );
     }
-    renderer.paintPiece(canvas, piece, center, palette);
-    if (symbols) {
-      final boardAsPiece = BoardView([
-        for (final cell in piece.cells)
-          CellView(cell, piece.fills, '', const []),
-      ]);
-      // Compute centroid shift so symbols sit on the exact floating hex cells.
-      final first = piece.cells.first;
-      final shift =
-          renderer.pieceCellOffset(piece, first) -
-          (renderer.centreOf(first) - Offset.zero);
-      renderer
-          .sized(renderer.cellSize, center + shift)
-          .paint(canvas, boardAsPiece, palette, true);
-    }
+    renderer.paintPiece(canvas, piece, center, palette, symbols: symbols);
   }
 
   @override

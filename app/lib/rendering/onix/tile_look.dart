@@ -41,15 +41,16 @@ abstract interface class ITileLook {
 
   /// Draws one cell of a tray piece whose cells carry [fills] bottom to top
   /// (one fill, or a whole Sort stack), centred on [centre], on a board with
-  /// cells of [radius].
+  /// cells of [radius]; [symbols] adds the color symbols.
   void paintPieceCell(
     Canvas canvas,
     TileSpriteCache sprites,
     Offset centre,
     double radius,
     List<String> fills,
-    Map<String, Color> palette,
-  );
+    Map<String, Color> palette, {
+    bool symbols = false,
+  });
 
   /// The centre of the tile at [level] (0 is the bottom) of the stack on the
   /// cell centred on [centre]; [centre] itself for a look without stacks.
@@ -76,6 +77,7 @@ abstract interface class ITileLook {
     String oldLabel = '',
     double labelScale = 1,
     double labelOpacity = 1,
+    bool symbols = false,
   });
 }
 
@@ -194,6 +196,7 @@ class StackTileLook implements ITileLook {
     String oldLabel = '',
     double labelScale = 1,
     double labelOpacity = 1,
+    bool symbols = false,
   }) {
     if (scale <= 0 || opacity <= 0) {
       return;
@@ -240,8 +243,9 @@ class StackTileLook implements ITileLook {
     Offset centre,
     double radius,
     List<String> fills,
-    Map<String, Color> palette,
-  ) => paintCell(
+    Map<String, Color> palette, {
+    bool symbols = false,
+  }) => paintCell(
     canvas,
     sprites,
     centre,
@@ -346,6 +350,7 @@ class NumberTileLook implements ITileLook {
     String oldLabel = '',
     double labelScale = 1,
     double labelOpacity = 1,
+    bool symbols = false,
   }) {
     final value = int.tryParse(fill);
     if (value == null || scale <= 0 || opacity <= 0) {
@@ -407,8 +412,9 @@ class NumberTileLook implements ITileLook {
     Offset centre,
     double radius,
     List<String> fills,
-    Map<String, Color> palette,
-  ) {}
+    Map<String, Color> palette, {
+    bool symbols = false,
+  }) {}
 }
 
 /// Hexa Lines and Hexa Fit: tiles of style 7, outlined in their own color.
@@ -453,15 +459,7 @@ class OutlineTileLook implements ITileLook {
     if (cell.fills.isEmpty) {
       return;
     }
-    _tile(
-      canvas,
-      sprites,
-      centre,
-      radius,
-      cell.fills.last,
-      palette,
-      symbols ? OnixSymbol.ofKey(tileKeyOf(cell.fills.last)) : null,
-    );
+    _tile(canvas, sprites, centre, radius, cell.fills.last, palette, symbols);
   }
 
   @override
@@ -483,11 +481,13 @@ class OutlineTileLook implements ITileLook {
     String oldLabel = '',
     double labelScale = 1,
     double labelOpacity = 1,
+    bool symbols = false,
   }) {
     if (scale <= 0 || opacity <= 0) {
       return;
     }
     final painter = LineTilePainter(radius * tileScale, squash: squash);
+    final symbol = _symbolOf(fill, symbols);
     final color = palette[fill] ?? const Color(0xFF888888);
     canvas
       ..save()
@@ -497,7 +497,7 @@ class OutlineTileLook implements ITileLook {
     if (layer) {
       canvas.saveLayer(null, Paint()..color = Color.fromRGBO(0, 0, 0, opacity));
     }
-    painter.paint(canvas, Offset.zero, color);
+    painter.paint(canvas, Offset.zero, color, symbol: symbol);
     if (light > 0) {
       // The flash of a clearing line or a completed figure: the same tile
       // added on top at [light] (the prototype's `lighter` composite).
@@ -507,7 +507,7 @@ class OutlineTileLook implements ITileLook {
           ..blendMode = BlendMode.plus
           ..color = Color.fromRGBO(0, 0, 0, light.clamp(0, 1)),
       );
-      painter.paint(canvas, Offset.zero, color);
+      painter.paint(canvas, Offset.zero, color, symbol: symbol);
       canvas.restore();
     }
     if (layer) {
@@ -523,8 +523,12 @@ class OutlineTileLook implements ITileLook {
     Offset centre,
     double radius,
     List<String> fills,
-    Map<String, Color> palette,
-  ) => _tile(canvas, sprites, centre, radius, fills.last, palette, null);
+    Map<String, Color> palette, {
+    bool symbols = false,
+  }) => _tile(canvas, sprites, centre, radius, fills.last, palette, symbols);
+
+  OnixSymbol? _symbolOf(String key, bool symbols) =>
+      symbols ? OnixSymbol.ofKey(tileKeyOf(key)) : null;
 
   void _tile(
     Canvas canvas,
@@ -533,11 +537,12 @@ class OutlineTileLook implements ITileLook {
     double radius,
     String key,
     Map<String, Color> palette,
-    OnixSymbol? symbol,
+    bool symbols,
   ) {
     final rt = radius * tileScale;
     final color = palette[key] ?? const Color(0xFF888888);
     final painter = LineTilePainter(rt, squash: squash);
+    final symbol = _symbolOf(key, symbols);
     sprites.draw(
       canvas,
       'line:${color.toARGB32()}:${symbol?.name}:${rt.toStringAsFixed(2)}',

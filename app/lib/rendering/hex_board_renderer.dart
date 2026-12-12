@@ -231,8 +231,9 @@ class HexBoardRenderer implements IBoardRenderer {
     Canvas canvas,
     PieceView piece,
     Offset at,
-    Map<String, Color> palette,
-  ) {
+    Map<String, Color> palette, {
+    bool symbols = false,
+  }) {
     if (piece.cells.isEmpty) {
       return;
     }
@@ -250,6 +251,7 @@ class HexBoardRenderer implements IBoardRenderer {
         _cellSize,
         piece.fills,
         palette,
+        symbols: symbols,
       );
     }
   }
@@ -422,6 +424,7 @@ class HexBoardRenderer implements IBoardRenderer {
     String oldLabel = '',
     double labelScale = 1,
     double labelOpacity = 1,
+    bool symbols = false,
   }) => _look.paintLooseTile(
     canvas,
     at,
@@ -437,6 +440,7 @@ class HexBoardRenderer implements IBoardRenderer {
     oldLabel: oldLabel,
     labelScale: labelScale,
     labelOpacity: labelOpacity,
+    symbols: symbols,
   );
 
   @override
