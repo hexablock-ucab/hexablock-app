@@ -97,6 +97,49 @@ void main() {
     app.thenTheHintIsShown();
   });
 
+  testWidgets('should_keep_the_hint_away_when_the_player_touches_twice', (
+    tester,
+  ) async {
+    final app = AppTestApi(tester).givenAFreshInstallation();
+    await app.givenTheGameIsOpen('hexa-lines');
+    await app.whenThePlayerWaits(const Duration(milliseconds: 6500));
+    await app.whenThePlayerTouchesTheBoard();
+    await app.whenThePlayerTouchesTheBoard();
+
+    await app.whenThePlayerWaits(const Duration(seconds: 7));
+
+    app.thenTheHintIsGone();
+  });
+
+  testWidgets(
+    'should_keep_the_hint_away_when_the_player_touches_after_its_last_cycle',
+    (tester) async {
+      final app = AppTestApi(tester).givenAFreshInstallation();
+      await app.givenTheGameIsOpen('hexa-lines');
+      await app.whenThePlayerWaits(const Duration(milliseconds: 17000));
+      await app.whenThePlayerTouchesTheBoard();
+
+      await app.whenThePlayerWaits(const Duration(seconds: 7));
+
+      app.thenTheHintIsGone();
+    },
+  );
+
+  testWidgets(
+    'should_keep_the_hint_away_when_the_pause_closes_after_a_showing',
+    (tester) async {
+      final app = AppTestApi(tester).givenAFreshInstallation();
+      await app.givenTheGameIsOpen('hexa-lines');
+      await app.whenThePlayerWaits(const Duration(milliseconds: 6500));
+      await app.whenThePlayerPauses();
+      await app.whenThePlayerContinues();
+
+      await app.whenThePlayerWaits(const Duration(seconds: 7));
+
+      app.thenTheHintIsGone();
+    },
+  );
+
   testWidgets('should_never_show_the_hint_when_the_first_move_was_made', (
     tester,
   ) async {

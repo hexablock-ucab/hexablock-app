@@ -415,6 +415,12 @@ class AppTestApi {
   /// The player pauses the game.
   Future<void> whenThePlayerPauses() => _tap(ScreenKeys.pauseButton);
 
+  /// The player goes back to the game from the pause.
+  Future<void> whenThePlayerContinues() => _tap(ScreenKeys.pauseResume);
+
+  /// The player flips the effects switch of the screen on top.
+  Future<void> whenThePlayerFlipsTheEffects() => _tap(ScreenKeys.effectsSwitch);
+
   /// The player flips the vibration switch of the sheet on top.
   Future<void> whenThePlayerFlipsTheVibration() =>
       _tap(ScreenKeys.hapticsSwitch);
