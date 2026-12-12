@@ -75,6 +75,43 @@ void main() {
     },
   );
 
+  testWidgets('should_hear_the_switch_when_the_pause_turns_the_effects_on', (
+    tester,
+  ) async {
+    final app = AppTestApi(tester).givenAFreshInstallation();
+    await app.givenTheGameIsOpen('hexa-lines');
+    await app.whenThePlayerPauses();
+    await app.whenThePlayerFlipsTheEffects();
+    app.givenThePhoneIsStill();
+
+    await app.whenThePlayerFlipsTheEffects();
+
+    app.thenThePlayerHears(['toggle_001']);
+  });
+
+  testWidgets('should_hear_the_switch_when_the_settings_turn_the_effects_on', (
+    tester,
+  ) async {
+    final app = AppTestApi(tester).givenAFreshInstallation();
+    await app.givenTheSettingsAreOpen();
+    await app.whenThePlayerFlipsTheEffects();
+    app.givenThePhoneIsStill();
+
+    await app.whenThePlayerFlipsTheEffects();
+
+    app.thenThePlayerHears(['toggle_001']);
+  });
+
+  testWidgets('should_hear_the_switch_when_the_effects_go_off', (tester) async {
+    final app = AppTestApi(tester).givenAFreshInstallation();
+    await app.givenTheSettingsAreOpen();
+    app.givenThePhoneIsStill();
+
+    await app.whenThePlayerFlipsTheEffects();
+
+    app.thenThePlayerHears(['toggle_001']);
+  });
+
   testWidgets('should_hear_the_slide_the_merge_and_the_new_tile_when_swiping', (
     tester,
   ) async {

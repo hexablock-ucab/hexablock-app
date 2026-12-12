@@ -120,6 +120,14 @@ void main() {
     },
   );
 
+  test('should_cue_one_note_when_motion_is_reduced', () {
+    final clear = _clear(_combo, reduced: true);
+
+    final rings = clear.cues.where((c) => c.kind == CueKind.ringLeaves);
+
+    expect([for (final c in rings) (c.at, c.step)], [(Duration.zero, 0)]);
+  });
+
   test(
     'should_fade_the_lines_without_seat_or_shake_when_motion_is_reduced',
     () {
