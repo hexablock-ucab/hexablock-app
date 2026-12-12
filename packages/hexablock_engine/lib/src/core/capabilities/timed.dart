@@ -3,4 +3,8 @@
 abstract interface class ITimed {
   /// The time played, in whole seconds, truncated.
   int get elapsedSeconds;
+
+  /// Whether the time counts now: not before the first move, while paused or
+  /// once the game is over.
+  bool get isRunning;
 }

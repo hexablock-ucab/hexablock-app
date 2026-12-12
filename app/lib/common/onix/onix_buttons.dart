@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../theme/hexablock_theme.dart';
 import '../../theme/onix_motion.dart';
 import '../../theme/onix_type.dart';
+import '../touch_feedback.dart';
 import 'onix_icons.dart';
 import 'rolling_figure.dart';
 
@@ -15,8 +16,13 @@ class OnixIconButton extends StatefulWidget {
     required this.icon,
     required this.label,
     required this.onPressed,
+    this.sounds = true,
     super.key,
   });
+
+  /// Whether a tap sounds like a button; not when what it does has its own
+  /// sound.
+  final bool sounds;
 
   /// The icon.
   final Widget icon;
@@ -44,12 +50,15 @@ class _OnixIconButtonState extends State<OnixIconButton> {
   Widget build(BuildContext context) {
     final colors = DesignColors.of(context);
     final enabled = widget.onPressed != null;
+    final press = widget.sounds
+        ? context.tapped(widget.onPressed)
+        : widget.onPressed;
     return Semantics(
       button: true,
       enabled: enabled,
       label: widget.label,
       excludeSemantics: true,
-      onTap: widget.onPressed,
+      onTap: press,
       child: Tooltip(
         message: widget.label,
         excludeFromSemantics: true,
@@ -60,7 +69,7 @@ class _OnixIconButtonState extends State<OnixIconButton> {
             onTapDown: enabled ? (_) => _press(true) : null,
             onTapUp: enabled ? (_) => _press(false) : null,
             onTapCancel: enabled ? () => _press(false) : null,
-            onTap: widget.onPressed,
+            onTap: press,
             child: Container(
               width: 48,
               height: 48,
@@ -168,7 +177,7 @@ class _OnixButtonState extends State<OnixButton> {
           onTapDown: enabled ? (_) => _press(true) : null,
           onTapUp: enabled ? (_) => _press(false) : null,
           onTapCancel: enabled ? () => _press(false) : null,
-          onTap: widget.onPressed,
+          onTap: context.tapped(widget.onPressed),
           child: AnimatedScale(
             scale: _pressed ? .98 : 1,
             duration: OnixMotion.buttonPress,

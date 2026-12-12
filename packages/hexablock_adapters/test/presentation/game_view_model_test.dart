@@ -66,6 +66,14 @@ void main() {
     },
   );
 
+  test('should_answer_whether_a_swipe_moves_when_merge_is_playing', () async {
+    await api.givenStarted('hexa-merge');
+
+    final moves = [for (var i = 0; i < 6; i++) api.whenCheckingSwipeMoves(i)];
+
+    expect(moves, contains(true));
+  });
+
   test(
     'should_answer_whether_a_placed_piece_can_be_lifted_when_fit_is_playing',
     () async {

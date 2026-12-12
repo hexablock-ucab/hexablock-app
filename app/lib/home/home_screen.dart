@@ -9,6 +9,7 @@ import '../common/onix/onix_buttons.dart';
 import '../common/onix/onix_icons.dart';
 import '../common/onix/onix_number.dart';
 import '../common/onix/sync_icon.dart';
+import '../common/touch_feedback.dart';
 import '../l10n/app_strings.dart';
 import '../rendering/board_palette.dart';
 import '../rendering/board_renderer.dart';
@@ -222,7 +223,7 @@ class _ContinueCard extends StatelessWidget {
       child: GestureDetector(
         key: ScreenKeys.continueCard,
         behavior: HitTestBehavior.opaque,
-        onTap: onTap,
+        onTap: context.tapped(onTap),
         child: Container(
           constraints: const BoxConstraints(minHeight: 60),
           padding: const EdgeInsets.fromLTRB(18, 8, 8, 8),
@@ -472,7 +473,7 @@ class _GameCard extends StatelessWidget {
     return GestureDetector(
       key: ScreenKeys.gameCard(game.gameId),
       behavior: HitTestBehavior.opaque,
-      onTap: onOpen,
+      onTap: context.tapped(onOpen),
       child: Container(
         padding: const EdgeInsets.fromLTRB(18, 20, 18, 16),
         decoration: BoxDecoration(

@@ -21,6 +21,7 @@ import 'package:material_ui/material_ui.dart';
 import 'fixed_clock.dart';
 import 'in_memory_key_value_store.dart';
 import 'in_memory_secure_storage.dart';
+import 'recording_game_audio.dart';
 import 'test_level_asset_reader.dart';
 
 /// Testing API of the app (AGENTS.md §5): the only place in the widget and
@@ -247,6 +248,7 @@ class AppTestApi {
         assets: _testLevels.isEmpty ? null : TestLevelAssetReader(_testLevels),
         clock: FixedClock(DateTime.utc(2026, 12, 8, 12)),
         deviceLanguage: 'es',
+        audio: _audio,
       ).buildApp(),
     );
     await _tester.pumpWidget(app!);
@@ -389,8 +391,49 @@ class AppTestApi {
   Future<void> whenThePlayerContinuesTheLastGame() =>
       _tap(ScreenKeys.continueCard);
 
+  /// The player does nothing for [time].
+  Future<void> whenThePlayerWaits(Duration time) async {
+    const frame = Duration(milliseconds: 100);
+    for (var waited = Duration.zero; waited < time; waited += frame) {
+      await _tester.pump(frame);
+    }
+  }
+
+  /// [seconds] pass on the clock of the phone, which a test cannot fake: the
+  /// figure of the time counts with a [Stopwatch].
+  Future<void> whenSecondsPass(double seconds) async {
+    await _tester.runAsync(
+      () => Future<void>.delayed(
+        Duration(milliseconds: (seconds * 1000).round()),
+      ),
+    );
+    await _tester.pump(const Duration(seconds: 1));
+  }
+
+  /// The HUD shows the time [text].
+  void thenTheClockShows(String text) => expect(_statValue('hudTime'), text);
+
+  /// The player touches the board, without a move.
+  Future<void> whenThePlayerTouchesTheBoard() async {
+    await _tester.tapAt(_tester.getCenter(find.byKey(ScreenKeys.board)));
+    await _tester.pump();
+  }
+
+  /// A hand shows a first move (FR-70).
+  void thenTheHintIsShown() =>
+      expect(find.byKey(ScreenKeys.hint), findsOneWidget);
+
+  /// No hand shows a move.
+  void thenTheHintIsGone() => expect(find.byKey(ScreenKeys.hint), findsNothing);
+
   /// The player pauses the game.
   Future<void> whenThePlayerPauses() => _tap(ScreenKeys.pauseButton);
+
+  /// The player goes back to the game from the pause.
+  Future<void> whenThePlayerContinues() => _tap(ScreenKeys.pauseResume);
+
+  /// The player flips the effects switch of the screen on top.
+  Future<void> whenThePlayerFlipsTheEffects() => _tap(ScreenKeys.effectsSwitch);
 
   /// The player flips the vibration switch of the sheet on top.
   Future<void> whenThePlayerFlipsTheVibration() =>
@@ -660,8 +703,20 @@ class AppTestApi {
     );
   }
 
-  /// What the player felt until now is forgotten.
-  void givenThePhoneIsStill() => _felt.clear();
+  final RecordingGameAudio _audio = RecordingGameAudio();
+
+  /// What the player felt and heard until now is forgotten.
+  void givenThePhoneIsStill() {
+    _felt.clear();
+    _audio.played.clear();
+  }
+
+  /// The player heard exactly [sounds], in order.
+  void thenThePlayerHears(List<String> sounds) => expect(_audio.played, sounds);
+
+  /// The player heard [sounds] in this order, maybe with others in between.
+  void thenThePlayerHearsInOrder(List<Object> sounds) =>
+      expect(_audio.played, containsAllInOrder(sounds));
 
   /// The player felt exactly [touches], in order.
   void thenThePlayerFeels(List<String> touches) => expect(_felt, touches);

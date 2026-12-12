@@ -266,6 +266,7 @@ package "hexablock_adapters / presentation" {
     +levelLocked() : bool
     +pieceFitsAt(slot : int, cell : List<int>) : bool
     +canLiftPieceAt(cell : List<int>) : bool
+    +swipeMoves(direction : int) : bool
     +noticeKey() : String
     +noticeArgs() : Map<String, Object>
     +start(gameId : String, levelId : String) : Future<void>

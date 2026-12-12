@@ -5,6 +5,7 @@ import 'package:hexablock_application/hexablock_application.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../common/onix/onix_background.dart';
+import '../common/touch_feedback.dart';
 import '../l10n/app_strings.dart';
 import '../screen_keys.dart';
 import '../theme/hexablock_theme.dart';
@@ -98,8 +99,13 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                         key: ScreenKeys.leaderboardGameTab(game.gameId),
                         label: Text(strings.text(game.nameKey)),
                         selected: vm.gameId == game.gameId,
-                        onSelected: (_) => unawaited(
-                          vm.selectGame(game.gameId, hasLevels: game.hasLevels),
+                        onSelected: context.chosen(
+                          (_) => unawaited(
+                            vm.selectGame(
+                              game.gameId,
+                              hasLevels: game.hasLevels,
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -177,11 +183,11 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                     ),
                   ),
               ],
-              onChanged: (selected) {
+              onChanged: context.chosen((selected) {
                 if (selected != null) {
                   unawaited(vm.selectLevel(selected));
                 }
-              },
+              }),
             ),
           SegmentedButton<bool>(
             segments: [
@@ -201,8 +207,9 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
               ),
             ],
             selected: {vm.byLevel},
-            onSelectionChanged: (picked) =>
-                unawaited(vm.setScope(byLevel: picked.first)),
+            onSelectionChanged: context.chosen(
+              (picked) => unawaited(vm.setScope(byLevel: picked.first)),
+            ),
           ),
         ],
       );
@@ -285,9 +292,9 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
             child: SizedBox(
               height: 48,
               child: OutlinedButton(
-                onPressed: vm.isLoading
-                    ? null
-                    : () => unawaited(vm.loadNextPage()),
+                onPressed: context.tapped(
+                  vm.isLoading ? null : () => unawaited(vm.loadNextPage()),
+                ),
                 child: Text(strings.text('leaderboardLoadMore')),
               ),
             ),
@@ -316,7 +323,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
           SizedBox(
             height: 48,
             child: OutlinedButton(
-              onPressed: onAction,
+              onPressed: context.tapped(onAction),
               child: Text(actionLabel),
             ),
           ),

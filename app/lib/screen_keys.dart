@@ -180,6 +180,9 @@ abstract final class ScreenKeys {
   static ValueKey<String> trayRotateRight(int slot) =>
       ValueKey<String>('tray.$slot.rotate-right');
 
+  /// The hand that shows a first move to an idle player (FR-70).
+  static const hint = ValueKey<String>('game.hint');
+
   /// The floating piece rendered above the finger during a drag (FR-32).
   static const draggedPiece = ValueKey<String>('game.dragged-piece');
 

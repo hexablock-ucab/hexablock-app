@@ -108,13 +108,15 @@ abstract interface class IBoardRenderer {
   void paintPlate(Canvas canvas, BoardView board, Map<String, Color> palette);
 
   /// Draws what the cells of [board] hold, over [paintPlate]; [symbols] adds
-  /// a symbol per color (FR-18).
+  /// a symbol per color (FR-18). It goes from the back to the front and calls
+  /// [over] after each cell, to draw what belongs at its depth.
   void paintCells(
     Canvas canvas,
     BoardView board,
     Map<String, Color> palette,
-    bool symbols,
-  );
+    bool symbols, {
+    void Function(List<int> position)? over,
+  });
 
   /// Draws the well of an empty tray slot at [at], where the cells hold
   /// stacks; nothing otherwise.

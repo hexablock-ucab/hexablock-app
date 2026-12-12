@@ -32,6 +32,7 @@ package "hexablock_engine / core/capabilities" {
   interface ITimed << (▲,#D4A300) interface >> #FFF4C2 {
     --
     +elapsedSeconds() : int
+    +isRunning() : bool
   }
   class CapabilitySet << (▲,#D4A300) >> #FFF4C2 {
     -hidesBoardWhilePaused : bool
@@ -46,6 +47,7 @@ package "hexablock_engine / core/capabilities" {
     +redo() : bool
     +isTimed() : bool
     +elapsedSeconds() : int
+    +isTimeRunning() : bool
     +hidesBoardWhilePaused() : bool
   }
 }
@@ -145,6 +147,7 @@ package "hexablock_engine / core/time" {
     +GameStopwatch(clock : IClock)
     +elapsed() : Duration
     +elapsedSeconds() : int
+    +isRunning() : bool
     +onStateChanged(change : StateChange<TState>) : void
     {static} +resumed(clock : IClock, elapsed : Duration, started : bool) : GameStopwatch<TState> {exception InvalidValueError}
   }
