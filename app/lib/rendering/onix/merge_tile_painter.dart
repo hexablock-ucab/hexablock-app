@@ -67,10 +67,15 @@ class MergeTilePainter {
   }
 
   /// The engraved number of the tile of [value] standing at [at].
-  void paintNumber(Canvas canvas, Offset at, int value) {
-    final tile = colors.mergeTile(value);
-    final size = radius * tile.numberSize;
-    final centre = faceCentre(at, value);
+  void paintNumber(Canvas canvas, Offset at, int value) =>
+      paintNumberOf(canvas, at, value, on: value);
+
+  /// The number [value] at its own size on the face of the tile [on], the
+  /// old number of a merge before it swaps (spec §7.5).
+  void paintNumberOf(Canvas canvas, Offset at, int value, {required int on}) {
+    final tile = colors.mergeTile(on);
+    final size = radius * colors.mergeTile(value).numberSize;
+    final centre = faceCentre(at, on);
     OnixPaint.number(
       canvas,
       OnixColors.mergeLabel(value),

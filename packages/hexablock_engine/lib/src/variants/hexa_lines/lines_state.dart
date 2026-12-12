@@ -89,6 +89,9 @@ class LinesState {
   /// The pieces still offered in the tray, keyed by slot.
   Map<int, LinesPiece> get offered => _tray.offered;
 
+  /// How many slots the tray has, the empty ones included.
+  int get trayCapacity => _tray.capacity;
+
   /// The total score so far.
   int get score => _score;
 

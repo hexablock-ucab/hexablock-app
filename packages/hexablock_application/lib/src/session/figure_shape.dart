@@ -5,6 +5,9 @@ enum FigureShape {
   /// The value as text, with an optional note under it.
   plain,
 
+  /// The points of the game, which count up to their new value.
+  score,
+
   /// The value out of a total, with one segment per block of the goal.
   goal,
 

@@ -19,6 +19,17 @@ abstract final class HudFigure {
     noteArgs: noteArgs,
   );
 
+  /// The [points] of the game so far.
+  static StatLine score(String labelKey, int points) => (
+    labelKey: labelKey,
+    value: '$points',
+    shape: FigureShape.score,
+    total: 0,
+    clockLimit: 0,
+    noteKey: '',
+    noteArgs: const {},
+  );
+
   /// [done] blocks of a goal of [goal].
   static StatLine goal(String labelKey, int done, int goal) => (
     labelKey: labelKey,

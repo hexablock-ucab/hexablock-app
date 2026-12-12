@@ -61,6 +61,7 @@ export 'src/session/preferences.dart';
 export 'src/session/progress_owner.dart';
 export 'src/session/progress_record.dart';
 export 'src/session/remote_error.dart';
+export 'src/session/result_summary.dart';
 export 'src/session/saved_game.dart';
 export 'src/session/session_update.dart';
 export 'src/session/session_view.dart';

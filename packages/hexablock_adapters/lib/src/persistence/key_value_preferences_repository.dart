@@ -16,6 +16,7 @@ class KeyValuePreferencesRepository implements IPreferencesRepository {
   static const String _theme = 'preferences.theme';
   static const String _symbols = 'preferences.tileSymbols';
   static const String _howToSeen = 'preferences.howToSeen';
+  static const String _haptics = 'preferences.haptics';
 
   @override
   Future<bool> hasStored() => _store.contains(_language);
@@ -28,12 +29,14 @@ class KeyValuePreferencesRepository implements IPreferencesRepository {
     _byName(ThemeChoice.values, await _text(_theme), ThemeChoice.system),
     await _flag(_symbols, false),
     _gameIds(await _text(_howToSeen)),
+    await _flag(_haptics, true),
   );
 
   @override
   Future<void> save(Preferences preferences) async {
     await _store.write(_music, '${preferences.musicOn}');
     await _store.write(_effects, '${preferences.effectsOn}');
+    await _store.write(_haptics, '${preferences.hapticsOn}');
     await _store.write(_language, preferences.language.name);
     await _store.write(_theme, preferences.theme.name);
     await _store.write(_symbols, '${preferences.tileSymbols}');

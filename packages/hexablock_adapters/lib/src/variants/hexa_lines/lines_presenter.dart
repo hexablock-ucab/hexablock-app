@@ -52,7 +52,7 @@ class LinesPresenter implements IVariantPresenter<LinesMove, LinesState> {
           ], entry.value.color.name),
       ],
       [
-        HudFigure.plain('hudScore', state.score),
+        HudFigure.score('hudScore', state.score),
         HudFigure.best('hudBest', state.score),
         HudFigure.plain('hudStreak', _streak(state.streak)),
       ],
@@ -63,6 +63,17 @@ class LinesPresenter implements IVariantPresenter<LinesMove, LinesState> {
       0,
       TrayUse.pick,
       const [],
+      traySlots: state.trayCapacity,
+      summary: phase == PhaseKind.lost
+          ? (
+              titleKey: 'overTitle',
+              leadKey: 'linesOverLead',
+              leadArgs: const {},
+              retryKey: 'overNewGame',
+              score: state.score,
+              lines: [HudFigure.best('resultBest', state.score)],
+            )
+          : null,
     );
   }
 

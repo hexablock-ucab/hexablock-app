@@ -2298,6 +2298,24 @@
           "kind": "query"
         },
         {
+          "name": "slide",
+          "parameters": [
+            {
+              "name": "board",
+              "type": "Board<TCell>"
+            },
+            {
+              "name": "towards",
+              "type": "int"
+            }
+          ],
+          "returns": "MergedBoard<TCell>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
           "name": "changes",
           "parameters": [
             {
@@ -2979,6 +2997,12 @@
           "type": "List<Coordinate>",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "amount",
+          "type": "int",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -2988,6 +3012,10 @@
             {
               "name": "cells",
               "type": "List<Coordinate>"
+            },
+            {
+              "name": "amount",
+              "type": "int"
             }
           ],
           "returns": null,
@@ -3000,6 +3028,15 @@
           "name": "cells",
           "parameters": [],
           "returns": "List<Coordinate>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "amount",
+          "parameters": [],
+          "returns": "int",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -3034,7 +3071,7 @@
         "FR-09"
       ],
       "invariant": null,
-      "summary": "A variant event, sent to the listeners inside the StateChange of a move (the message of the Observer, not a participant). Immutable. Each subclass answers kind, a kebab-case key (\"lines-cleared\") that the sound map and the presenters use, and passes the cells it affects, in order, to this constructor. Nobody checks the class of an event. What the engine itself reports (a move applied or rejected, a pause, the end) travels as the cause and the phase of the StateChange, not as events."
+      "summary": "A variant event, sent to the listeners inside the StateChange of a move (the message of the Observer, not a participant). Immutable. Each subclass answers kind, a kebab-case key (\"lines-cleared\") that the sound map and the presenters use, and passes the cells it affects, in order, to this constructor, and how many units it moved or removed when that matters to whoever shows it (a screen that animates one tile at a time). Nobody checks the class of an event. What the engine itself reports (a move applied or rejected, a pause, the end) travels as the cause and the phase of the StateChange, not as events."
     },
     {
       "name": "IStateListener",
@@ -5731,6 +5768,15 @@
           "name": "offered",
           "parameters": [],
           "returns": "Map<int, LinesPiece>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "trayCapacity",
+          "parameters": [],
+          "returns": "int",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -10707,6 +10753,10 @@
             {
               "name": "to",
               "type": "Coordinate"
+            },
+            {
+              "name": "tiles",
+              "type": "int"
             }
           ],
           "returns": null,
@@ -10765,6 +10815,10 @@
             {
               "name": "at",
               "type": "Coordinate"
+            },
+            {
+              "name": "tiles",
+              "type": "int"
             }
           ],
           "returns": null,
@@ -11320,6 +11374,12 @@
           "type": "Map<Coordinate, NumberTile>",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "slidLastMove",
+          "type": "Map<Coordinate, Coordinate>",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -11371,6 +11431,10 @@
             {
               "name": "mergedLastMove",
               "type": "Map<Coordinate, NumberTile>"
+            },
+            {
+              "name": "slidLastMove",
+              "type": "Map<Coordinate, Coordinate>"
             }
           ],
           "returns": null,
@@ -11428,6 +11492,15 @@
           "kind": "query"
         },
         {
+          "name": "slidLastMove",
+          "parameters": [],
+          "returns": "Map<Coordinate, Coordinate>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
           "name": "targetReachedCellsLastMove",
           "parameters": [],
           "returns": "List<Coordinate>",
@@ -11478,6 +11551,10 @@
             {
               "name": "merged",
               "type": "Map<Coordinate, NumberTile>"
+            },
+            {
+              "name": "slid",
+              "type": "Map<Coordinate, Coordinate>"
             }
           ],
           "returns": "MergeState",
@@ -11917,6 +11994,12 @@
           "target": "TargetReached",
           "targetType": "TargetReached",
           "label": "creates"
+        },
+        {
+          "type": "association",
+          "target": "TilesSlid",
+          "targetType": "TilesSlid",
+          "label": "creates"
         }
       ],
       "patterns": [
@@ -12186,6 +12269,64 @@
       ],
       "invariant": null,
       "summary": "Points of one move: the sum of the values in after.mergedLastMove(); spawned tiles add nothing."
+    },
+    {
+      "name": "TilesSlid",
+      "kind": "class",
+      "stereotypes": [
+        "Event"
+      ],
+      "layer": "domain",
+      "port": null,
+      "package": "hexablock_engine",
+      "folder": "variants/hexa_merge",
+      "scope": "hexa-merge",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "TilesSlid",
+          "parameters": [
+            {
+              "name": "moves",
+              "type": "Map<Coordinate, Coordinate>"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "kind",
+          "parameters": [],
+          "returns": "String",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "generalization",
+          "target": "GameEvent",
+          "targetType": "GameEvent",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "FR-61",
+        "C-06"
+      ],
+      "invariant": null,
+      "summary": "Tiles moved on a swipe (kind \"tiles-slid\"); the cells come in pairs, the cell a tile left and the cell it reached, and the amount is the number of tiles that moved, so the screen can slide each tile."
     },
     {
       "name": "TilesMerged",
@@ -18314,6 +18455,18 @@
           "type": "bool",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "summary",
+          "type": "ResultSummary",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "traySlots",
+          "type": "int",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -18367,6 +18520,14 @@
             {
               "name": "offersRedo",
               "type": "bool"
+            },
+            {
+              "name": "summary",
+              "type": "ResultSummary"
+            },
+            {
+              "name": "traySlots",
+              "type": "int"
             }
           ],
           "returns": null,
@@ -18388,6 +18549,15 @@
           "name": "tray",
           "parameters": [],
           "returns": "List<PieceView>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "traySlots",
+          "parameters": [],
+          "returns": "int",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -18478,6 +18648,15 @@
           "name": "hintKeys",
           "parameters": [],
           "returns": "List<String>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "summary",
+          "parameters": [],
+          "returns": "ResultSummary",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -20354,6 +20533,12 @@
           "type": "Set<String>",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "hapticsOn",
+          "type": "bool",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -20383,6 +20568,10 @@
             {
               "name": "howToSeen",
               "type": "Set<String>"
+            },
+            {
+              "name": "hapticsOn",
+              "type": "bool"
             }
           ],
           "returns": null,
@@ -20416,6 +20605,15 @@
         },
         {
           "name": "effectsOn",
+          "parameters": [],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "hapticsOn",
           "parameters": [],
           "returns": "bool",
           "visibility": "public",
@@ -20503,6 +20701,20 @@
         },
         {
           "name": "withEffects",
+          "parameters": [
+            {
+              "name": "on",
+              "type": "bool"
+            }
+          ],
+          "returns": "Preferences",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "withHaptics",
           "parameters": [
             {
               "name": "on",
@@ -23977,6 +24189,20 @@
           "kind": "command"
         },
         {
+          "name": "changeHaptics",
+          "parameters": [
+            {
+              "name": "on",
+              "type": "bool"
+            }
+          ],
+          "returns": "Future<void>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
           "name": "changeLanguage",
           "parameters": [
             {
@@ -26319,6 +26545,24 @@
             {
               "name": "noteArgs",
               "type": "Map<String, Object>"
+            }
+          ],
+          "returns": "StatLine",
+          "visibility": "public",
+          "static": true,
+          "abstract": false,
+          "kind": "factory"
+        },
+        {
+          "name": "score",
+          "parameters": [
+            {
+              "name": "labelKey",
+              "type": "String"
+            },
+            {
+              "name": "points",
+              "type": "int"
             }
           ],
           "returns": "StatLine",
@@ -29455,6 +29699,7 @@
       "operations": [],
       "literals": [
         "plain",
+        "score",
         "goal",
         "stars",
         "clock",
@@ -29467,7 +29712,7 @@
         "FR-03"
       ],
       "invariant": null,
-      "summary": "How the game screen draws one figure of the HUD (spec 6.3): as text, against a goal with segments, as three stars still in play, as the clock, or as the best score. The presenter of each variant picks it, so the screen never asks which game it shows."
+      "summary": "How the game screen draws one figure of the HUD (spec 6.3): as text, as the points that count up, against a goal with segments, as three stars still in play, as the clock, or as the best score. The presenter of each variant picks it, so the screen never asks which game it shows."
     },
     {
       "name": "TrayUse",
@@ -30811,14 +31056,30 @@
       ]
     },
     {
-      "name": "Effect",
-      "fields": "({String kind, List<List<int>> cells})",
+      "name": "ResultSummary",
+      "fields": "({String titleKey, String leadKey, Map<String, Object> leadArgs, String retryKey, int score, List<StatLine> lines})",
       "layer": "application",
       "package": "hexablock_application",
       "folder": "session",
       "scope": "generic",
-      "checkedBy": "`GameSession`, from the kind and the cells of each event",
-      "summary": "One effect to animate and to sound: the event kind and the positions of its cells (the numbers of each `Coordinate`).",
+      "checkedBy": "the presenter that builds the view once the game is won or lost; `score` is null for a game without points",
+      "summary": "What the result sheet of a finished game says: its title, its lead, the button that plays again, the score to count up and its rows, read like the figures of the HUD.",
+      "traces": [
+        "FR-06",
+        "FR-07",
+        "FR-08",
+        "C-20"
+      ]
+    },
+    {
+      "name": "Effect",
+      "fields": "({String kind, List<List<int>> cells, int amount})",
+      "layer": "application",
+      "package": "hexablock_application",
+      "folder": "session",
+      "scope": "generic",
+      "checkedBy": "`GameSession`, from the kind, the cells and the amount of each event",
+      "summary": "One effect to animate and to sound: the event kind, the positions of its cells (the numbers of each `Coordinate`) and how many units it moved or removed (0 when it counts none).",
       "traces": [
         "FR-09",
         "C-20"

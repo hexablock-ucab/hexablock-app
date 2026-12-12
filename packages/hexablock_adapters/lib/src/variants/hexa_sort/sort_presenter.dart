@@ -66,6 +66,8 @@ class SortPresenter implements IVariantPresenter<SortMove, SortState> {
       0,
       TrayUse.pick,
       const ['sortDragStack'],
+      summary: _summary(state, phase),
+      traySlots: state.tray.capacity,
     );
   }
 
@@ -74,7 +76,7 @@ class SortPresenter implements IVariantPresenter<SortMove, SortState> {
     if (level == null) {
       return [
         HudFigure.plain('hudBlocks', state.goals),
-        HudFigure.plain('hudScore', state.score),
+        HudFigure.score('hudScore', state.score),
         HudFigure.plain('hudMoves', state.moves),
       ];
     }
@@ -82,7 +84,7 @@ class SortPresenter implements IVariantPresenter<SortMove, SortState> {
     final limit = level.movesFor(inPlay);
     return [
       HudFigure.goal('hudBlocks', state.goals, level.goal),
-      HudFigure.plain('hudScore', state.score),
+      HudFigure.score('hudScore', state.score),
       limit == null
           ? HudFigure.plain(
               'hudMoves',
@@ -98,6 +100,46 @@ class SortPresenter implements IVariantPresenter<SortMove, SortState> {
             ),
       HudFigure.stars('hudStars', inPlay),
     ];
+  }
+
+  // The result sheet: the goal reached and the moves of three stars, or how
+  // many blocks were missing (spec §6.5, §9.3).
+  ResultSummary? _summary(SortState state, PhaseKind phase) {
+    final level = _level;
+    if (level == null || (phase != PhaseKind.won && phase != PhaseKind.lost)) {
+      return null;
+    }
+    final moves = HudFigure.plain('resultMoves', state.moves);
+    final blocks = HudFigure.goal('resultBlocks', state.goals, level.goal);
+    if (phase == PhaseKind.won) {
+      return (
+        titleKey: 'winTitle',
+        leadKey: level.goal == 1 ? 'winSortLeadOne' : 'winSortLead',
+        leadArgs: {'n': level.goal},
+        retryKey: 'winAgain',
+        score: state.score,
+        lines: [
+          moves,
+          blocks,
+          if (level.movesFor(3) case final limit?)
+            HudFigure.plain(
+              'winThreeStarsWith',
+              '',
+              noteKey: 'winMovesMax',
+              noteArgs: {'n': limit},
+            ),
+        ],
+      );
+    }
+    final missing = level.goal - state.goals;
+    return (
+      titleKey: 'sortLoseTitle',
+      leadKey: missing == 1 ? 'sortLoseLeadOne' : 'sortLoseLeadMany',
+      leadArgs: {'n': missing},
+      retryKey: 'overRetry',
+      score: state.score,
+      lines: [moves, blocks],
+    );
   }
 
   @override

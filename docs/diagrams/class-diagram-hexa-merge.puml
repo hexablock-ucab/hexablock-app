@@ -50,19 +50,21 @@ package "hexablock_engine / variants/hexa_merge" {
     -score : int
     -targetReached : bool
     -mergedLastMove : Map<Coordinate, NumberTile>
+    -slidLastMove : Map<Coordinate, Coordinate>
     --
     {static} +start(board : Board<NumberTile>, source : IPieceSource<TileSpawn>, target : NumberTile) : MergeState
-    +MergeState(board : Board<NumberTile>, score : int, source : IPieceSource<TileSpawn>, target : NumberTile, targetReached : bool, mergedLastMove : Map<Coordinate, NumberTile>) {exception InvalidValueError}
+    +MergeState(board : Board<NumberTile>, score : int, source : IPieceSource<TileSpawn>, target : NumberTile, targetReached : bool, mergedLastMove : Map<Coordinate, NumberTile>, slidLastMove : Map<Coordinate, Coordinate>) {exception InvalidValueError}
     +board() : Board<NumberTile>
     +score() : int
     +target() : NumberTile
     +targetReached() : bool
     +mergedLastMove() : Map<Coordinate, NumberTile>
+    +slidLastMove() : Map<Coordinate, Coordinate>
     +targetReachedCellsLastMove() : List<Coordinate>
     +sourceCursor() : int
     +toSnapshot() : MergeSnapshot
     +restoredFrom(snapshot : MergeSnapshot) : MergeState
-    +withSlideApplied(board : Board<NumberTile>, merged : Map<Coordinate, NumberTile>) : MergeState
+    +withSlideApplied(board : Board<NumberTile>, merged : Map<Coordinate, NumberTile>, slid : Map<Coordinate, Coordinate>) : MergeState
     +withPointsAdded(points : int) : MergeState
     +withTargetReached() : MergeState
     +withTileSpawned() : SpawnedState
@@ -105,6 +107,11 @@ package "hexablock_engine / variants/hexa_merge" {
     --
     +MergeScoringPolicy()
     +pointsFor(after : MergeState) : int
+  }
+  class TilesSlid << (▲,#D4A300) Event >> #FFF4C2 {
+    --
+    +TilesSlid(moves : Map<Coordinate, Coordinate>)
+    +kind() : String
   }
   class TilesMerged << (▲,#D4A300) Event >> #FFF4C2 {
     --
@@ -262,10 +269,12 @@ HexaMergeRules --> "1" SlideMergeRule : slideRule
 HexaMergeRules --> TilesMerged : creates >
 HexaMergeRules --> TileSpawned : creates >
 HexaMergeRules --> TargetReached : creates >
+HexaMergeRules --> TilesSlid : creates >
 TileSpawn --> "1" NumberTile : tile
 TileSpawnRecipe ..|> IPieceRecipe : <TPiece -> TileSpawn>
 TileSpawnRecipe --> TileSpawn : creates >
 MergeScoringPolicy ..|> IScoringPolicy : <TState -> MergeState>
+TilesSlid --|> GameEvent
 TilesMerged --|> GameEvent
 TileSpawned --|> GameEvent
 TargetReached --|> GameEvent

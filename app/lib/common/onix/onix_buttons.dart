@@ -4,6 +4,7 @@ import '../../theme/hexablock_theme.dart';
 import '../../theme/onix_motion.dart';
 import '../../theme/onix_type.dart';
 import 'onix_icons.dart';
+import 'rolling_figure.dart';
 
 /// An icon button of the Ónix interface (spec §2.4): 48 × 48, radius 14, a
 /// 22 stroke icon in `primary-deep`; pressed, a white veil of 6 %; disabled,
@@ -233,12 +234,15 @@ class OnixStars extends StatelessWidget {
       children: [
         for (var i = 0; i < 3; i++) ...[
           if (i > 0) SizedBox(width: gap),
-          StrokeIcon(
-            OnixIcons.star,
-            size: size,
-            strokeWidth: 1.4,
-            color: i < earned ? gold : colors.color('text-disabled'),
-            fill: i < earned ? gold : null,
+          Punch.lost(
+            trigger: i < earned ? 1 : 0,
+            child: StrokeIcon(
+              OnixIcons.star,
+              size: size,
+              strokeWidth: 1.4,
+              color: i < earned ? gold : colors.color('text-disabled'),
+              fill: i < earned ? gold : null,
+            ),
           ),
         ],
       ],

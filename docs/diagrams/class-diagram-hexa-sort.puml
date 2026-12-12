@@ -156,12 +156,12 @@ package "hexablock_engine / variants/hexa_sort" {
   }
   class StackTransferred << (▲,#D4A300) Event >> #FFF4C2 {
     --
-    +StackTransferred(from : Coordinate, to : Coordinate)
+    +StackTransferred(from : Coordinate, to : Coordinate, tiles : int)
     +kind() : String
   }
   class BlockRemoved << (▲,#D4A300) Event >> #FFF4C2 {
     --
-    +BlockRemoved(at : Coordinate)
+    +BlockRemoved(at : Coordinate, tiles : int)
     +kind() : String
   }
 }
