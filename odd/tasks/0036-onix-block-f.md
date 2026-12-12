@@ -3,7 +3,7 @@
 - **Status:** Done (in review)
 - **Owner:** Eduard Velasco
 - **Branch / PR:** `feat/onix-f` (from `feat/onix-e`), paired with hexablock-api #55
-- **Requirements:** FR-05, FR-06, FR-09, FR-10, FR-15, FR-16, FR-18, FR-52, FR-61, NFR-05, NFR-07
+- **Requirements:** FR-05, FR-06, FR-09, FR-10, FR-15, FR-16, FR-18, FR-19, FR-52, FR-61, NFR-05, NFR-07
 - **ADRs:** ADR-0002, ADR-0003
 
 ## Objective
@@ -12,8 +12,8 @@ The faults found while playing the four games on an iPhone are gone, and the cas
 
 ## Scope
 
-- **In scope:** the pause and its settings, the swipes of Merge, the order of the Sort cascade, the last move of a game, what the app does when the player leaves and comes back.
-- **Out of scope:** saving a game without moves (depends on pull request #61 of the app), the fit of the Lines tray, when a score reaches the leaderboard, and the speed of the animations: only investigated, see *Findings*.
+- **In scope:** the pause and its settings, the swipes of Merge, the order of the Sort cascade, the last move of a game, what the app does when the player leaves and comes back, a game without moves.
+- **Out of scope:** the fit of the Lines tray, when a score reaches the leaderboard, and the speed of the animations: only investigated, see *Findings*.
 
 ## Specs
 
@@ -24,11 +24,13 @@ The faults found while playing the four games on an iPhone are gone, and the cas
 - **S27** (FR-06, FR-52): the stacks stay on the board until the animation of the move that ends the game starts.
 - **S28** (FR-09): no sound plays while the app is hidden, and none waits to play when it comes back.
 - **S29** (FR-16): an animation goes on where it was when the player comes back, and the points of its blocks count. A browser that hides the app pauses and saves the game, as a phone does. The board stays until the screen has gone when the player leaves the game.
+- **S30** (FR-16, FR-19): a game in which the player made no move is not saved, shows no saved badge and is not what Continue offers. A move that was undone counts as a move. A saved game that is continued and left without a new move stays saved.
 
 ## Allowed edit surfaces
 
 - `app/lib/**`, `app/test/**`, `docs/ui/l10n/**`
 - `packages/hexablock_engine/lib/src/variants/hexa_sort/cascade_transfer_rule.dart` and its test
+- `packages/hexablock_application/**`: only what S30 needs, and its tests; `packages/hexablock_adapters/test/variants/**`
 - `docs/game-rules.md`, `docs/domain-model.md`, `docs/diagrams/**`, `AI_USAGE.md`, this document
 - hexablock-api: `tool/simulate-sort.mjs`, `levels/**`, `AI_USAGE.md`
 
@@ -40,6 +42,7 @@ The faults found while playing the four games on an iPhone are gone, and the cas
 - [x] **T4** (S27) The last move of a game.
 - [x] **T5** (S28, S29) Leaving and coming back.
 - [x] **T6** Findings, class model, `AI_USAGE.md` and pull request.
+- [x] **T8** (S30) Games without moves.
 - [ ] **T7** After hexablock-api #55 merges: `node tool/sync-levels.mjs`, for the new thresholds of Sort levels 4, 5, 7 and 10.
 
 ## Verification
@@ -63,6 +66,7 @@ node --test "tool/**/*.test.mjs"
 | S27 | `last_move_test.dart`, with a storage that answers late | Pass |
 | S28 | `audio_manager_test.dart`, `sound_player_test.dart` | Pass; not heard on a phone |
 | S29 | `leaving_test.dart`, `save_all_variants_test.dart` | Pass |
+| S30 | `games_without_moves_test.dart`, `save_all_variants_test.dart` | Pass |
 
 ## Findings (investigated, nothing changed)
 
@@ -111,3 +115,6 @@ Merge hexablock-api #55, synchronize the levels (T7) and play on the phone: hide
 - 2026-12-12 — S26, levels: the greedy player of the simulator wins more than before (levels 6 to 10: 99, 90, 82, 73 and 67 %), and every seed is won within its 3★ threshold. Four thresholds go down by one or two moves, in hexablock-api #55. The app copies the levels from `main` of that repository, so it keeps today's, a little easier, until that merge.
 - 2026-12-12 — S27: red 428aa22, 0d77327. The move that ends a game is stored before its animation starts, and the screen showed the final board meanwhile. Any other move has no such wait. The same fix covers Lines and Merge.
 - 2026-12-12 — S28 and S29: red 4a18b75, dc5b549, 7e344b2. The clock of the frames runs while the app is hidden, so the first frame back ended the animation with all its sounds: 16 at once in the test, now 1 at most. Found on the way: a pause in the middle of a cascade lost the effects of the move, a browser did not pause nor save the game when hidden, and the board went blank while the screen closed.
+- 2026-12-12 — Follow-up of the orchestrating session (verbatim, Spanish): «app#61 (partidas guardadas por usuario) ya está fusionado en main (a37a6e1) y api#54 en el main de la API (054a5bc). Al resolver los conflictos, trae el main nuevo a feat/onix-a y propágalo a toda la cadena, cuidando que no se pierda el guardado por cuenta/invitado. Con eso, agrega a feat/onix-f: una partida sin ninguna jugada no se guarda (ni aparece como continuar), con prueba en rojo primero.»
+- 2026-12-12 — `main` (a37a6e1) is in the six branches, by merges. The only conflicts were the generated class explorer, generated again, and `AI_USAGE.md`; the tests of the saved games of each account pass in every branch.
+- 2026-12-12 — S30. Opening a game was enough to remember it for Continue. Now the pause, leaving and the move that ends the game remember it, only when it has a move, for whoever opened it (ADR-0009 §6). A new game still discards the saved one of its variant when it starts, as before. Four tests described the old behavior and changed with it.

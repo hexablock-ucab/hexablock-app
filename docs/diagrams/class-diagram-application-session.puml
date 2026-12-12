@@ -44,6 +44,7 @@ package "hexablock_application / variants" {
     +levelId() : String
     +view() : SessionView
     +isOver() : bool
+    +hasMoves() : bool
     +canBeSaved() : bool
     +earnsResult() : bool
     +resultAt(at : DateTime) : GameResult
@@ -62,12 +63,14 @@ package "hexablock_application / session" {
   class GameSession<TCell, TMove, TState> << (■,#7E57C2) >> #ECE2F7 {
     -gameId : String
     -levelId : String
+    -hasMoves : bool
     --
     +GameSession(gameId : String, levelId : String, engine : GameEngine<TCell, TMove, TState>, capabilities : CapabilitySet, progressModel : IProgressModel, presenter : IVariantPresenter<TMove, TState>, codec : IStateCodec<TState>)
     +gameId() : String
     +levelId() : String
     +view() : SessionView
     +isOver() : bool
+    +hasMoves() : bool
     +canBeSaved() : bool
     +earnsResult() : bool
     +resultAt(at : DateTime) : GameResult

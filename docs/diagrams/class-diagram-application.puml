@@ -215,12 +215,14 @@ package "hexablock_application / use_cases" {
 }
 package "hexablock_application / services" {
   class SessionManager << (■,#7E57C2) >> #ECE2F7 {
+    -isResumed : bool
     --
     +SessionManager(listeners : List<ISessionListener>)
-    +activate(session : IPlayableSession, owner : ProgressOwner, output : ISessionListener) : SessionView
+    +activate(session : IPlayableSession, owner : ProgressOwner, output : ISessionListener, isResumed : bool) : SessionView
     +hasActive() : bool
     +active() : IPlayableSession
     +owner() : ProgressOwner
+    +hasProgress() : bool
     +close() : void
   }
   class CurrentPlayer << (■,#7E57C2) >> #ECE2F7 {

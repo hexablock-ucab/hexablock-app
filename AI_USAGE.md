@@ -1038,7 +1038,9 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
   > 3) Respóndeme en tu informe, con archivo y línea: ¿las 3 fichas de la bandeja de Lines siempre caben?, ¿cuándo entra una partida de Lines/Merge al leaderboard?, ¿causa de los tirones en Sort y en combos de Lines? Sin cambiar eso todavía.
   >
   > No toques aún el guardado de partidas sin jugadas (depende de app#61).
-- **Result:** The settings open once and over the pause; a swipe of Merge that moves nothing shakes the board and says so, and one made during a slide is played; SORT-3 takes the neighbor with the smallest top block first; the stacks stay while the last move of a game is stored; animations, sounds and the saved game survive leaving the app and coming back. The three questions are answered in the task document, with no change.
+  >
+  > Follow-up (Spanish): «app#61 (partidas guardadas por usuario) ya está fusionado en main (a37a6e1) y api#54 en el main de la API (054a5bc). Al resolver los conflictos, trae el main nuevo a feat/onix-a y propágalo a toda la cadena, cuidando que no se pierda el guardado por cuenta/invitado. Con eso, agrega a feat/onix-f: una partida sin ninguna jugada no se guarda (ni aparece como continuar), con prueba en rojo primero.»
+- **Result:** The settings open once and over the pause; a swipe of Merge that moves nothing shakes the board and says so, and one made during a slide is played; SORT-3 takes the neighbor with the smallest top block first; the stacks stay while the last move of a game is stored; animations, sounds and the saved game survive leaving the app and coming back. A game without a move is neither saved nor offered by Continue. The three questions are answered in the task document, with no change.
 - **Team modifications:** Pending review in the pull request. The new SORT-3 is a decision of the team.
 - **Errors and corrections:**
   - The first fix for a sound that starts late threw its player away; it is now muted, so the rotation of voices stays whole.

@@ -13174,7 +13174,7 @@
         "FR-19"
       ],
       "invariant": null,
-      "summary": "Answers a locked level as a StartResult with isLocked and starts nothing (LEVEL-1, MD-13; a locked level is not an invalid value, decision of 2026-12-02); takes a fresh seed from the clock (32 bits, NFR-05); reads the document of the level version that won (LevelCatalog.mergedWith); asks the variant's module for a session (IVariantModule.startSession) and hands it to SessionManager with the caller's output boundary; remembers the game as the last played (FR-19). Otherwise it answers the first view in its StartResult, never the session, so every move goes through IApplyMoveUseCase. An endless game has an empty levelId."
+      "summary": "Answers a locked level as a StartResult with isLocked and starts nothing (LEVEL-1, MD-13; a locked level is not an invalid value, decision of 2026-12-02); takes a fresh seed from the clock (32 bits, NFR-05); reads the document of the level version that won (LevelCatalog.mergedWith); asks the variant's module for a session (IVariantModule.startSession) and hands it to SessionManager with the caller's output boundary. Otherwise it answers the first view in its StartResult, never the session, so every move goes through IApplyMoveUseCase. An endless game has an empty levelId."
     },
     {
       "name": "IContinueGameUseCase",
@@ -13855,7 +13855,7 @@
         "C-22"
       ],
       "invariant": null,
-      "summary": "Saves a game in progress when its variant can (IPlayableSession.canBeSaved(), FR-16), discards the saved game when the game is over, and closes the active session. The saved game belongs to whoever opened the game (SessionManager.owner(), ADR-0009 §6)."
+      "summary": "When the player has made a move (SessionManager.hasProgress()), remembers the game as the last played (FR-19) and saves it if its variant can (IPlayableSession.canBeSaved(), FR-16); discards the saved game when the game is over, and closes the active session. The saved game belongs to whoever opened the game (SessionManager.owner(), ADR-0009 §6)."
     },
     {
       "name": "IApplyMoveUseCase",
@@ -14145,7 +14145,7 @@
         "LEVEL-1"
       ],
       "invariant": null,
-      "summary": "Submits the intent to the active session. When the move ends the game and the session earns a result (IPlayableSession.earnsResult(): a lost level earns none, SORT-7, LEVEL-1), it takes the result at the clock's time (resultAt), keeps it when it beats the current player's saved best (IProgressRepository.hasBest, IPlayableSession.beats, RANK-1), which marks the game pending sync (ADR-0009), discards the saved game of whoever opened the game (SessionManager.owner(), ADR-0009 §6), and answers a MoveResult with the next level when there is one (FR-06). While the game goes on, the MoveResult only says so (isOver() is false)."
+      "summary": "Submits the intent to the active session. When the move ends the game and the session earns a result (IPlayableSession.earnsResult(): a lost level earns none, SORT-7, LEVEL-1), it takes the result at the clock's time (resultAt), keeps it when it beats the current player's saved best (IProgressRepository.hasBest, IPlayableSession.beats, RANK-1), which marks the game pending sync (ADR-0009), discards the saved game of whoever opened the game (SessionManager.owner(), ADR-0009 §6), and answers a MoveResult with the next level when there is one (FR-06). It also remembers the ended game as the last played (FR-19). While the game goes on, the MoveResult only says so (isOver() is false)."
     },
     {
       "name": "CanApplyMoveUseCase",
@@ -14583,7 +14583,7 @@
         "C-22"
       ],
       "invariant": null,
-      "summary": "Pauses the game and saves it when it is in progress and its variant can (IPlayableSession.canBeSaved()), so an app closed in the background loses nothing (FR-16); the saved game belongs to whoever opened the game (SessionManager.owner(), ADR-0009 §6). The view of a paused timed game hides the board when the variant asks (FIT-6)."
+      "summary": "Pauses the game and, when it is in progress and the player has made a move (SessionManager.hasProgress()), remembers it as the last played (FR-19) and saves it if its variant can (IPlayableSession.canBeSaved()), so an app closed in the background loses nothing (FR-16); the saved game belongs to whoever opened the game (SessionManager.owner(), ADR-0009 §6). The view of a paused timed game hides the board when the variant asks (FIT-6)."
     },
     {
       "name": "IResumeGameUseCase",
@@ -15979,6 +15979,12 @@
           "type": "ProgressOwner",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "isResumed",
+          "type": "bool",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -16010,6 +16016,10 @@
             {
               "name": "output",
               "type": "ISessionListener"
+            },
+            {
+              "name": "isResumed",
+              "type": "bool"
             }
           ],
           "returns": "SessionView",
@@ -16040,6 +16050,15 @@
           "name": "owner",
           "parameters": [],
           "returns": "ProgressOwner",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "hasProgress",
+          "parameters": [],
+          "returns": "bool",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -16103,7 +16122,7 @@
         "FR-09"
       ],
       "invariant": null,
-      "summary": "Holds the one active game (assignment §3.3: \"Singleton, or dependency injection with a single scope: SessionManager\"): the composition root creates one instance and injects it into the use cases of a game; there is no static accessor. activate attaches the caller's output boundary and the app-wide listeners injected in its constructor (audio) to a new session, keeps it as the active one and answers its first view. active() and owner() answer only while hasActive(). owner() is who opened the game (the guest until one is opened): it stays the same when another account signs in during the game, so a saved game never changes hands (ADR-0009 §6). It decides no rule; the use cases do."
+      "summary": "Holds the one active game (assignment §3.3: \"Singleton, or dependency injection with a single scope: SessionManager\"): the composition root creates one instance and injects it into the use cases of a game; there is no static accessor. activate attaches the caller's output boundary and the app-wide listeners injected in its constructor (audio) to a new session, keeps it as the active one and answers its first view. active() and owner() answer only while hasActive(). owner() is who opened the game (the guest until one is opened): it stays the same when another account signs in during the game, so a saved game never changes hands (ADR-0009 §6). hasProgress tells whether the player made a move in the game, now or before it was saved (isResumed): a game without one is neither saved nor offered by Continue (FR-16, FR-19). It decides no rule; the use cases do."
     },
     {
       "name": "CurrentPlayer",
@@ -17590,6 +17609,15 @@
           "kind": "query"
         },
         {
+          "name": "hasMoves",
+          "parameters": [],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        },
+        {
           "name": "canBeSaved",
           "parameters": [],
           "returns": "bool",
@@ -17739,7 +17767,7 @@
         "FR-16"
       ],
       "invariant": null,
-      "summary": "A running game seen without its types (Adapter: target): it takes neutral intents and gives a neutral view. The use cases tell it what to do and never take its parts: earnsResult, resultAt and beats delegate to its progress model (with the time of the timer, when it has one), undo and redo to its capabilities, and canBeSaved says whether save can be called (only when its variant saves games). levelId is empty for an endless game."
+      "summary": "A running game seen without its types (Adapter: target): it takes neutral intents and gives a neutral view. The use cases tell it what to do and never take its parts: earnsResult, resultAt and beats delegate to its progress model (with the time of the timer, when it has one), undo and redo to its capabilities, hasMoves says whether the player made a move since it opened, undone or not, and canBeSaved whether save can be called (only when its variant saves games). levelId is empty for an endless game."
     },
     {
       "name": "GameSession",
@@ -17815,6 +17843,12 @@
           "type": "List<ISessionListener>",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "hasMoves",
+          "type": "bool",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -17885,6 +17919,15 @@
         },
         {
           "name": "isOver",
+          "parameters": [],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "hasMoves",
           "parameters": [],
           "returns": "bool",
           "visibility": "public",
