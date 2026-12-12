@@ -2,23 +2,25 @@ import '../../core/board/board.dart';
 import '../../core/errors/invalid_value_error.dart';
 import '../../core/geometry/coordinate.dart';
 import '../../core/pieces/piece_source.dart';
+import '../../core/pieces/tray.dart';
 import 'color_stack.dart';
 import 'top_block.dart';
 
-/// One Hexa Sort move: place the offered stack on an empty cell (FR-51).
-typedef SortMove = ({Coordinate at});
+/// One Hexa Sort move: place the stack of tray [slot] on an empty cell [at]
+/// (FR-51, SORT-6).
+typedef SortMove = ({int slot, Coordinate at});
 
 /// The state of a Hexa Sort game (FR-51, FR-53, FR-54, FR-16, SORT-5 to
 /// SORT-7, SCORE-1).
 ///
-/// The board of stacks, the offered stack, the tray, the goals, the moves,
-/// the score, the cell of the last placed stack and the blocks the last
-/// cascade removed. Each transition returns a new state; goals, moves and
-/// score only grow.
+/// The board of stacks, the tray of three stacks and its source, the goals,
+/// the moves, the score, the cell of the last placed stack and the blocks the
+/// last cascade removed. Each transition returns a new state; goals, moves
+/// and score only grow.
 class SortState {
   SortState._(
     Board<ColorStack> board,
-    ColorStack offered,
+    Tray<ColorStack> tray,
     IPieceSource<ColorStack> source,
     int goals,
     int moves,
@@ -26,7 +28,7 @@ class SortState {
     Coordinate? lastPlaced,
     List<TopBlock> lastRemoved,
   ) : _board = board,
-      _offered = offered,
+      _tray = tray,
       _source = source,
       _goals = goals,
       _moves = moves,
@@ -34,17 +36,23 @@ class SortState {
       _lastPlaced = lastPlaced,
       _lastRemoved = List.unmodifiable(lastRemoved);
 
-  /// Restores a saved state (FR-16, NFR-05); refuses negative [goals]
-  /// (`sort-goals`), negative [moves] (`sort-moves`), or negative [score]
-  /// (`sort-score`).
+  /// Restores a saved state (FR-16, NFR-05); refuses a [tray] without three
+  /// slots (`tray-slots`), negative [goals] (`sort-goals`), negative [moves]
+  /// (`sort-moves`), or negative [score] (`sort-score`).
   factory SortState.restore(
     Board<ColorStack> board,
-    ColorStack offered,
+    Tray<ColorStack> tray,
     IPieceSource<ColorStack> source,
     int goals,
     int moves,
     int score,
   ) {
+    if (tray.capacity != _traySlots) {
+      throw InvalidValueError(
+        'a Hexa Sort tray has $_traySlots slots, not ${tray.capacity}',
+        'tray-slots',
+      );
+    }
     if (goals < 0) {
       throw InvalidValueError('goals $goals is below 0', 'sort-goals');
     }
@@ -56,7 +64,7 @@ class SortState {
     }
     return SortState._(
       board,
-      offered,
+      tray,
       source,
       goals,
       moves,
@@ -66,17 +74,30 @@ class SortState {
     );
   }
 
-  /// A new game on [board]: the first stack of [source] is offered.
+  /// A new game on [board]: the tray offers the first three stacks of
+  /// [source], slot 0 first.
   static SortState start(
     Board<ColorStack> board,
     IPieceSource<ColorStack> source,
   ) {
-    final draw = source.next();
-    return SortState._(board, draw.piece, draw.rest, 0, 0, 0, null, const []);
+    final refill = Tray<ColorStack>.empty(_traySlots).refilled(source);
+    return SortState._(
+      board,
+      refill.tray,
+      refill.source,
+      0,
+      0,
+      0,
+      null,
+      const [],
+    );
   }
 
+  /// The stacks the tray offers at once (SORT-6).
+  static const int _traySlots = 3;
+
   final Board<ColorStack> _board;
-  final ColorStack _offered;
+  final Tray<ColorStack> _tray;
   final IPieceSource<ColorStack> _source;
   final int _goals;
   final int _moves;
@@ -87,8 +108,11 @@ class SortState {
   /// The board of stacks.
   Board<ColorStack> get board => _board;
 
-  /// The stack the tray offers.
-  ColorStack get offered => _offered;
+  /// The stacks the tray still offers, keyed by slot.
+  Map<int, ColorStack> get offered => _tray.offered;
+
+  /// The tray with its empty slots, for saving the game (FR-16).
+  Tray<ColorStack> get tray => _tray;
 
   /// The generator cursor of the tray source, for saving the game (FR-16).
   int get sourceCursor => _source.cursor;
@@ -106,6 +130,9 @@ class SortState {
   int get tilesRemovedLastMove =>
       _lastRemoved.fold(0, (sum, block) => sum + block.size);
 
+  /// Whether tray [slot] still holds a stack.
+  bool hasStackAt(int slot) => _tray.hasPieceAt(slot);
+
   /// Whether a stack can go on [at]: a cell of the board, empty.
   bool canPlaceAt(Coordinate at) => _board.isEmptyAt(at);
 
@@ -116,22 +143,25 @@ class SortState {
   Coordinate get lastPlaced =>
       _lastPlaced ?? (throw StateError('no stack was placed yet'));
 
-  /// The offered stack placed on [at]: one move more, and the tray offers
-  /// the next stack. Refuses a cell where [canPlaceAt] is false (check
-  /// `sort-cell`), so a stack is never overwritten; the rules ask
-  /// [canPlaceAt] first.
-  SortState withStackPlaced(Coordinate at) {
+  /// The stack of tray [slot] placed on [at]: one move more, and the slot
+  /// stays empty until the three are used. Refuses a [slot] where [hasStackAt]
+  /// is false (check `sort-slot`) and a cell where [canPlaceAt] is false
+  /// (check `sort-cell`), so a stack is never overwritten; the rules ask
+  /// first.
+  SortState withStackPlaced(int slot, Coordinate at) {
+    if (!hasStackAt(slot)) {
+      throw InvalidValueError('tray slot $slot holds no stack', 'sort-slot');
+    }
     if (!canPlaceAt(at)) {
       throw InvalidValueError(
         'a stack cannot go on $at: it is off the board or holds a stack',
         'sort-cell',
       );
     }
-    final draw = _source.next();
     return SortState._(
-      _board.withCell(at, _offered),
-      draw.piece,
-      draw.rest,
+      _board.withCell(at, _tray.pieceAt(slot)),
+      _tray.taken(slot),
+      _source,
       _goals,
       _moves + 1,
       _score,
@@ -140,11 +170,30 @@ class SortState {
     );
   }
 
+  /// The state with three new stacks in the tray when the three were used
+  /// (SORT-6, as FR-31); otherwise this state.
+  SortState withTrayRefilled() {
+    if (!_tray.isEmpty) {
+      return this;
+    }
+    final refill = _tray.refilled(_source);
+    return SortState._(
+      _board,
+      refill.tray,
+      refill.source,
+      _goals,
+      _moves,
+      _score,
+      _lastPlaced,
+      _lastRemoved,
+    );
+  }
+
   /// The [board] after a cascade that [removed] those blocks, each a goal.
   SortState withCascade(Board<ColorStack> board, List<TopBlock> removed) =>
       SortState._(
         board,
-        _offered,
+        _tray,
         _source,
         _goals + removed.length,
         _moves,
@@ -164,7 +213,7 @@ class SortState {
     }
     return SortState._(
       _board,
-      _offered,
+      _tray,
       _source,
       _goals,
       _moves,

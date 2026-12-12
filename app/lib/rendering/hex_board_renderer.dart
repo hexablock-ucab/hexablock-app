@@ -208,7 +208,7 @@ class HexBoardRenderer implements IBoardRenderer {
         _sprites,
         at + (centreOf(cell) - _origin) - middle,
         _cellSize,
-        piece.fill,
+        piece.fills,
         palette,
       );
     }

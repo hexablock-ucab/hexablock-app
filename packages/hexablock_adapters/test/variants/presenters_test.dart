@@ -127,46 +127,64 @@ void main() {
   group('SortPresenter', () {
     const presenter = SortPresenter();
 
-    test('should_understand_the_tap_when_the_player_plays_sort', () {
-      final intent = PlayerIntent.tap([0, 0]);
-
-      final understood = presenter.understands(intent);
-
-      expect(understood, isTrue);
-    });
-
-    test('should_ignore_a_swipe_when_the_player_plays_sort', () {
-      final intent = PlayerIntent.swipe(0);
-
-      final understood = presenter.understands(intent);
-
-      expect(understood, isFalse);
-    });
+    List<String> namesOf(ColorStack stack) => [
+      for (final color in stack.tiles) color.name,
+    ];
 
     test(
-      'should_place_the_offered_stack_when_the_player_taps_an_empty_cell',
+      'should_understand_only_a_dropped_stack_when_the_player_plays_sort',
       () {
-        final game = _sortGame();
-        final intent = PlayerIntent.tap([0, 0]);
+        final intents = [
+          PlayerIntent.drop(1, const [0, 0]),
+          PlayerIntent.tap(const [0, 0]),
+          PlayerIntent.lift(const [0, 0]),
+          PlayerIntent.swipe(0),
+        ];
 
-        game.submit(presenter.toMove(intent, game.state));
+        final understood = intents.map(presenter.understands).toList();
 
-        final view = presenter.present(game.state, game.phase);
-        final center = view.board.cells.firstWhere(
-          (c) => c.position[0] == 0 && c.position[1] == 0,
-        );
-        expect(center.fills, ['red']);
-        expect(center.label, '1');
-        expect(view.board.cells, hasLength(19));
-        expect(view.tray.single.fill, 'red');
-        expect(view.stats.map((s) => s.labelKey), [
-          'statGoals',
-          'statScore',
-          'statMovesShort',
-        ]);
-        expect(view.stats.last.value, '1');
+        expect(understood, [isTrue, isFalse, isFalse, isFalse]);
       },
     );
+
+    test('should_place_the_chosen_stack_when_the_screen_drops_its_slot_on_an_empty_cell', () {
+      final game = _sortGame();
+      final chosen = game.state.offered[2]!;
+      final intent = PlayerIntent.drop(2, const [0, 0]);
+
+      game.submit(presenter.toMove(intent, game.state));
+
+      final view = presenter.present(game.state, game.phase);
+      final center = view.board.cells.firstWhere(
+        (c) => c.position[0] == 0 && c.position[1] == 0,
+      );
+      expect(center.fills, namesOf(chosen));
+      expect(center.label, '${chosen.topBlock.size}');
+      expect(view.board.cells, hasLength(19));
+      expect(view.tray.map((p) => p.slot), [0, 1]);
+      expect(view.stats.map((s) => s.labelKey), [
+        'statGoals',
+        'statScore',
+        'statMovesShort',
+      ]);
+      expect(view.stats.last.value, '1');
+    });
+
+    test('should_show_each_offered_stack_with_all_its_tiles_when_sort_is_presented', () {
+      final game = _sortGame();
+
+      final view = presenter.present(game.state, game.phase);
+
+      expect(view.tray, hasLength(3));
+      for (final piece in view.tray) {
+        final stack = game.state.offered[piece.slot]!;
+        expect(piece.cells, [
+          [0, 0],
+        ]);
+        expect(piece.fills, namesOf(stack));
+        expect(piece.fill, stack.topBlock.color.name);
+      }
+    });
   });
 
   group('FitPresenter', () {
@@ -415,21 +433,5 @@ void main() {
         [1, 0],
       ]);
     });
-  });
-
-  group('SortPresenter gestures', () {
-    test(
-      'should_place_the_offered_stack_when_the_screen_drops_or_lifts_it',
-      () {
-        const presenter = SortPresenter();
-
-        final understood = [
-          presenter.understands(PlayerIntent.drop(0, const [0, 0])),
-          presenter.understands(PlayerIntent.lift(const [0, 0])),
-        ];
-
-        expect(understood, [isTrue, isTrue]);
-      },
-    );
   });
 }

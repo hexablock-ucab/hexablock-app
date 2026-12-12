@@ -94,17 +94,14 @@ void main() {
     expect(view.hintKeys, ['mergeSwipe', 'mergeRule']);
   });
 
-  test(
-    'should_give_the_offered_stack_with_its_hint_when_sort_is_presented',
-    () {
-      final game = _sortGame();
+  test('should_let_the_player_pick_or_drag_a_stack_when_sort_is_presented', () {
+    final game = _sortGame();
 
-      final view = const SortPresenter().present(game.state, game.phase);
+    final view = const SortPresenter().present(game.state, game.phase);
 
-      expect(view.trayUse, TrayUse.given);
-      expect(view.hintKeys, ['sortTapEmpty']);
-    },
-  );
+    expect(view.trayUse, TrayUse.pick);
+    expect(view.hintKeys, ['sortDragStack']);
+  });
 
   test(
     'should_let_the_player_pick_and_rotate_pieces_when_fit_is_presented',
