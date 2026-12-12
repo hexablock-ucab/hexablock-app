@@ -3,6 +3,7 @@ import 'package:hexablock_engine/hexablock_engine.dart';
 import 'board_view.dart';
 import 'figure_shape.dart';
 import 'piece_view.dart';
+import 'result_summary.dart';
 import 'tray_use.dart';
 
 /// One figure of the HUD (spec §6.3): the translation key of its label, its
@@ -37,6 +38,8 @@ class SessionView {
     List<String> hintKeys, {
     this._offersUndo = false,
     this._offersRedo = false,
+    this._summary,
+    int? traySlots,
   }) : _board = board,
        _tray = List.unmodifiable(tray),
        _stats = List.unmodifiable(stats),
@@ -46,7 +49,8 @@ class SessionView {
        _canRedo = canRedo,
        _elapsedSeconds = elapsedSeconds,
        _trayUse = trayUse,
-       _hintKeys = List.unmodifiable(hintKeys);
+       _hintKeys = List.unmodifiable(hintKeys),
+       _traySlots = traySlots ?? tray.length;
 
   final BoardView _board;
   final List<PieceView> _tray;
@@ -60,12 +64,18 @@ class SessionView {
   final List<String> _hintKeys;
   final bool _offersUndo;
   final bool _offersRedo;
+  final ResultSummary? _summary;
+  final int _traySlots;
 
   /// The board.
   BoardView get board => _board;
 
   /// The pieces the player can place.
   List<PieceView> get tray => _tray;
+
+  /// How many slots the tray has, the empty ones included, so a slot keeps
+  /// its place when its piece leaves; the pieces of [tray] when not given.
+  int get traySlots => _traySlots;
 
   /// The statistics of the header.
   List<StatLine> get stats => _stats;
@@ -88,6 +98,9 @@ class SessionView {
 
   /// Whether the game offers redo at all.
   bool get offersRedo => _offersRedo;
+
+  /// What the result sheet says; null until the game is won or lost.
+  ResultSummary? get summary => _summary;
 
   /// The seconds of a timed game.
   int get elapsedSeconds => _elapsedSeconds;

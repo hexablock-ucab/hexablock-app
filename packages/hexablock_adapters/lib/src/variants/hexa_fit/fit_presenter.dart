@@ -87,6 +87,7 @@ class FitPresenter implements IVariantPresenter<FitMove, FitState> {
       0,
       TrayUse.pickAndRotate,
       const [],
+      summary: phase == PhaseKind.won ? _summary(state) : null,
     );
   }
 
@@ -116,6 +117,28 @@ class FitPresenter implements IVariantPresenter<FitMove, FitState> {
       ),
     ];
   }
+
+  // The result sheet: the moves and the time, each against its par.
+  ResultSummary _summary(FitState state) => (
+    titleKey: 'winTitle',
+    leadKey: 'winFitLead',
+    leadArgs: const {},
+    retryKey: 'winAgain',
+    score: null,
+    lines: [
+      HudFigure.plain(
+        'resultMoves',
+        state.moves,
+        noteKey: _level == null ? '' : 'hudPar',
+        noteArgs: {'n': '${_level?.parMoves}'},
+      ),
+      HudFigure.clock(
+        'resultTime',
+        noteKey: _level == null ? '' : 'hudPar',
+        noteArgs: {'n': HudFigure.time(_level?.parSeconds ?? 0)},
+      ),
+    ],
+  );
 
   /// The piece on [cell], or -1 when the cell holds none, so the move is
   /// refused by its own validation.

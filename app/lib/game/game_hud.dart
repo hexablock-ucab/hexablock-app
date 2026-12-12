@@ -6,10 +6,12 @@ import 'package:material_ui/material_ui.dart';
 import '../common/onix/onix_buttons.dart';
 import '../common/onix/onix_icons.dart';
 import '../common/onix/onix_number.dart';
+import '../common/onix/rolling_figure.dart';
 import '../common/onix/sync_icon.dart';
 import '../l10n/app_strings.dart';
 import '../screen_keys.dart';
 import '../theme/hexablock_theme.dart';
+import '../theme/onix_motion.dart';
 import '../theme/onix_type.dart';
 
 /// The game bar of 52 (spec §6.3, §2.4): back to home, the game name and
@@ -156,6 +158,8 @@ class FiguresRow extends StatelessWidget {
     required this.figures,
     required this.seconds,
     required this.best,
+    this.rollTime = OnixMotion.roll,
+    this.valueKeys = const {},
     super.key,
   });
 
@@ -168,10 +172,17 @@ class FiguresRow extends StatelessWidget {
   /// The best score stored for this game.
   final int best;
 
+  /// How long the score counts up to a new value.
+  final Duration rollTime;
+
+  /// A key for the value of the figures of some shapes, so the orbs find
+  /// where they go.
+  final Map<FigureShape, Key> valueKeys;
+
   @override
   Widget build(BuildContext context) => Padding(
     key: ScreenKeys.hudFigures,
-    padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+    padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
     child: SizedBox(
       height: 62,
       child: Row(
@@ -180,7 +191,13 @@ class FiguresRow extends StatelessWidget {
           for (var i = 0; i < figures.length; i++) ...[
             if (i > 0) const SizedBox(width: 8),
             Expanded(
-              child: _Figure(figures[i], seconds: seconds, best: best),
+              child: _Figure(
+                figures[i],
+                seconds: seconds,
+                best: best,
+                rollTime: rollTime,
+                valueKey: valueKeys[figures[i].shape],
+              ),
             ),
           ],
         ],
@@ -190,11 +207,19 @@ class FiguresRow extends StatelessWidget {
 }
 
 class _Figure extends StatelessWidget {
-  const _Figure(this.figure, {required this.seconds, required this.best});
+  const _Figure(
+    this.figure, {
+    required this.seconds,
+    required this.best,
+    required this.rollTime,
+    required this.valueKey,
+  });
 
   final StatLine figure;
   final int seconds;
   final int best;
+  final Duration rollTime;
+  final Key? valueKey;
 
   @override
   Widget build(BuildContext context) {
@@ -263,38 +288,43 @@ class _Figure extends StatelessWidget {
       case FigureShape.goal:
         final done = int.tryParse(figure.value) ?? 0;
         return [
-          _Value(
-            TextSpan(
-              text: figure.value,
-              children: [
-                TextSpan(
-                  text: ' / ${figure.total}',
-                  style: value.copyWith(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w400,
-                    color: colors.color('text-muted'),
+          Punch(
+            key: valueKey,
+            trigger: done,
+            child: _Value(
+              TextSpan(
+                text: figure.value,
+                children: [
+                  TextSpan(
+                    text: ' / ${figure.total}',
+                    style: value.copyWith(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w400,
+                      color: colors.color('text-muted'),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
+              value,
             ),
-            value,
           ),
           _Segments(done: done, goal: figure.total),
         ];
       case FigureShape.clock:
-        return [
-          _Value(
-            TextSpan(
-              text:
-                  '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}',
-            ),
-            value,
-          ),
-        ];
+        return [_Value(TextSpan(text: onixTime(seconds)), value)];
       case FigureShape.best:
         final score = int.tryParse(figure.value) ?? 0;
         return [
           _Value(TextSpan(text: onixNumber(math.max(best, score))), value),
+        ];
+      case FigureShape.score:
+        return [
+          RollingFigure(
+            int.tryParse(figure.value) ?? 0,
+            key: valueKey,
+            style: value,
+            time: rollTime,
+          ),
         ];
       case FigureShape.plain:
         final number = int.tryParse(figure.value);
@@ -352,7 +382,10 @@ class _Segments extends StatelessWidget {
             for (var i = 0; i < count; i++) ...[
               if (i > 0) const SizedBox(width: 3),
               Expanded(
-                child: DecoratedBox(
+                child: AnimatedContainer(
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : OnixMotion.hudStar,
                   decoration: BoxDecoration(
                     color: i < filled
                         ? colors.color('star')

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'account/account_screen.dart';
 import 'common/how_to_play.dart';
+import 'common/onix/onix_route.dart';
 import 'common/onix/sync_icon.dart';
 import 'common/pause_menu.dart';
 import 'game/game_screen.dart';
@@ -14,6 +15,7 @@ import 'game/level_select_screen.dart';
 import 'home/home_screen.dart';
 import 'l10n/app_strings.dart';
 import 'leaderboard/leaderboard_screen.dart';
+import 'platform/game_feedback.dart';
 import 'rendering/board_renderer.dart';
 import 'settings/settings_screen.dart';
 import 'theme/hexablock_theme.dart';
@@ -36,6 +38,7 @@ class HexaBlockApp extends StatefulWidget {
     this.levelSelectHints = const {},
     this.howTo = const {},
     this.timedGameIds = const {},
+    this.rowGameIds = const {},
     super.key,
   });
 
@@ -47,6 +50,10 @@ class HexaBlockApp extends StatefulWidget {
 
   /// Game ids whose per-level leaderboard displays elapsed time.
   final Set<String> timedGameIds;
+
+  /// The games that clear whole rows of cells, whose board frames the rows a
+  /// held piece would fill.
+  final Set<String> rowGameIds;
 
   /// The preferences.
   final SettingsViewModel settings;
@@ -85,6 +92,9 @@ class HexaBlockApp extends StatefulWidget {
 
 class _HexaBlockAppState extends State<HexaBlockApp> {
   final GlobalKey<NavigatorState> _navigator = GlobalKey<NavigatorState>();
+  late final GameFeedback _feedback = GameFeedback(
+    hapticsOn: () => widget.settings.current.hapticsOn,
+  );
 
   @override
   void initState() {
@@ -104,7 +114,7 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
 
   Future<void> _push(Widget screen) async {
     await _navigator.currentState?.push(
-      MaterialPageRoute<void>(builder: (_) => screen),
+      OnixRoute<void>(builder: (_) => screen),
     );
   }
 
@@ -154,9 +164,11 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
     int? levelNumber,
     bool continueSaved = false,
   }) async {
+    _feedback.give(GameMoment.screen);
     await _push(
       GameScreen(
         viewModel: widget.game,
+        feedback: _feedback,
         renderer: widget.renderers[gameId] ?? widget.renderer,
         topology: widget.topology,
         gameId: gameId,
@@ -164,12 +176,13 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
         levelId: levelId,
         levelNumber: levelNumber,
         continueSaved: continueSaved,
-        symbols: widget.settings.current.tileSymbols,
+        settings: widget.settings,
         howTo: widget.howTo[gameId],
         showHowToFirst: !widget.settings.current.hasSeenHowTo(gameId),
         onHowToShown: () => unawaited(widget.settings.markHowToSeen(gameId)),
         onOpenSettings: () => unawaited(_openSettings()),
         best: _bestScoreOf(gameId),
+        framesRows: widget.rowGameIds.contains(gameId),
         syncLook: () => syncLookOf(
           signedIn: widget.home.account.isSignedIn,
           syncing: widget.home.isSyncing,
@@ -223,6 +236,7 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
         hintKey: widget.levelSelectHints[game.gameId] ?? '',
         viewModel: widget.levelSelect,
         howTo: widget.howTo[game.gameId],
+        settings: widget.settings,
         onContinueSaved: () async {
           await _openGameSession(
             gameId: game.gameId,

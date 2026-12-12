@@ -106,6 +106,18 @@ abstract final class OnixMotion {
   /// Sync icon full 360° rotation loop (§6.3, 1200 ms).
   static const Duration syncSpin = Duration(milliseconds: 1200);
 
+  /// Shortest life of a particle (420 ms).
+  static const Duration burst = Duration(milliseconds: 420);
+
+  /// How much longer a particle may live (200 ms).
+  static const Duration burstSpread = Duration(milliseconds: 200);
+
+  /// Life of the sparks around a merged tile (380 ms).
+  static const Duration spark = Duration(milliseconds: 380);
+
+  /// Score roll of a placed piece in Lines (300 ms).
+  static const Duration rollPlaced = Duration(milliseconds: 300);
+
   /// Periodic HUD timer refresh interval (1 s).
   static const Duration clockTick = Duration(seconds: 1);
 
@@ -140,6 +152,9 @@ abstract final class OnixMotion {
   /// Stagger between cells settling in Lines (15 ms).
   static const Duration lineLandStagger = Duration(milliseconds: 15);
 
+  /// Pause between the seat and the line clear in Lines (120 ms).
+  static const Duration lineWait = Duration(milliseconds: 120);
+
   /// Additive flash before clearing lines (80 ms).
   static const Duration lineFlash = Duration(milliseconds: 80);
 
@@ -168,6 +183,12 @@ abstract final class OnixMotion {
   static const Duration labelOut = Duration(milliseconds: 260);
 
   // ── Hexa Merge (§4.2, §6.6) ────────────────────────────────────────────────
+
+  /// Reduced-motion Merge slide, without stretch (80 ms).
+  static const Duration mReducedSlide = Duration(milliseconds: 80);
+
+  /// Reduced-motion merge flash and new-tile fade-in (120 ms).
+  static const Duration mReducedFade = Duration(milliseconds: 120);
 
   /// Tile slide duration (120 ms).
   static const Duration mSlide = Duration(milliseconds: 120);
@@ -211,6 +232,9 @@ abstract final class OnixMotion {
   static const Duration fSheen = Duration(milliseconds: 280);
 
   /// Pause before the completion wave (150 ms).
+  /// Reduced-motion light of a completed Fit figure (200 ms).
+  static const Duration fReducedWave = Duration(milliseconds: 200);
+
   static const Duration fWaitWin = Duration(milliseconds: 150);
 
   /// Stagger per column in the completion wave (30 ms).
@@ -230,11 +254,21 @@ abstract final class OnixMotion {
   /// Single result star entrance (320 ms).
   static const Duration starIn = Duration(milliseconds: 320);
 
+  /// Life of the sparks of a result star (420 ms).
+  static const Duration starSpark = Duration(milliseconds: 420);
+
   /// Stagger between result stars (260 ms).
   static const Duration starStagger = Duration(milliseconds: 260);
 
   /// Score count-up duration in the result sheet (900 ms).
   static const Duration scoreCount = Duration(milliseconds: 900);
+
+  /// Pause before a lost Merge game ends (400 ms).
+  static const Duration mLoseWait = Duration(milliseconds: 400);
+
+  /// Pull of the particles and sparks, in px/s² halved as in the
+  /// prototype's `260·t²`.
+  static const double gravity = 260;
 
   /// Defeat dim veil fade-in over stage (500 ms).
   static const Duration loseDim = Duration(milliseconds: 500);

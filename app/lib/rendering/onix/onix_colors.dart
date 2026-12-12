@@ -47,6 +47,9 @@ class OnixColors {
   /// Ivory: the ink of dark tiles.
   static const Color ivory = Color(0xFFF3EEE4);
 
+  /// Gold: the streak under a combo label and the points of a clear.
+  static const Color gold = Color(0xFFD6B983);
+
   /// Graphite: the ink of light tiles.
   static const Color graphite = Color(0xFF15161A);
 

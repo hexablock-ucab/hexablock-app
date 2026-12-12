@@ -102,17 +102,20 @@ package "hexablock_engine / variants/hexa_sort" {
     --
     {static} +start(board : Board<ColorStack>, source : IPieceSource<ColorStack>) : SortState
     +board() : Board<ColorStack>
-    +offered() : ColorStack
+    +offered() : Map<int, ColorStack>
+    +tray() : Tray<ColorStack>
+    +hasStackAt(slot : int) : bool
     +goals() : int
     +moves() : int
     +score() : int
     +tilesRemovedLastMove() : int
     +canPlaceAt(at : Coordinate) : bool
     +hasEmptyCell() : bool
-    +withStackPlaced(at : Coordinate) : SortState {exception InvalidValueError}
+    +withStackPlaced(slot : int, at : Coordinate) : SortState {exception InvalidValueError}
+    +withTrayRefilled() : SortState
     +withCascade(board : Board<ColorStack>, removed : List<TopBlock>) : SortState
     +withPointsAdded(points : int) : SortState {exception InvalidValueError}
-    {static} +restore(board : Board<ColorStack>, offered : ColorStack, source : IPieceSource<ColorStack>, goals : int, moves : int, score : int) : SortState {exception InvalidValueError}
+    {static} +restore(board : Board<ColorStack>, tray : Tray<ColorStack>, source : IPieceSource<ColorStack>, goals : int, moves : int, score : int) : SortState {exception InvalidValueError}
     +sourceCursor() : int
   }
   class HexaSortRules << (▲,#D4A300) >> #FFF4C2 {
@@ -153,12 +156,12 @@ package "hexablock_engine / variants/hexa_sort" {
   }
   class StackTransferred << (▲,#D4A300) Event >> #FFF4C2 {
     --
-    +StackTransferred(from : Coordinate, to : Coordinate)
+    +StackTransferred(from : Coordinate, to : Coordinate, tiles : int)
     +kind() : String
   }
   class BlockRemoved << (▲,#D4A300) Event >> #FFF4C2 {
     --
-    +BlockRemoved(at : Coordinate)
+    +BlockRemoved(at : Coordinate, tiles : int)
     +kind() : String
   }
 }
@@ -226,6 +229,7 @@ package "hexablock_engine / core/board" {
 }
 package "hexablock_engine / core/pieces" {
   class SeededPieceSource<TPiece> << (▲,#D4A300) >> #FFF4C2
+  class Tray<TPiece> << (▲,#D4A300) >> #FFF4C2
   interface IPieceSource<TPiece> << (▲,#D4A300) interface >> #FFF4C2
   interface IPieceRecipe<TPiece> << (▲,#D4A300) interface >> #FFF4C2
 }
@@ -264,6 +268,7 @@ hide BoardBuilder members
 hide SeededPieceSource members
 hide TopologyRegistry members
 hide Board members
+hide Tray members
 hide IPieceSource members
 hide IGameRules members
 hide IScoringPolicy members
@@ -297,7 +302,7 @@ SortLevelBuilder --> "1" TopologyRegistry : topologies
 SortLevelBuilder --> SortLevel : creates >
 ColorStack --> TopBlock : creates >
 SortState --> "1" Board : board
-SortState --> "1" ColorStack : offered
+SortState o--> "1" Tray : tray
 SortState --> "1" IPieceSource : source
 SortState o--> "*" TopBlock : lastRemoved
 HexaSortRules ..|> IGameRules : <TCell -> ColorStack, TMove -> SortMove, TState -> SortState>

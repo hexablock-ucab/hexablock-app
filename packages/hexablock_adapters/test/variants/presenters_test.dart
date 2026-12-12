@@ -114,6 +114,19 @@ void main() {
       expect(understood, isFalse);
     });
 
+    test('should_still_offer_three_slots_when_a_piece_left_the_tray', () {
+      final game = _linesGame();
+      final slot = presenter.present(game.state, game.phase).tray.first.slot;
+
+      game.submit(
+        presenter.toMove(PlayerIntent.drop(slot, [0, 0]), game.state),
+      );
+
+      final view = presenter.present(game.state, game.phase);
+      expect(view.tray, hasLength(2));
+      expect(view.traySlots, 3);
+    });
+
     test(
       'should_place_the_tray_piece_when_the_player_drops_it_on_the_board',
       () {
@@ -146,49 +159,133 @@ void main() {
     );
   });
 
-  group('SortPresenter', () {
-    const presenter = SortPresenter();
+  group('The end of an endless game', () {
+    test('should_tell_the_best_score_when_no_lines_piece_fits', () {
+      final game = _linesGame();
+      final presenter = LinesPresenter(HexTopology());
 
-    test('should_understand_the_tap_when_the_player_plays_sort', () {
-      final intent = PlayerIntent.tap([0, 0]);
+      final summary = presenter.present(game.state, PhaseKind.lost).summary!;
 
-      final understood = presenter.understands(intent);
-
-      expect(understood, isTrue);
-    });
-
-    test('should_ignore_a_swipe_when_the_player_plays_sort', () {
-      final intent = PlayerIntent.swipe(0);
-
-      final understood = presenter.understands(intent);
-
-      expect(understood, isFalse);
+      expect(summary.leadKey, 'linesOverLead');
+      expect(summary.retryKey, 'overNewGame');
+      expect(summary.lines.single.shape, FigureShape.best);
     });
 
     test(
-      'should_place_the_offered_stack_when_the_player_taps_an_empty_cell',
+      'should_tell_the_highest_tile_when_no_merge_swipe_changes_the_board',
       () {
-        final game = _sortGame();
-        final intent = PlayerIntent.tap([0, 0]);
+        final game = _mergeGame();
+        const presenter = MergePresenter();
 
-        game.submit(presenter.toMove(intent, game.state));
+        final summary = presenter.present(game.state, PhaseKind.lost).summary!;
 
-        final view = presenter.present(game.state, game.phase);
-        final center = view.board.cells.firstWhere(
-          (c) => c.position[0] == 0 && c.position[1] == 0,
-        );
-        expect(center.fills, ['red']);
-        expect(center.label, '1');
-        expect(view.board.cells, hasLength(19));
-        expect(view.tray.single.fill, 'red');
-        expect(view.stats.map((s) => s.labelKey), [
-          'hudBlocks',
-          'hudScore',
-          'hudMoves',
+        expect(summary.leadKey, 'mergeOverLead');
+        expect(summary.lines.map((line) => line.labelKey), [
+          'resultHighest',
+          'resultBest',
         ]);
-        expect(view.stats.last.value, '1');
       },
     );
+  });
+
+  group('SortPresenter', () {
+    const presenter = SortPresenter();
+
+    List<String> namesOf(ColorStack stack) => [
+      for (final color in stack.tiles) color.name,
+    ];
+
+    test(
+      'should_understand_only_a_dropped_stack_when_the_player_plays_sort',
+      () {
+        final intents = [
+          PlayerIntent.drop(1, const [0, 0]),
+          PlayerIntent.tap(const [0, 0]),
+          PlayerIntent.lift(const [0, 0]),
+          PlayerIntent.swipe(0),
+        ];
+
+        final understood = intents.map(presenter.understands).toList();
+
+        expect(understood, [isTrue, isFalse, isFalse, isFalse]);
+      },
+    );
+
+    test('should_place_the_chosen_stack_when_the_screen_drops_its_slot_on_an_empty_cell', () {
+      final game = _sortGame();
+      final chosen = game.state.offered[2]!;
+      final intent = PlayerIntent.drop(2, const [0, 0]);
+
+      game.submit(presenter.toMove(intent, game.state));
+
+      final view = presenter.present(game.state, game.phase);
+      final center = view.board.cells.firstWhere(
+        (c) => c.position[0] == 0 && c.position[1] == 0,
+      );
+      expect(center.fills, namesOf(chosen));
+      expect(center.label, '${chosen.topBlock.size}');
+      expect(view.board.cells, hasLength(19));
+      expect(view.tray.map((p) => p.slot), [0, 1]);
+      expect(view.stats.map((s) => s.labelKey), [
+        'hudBlocks',
+        'hudScore',
+        'hudMoves',
+      ]);
+      expect(view.stats.last.value, '1');
+    });
+
+    test('should_show_each_offered_stack_with_all_its_tiles_when_sort_is_presented', () {
+      final game = _sortGame();
+
+      final view = presenter.present(game.state, game.phase);
+
+      expect(view.tray, hasLength(3));
+      for (final piece in view.tray) {
+        final stack = game.state.offered[piece.slot]!;
+        expect(piece.cells, [
+          [0, 0],
+        ]);
+        expect(piece.fills, namesOf(stack));
+        expect(piece.fill, stack.topBlock.color.name);
+      }
+    });
+
+    test('should_sum_the_level_up_when_the_goal_is_met', () {
+      final game = _sortGame();
+      final leveled = presenter.forLevel(_sortLevel());
+
+      final summary = leveled.present(game.state, PhaseKind.won).summary!;
+
+      expect(summary.titleKey, 'winTitle');
+      expect(summary.leadKey, 'winSortLeadOne');
+      expect(summary.score, 0);
+      expect(summary.lines.map((line) => line.labelKey), [
+        'resultMoves',
+        'resultBlocks',
+        'winThreeStarsWith',
+      ]);
+      expect(summary.lines.last.noteArgs, {'n': 10});
+    });
+
+    test('should_tell_the_missing_block_when_the_board_fills_up', () {
+      final game = _sortGame();
+      final leveled = presenter.forLevel(_sortLevel());
+
+      final summary = leveled.present(game.state, PhaseKind.lost).summary!;
+
+      expect(summary.titleKey, 'sortLoseTitle');
+      expect(summary.leadKey, 'sortLoseLeadOne');
+      expect(summary.retryKey, 'overRetry');
+    });
+
+    test('should_have_no_summary_when_the_game_still_plays', () {
+      final game = _sortGame();
+      final leveled = presenter.forLevel(_sortLevel());
+
+      final view = leveled.present(game.state, PhaseKind.playing);
+
+      expect(view.summary, isNull);
+    });
 
     test('should_show_the_blocks_goal_the_next_star_and_the_stars_in_play_when_the_level_is_known', () {
       final game = _sortGame();
@@ -198,7 +295,7 @@ void main() {
 
       expect(_figures(view), [
         ['hudBlocks', FigureShape.goal, '0', 1, 0, '', <String, Object>{}],
-        ['hudScore', FigureShape.plain, '0', 0, 0, '', <String, Object>{}],
+        ['hudScore', FigureShape.score, '0', 0, 0, '', <String, Object>{}],
         [
           'hudMoves',
           FigureShape.plain,
@@ -206,7 +303,7 @@ void main() {
           0,
           0,
           'hudNextStar',
-          {'k': 3, 'n': 11},
+          {'k': 3, 'n': 10},
         ],
         ['hudStars', FigureShape.stars, '3', 0, 0, '', <String, Object>{}],
       ]);
@@ -499,21 +596,5 @@ void main() {
         [1, 0],
       ]);
     });
-  });
-
-  group('SortPresenter gestures', () {
-    test(
-      'should_place_the_offered_stack_when_the_screen_drops_or_lifts_it',
-      () {
-        const presenter = SortPresenter();
-
-        final understood = [
-          presenter.understands(PlayerIntent.drop(0, const [0, 0])),
-          presenter.understands(PlayerIntent.lift(const [0, 0])),
-        ];
-
-        expect(understood, [isTrue, isTrue]);
-      },
-    );
   });
 }

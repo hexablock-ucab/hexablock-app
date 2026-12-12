@@ -39,18 +39,25 @@ class SortTestApi {
 
   /// A game of a level of [radius] and [goal] resumed on a board that holds
   /// [stacks] (keyed by `(q, r)`), through [GameAssembler.resumeGame]. The
-  /// tray offers [offered] first and then each stack of [next], so a rule
-  /// test controls every stack.
+  /// tray offers [offered] in slot 0 and [alsoOffered] in slots 1 and 2, and
+  /// then the stacks of [next], so a rule test controls every stack.
   factory SortTestApi.onBoard(
     Map<(int, int), String> stacks, {
     String offered = 'v',
-    List<String> next = const ['v'],
+    List<String> alsoOffered = const ['v', 'v'],
+    List<String> next = const ['v', 'v', 'v'],
     int radius = 2,
     int goal = 1,
   }) => SortTestApi._(
     const GameAssembler().resumeGame(
       SortMother.factory(SortMother.level(radius: radius, goal: goal)),
-      SortMother.state(stacks, offered: offered, next: next, radius: radius),
+      SortMother.state(
+        stacks,
+        offered: offered,
+        alsoOffered: alsoOffered,
+        next: next,
+        radius: radius,
+      ),
     ),
   );
 
@@ -65,20 +72,25 @@ class SortTestApi {
 
   // Given.
 
-  /// The offered stacks placed on the cells of [cells] (`(q, r)`), in order.
+  /// The stack of the first slot that holds one placed on each cell of
+  /// [cells] (`(q, r)`), in order.
   SortTestApi givenStacksPlaced(List<(int, int)> cells) {
     for (final (q, r) in cells) {
-      _engine.submit((at: SortMother.at(q, r)));
+      final slot = _state.offered.keys.first;
+      _engine.submit((slot: slot, at: SortMother.at(q, r)));
     }
     return this;
   }
 
   // When.
 
-  /// Places the offered stack on `(q, r)`; answers whether it was accepted.
-  bool whenPlacing(int q, int r) => _engine.submit((at: SortMother.at(q, r)));
+  /// Places the stack of [slot] on `(q, r)`; answers whether it was
+  /// accepted.
+  bool whenPlacing(int q, int r, {int slot = 0}) =>
+      _engine.submit((slot: slot, at: SortMother.at(q, r)));
 
-  /// Places the offered stack on each cell of [cells] (`(q, r)`), in order.
+  /// Places the stack of the first slot that holds one on each cell of
+  /// [cells] (`(q, r)`), in order.
   void whenPlayingSequence(List<(int, int)> cells) => givenStacksPlaced(cells);
 
   /// Asks the game's progress model whether [outcome] earns a result.
@@ -102,8 +114,8 @@ class SortTestApi {
   /// The stack on `(q, r)` as letters, or null when the cell is empty.
   String? thenStackAt(int q, int r) => thenBoard[(q, r)];
 
-  /// The stack the tray offers, as letters.
-  String get thenOffered => SortMother.lettersOf(_state.offered);
+  /// The stacks the tray offers, as letters keyed by slot.
+  Map<int, String> get thenTray => SortMother.offeredIn(_state.offered);
 
   /// Whether the board has an empty cell left.
   bool get thenHasEmptyCell => _state.hasEmptyCell;
@@ -135,6 +147,11 @@ class SortTestApi {
   List<List<(int, int)>> get thenLastEventCells => [
     for (final event in _listener.changes.last.events)
       [for (final at in event.cells) (at.component(0), at.component(1))],
+  ];
+
+  /// How many tiles each event of the last change moved or removed, in order.
+  List<int> get thenLastEventAmounts => [
+    for (final event in _listener.changes.last.events) event.amount,
   ];
 
   /// The rejection key of the last change; empty when it was applied.

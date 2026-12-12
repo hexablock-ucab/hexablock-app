@@ -86,6 +86,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-08 | [Client API branch updated with `main`](#2026-12-08--client-api-branch-updated-with-main-oddtasks0023-api-client-syncmd) |
 | 2026-12-08 | [Review and merge of #47, #51, #52 and #46, and the diagram images](#2026-12-08--review-and-merge-of-47-51-52-and-46-and-the-diagram-images-oddtasks0029-render-diagramsmd) |
 | 2026-12-10 | [Ónix UI Block A: design tokens, Geist font and motion constants](#2026-12-10--ónix-ui-block-a-design-tokens-geist-font-and-motion-constants-oddtasks0030-onix-block-amd) |
+| 2026-12-10 | [Hexa Sort offers three stacks in a generic tray](#2026-12-10--hexa-sort-offers-three-stacks-in-a-generic-tray-oddtasks0031-sort-three-stacksmd) |
 
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
@@ -910,6 +911,81 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** `dart format --output=none --set-exit-if-changed .`, `flutter analyze --fatal-infos`, the tests of the four packages (engine 321, application 111, adapters 125, app 125), `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, `node tool/class-model/generate.mjs --check`, `node tool/generate-ui.mjs --check`, `node --test "tool/**/*.test.mjs"`, on Flutter 3.47.8 in Docker; captures of the web build next to the prototype at 390 × 844 and 360 × 640 in `docs/ui/compare/onix-c/`. The class diagram images were not rendered again (PlantUML is not installed); their sources are.
 - **Lessons:** A font without a glyph fails silently in a screenshot and never in a widget test; compare captures, not only keys. Giving the presenter the shape of each figure keeps the screen free of variant conditions while each game shows different columns.
 
+### 2026-12-12 — Ónix UI Block D, steps 9 to 13: gestures and animations ([odd/tasks/0033-onix-block-d.md](odd/tasks/0033-onix-block-d.md))
+
+- **Author:** Valentina Maza, relaying Eduard Velasco's prompt 5 of 6
+- **Tool / model:** Claude Code — Claude Opus 5.5
+- **Task:** Build block D of §15 on `feat/onix-d`, from `feat/onix-c` with the three Sort stacks merged: the common drag and the move sequences of the four games (spec §7.1 to §7.5). At the team's request the block stops after step 13; steps 14, 15, 17, 19 and 20 go to a teammate.
+- **Prompt (verbatim, Spanish):**
+  > PROMPT 5 de 6 (gestos y animaciones) — Antes de empezar, prepara el entorno tú mismo: junto a este repositorio deben estar hexablock-api y hexablock-workspace (si falta alguno, clónalo de https://github.com/hexablock-ucab/<nombre>). En hexablock-workspace haz git fetch, git checkout docs/trabajo-nocturno-2026-12-01 y git pull; si tiene cambios sin guardar, no los toques y avísame. Si falta alguna herramienta (Flutter, un navegador), instálala o dime qué hace falta. Después lee ../hexablock-workspace/prompts/2026-12-10/UI-onix.md y ejecuta el bloque D (pasos 9 a 15, 17, 19 y 20) con las reglas de su sección «Prompt», incluida la de fidelidad. Rama feat/onix-d, creada desde feat/onix-c. Antes haz merge de la rama de las tres pilas de Sort. Cada animación debe tener la secuencia, duración, curva y efectos del prototipo: grábala o captura fotogramas en ambos y compáralos. Haz commit y push al cerrar cada paso. No uses AskUserQuestion ni subagentes.
+  >
+  > Follow-ups (Spanish): «continua intenta ser rapido y optimizar los tokens pero hacer todo bien»; «please continue, dont ask me fro more acces you have all of them and all the permits, beacuse i need to go out and finish this pr fro today»; «i think we can leave it until step 12 and make a pr and i wil teal my team mate to continue with the other steps because this is taking too long».
+- **Result:** A red test before each behavior change, then the implementation:
+  - Step 9: the held piece lifts, marks its target and settles or goes back like the prototype (`DragMarksPainter`, `IBoardRenderer.liftScale`/`liftRise`).
+  - Step 10: `GameEvent` gains a generic `amount`; Sort reports each transfer and removal with its tiles, and `StackCascade` replays them tile by tile with the prototype's arcs, light and shrink.
+  - Step 11: `LinesCleared.amount` is the number of lines; `LineClear` plays the seat, the flash, the wave by rings of the topology, the combo shake and the «Combo ×L» / «Racha ×s» label.
+  - Step 12: `SlideMergeRule.slide` answers where every tile went and `HexaMergeRules` publishes `TilesSlid`; `MergeSlide` plays the slide with stretch, the pulses smallest first with the number swap, and the new tile; undo fades the board.
+  - Step 13: `FitMotion` and `FitWave`: the tray piece turns back from 60°, the drop snaps in 140 ms, the sheen crosses the piece, and a complete figure rises column by column.
+  - `HB_SLOW_MOTION` (a `--dart-define`, 1 by default) slows a build down to capture mid-animation frames.
+- **Team modifications:** Pending review on the pull request.
+- **Errors and corrections:**
+  - A red test expected 2810 ms for the Sort cascade from a wrong sum; the right total is 2660 ms, said in the commit.
+  - Flutter's `Curves.easeOutCubic` is a Bézier, not the exact cubic, so a test that compared to 1e-9 was loosened to 1e-3.
+  - Literal durations outside `OnixMotion` were caught by `check-architecture.mjs` and moved there.
+  - Captures at normal speed missed 260 ms flights; the prototype was slowed in a scratch copy and the app with `HB_SLOW_MOTION=8`.
+- **Verification:** `dart format`, `flutter analyze --fatal-infos`, `node tool/run-tests.mjs`, `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, `node tool/class-model/generate.mjs --check`, on Flutter 3.47.8 in Docker. Frame-by-frame comparison at 390 only for the Sort transfer; the rest is checked by the timeline tests (see the task's remaining differences).
+- **Lessons:** Replaying the effects the engine already returns keeps every animation free of rules; when the engine knew more than it said (where a tile slid), saying it generically was enough. A timeline as a pure class (`frameAt(t)`) can be tested without pumping widgets.
+
+### 2026-12-12 — Ónix UI Block D, steps 14, 15, 17, 19 and 20: sheets, effects, reduced motion, haptics, symbols ([odd/tasks/0033-onix-block-d.md](odd/tasks/0033-onix-block-d.md))
+
+- **Author:** Eduard Velasco
+- **Tool / model:** Claude Code — Claude Opus 5.5
+- **Task:** Finish block D of §15 on `feat/onix-d` from where steps 9 to 13 left it, with the trays and stages of the four games as the prototype draws them.
+- **Prompt (verbatim, Spanish; written by Eduard's orchestrating Claude Code session on his instructions):**
+  > Background: HexaBlock app (Flutter) se entrega el lunes 14-12-2026. Valentina Maza dejó el bloque D de la interfaz Ónix (PR #59, rama feat/onix-d) hecho hasta el paso 13 y con el paso 14 empezado y sin probar en la rama wip/onix-d-step-14. Eduard Velasco (admin) pide terminar D y luego hacer el bloque E (prompt 6). Eduard no estará disponible durante horas: no te detengas a pedir aprobación; decide con la especificación y deja dudas escritas en el PR y la tarea ODD.
+  > >
+  > > Task: Lee C:\Users\Usuario\.claude\CLAUDE.md, el AGENTS.md del repo, C:\Users\Usuario\Documents\Proyectos\hexablock\hexablock-workspace\prompts\2026-12-10\UI-onix.md (seccion 'Prompt': las reglas de fidelidad al prototipo son obligatorias), C:\Users\Usuario\Documents\Proyectos\hexablock\hexablock-workspace\design\ESPECIFICACION-IMPLEMENTACION.md entera, el prototipo C:\Users\Usuario\Documents\Proyectos\hexablock\hexablock-workspace\design\2026-12-08-direcciones\claude\ronda-2.html y odd/tasks/0033-onix-block-d.md de la rama feat/onix-d (con su lista de diferencias pendientes).
+  > >
+  > > PARTE 1, terminar el BLOQUE D. Estas en un worktree propio de hexablock-app: no cambies la rama del checkout principal. Haz `git fetch origin`; revisa feat/onix-d y wip/onix-d-step-14 (el wip trae el paso 14 empezado y sin probar). Trabaja sobre feat/onix-d: integra el wip (cherry-pick o merge), haz que el paso 14 funcione y tenga pruebas, y completa los pasos 14 (hojas: pausa, como jugar, resultados al ganar/perder con estrellas escalonadas y puntos que cuentan, aviso), 15 (capa de efectos: particulas, orbes, '+N', rotulos como 'Combo x2'), 17 (movimiento reducido), 19 (haptica) y 20 (simbolos), mas lo que la tarea ODD marca pendiente y las diferencias que listo Valentina: comparar a 360 (no solo 390), Fit deshacer/rehacer con movimiento en linea recta, Merge anillo de fusiones de 256 o mas, y la BANDEJA de Hexa Sort: tres pilas sueltas sobre una bandeja redondeada, sin tarjetas de Material y del tamano de las piezas del tablero, como en el prototipo (6.4); idem bandejas de los demas juegos. Cada paso: commit rojo test(...) primero, un commit por paso, push a origin feat/onix-d tras cada paso (git push origin HEAD:feat/onix-d; si no es avance rapido, reconcilia con cuidado, nunca force push). Antes de cada push: flutter analyze --fatal-infos, dart format, pruebas y chequeos de tool/ (entorno Docker hb-flutter si es el del repo, como en la tarea 0033). Al cerrar D: marca T0 a T11 en la tarea ODD, actualiza el cuerpo del PR #59 (gh pr edit) con capturas lado a lado a 390 y 360 y la lista honesta de diferencias restantes, entrada de AI_USAGE.md con el prompt copiado tal cual.
+  > >
+  > > PARTE 2, BLOQUE E (pasos 18 y 16) solo cuando D este completo y su CI en verde: rama feat/onix-e desde origin/feat/onix-d (worktree propio), mismas reglas del prompt UI-onix.md con letra E y pasos 18 (sonido: recetas, archivos, AudioManager, creditos) y 16 (FR-70 en los dos requirements.md = tambien en hexablock-api, par de PR, y la pista a los 6 s); tarea ODD siguiente numero libre; PR en borrador con base feat/onix-d. Para FR-70 en la api usa un worktree aparte de hexablock-api desde origin/main y abre PR sin fusionar, con el mismo slug.
+  > >
+  > > REGLAS DURAS: git add con rutas concretas (nunca -A); nunca --no-verify ni LEFTHOOK_EXCLUDE ni debilitar CI/hooks/pruebas; no fuerces push; no apruebes ni fusiones ningun PR; no envies mensajes; no toques otras ramas ni otras sesiones. Si hay un fallo de red o de cupo, reintenta con espera y deja el estado en la tarea ODD y el PR. Resumen final corto: pasos hechos, diferencias, PRs y CI.
+  >
+  > Follow-ups: «Cuida el consumo sin bajar la calidad ni saltar pasos: recorta la salida de pruebas y analyze (tail o solo fallos), corre las pruebas afectadas mientras trabajas y la suite completa antes de cada commit, lee por rangos, sin subagentes, y capturas a escala reducida cuando alcance para comparar.»; «Decisión del usuario: deja las comparaciones cuadro por cuadro de las animaciones (no compiles en cámara lenta ni captures secuencias). Se mantienen las pruebas de tiempos y curvas y las capturas fijas a 390 y 360 contra el prototipo; las animaciones las revisará el usuario jugando en el teléfono. Anótalo en el documento de la tarea y en las diferencias pendientes del PR.»
+- **Result:** A red test before each step, then the implementation:
+  - Step 14: pause, how to play, results and notices on the Ónix sheets, with staggered stars and a score that counts.
+  - Stages and trays: `StageLayout` places each game like the prototype, with loose pieces on one rounded tray.
+  - Step 15: `StageEffects` draws particles, orbs and «+N»; each motion gives its moments as `MotionCue`s, and the HUD waits for the orbs.
+  - Step 17: the reduced column of table 8, with a widget test per game, and the screen change of `ui.pantalla`.
+  - Step 19: `GameFeedback` with one haptic per moment, off with «Vibración».
+  - Step 20: the color symbols on every tile of Lines and Fit, also off the board.
+- **Team modifications:** Pending review on the pull request; Eduard reviews the animations on the phone.
+- **Errors and corrections:**
+  - Flutter cuts animations to a twentieth with reduced motion, so the first version of every reduced time was never seen; a widget test caught it, the unit tests of the timelines could not.
+  - The combo label sat at the left of the stage; a side-by-side capture caught it.
+  - A commit message cites FR-57, which does not exist; the task document has the right requirements.
+- **Verification:** `dart format`, `flutter analyze --fatal-infos`, the checks of `tool/` and the whole test suite before each commit, on Flutter 3.47.8; fixed captures of the same boards in the app and the prototype at 390 × 844 and 360 × 640.
+- **Lessons:** Saving a game with the prototype's own board and opening it in the app made fair comparisons cheap. One list of moments per motion serves the effects, the vibration and, later, the sound.
+
+### 2026-12-10 — Hexa Sort offers three stacks in a generic tray ([odd/tasks/0031-sort-three-stacks.md](odd/tasks/0031-sort-three-stacks.md))
+
+- **Author:** Valentina Maza
+- **Pull request:** `feat/sort-three-stacks` (draft, targets `main`), paired with the branch of the same name in `hexablock-api`
+- **Tool / model:** Claude Code (desktop app), model Claude Opus 5.5. Flutter 3.47.8 ran in a Docker container, because macOS 13 cannot run it.
+- **Task:** Audit how Hexa Lines and Hexa Sort couple to the tray and the board, move the tray to the core as `Tray<TPiece>`, offer three Sort stacks that the player places in any order and that refill after the three are used, discard a saved game in the old format, and retune the Sort thresholds with the simulator (FR-51, FR-31, NFR-04, NFR-05, C-31).
+- **Prompts (verbatim in Spanish in the task log; English translation here):**
+  - Eduard, through Valentina (Valentina's chat), translated: "Before you start, prepare the environment yourself: hexablock-api and hexablock-workspace must sit next to this repository (if one is missing, clone it from https://github.com/hexablock-ucab/<name>). In hexablock-workspace run git fetch, git checkout docs/trabajo-nocturno-2026-12-01 and git pull; if it has unsaved changes, do not touch them and tell me. If a tool is missing (Flutter, a browser), install it or tell me what is needed. Then read and run ../hexablock-workspace/prompts/2026-12-08-noche/F-sort-tres-pilas.md and follow ../hexablock-workspace/prompts/2026-12-08-noche/00-comun.md. Work on a new branch from origin/main. Commit and push when you close each step. Do not use AskUserQuestion or subagents."
+  - Eduard also asked, in a faithful paraphrase, that the result look like the demo `design/2026-12-08-direcciones/claude/ronda-2.html` of the workspace: three stacks drawn with all their tiles, any of them dragged to an empty cell, and a new tray after the three are used and the cascade ends.
+- **Result:** Phase 1 audit in the task document. `Tray<TPiece>` in `core/pieces`, used by `LinesState` and `SortState`; `SortMove` names its slot and the rules refuse an empty slot (`hexa-sort-slot-empty`); the tray refills after the cascade. The Sort mapper saves the slots, and `ContinueGameUseCase` starts the level again when a save cannot be read. The Sort presenter offers one `PieceView` per stack with all its tiles (`layers`), and the renderer and drag shadow paint them; no condition per variant. Levels synced from `hexablock-api`; FR-51 and SORT-5, SORT-6 rewritten; class model and five diagram images rendered again with PlantUML 1.2026.10.
+- **Team modifications:** Pending review in the pull request.
+- **Errors and corrections:**
+  - The class-model generator refused the record `TrayRefill` because it used a type variable it did not declare; it is now `TrayRefill<TPiece>`.
+  - The shared test vector of level 001 broke when the retune changed that level's seed; the test document now keeps seed 1001 for the vector.
+  - Two widget tests tapped the board without picking a stack first; the Testing API now picks the first slot when the tray asks for it.
+- **Verification:** `flutter analyze --fatal-infos`, `node tool/run-tests.mjs` (640 tests), `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, `node tool/generate-ui.mjs --check`, `node tool/check-coverage.mjs` (engine 98.1 %, application 97.1 %), `node tool/class-model/generate.mjs --check`, `node --test "tool/**/*.test.mjs"` (69). Each commit ran alone in a separate worktree. The diagram images were opened and read.
+- **Lessons:** Moving a type to the core first, with its own tests, let the Sort change touch only the variant, its mapper and its presenter.
+
 ## Critical evaluation
 
 - **Approximate share of code with AI assistance:** TODO (updated at the end of the project).
@@ -955,6 +1031,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-08 | Initial read of sibling `../hexablock-api/docs/openapi.yaml` saw a stale local branch before checking `origin/main` P-1 `stats` schema; untyped collection literals in Dart 3.13 records; `SettingsScreen` account header shifted theme picker past 600 px in widget test before scroll settle | `git -C ../hexablock-api log origin/main`, `gh pr diff 38`, and local `flutter test` runs | Process / Code |
 | 2026-12-10 | Geist body text metrics pushed `SettingsScreen` theme selector past the lazy `ListView` cache extent in the 600 px widget test viewport | `node tool/run-tests.mjs` (`settings_test.dart`) | Testing |
 | 2026-12-10 | Guessed the expected Merge color of 32768 and two ink-shadow colors in red tests; the board screen read the hex renderer's palette keys | Prototype's own `shade` and value table in node; `check-architecture.mjs` | Testing / Architecture |
+| 2026-12-10 | A record in the class model with a type variable it did not declare; two widget tests that tapped the board without picking a stack | The class-model generator; `flutter test` | Code / Tooling |
 
 - **Impact on productivity and quality:** TODO.
 

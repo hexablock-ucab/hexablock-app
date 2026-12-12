@@ -60,9 +60,18 @@
   "@actionRedo": {
     "description": "Redo button (accessibility label)."
   },
-  "actionRotate": "Girar",
-  "@actionRotate": {
-    "description": "Rotate button (accessibility label)."
+  "actionRotateLeft": "Girar a la izquierda",
+  "@actionRotateLeft": {
+    "description": "Arrow that turns a tray piece counterclockwise (accessibility label)."
+  },
+  "actionRotateRight": "Girar a la derecha",
+  "@actionRotateRight": {
+    "description": "Arrow that turns a tray piece clockwise (accessibility label)."
+  },
+  "trayPiece": "Pieza {n} de la bandeja",
+  "@trayPiece": {
+    "description": "A tray piece to pick or drag (accessibility label).",
+    "placeholders": {"n": {"type": "int"}}
   },
   "actionPause": "Pausa",
   "@actionPause": {
@@ -313,8 +322,8 @@
   "@sortNextStack": {
     "description": "Tray label in Hexa Sort."
   },
-  "sortTapEmpty": "Toca una celda vacía",
-  "@sortTapEmpty": {
+  "sortDragStack": "Arrastra una pila a una celda vacía",
+  "@sortDragStack": {
     "description": "Tray text in Hexa Sort."
   },
   "sortCascade": "Cascada · ¡+{count} {color}!",
@@ -341,9 +350,9 @@
   "@mergeRule": {
     "description": "Tray text in Hexa Merge."
   },
-  "mergeReachedTitle": "¡Llegaste a {target}!",
+  "mergeReachedTitle": "{target} · Meta alcanzada. La partida sigue.",
   "@mergeReachedTitle": {
-    "description": "Banner when the target tile appears.",
+    "description": "The 2048 notice (spec §6.6).",
     "placeholders": {
       "target": {
         "type": "int"
@@ -477,17 +486,17 @@
   "@pauseStopped": {
     "description": "Next to the stopped time."
   },
-  "pauseResume": "Seguir jugando",
+  "pauseResume": "Continuar",
   "@pauseResume": {
-    "description": "Primary button."
+    "description": "Primary button of the pause sheet."
   },
-  "pauseRestart": "Reiniciar nivel",
+  "pauseRestart": "Reiniciar",
   "@pauseRestart": {
-    "description": "Secondary button."
+    "description": "Button of the pause sheet that restarts the game."
   },
-  "pauseQuit": "Salir",
+  "pauseQuit": "Salir al inicio",
   "@pauseQuit": {
-    "description": "Pause menu."
+    "description": "Button of the pause sheet that leaves the game."
   },
   "pauseBackNote": "El botón Atrás del teléfono y el gesto de volver en iPhone abren este menú; nunca sacan de la partida sin preguntar.",
   "@pauseBackNote": {
@@ -522,57 +531,53 @@
       }
     }
   },
-  "howToFitStep1": "Arrastra una pieza a la figura, o tócala y luego toca una casilla.",
+  "howToFitStep1": "Cubre toda la figura con las piezas, sin huecos ni solapes.",
   "@howToFitStep1": {
-    "description": "Hexa Fit, step 1."
+    "description": "Goal of Hexa Fit."
   },
-  "howToFitStep2": "Gírala con el botón, de 60° en 60°. Toca una pieza puesta para devolverla.",
+  "howToFitStep2": "Arrastra una pieza a la figura. Gírala en la bandeja con las flechas de sus lados. Para quitar una pieza puesta, arrástrala fuera. Deshacer y rehacer están arriba.",
   "@howToFitStep2": {
-    "description": "Hexa Fit, step 2."
+    "description": "Controls of Hexa Fit."
   },
-  "howToFitStep3": "Cubre toda la figura, sin huecos ni piezas encimadas.",
-  "@howToFitStep3": {
-    "description": "Hexa Fit, step 3."
-  },
-  "howToFitStars": "1 estrella por ganar, +1 si no pasas los movimientos y +1 si no pasas el tiempo.",
+  "howToFitStars": "Una por completar la figura, otra por no pasar del par de movimientos y otra por terminar dentro del par de tiempo. El tiempo se detiene mientras lees esto.",
   "@howToFitStars": {
-    "description": "Hexa Fit, stars."
+    "description": "Stars of Hexa Fit without a level."
   },
-  "howToLinesStep1": "Coloca una de las 3 piezas en un lugar libre donde quepa entera.",
+  "howToLinesStep1": "Completa filas en cualquiera de los tres ejes para borrarlas. Borrar varias a la vez es un combo, y borrar en jugadas seguidas suma una racha: los dos multiplican los puntos.",
   "@howToLinesStep1": {
-    "description": "Hexa Lines, step 1."
+    "description": "Goal of Hexa Lines."
   },
-  "howToLinesStep2": "Completa líneas en cualquiera de los 3 ejes para borrarlas y sumar puntos.",
+  "howToLinesStep2": "Arrastra una pieza de la bandeja al tablero. La silueta marca dónde caerá; si no cabe, la pieza vuelve a la bandeja. Las piezas no giran.",
   "@howToLinesStep2": {
-    "description": "Hexa Lines, step 2."
+    "description": "Controls of Hexa Lines."
   },
-  "howToLinesStep3": "Varias líneas a la vez y jugadas seguidas con línea multiplican el puntaje. Pierdes cuando ninguna pieza cabe.",
+  "howToLinesStep3": "La partida termina cuando ninguna pieza de la bandeja cabe.",
   "@howToLinesStep3": {
-    "description": "Hexa Lines, step 3."
+    "description": "End of Hexa Lines."
   },
-  "howToSortStep1": "Toca una casilla vacía para poner la pila de la bandeja.",
+  "howToSortStep1": "Junta 10 fichas del mismo color en una pila para retirarlas. Retira los bloques de la meta para ganar el nivel.",
   "@howToSortStep1": {
-    "description": "Hexa Sort, step 1."
+    "description": "Goal of Hexa Sort without a level."
   },
-  "howToSortStep2": "Las fichas iguales de arriba pasan a la pila vecina que tiene más, en cascada.",
+  "howToSortStep2": "Arrastra cualquiera de las tres pilas de la bandeja a una casilla vacía. Las fichas de arriba pasan solas, en cadena, a la pila vecina del mismo color que tenga más.",
   "@howToSortStep2": {
-    "description": "Hexa Sort, step 2."
+    "description": "Controls of Hexa Sort."
   },
-  "howToSortStep3": "10 fichas iguales juntas cuentan una meta. Cumple las metas antes de llenar el tablero.",
+  "howToSortStep3": "Si el tablero se llena antes de la meta, pierdes. Con menos movimientos ganas más estrellas.",
   "@howToSortStep3": {
-    "description": "Hexa Sort, step 3."
+    "description": "End of Hexa Sort."
   },
-  "howToMergeStep1": "Desliza en una de las 6 direcciones: todas las fichas se mueven hasta el borde.",
+  "howToMergeStep1": "Junta fichas iguales para sumarlas en una sola. Llega a 2048 y sigue tan lejos como puedas.",
   "@howToMergeStep1": {
-    "description": "Hexa Merge, step 1."
+    "description": "Goal of Hexa Merge."
   },
-  "howToMergeStep2": "Dos fichas iguales que chocan se suman en una. Cada fusión suma puntos.",
+  "howToMergeStep2": "Desliza en cualquiera de las seis direcciones: todas las fichas se mueven hasta el borde. Puedes deshacer la última jugada.",
   "@howToMergeStep2": {
-    "description": "Hexa Merge, step 2."
+    "description": "Controls of Hexa Merge."
   },
-  "howToMergeStep3": "Llega a 2048 y sigue jugando. Termina cuando ningún deslizamiento cambia el tablero.",
+  "howToMergeStep3": "La partida termina cuando ningún deslizamiento cambia el tablero.",
   "@howToMergeStep3": {
-    "description": "Hexa Merge, step 3."
+    "description": "End of Hexa Merge."
   },
   "accountTitle": "Cuenta",
   "@accountTitle": {
@@ -837,6 +842,10 @@
   "@settingsEffects": {
     "description": "Row."
   },
+  "pauseEffects": "Efectos",
+  "@pauseEffects": {
+    "description": "The switch of the sound effects in the pause."
+  },
   "settingsEffectsBody": "Colocar, completar, fusionar",
   "@settingsEffectsBody": {
     "description": "Row subtitle."
@@ -1022,6 +1031,13 @@
   "@hudStreak": {
     "description": "HUD figure: the streak of clearing moves (Hexa Lines)."
   },
+  "labelCombo": "Combo ×{lines}",
+  "@labelCombo": {
+    "description": "Label over the board when one move clears two or more lines (Hexa Lines).",
+    "placeholders": {
+      "lines": {}
+    }
+  },
   "hudHighest": "Mayor",
   "@hudHighest": {
     "description": "HUD figure: the highest tile on the board (Hexa Merge)."
@@ -1085,5 +1101,152 @@
   "hudSyncOffline": "Sin conexión: se sincronizará al volver",
   "@hudSyncOffline": {
     "description": "Screen-reader text of the offline icon of the game bar."
+  },
+  "settingsHaptics": "Vibración",
+  "@settingsHaptics": {
+    "description": "Switch of the haptic feedback."
+  },
+  "settingsHapticsBody": "Toques al levantar, encajar y ganar",
+  "@settingsHapticsBody": {
+    "description": "Under the vibration switch."
+  },
+  "howToGoal": "Objetivo",
+  "@howToGoal": {
+    "description": "Heading of the how-to-play sheet."
+  },
+  "howToControls": "Controles",
+  "@howToControls": {
+    "description": "Heading of the how-to-play sheet."
+  },
+  "howToEnd": "Final",
+  "@howToEnd": {
+    "description": "Heading of the how-to-play sheet."
+  },
+  "howToStarsHeading": "Estrellas",
+  "@howToStarsHeading": {
+    "description": "Heading of the how-to-play sheet."
+  },
+  "howToLanguage": "Idioma",
+  "@howToLanguage": {
+    "description": "Name of the language picker of how to play."
+  },
+  "howToFitStarsOfLevel": "Una por completar la figura, otra por no pasar de {moves} movimientos y otra por terminar en {time} o menos. El tiempo se detiene mientras lees esto.",
+  "@howToFitStarsOfLevel": {
+    "description": "Stars of the Hexa Fit level being played.",
+    "placeholders": {
+      "moves": {},
+      "time": {}
+    }
+  },
+  "winTitle": "Nivel completado",
+  "@winTitle": {
+    "description": "Title of the win sheet."
+  },
+  "winSortLead": "Meta de {n} bloques cumplida.",
+  "@winSortLead": {
+    "description": "Lead of a Sort win.",
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "winFitLead": "Figura completa.",
+  "@winFitLead": {
+    "description": "Lead of a Fit win."
+  },
+  "winAgain": "Repetir",
+  "@winAgain": {
+    "description": "Button of the win sheet that replays the level."
+  },
+  "winThreeStarsWith": "3 estrellas con",
+  "@winThreeStarsWith": {
+    "description": "Row of the win sheet."
+  },
+  "winMovesMax": "≤ {n} movimientos",
+  "@winMovesMax": {
+    "description": "Value of the three-stars row.",
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "sortLoseTitle": "Sin casillas libres",
+  "@sortLoseTitle": {
+    "description": "Title of a lost Sort level."
+  },
+  "sortLoseLeadOne": "Te faltó 1 bloque para la meta.",
+  "@sortLoseLeadOne": {
+    "description": "Lead of a lost Sort level."
+  },
+  "sortLoseLeadMany": "Te faltaron {n} bloques para la meta.",
+  "@sortLoseLeadMany": {
+    "description": "Lead of a lost Sort level.",
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "overTitle": "Fin de la partida",
+  "@overTitle": {
+    "description": "Title of the game-over sheet."
+  },
+  "linesOverLead": "Ninguna pieza cabe en el tablero.",
+  "@linesOverLead": {
+    "description": "Lead of a Lines game over."
+  },
+  "mergeOverLead": "Ningún deslizamiento cambia el tablero.",
+  "@mergeOverLead": {
+    "description": "Lead of a Merge game over."
+  },
+  "overNewGame": "Nueva partida",
+  "@overNewGame": {
+    "description": "Retry button of an endless game."
+  },
+  "overRetry": "Reintentar",
+  "@overRetry": {
+    "description": "Retry button of a lost level."
+  },
+  "overNewBest": "Nuevo récord",
+  "@overNewBest": {
+    "description": "Badge next to the score."
+  },
+  "resultPoints": "Puntos",
+  "@resultPoints": {
+    "description": "Under the score of the result sheet."
+  },
+  "resultMoves": "Movimientos",
+  "@resultMoves": {
+    "description": "Row of the result sheet."
+  },
+  "resultBlocks": "Bloques",
+  "@resultBlocks": {
+    "description": "Row of the result sheet."
+  },
+  "resultTime": "Tiempo",
+  "@resultTime": {
+    "description": "Row of the result sheet."
+  },
+  "resultBest": "Récord",
+  "@resultBest": {
+    "description": "Row of the result sheet."
+  },
+  "resultHighest": "Ficha mayor",
+  "@resultHighest": {
+    "description": "Row of the result sheet."
+  },
+  "winSortLeadOne": "Meta de 1 bloque cumplida.",
+  "@winSortLeadOne": {
+    "description": "Lead of a Sort win of one block."
+  },
+  "howToSortGoalOfLevel": "Junta 10 fichas del mismo color en una pila para retirarlas. Bloques por retirar para ganar el nivel: {goal}.",
+  "@howToSortGoalOfLevel": {
+    "description": "Goal of the Hexa Sort level being played.",
+    "placeholders": {
+      "goal": {}
+    }
+  },
+  "resultStars": "{n} de 3 estrellas",
+  "@resultStars": {
+    "description": "The stars of the result sheet, for screen readers.",
+    "placeholders": {
+      "n": {}
+    }
   }
 }

@@ -119,10 +119,13 @@ package "hexablock_application / session" {
     -hintKeys : List<String>
     -offersUndo : bool
     -offersRedo : bool
+    -summary : ResultSummary
+    -traySlots : int
     --
-    +SessionView(board : BoardView, tray : List<PieceView>, stats : List<StatLine>, phase : PhaseKind, boardHidden : bool, canUndo : bool, canRedo : bool, elapsedSeconds : int, trayUse : TrayUse, hintKeys : List<String>, offersUndo : bool, offersRedo : bool)
+    +SessionView(board : BoardView, tray : List<PieceView>, stats : List<StatLine>, phase : PhaseKind, boardHidden : bool, canUndo : bool, canRedo : bool, elapsedSeconds : int, trayUse : TrayUse, hintKeys : List<String>, offersUndo : bool, offersRedo : bool, summary : ResultSummary, traySlots : int)
     +board() : BoardView
     +tray() : List<PieceView>
+    +traySlots() : int
     +stats() : List<StatLine>
     +phase() : PhaseKind
     +boardHidden() : bool
@@ -133,6 +136,7 @@ package "hexablock_application / session" {
     +elapsedSeconds() : int
     +trayUse() : TrayUse
     +hintKeys() : List<String>
+    +summary() : ResultSummary
   }
   class BoardView << (■,#7E57C2) Response Model >> #ECE2F7 {
     --
@@ -157,13 +161,15 @@ package "hexablock_application / session" {
     -fill : String
     -isPlaced : bool
     -canRotate : bool
+    -layers : List<String>
     --
-    +PieceView(slot : int, cells : List<List<int>>, fill : String, isPlaced : bool, canRotate : bool)
+    +PieceView(slot : int, cells : List<List<int>>, fill : String, isPlaced : bool, canRotate : bool, layers : List<String>)
     +slot() : int
     +cells() : List<List<int>>
     +fill() : String
     +isPlaced() : bool
     +canRotate() : bool
+    +fills() : List<String>
   }
   class SessionUpdate << (■,#7E57C2) Response Model >> #ECE2F7 {
     -effects : List<Effect>
@@ -324,11 +330,13 @@ package "hexablock_application / session" {
     -theme : ThemeChoice
     -tileSymbols : bool
     -howToSeen : Set<String>
+    -hapticsOn : bool
     --
-    +Preferences(musicOn : bool, effectsOn : bool, language : Language, theme : ThemeChoice, tileSymbols : bool, howToSeen : Set<String>)
+    +Preferences(musicOn : bool, effectsOn : bool, language : Language, theme : ThemeChoice, tileSymbols : bool, howToSeen : Set<String>, hapticsOn : bool)
     {static} +firstLaunch(deviceLanguage : String) : Preferences
     +musicOn() : bool
     +effectsOn() : bool
+    +hapticsOn() : bool
     +language() : Language
     +theme() : ThemeChoice
     +tileSymbols() : bool
@@ -337,6 +345,7 @@ package "hexablock_application / session" {
     +withHowToSeen(gameId : String) : Preferences
     +withMusic(on : bool) : Preferences
     +withEffects(on : bool) : Preferences
+    +withHaptics(on : bool) : Preferences
     +withLanguage(language : Language) : Preferences
     +withTheme(theme : ThemeChoice) : Preferences
     +withTileSymbols(on : bool) : Preferences
@@ -348,6 +357,7 @@ package "hexablock_application / session" {
   }
   enum FigureShape << (■,#7E57C2) >> #ECE2F7 {
     plain
+    score
     goal
     stars
     clock

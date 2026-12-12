@@ -41,7 +41,7 @@ class MergePresenter implements IVariantPresenter<MergeMove, MergeState> {
       ]),
       const [],
       [
-        HudFigure.plain('hudScore', state.score),
+        HudFigure.score('hudScore', state.score),
         HudFigure.best('hudBest', state.score),
         state.targetReached
             ? HudFigure.plain(
@@ -59,6 +59,19 @@ class MergePresenter implements IVariantPresenter<MergeMove, MergeState> {
       0,
       TrayUse.none,
       const ['mergeSwipe', 'mergeRule'],
+      summary: phase == PhaseKind.lost
+          ? (
+              titleKey: 'overTitle',
+              leadKey: 'mergeOverLead',
+              leadArgs: const {},
+              retryKey: 'overNewGame',
+              score: state.score,
+              lines: [
+                HudFigure.plain('resultHighest', _highest(board)),
+                HudFigure.best('resultBest', state.score),
+              ],
+            )
+          : null,
     );
   }
 

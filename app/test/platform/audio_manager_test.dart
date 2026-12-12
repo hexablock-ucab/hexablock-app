@@ -106,7 +106,10 @@ SessionUpdate _update(List<String> kinds) => SessionUpdate(
     TrayUse.none,
     const [],
   ),
-  [for (final kind in kinds) (kind: kind, cells: const <List<int>>[])],
+  [
+    for (final kind in kinds)
+      (kind: kind, cells: const <List<int>>[], amount: 0),
+  ],
   '',
   (key: '', args: const {}),
 );

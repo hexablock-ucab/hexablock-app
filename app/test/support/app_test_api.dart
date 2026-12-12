@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:math' as math;
 
 import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
@@ -8,10 +7,13 @@ import 'package:hexablock_adapters/hexablock_adapters.dart';
 import 'package:hexablock_app/app_info.dart';
 import 'package:hexablock_app/common/onix/onix_buttons.dart';
 import 'package:hexablock_app/composition_root.dart';
+import 'package:hexablock_app/game/dragged_piece.dart';
 import 'package:hexablock_app/game/game_screen.dart';
+import 'package:hexablock_app/game/game_stage.dart';
+import 'package:hexablock_app/game/stage_effects.dart';
 import 'package:hexablock_app/l10n/app_strings.dart';
-import 'package:hexablock_app/rendering/hex_board_renderer.dart';
 import 'package:hexablock_app/screen_keys.dart';
+import 'package:hexablock_app/theme/onix_motion.dart';
 import 'package:hexablock_application/hexablock_application.dart';
 import 'package:hexablock_engine/hexablock_engine.dart';
 import 'package:material_ui/material_ui.dart';
@@ -99,10 +101,27 @@ class AppTestApi {
 
   /// Preferences saved earlier in [language] with [theme].
   AppTestApi givenSavedPreferences({
-    required Language language,
+    Language language = Language.es,
     ThemeChoice theme = ThemeChoice.dark,
+    bool hapticsOn = true,
   }) {
-    _saved = Preferences(true, true, language, theme, false);
+    _saved = Preferences(
+      true,
+      true,
+      language,
+      theme,
+      false,
+      const {},
+      hapticsOn,
+    );
+    return this;
+  }
+
+  /// The player asked the phone for less motion.
+  AppTestApi givenReducedMotion() {
+    _tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(_tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     return this;
   }
 
@@ -204,6 +223,7 @@ class AppTestApi {
 
   /// The player opens the app.
   Future<void> whenThePlayerStartsTheApp() async {
+    _listenToTheHaptics();
     rootBundle.clear();
     final saved = _newToTheGames
         ? _saved
@@ -236,6 +256,34 @@ class AppTestApi {
   /// The player taps the settings button of the home screen.
   Future<void> whenThePlayerOpensTheSettings() =>
       _tap(ScreenKeys.settingsButton);
+
+  /// The player taps the settings button and [after] passes.
+  Future<void> whenThePlayerOpensTheSettingsAnd(Duration after) async {
+    await _tester.tap(find.byKey(ScreenKeys.settingsButton));
+    await _tester.pump();
+    await _pumpFor(after);
+  }
+
+  /// The settings are not opaque yet and, when [growing], smaller than the
+  /// screen (spec §8, `ui.pantalla`).
+  void thenTheSettingsAreComingIn({required bool growing}) {
+    final screen = find.byKey(ScreenKeys.settings);
+    final fades = _tester.widgetList<FadeTransition>(
+      find.ancestor(of: screen, matching: find.byType(FadeTransition)),
+    );
+    expect(fades.map((f) => f.opacity.value), contains(inExclusiveRange(0, 1)));
+    expect(
+      _tester.getRect(screen).width,
+      growing ? lessThan(_screenWidth) : _screenWidth,
+    );
+  }
+
+  /// The settings cover the whole screen.
+  void thenTheSettingsFillTheScreen() =>
+      expect(_tester.getRect(find.byKey(ScreenKeys.settings)).left, 0);
+
+  double get _screenWidth =>
+      _tester.view.physicalSize.width / _tester.view.devicePixelRatio;
 
   /// The player opens the credits from the settings, scrolling down to
   /// their row, the last of the list.
@@ -344,6 +392,14 @@ class AppTestApi {
   /// The player pauses the game.
   Future<void> whenThePlayerPauses() => _tap(ScreenKeys.pauseButton);
 
+  /// The player flips the vibration switch of the sheet on top.
+  Future<void> whenThePlayerFlipsTheVibration() =>
+      _tap(ScreenKeys.hapticsSwitch);
+
+  /// The player picks [language] in how to play.
+  Future<void> whenThePlayerReadsHowToPlayIn(Language language) =>
+      _tap(ScreenKeys.howToLanguage(language.name));
+
   /// The player pauses and restarts the game.
   Future<void> whenThePlayerPausesAndRestarts() async {
     await _tap(ScreenKeys.pauseButton);
@@ -396,7 +452,6 @@ class AppTestApi {
   Future<void> whenThePlayerDragsTrayPieceToCell(
     int slot,
     List<int> cell, {
-    required List<List<int>> figure,
     List<List<int>> pieceCells = const [
       [0, 0],
     ],
@@ -405,11 +460,7 @@ class AppTestApi {
     final slotFinder = find.byKey(ScreenKeys.traySlot(slot));
     await _tester.ensureVisible(slotFinder);
     final from = _tester.getCenter(slotFinder);
-    final to = _fingerForBoardCell(
-      cell,
-      figure: figure,
-      pieceCells: pieceCells,
-    );
+    final to = _fingerForBoardCell(cell, pieceCells: pieceCells);
     if (timed) {
       await _tester.timedDrag(
         slotFinder,
@@ -427,17 +478,12 @@ class AppTestApi {
   Future<void> whenThePlayerDragsPlacedPieceBetweenCells(
     List<int> fromCell,
     List<int> toCell, {
-    required List<List<int>> figure,
     List<List<int>> pieceCells = const [
       [0, 0],
     ],
   }) async {
-    final from = _centreOfBoardCell(fromCell, figure: figure);
-    final to = _fingerForBoardCell(
-      toCell,
-      figure: figure,
-      pieceCells: pieceCells,
-    );
+    final from = _centreOfBoardCell(fromCell);
+    final to = _fingerForBoardCell(toCell, pieceCells: pieceCells);
     await _tester.timedDragFrom(
       from,
       to - from,
@@ -450,10 +496,9 @@ class AppTestApi {
   /// onto tray piece [toSlot] (removing it from the figure, FIT-8).
   Future<void> whenThePlayerDragsPlacedPieceToTray(
     List<int> fromCell,
-    int toSlot, {
-    required List<List<int>> figure,
-  }) async {
-    final from = _centreOfBoardCell(fromCell, figure: figure);
+    int toSlot,
+  ) async {
+    final from = _centreOfBoardCell(fromCell);
     final to = _tester.getCenter(find.byKey(ScreenKeys.traySlot(toSlot)));
     await _tester.timedDragFrom(
       from,
@@ -466,10 +511,9 @@ class AppTestApi {
   /// The player drags the piece on [fromCell] to a corner of the board area,
   /// away from the figure and from the tray (FIT-8).
   Future<void> whenThePlayerDragsPlacedPieceOffTheFigure(
-    List<int> fromCell, {
-    required List<List<int>> figure,
-  }) async {
-    final from = _centreOfBoardCell(fromCell, figure: figure);
+    List<int> fromCell,
+  ) async {
+    final from = _centreOfBoardCell(fromCell);
     final corner =
         _tester.getRect(find.byKey(ScreenKeys.board)).topLeft +
         const Offset(12, 12);
@@ -486,10 +530,9 @@ class AppTestApi {
   /// gesture).
   Future<void> whenTheTouchIsCancelledWhileDraggingAPlacedPiece(
     List<int> fromCell,
-    int toSlot, {
-    required List<List<int>> figure,
-  }) async {
-    final from = _centreOfBoardCell(fromCell, figure: figure);
+    int toSlot,
+  ) async {
+    final from = _centreOfBoardCell(fromCell);
     final to = _tester.getCenter(find.byKey(ScreenKeys.traySlot(toSlot)));
     final gesture = await _tester.startGesture(from);
     await _tester.pump();
@@ -506,15 +549,10 @@ class AppTestApi {
   Future<void> whenThePlayerFlicksPlacedPieceBetweenCells(
     List<int> fromCell,
     List<int> toCell, {
-    required List<List<int>> figure,
     required List<List<int>> pieceCells,
   }) async {
-    final from = _centreOfBoardCell(fromCell, figure: figure);
-    final to = _fingerForBoardCell(
-      toCell,
-      figure: figure,
-      pieceCells: pieceCells,
-    );
+    final from = _centreOfBoardCell(fromCell);
+    final to = _fingerForBoardCell(toCell, pieceCells: pieceCells);
     final gesture = await _tester.startGesture(from);
     await _tester.pump();
     await gesture.moveBy(to - from);
@@ -531,7 +569,9 @@ class AppTestApi {
   ) async {
     final from = _tester.getCenter(find.byKey(ScreenKeys.traySlot(slot)));
     final gesture = await _tester.startGesture(from);
+    _finger = from;
     await _tester.pump();
+    _finger += delta;
     await gesture.moveBy(delta / 2);
     await _tester.pump(const Duration(milliseconds: 16));
     await gesture.moveBy(delta / 2);
@@ -539,30 +579,234 @@ class AppTestApi {
     return gesture;
   }
 
-  Offset _centreOfBoardCell(List<int> cell, {required List<List<int>> figure}) {
-    final rect = _tester.getRect(find.byKey(ScreenKeys.board));
-    final board = BoardView([
-      for (final c in figure) CellView(c, const [], '', const []),
-    ]);
-    final renderer = HexBoardRenderer(1, Offset.zero).fitted(board, rect.size);
-    return rect.topLeft + renderer.centreOf(cell);
+  /// The player puts a finger on tray piece [slot] and does not move it.
+  Future<TestGesture> whenThePlayerPressesTrayPiece(int slot) async {
+    final gesture = await _tester.startGesture(
+      _tester.getCenter(find.byKey(ScreenKeys.traySlot(slot))),
+    );
+    await _tester.pump();
+    return gesture;
   }
+
+  /// The player swipes the board one way, then the other, without lifting
+  /// the finger in between steps of the same swipe; the finger stays down
+  /// after the swipe that slides.
+  Future<void> whenThePlayerSwipesWithoutLiftingTheFinger() async {
+    for (final way in const [Offset(40, 0), Offset(-40, 0), Offset(24, 42)]) {
+      final gesture = await _tester.startGesture(
+        _tester.getCenter(find.byKey(ScreenKeys.board)),
+      );
+      await gesture.moveBy(way);
+      await _tester.pumpAndSettle();
+      if (_isButtonEnabled(ScreenKeys.undoButton)) {
+        _held = gesture;
+        return;
+      }
+      await gesture.up();
+      await _tester.pumpAndSettle();
+    }
+  }
+
+  /// How many cells tray piece [slot] has.
+  int howManyCellsHasTrayPiece(int slot) =>
+      _stage.tray.firstWhere((piece) => piece.slot == slot).cells.length;
+
+  /// The player drops tray piece [slot] on the middle of the board and
+  /// [after] passes since the finger lifted.
+  Future<void> whenThePlayerDropsTrayPieceOnTheMiddleAnd(
+    int slot,
+    Duration after,
+  ) async {
+    final piece = _stage.tray.firstWhere((piece) => piece.slot == slot);
+    final gesture = await _tester.startGesture(
+      _tester.getCenter(find.byKey(ScreenKeys.traySlot(slot))),
+    );
+    await _tester.pump();
+    final to = _fingerForBoardCell(const [0, 0], pieceCells: piece.cells);
+    await gesture.moveTo(to);
+    await _tester.pump(const Duration(milliseconds: 16));
+    await gesture.up();
+    await _tester.pump();
+    await _pumpFor(after);
+  }
+
+  /// The player lets tray piece [slot] go over the figures of the HUD and
+  /// [after] passes.
+  Future<void> whenThePlayerDropsTrayPieceOffTheBoardAnd(
+    int slot,
+    Duration after,
+  ) async {
+    final from = _tester.getCenter(find.byKey(ScreenKeys.traySlot(slot)));
+    final gesture = await _tester.startGesture(from);
+    await _tester.pump();
+    await gesture.moveTo(_tester.getTopLeft(find.byType(GameStage)));
+    await _tester.pump(const Duration(milliseconds: 16));
+    await gesture.up();
+    await _tester.pump();
+    await _pumpFor(after);
+  }
+
+  final List<String> _felt = [];
+
+  void _listenToTheHaptics() {
+    _tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'HapticFeedback.vibrate') {
+          _felt.add('${call.arguments}'.split('.').last);
+        }
+        return null;
+      },
+    );
+  }
+
+  /// What the player felt until now is forgotten.
+  void givenThePhoneIsStill() => _felt.clear();
+
+  /// The player felt exactly [touches], in order.
+  void thenThePlayerFeels(List<String> touches) => expect(_felt, touches);
+
+  /// The last touches the player felt are [touches].
+  void thenThePlayerFeelsAtTheEnd(List<String> touches) =>
+      expect(_felt.skip(_felt.length - touches.length), touches);
+
+  /// The held piece is drawn at the size it has over the board.
+  void thenTheHeldPieceIsFullyLifted() {
+    final piece = _tester.widget<DraggedPiece>(find.byType(DraggedPiece));
+    expect(piece.scale, closeTo(piece.renderer.liftScale, .001));
+    expect(piece.lift, 1);
+  }
+
+  /// Tray piece [slot] is in its slot, not yet opaque.
+  void thenTrayPieceIsFadingIn(int slot) {
+    final look = _stage.painter.tray.firstWhere((l) => l.piece.slot == slot);
+    expect(look.drawn, isTrue);
+    expect(look.entry.scale, 1);
+    expect(look.entry.opacity, inExclusiveRange(0, 1));
+  }
+
+  /// The player swipes one way after another until a merge scores, and
+  /// answers how many orbs flew meanwhile.
+  Future<int> whenThePlayerSwipesUntilTheScoreChanges() async {
+    const ways = [Offset(40, 0), Offset(24, 42), Offset(-24, 42)];
+    var orbs = 0;
+    _scoreBefore = _statValue('hudScore');
+    for (var i = 0; i < 60; i++) {
+      final gesture = await _tester.startGesture(
+        _tester.getCenter(find.byKey(ScreenKeys.board)),
+      );
+      await gesture.moveBy(i % 7 == 6 ? -ways.first : ways[i % ways.length]);
+      await gesture.up();
+      for (var frame = 0; frame < 20; frame++) {
+        await _tester.pump(const Duration(milliseconds: 16));
+        orbs += _effectsLayer.orbsAt.length;
+      }
+      await _tester.pumpAndSettle();
+      if (_statValue('hudScore') != _scoreBefore) {
+        return orbs;
+      }
+    }
+    fail('No swipe merged two tiles.');
+  }
+
+  String _scoreBefore = '';
+
+  /// The player swipes one way after another until a merge sends its orb to
+  /// the score.
+  Future<void> whenThePlayerSwipesUntilAnOrbFlies() async {
+    const ways = [Offset(40, 0), Offset(24, 42), Offset(-24, 42)];
+    for (var i = 0; i < 60; i++) {
+      _scoreBefore = _statValue('hudScore');
+      final gesture = await _tester.startGesture(
+        _tester.getCenter(find.byKey(ScreenKeys.board)),
+      );
+      await gesture.moveBy(i % 7 == 6 ? -ways.first : ways[i % ways.length]);
+      await gesture.up();
+      for (var frame = 0; frame < 40; frame++) {
+        await _tester.pump(const Duration(milliseconds: 16));
+        if (_effectsLayer.orbsAt.isNotEmpty) {
+          return;
+        }
+      }
+      await _tester.pumpAndSettle();
+    }
+    fail('No swipe merged two tiles.');
+  }
+
+  /// The score of the HUD has not changed with the move that plays.
+  void thenTheScoreIsStillTheOneBefore() =>
+      expect(_statValue('hudScore'), _scoreBefore);
+
+  /// The HUD shows the score the session reports.
+  void thenTheScoreIsTheOneOfTheGame() {
+    final stats = _gameView.stats;
+    final score = stats.firstWhere((s) => s.labelKey == 'hudScore').value;
+    expect(score, isNot(_scoreBefore));
+    expect(_statValue('hudScore'), score);
+  }
+
+  /// [text] floats over the stage.
+  void thenThePointsFloat(String text) =>
+      expect(_effectsLayer.floatsShown.map((f) => f.text), contains(text));
+
+  /// Nothing floats over the stage.
+  void thenNoPointsFloat() => expect(_effectsLayer.floatsShown, isEmpty);
+
+  // The value the HUD shows for [labelKey], under its label.
+  String _statValue(String labelKey) => _tester
+      .widgetList<Text>(
+        find.descendant(
+          of: find.byKey(ScreenKeys.hudFigure(labelKey)),
+          matching: find.byType(Text),
+        ),
+      )
+      .map((text) => text.data ?? text.textSpan!.toPlainText())
+      .elementAt(1);
+
+  StageEffects get _effectsLayer =>
+      _tester.widget<EffectsLayer>(find.byType(EffectsLayer)).effects;
+
+  TestGesture? _held;
+
+  /// The player lifts the finger that is still down.
+  Future<void> whenThePlayerLiftsTheFinger() async {
+    await _held?.up();
+    await _tester.pumpAndSettle();
+  }
+
+  /// The player taps undo and [after] passes.
+  Future<void> whenThePlayerTapsUndoAnd(Duration after) async {
+    await _tester.tap(find.byKey(ScreenKeys.undoButton));
+    await _tester.pump();
+    await _pumpFor(after);
+  }
+
+  Offset _finger = Offset.zero;
+
+  /// Where the finger of the last held drag is.
+  Offset get finger => _finger;
+
+  /// The stage of the game screen on top.
+  GameStage get _stage => _tester.widget<GameStage>(find.byType(GameStage));
+
+  Offset _centreOfBoardCell(List<int> cell) =>
+      _tester.getTopLeft(find.byType(GameStage)) +
+      _stage.layout.board.centreOf(cell);
 
   Offset _fingerForBoardCell(
     List<int> cell, {
-    required List<List<int>> figure,
     required List<List<int>> pieceCells,
   }) {
-    final rect = _tester.getRect(find.byKey(ScreenKeys.board));
-    final board = BoardView([
-      for (final c in figure) CellView(c, const [], '', const []),
-    ]);
-    final renderer = HexBoardRenderer(1, Offset.zero).fitted(board, rect.size);
+    final renderer = _stage.layout.board;
     final piece = PieceView(0, pieceCells, 'red');
     final middle = dropMiddleCell(HexTopology(), pieceCells);
-    final visualLocal =
-        renderer.centreOf(cell) - renderer.pieceCellOffset(piece, middle);
-    return rect.topLeft + visualLocal.translate(0, 44);
+    // The piece is held liftY plus one cell above the finger and its target
+    // is read 0.9 cell below its centre (specification §7.1).
+    final below =
+        OnixMotion.liftY + renderer.cellSize * (1 - OnixMotion.liftElev);
+    return _centreOfBoardCell(cell) -
+        renderer.pieceCellOffset(piece, middle) +
+        Offset(0, below);
   }
 
   /// The player taps the undo button.
@@ -607,7 +851,14 @@ class AppTestApi {
 
   /// The player plays the solution written in level [level] of [gameId]:
   /// for each piece, picks it, turns it and drops it where the file says.
-  Future<void> whenThePlayerPlaysTheSolutionOf(String gameId, int level) async {
+  Future<void> whenThePlayerPlaysTheSolutionOf(String gameId, int level) =>
+      _playSolution(gameId, level);
+
+  Future<void> _playSolution(
+    String gameId,
+    int level, {
+    bool settleTheLast = true,
+  }) async {
     final number = level.toString().padLeft(3, '0');
     final text = await _tester.runAsync(
       () => rootBundle.loadString('assets/levels/$gameId/$gameId-$number.json'),
@@ -631,6 +882,7 @@ class AppTestApi {
           piece,
           (placement['at']! as List<Object?>).cast<int>(),
         ),
+        settles: settleTheLast || piece < solution.length - 1,
       );
     }
   }
@@ -650,6 +902,21 @@ class AppTestApi {
     ].firstWhere((tap) => dropAnchor(topology, shape, tap) == origin);
   }
 
+  /// The player plays the last piece of level 1 of Hexa Fit, whose solution
+  /// is otherwise in place, and [after] passes.
+  Future<void> whenTheLastFitPieceIsPlacedAnd(Duration after) async {
+    await _playSolution('hexa-fit', 1, settleTheLast: false);
+    await _pumpFor(after);
+  }
+
+  // Frames of 16 ms, so the steps chained on each other all run.
+  Future<void> _pumpFor(Duration time) async {
+    const frame = Duration(milliseconds: 16);
+    for (var at = Duration.zero; at < time; at += frame) {
+      await _tester.pump(frame);
+    }
+  }
+
   /// The player taps empty cells until the game ends.
   Future<void> whenThePlayerFillsTheBoard() async {
     for (var tap = 0; tap < 200; tap++) {
@@ -658,6 +925,9 @@ class AppTestApi {
         return;
       }
       final empty = view.board.cells.firstWhere((c) => c.fills.isEmpty);
+      if (view.trayUse == TrayUse.pick) {
+        await whenThePlayerPicksTrayPiece(view.tray.first.slot);
+      }
       await _tapCell(empty.position);
     }
   }
@@ -711,31 +981,12 @@ class AppTestApi {
   SessionView get _gameView =>
       _tester.widget<GameScreen>(find.byType(GameScreen)).viewModel.view!;
 
-  /// Taps the centre of [cell], placed as the game screen fits the board to
-  /// the space it gets (the board is centred and scaled to 95 %).
-  Future<void> _tapCell(List<int> cell) async {
-    final board = _gameView.board;
-    final unit = HexBoardRenderer(1, Offset.zero);
-    final centres = [for (final c in board.cells) unit.centreOf(c.position)];
-    final minX = centres.map((c) => c.dx).reduce(math.min);
-    final maxX = centres.map((c) => c.dx).reduce(math.max);
-    final minY = centres.map((c) => c.dy).reduce(math.min);
-    final maxY = centres.map((c) => c.dy).reduce(math.max);
-    final area = _tester.getRect(find.byKey(ScreenKeys.board));
-    final size =
-        math.min(
-          area.width / (maxX - minX + math.sqrt(3)),
-          area.height / (maxY - minY + 2.4),
-        ) *
-        0.95;
-    final origin = Offset(
-      area.width / 2 - (minX + maxX) / 2 * size,
-      area.height / 2 - (minY + maxY) / 2 * size,
-    );
-    await _tester.tapAt(
-      area.topLeft + HexBoardRenderer(size, origin).centreOf(cell),
-    );
-    await _tester.pumpAndSettle();
+  /// Taps the centre of [cell].
+  Future<void> _tapCell(List<int> cell, {bool settles = true}) async {
+    await _tester.tapAt(_centreOfBoardCell(cell));
+    if (settles) {
+      await _tester.pumpAndSettle();
+    }
   }
 
   /// The statistic [labelKey] of the game screen shows [value].
@@ -801,6 +1052,32 @@ class AppTestApi {
     expect(find.byKey(ScreenKeys.traySlot(slot)), findsOneWidget);
   }
 
+  /// Where each slot of the tray is, to compare later.
+  List<Offset> whereTheTraySlotsAre() => [
+    for (final slot in _stage.layout.slots) slot.centre,
+  ];
+
+  /// The slots of the tray are still [where] they were, empty ones included.
+  void thenTheTraySlotsAre(List<Offset> where) {
+    expect(_stage.layout.slots.map((slot) => slot.centre), where);
+  }
+
+  /// One piece is on its way between the board and its slot, at neither
+  /// scale yet (spec §7.4).
+  void thenOnePieceFliesBetweenTheBoardAndItsSlot() {
+    final layout = _stage.layout;
+    final flight = _stage.painter.flights.single;
+    expect(
+      flight.scale,
+      allOf(lessThan(1), greaterThan(layout.trayCell / layout.board.cellSize)),
+    );
+  }
+
+  /// No piece is in flight.
+  void thenNoPieceFlies() {
+    expect(_stage.painter.flights, isEmpty);
+  }
+
   /// Tray piece [slot] is no longer in the tray.
   void thenTrayPieceIsGone(int slot) {
     expect(find.byKey(ScreenKeys.traySlot(slot)), findsNothing);
@@ -830,6 +1107,19 @@ class AppTestApi {
   /// The floating dragged-piece overlay is visible on screen.
   void thenDraggedPieceOverlayIsShown() {
     expect(find.byKey(ScreenKeys.draggedPiece), findsOneWidget);
+  }
+
+  /// The lifted piece is drawn at the board's scale, [OnixMotion.liftY] plus
+  /// one board cell above the finger at [finger] (specification §7.1).
+  void thenTheLiftedPieceIsAboveTheFinger(Offset finger) {
+    final piece = _tester.widget<DraggedPiece>(find.byType(DraggedPiece));
+    final origin = _tester.getTopLeft(find.byKey(ScreenKeys.draggedPiece));
+    final rise = OnixMotion.liftY + piece.renderer.cellSize;
+    expect(piece.scale, closeTo(1, 0.001));
+    expect(
+      origin + piece.center,
+      offsetMoreOrLessEquals(finger.translate(0, -rise)),
+    );
   }
 
   /// The floating dragged-piece overlay is no longer on screen.
@@ -884,6 +1174,7 @@ class AppTestApi {
     return switch (_tester.widget(finder)) {
       final OnixIconButton button => button.onPressed != null,
       final IconButton button => button.onPressed != null,
+      final TurnArrow arrow => arrow.onPressed != null,
       _ => false,
     };
   }
@@ -939,6 +1230,91 @@ class AppTestApi {
   void thenThePauseMenuIsShown() {
     expect(find.byKey(ScreenKeys.pauseMenu), findsOneWidget);
   }
+
+  /// The pause sheet has every option and switch, each at least 48 high.
+  void thenThePauseSheetIsComplete() {
+    for (final key in [
+      ScreenKeys.pauseResume,
+      ScreenKeys.pauseHowToPlay,
+      ScreenKeys.pauseRestart,
+      ScreenKeys.pauseQuit,
+      ScreenKeys.pauseSettings,
+      ScreenKeys.musicSwitch,
+      ScreenKeys.effectsSwitch,
+      ScreenKeys.hapticsSwitch,
+    ]) {
+      expect(
+        _tester.getSize(find.byKey(key)).height,
+        greaterThanOrEqualTo(48),
+        reason: '$key',
+      );
+    }
+  }
+
+  /// The vibration is stored [on] or off.
+  Future<void> thenTheVibrationIsStored({required bool on}) async {
+    expect((await _preferences.load()).hapticsOn, on);
+  }
+
+  /// How to play has three sections in [language], the last one the text of
+  /// [endKey] with [args].
+  void thenHowToPlayReads(
+    Language language, {
+    required List<String> headings,
+    required String endKey,
+    Map<String, Object> args = const {},
+  }) {
+    final strings = AppStrings(language);
+    final sheet = find.byKey(ScreenKeys.howToPlay);
+    for (final text in [
+      for (final key in headings) strings.text(key),
+      strings.text(endKey, args),
+    ]) {
+      expect(
+        find.descendant(of: sheet, matching: find.text(text)),
+        findsOneWidget,
+      );
+    }
+  }
+
+  /// No result is on screen yet: the last move is still playing.
+  void thenNoResultIsShownYet() {
+    expect(find.byKey(ScreenKeys.resultPanel), findsNothing);
+    expect(_gameView.phase, isNot(PhaseKind.playing));
+  }
+
+  /// The result sheet says [titleKey] and [leadKey] and has a row for each
+  /// of [rows], with its value.
+  void thenTheResultReads({
+    required String titleKey,
+    required String leadKey,
+    required Map<String, String> rows,
+    Map<String, Object> leadArgs = const {},
+  }) {
+    const strings = AppStrings(Language.es);
+    final sheet = find.byKey(ScreenKeys.resultPanel);
+    for (final text in [
+      strings.text(titleKey),
+      strings.text(leadKey, leadArgs),
+      for (final MapEntry(key: label, value: value) in rows.entries) ...[
+        strings.text(label),
+        value,
+      ],
+    ]) {
+      expect(
+        find.descendant(of: sheet, matching: find.text(text)),
+        findsWidgets,
+        reason: '$text in ${_textsOf(sheet)}',
+      );
+    }
+  }
+
+  List<String?> _textsOf(Finder parent) => [
+    for (final text in _tester.widgetList<Text>(
+      find.descendant(of: parent, matching: find.byType(Text)),
+    ))
+      text.data,
+  ];
 
   /// The victory panel is shown, with the action that opens the next level.
   void thenTheVictoryPanelIsShown() {

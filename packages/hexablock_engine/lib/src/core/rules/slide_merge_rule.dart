@@ -2,11 +2,13 @@ import '../board/board.dart';
 import '../geometry/coordinate.dart';
 import 'mergeable.dart';
 
-/// The board after the collisions of a slide merged, and each merged content
-/// keyed by the cell where it lies (FR-62, MERGE-2).
+/// The board after the collisions of a slide merged, each merged content
+/// keyed by the cell where it lies (FR-62, MERGE-2), and the cell each
+/// content of the board before went to.
 typedef MergedBoard<TCell> = ({
   Board<TCell> board,
   Map<Coordinate, TCell> merged,
+  Map<Coordinate, Coordinate> moves,
 });
 
 /// The merge-on-collision rule of assignment §1.5, reusable by any variant
@@ -33,6 +35,7 @@ class SlideMergeRule<TCell extends IMergeable<TCell>> {
   MergedBoard<TCell> mergeCollisions(Board<TCell> board, int towards) {
     final contents = Map.of(board.occupied);
     final products = <Coordinate>{};
+    final into = <Coordinate, Coordinate>{};
     for (final cell in board.orderedTowards(towards)) {
       final moving = contents[cell];
       if (moving == null ||
@@ -50,6 +53,7 @@ class SlideMergeRule<TCell extends IMergeable<TCell>> {
       contents[next] = moving.mergedWith(standing);
       contents.remove(cell);
       products.add(next);
+      into[cell] = next;
     }
     final slid = _slid(
       board.withoutCells(board.occupied.keys).withCells(contents),
@@ -60,6 +64,25 @@ class SlideMergeRule<TCell extends IMergeable<TCell>> {
       merged: Map.unmodifiable(<Coordinate, TCell>{
         for (final product in products)
           slid.moves[product]!: slid.board.cellAt(slid.moves[product]!),
+      }),
+      moves: Map.unmodifiable(<Coordinate, Coordinate>{
+        for (final cell in board.occupied.keys)
+          cell: slid.moves[into[cell] ?? cell]!,
+      }),
+    );
+  }
+
+  /// The whole swipe [towards] a direction: compact, merge the collisions
+  /// and compact again, with the cell each content of [board] went to.
+  MergedBoard<TCell> slide(Board<TCell> board, int towards) {
+    final compacted = _slid(board, towards);
+    final merged = mergeCollisions(compacted.board, towards);
+    return (
+      board: merged.board,
+      merged: merged.merged,
+      moves: Map.unmodifiable(<Coordinate, Coordinate>{
+        for (final MapEntry(key: from, value: at) in compacted.moves.entries)
+          from: merged.moves[at]!,
       }),
     );
   }
