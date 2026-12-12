@@ -28974,12 +28974,29 @@
           "type": "Map<String, int>",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "wanted",
+          "type": "Set<String>",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "newPlayer",
+          "type": "AudioPlayer Function()",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
         {
           "name": "AudioplayersEffectsPlayer",
-          "parameters": [],
+          "parameters": [
+            {
+              "name": "newPlayer",
+              "type": "AudioPlayer Function()"
+            }
+          ],
           "returns": null,
           "visibility": "public",
           "static": false,
@@ -29037,7 +29054,7 @@
         "FR-09"
       ],
       "invariant": null,
-      "summary": "The effects over the audio package (audioplayers) in its low latency mode: one loaded player per sound, and up to three that take turns for a sound that comes back, so it does not cut itself. A sound that fails to play is reported in the debug log and never stops the game."
+      "summary": "The effects over the audio package (audioplayers) in its low latency mode: one loaded player per sound, and up to three that take turns for a sound that comes back, so it does not cut itself. A sound that fails to load or to play is reported in the debug log, never stops the game or the next load, and is tried again the next time it plays."
     },
     {
       "name": "AudioplayersMusicPlayer",

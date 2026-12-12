@@ -151,8 +151,10 @@ package "app / platform" {
   class AudioplayersEffectsPlayer << (◆,#5F6B7A) >> #E6E9ED {
     -voices : Map<String, List<Future<AudioPlayer>>>
     -turns : Map<String, int>
+    -wanted : Set<String>
+    -newPlayer : AudioPlayer Function()
     --
-    +AudioplayersEffectsPlayer()
+    +AudioplayersEffectsPlayer(newPlayer : AudioPlayer Function())
     +prepare(assets : Set<String>) : void
     +play(asset : String) : void
   }

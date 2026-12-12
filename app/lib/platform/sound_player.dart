@@ -24,8 +24,14 @@ abstract interface class IMusicPlayer {
 
 /// Plays [sound] without waiting for it: a sound that fails is reported in
 /// the debug log and never stops the game.
-void _quietly(Future<void> sound) =>
-    unawaited(sound.catchError((Object error) => debugPrint('audio: $error')));
+void _quietly(Future<void> sound) => unawaited(_reported(sound));
+
+/// [sound], which no longer fails: the debug log has its error. Not
+/// `catchError`, which needs the value of a future that has one.
+Future<void> _reported(Future<void> sound) => sound.then<void>(
+  (_) {},
+  onError: (Object error) => debugPrint('audio: $error'),
+);
 
 /// The music over one player of the `audioplayers` package.
 class AudioplayersMusicPlayer implements IMusicPlayer {
@@ -50,28 +56,38 @@ class AudioplayersMusicPlayer implements IMusicPlayer {
 /// [_mostVoices] players that take turns, so two equal merges or two equal
 /// steps of a wave do not cut each other.
 class AudioplayersEffectsPlayer implements IEffectsPlayer {
+  /// The effects on the players that [newPlayer] creates.
+  AudioplayersEffectsPlayer({this._newPlayer = AudioPlayer.new});
+
   static const int _mostVoices = 3;
+
+  final AudioPlayer Function() _newPlayer;
 
   final Map<String, List<Future<AudioPlayer>>> _voices = {};
   final Map<String, int> _turns = {};
   Future<void> _loading = Future.value();
 
+  /// The sounds of the last [prepare]: a load that waits its turn for a game
+  /// before is skipped.
+  Set<String> _wanted = const {};
+
   @override
   void prepare(Set<String> assets) {
+    _wanted = assets;
     for (final gone in _voices.keys.toSet().difference(assets)) {
       _turns.remove(gone);
       for (final voice in _voices.remove(gone)!) {
         _quietly(voice.then((player) => player.dispose()));
       }
     }
-    // One after another, so opening a game does not stall on them.
+    // One after another, so opening a game does not stall on them; one that
+    // fails does not stop the next.
     for (final asset in assets) {
       _loading = _loading.then((_) async {
-        if (!_voices.containsKey(asset)) {
-          await _addVoice(asset);
+        if (_wanted.contains(asset) && !_voices.containsKey(asset)) {
+          await _reported(_addVoice(asset));
         }
       });
-      _quietly(_loading);
     }
   }
 
@@ -91,15 +107,32 @@ class AudioplayersEffectsPlayer implements IEffectsPlayer {
 
   Future<AudioPlayer> _addVoice(String asset) {
     final voice = _load(asset);
-    _voices.putIfAbsent(asset, () => []).add(voice);
+    final voices = _voices.putIfAbsent(asset, () => [])..add(voice);
+    // Without a voice that failed, the next play of the sound tries again.
+    _quietly(
+      voice.then<void>(
+        (_) {},
+        onError: (_) {
+          voices.remove(voice);
+          if (voices.isEmpty && identical(_voices[asset], voices)) {
+            _voices.remove(asset);
+          }
+        },
+      ),
+    );
     return voice;
   }
 
-  static Future<AudioPlayer> _load(String asset) async {
-    final player = AudioPlayer();
-    await player.setPlayerMode(PlayerMode.lowLatency);
-    await player.setReleaseMode(ReleaseMode.stop);
-    await player.setSource(AssetSource(asset));
+  Future<AudioPlayer> _load(String asset) async {
+    final player = _newPlayer();
+    try {
+      await player.setPlayerMode(PlayerMode.lowLatency);
+      await player.setReleaseMode(ReleaseMode.stop);
+      await player.setSource(AssetSource(asset));
+    } on Object {
+      _quietly(player.dispose());
+      rethrow;
+    }
     return player;
   }
 

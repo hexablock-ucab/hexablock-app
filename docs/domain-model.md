@@ -2908,10 +2908,10 @@ The music that AudioManager plays: loop one file, stop. It hides the audio packa
 
 frameworks · `app` · `platform` · Adapter (adapter) · Traces: FR-09
 
-The effects over the audio package (audioplayers) in its low latency mode: one loaded player per sound, and up to three that take turns for a sound that comes back, so it does not cut itself. A sound that fails to play is reported in the debug log and never stops the game.
+The effects over the audio package (audioplayers) in its low latency mode: one loaded player per sound, and up to three that take turns for a sound that comes back, so it does not cut itself. A sound that fails to load or to play is reported in the debug log, never stops the game or the next load, and is tried again the next time it plays.
 
-- **Attributes:** `-voices: Map<String, List<Future<AudioPlayer>>>`, `-turns: Map<String, int>`
-- **Operations:** `+AudioplayersEffectsPlayer()`, `+prepare(assets : Set<String>) : void`, `+play(asset : String) : void`
+- **Attributes:** `-voices: Map<String, List<Future<AudioPlayer>>>`, `-turns: Map<String, int>`, `-wanted: Set<String>`, `-newPlayer: AudioPlayer Function()`
+- **Operations:** `+AudioplayersEffectsPlayer(newPlayer : AudioPlayer Function())`, `+prepare(assets : Set<String>) : void`, `+play(asset : String) : void`
 - **Relations:** realization `IEffectsPlayer`
 
 #### `AudioplayersMusicPlayer` — class
