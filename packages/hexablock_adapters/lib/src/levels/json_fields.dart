@@ -3,16 +3,16 @@
 /// A missing field or a field of the wrong type raises a [FormatException]
 /// that names the field by its path, such as `payload.par.moves`.
 class JsonFields {
-  /// Wraps [json], found at [path] in the document (empty for the root).
-  const JsonFields(this.json, [this.path = '']);
+  /// Wraps [json], found at `path` in the document (empty for the root).
+  const JsonFields(this.json, [this._path = '']);
 
   /// The decoded object.
   final Map<String, Object?> json;
 
   /// Where [json] is in the document.
-  final String path;
+  final String _path;
 
-  String _name(String key) => path.isEmpty ? key : '$path.$key';
+  String _name(String key) => _path.isEmpty ? key : '$_path.$key';
 
   Object? _require(String key) {
     if (!json.containsKey(key)) {

@@ -14,7 +14,11 @@ A failure found in CI costs a full pipeline run per attempt. Reproduce it here f
 3. Run each command from the repository root and record its exit code. The usual list for this repository is:
    - `node tool/check-architecture.mjs`
    - `node tool/check-test-names.mjs`
+   - `node --test "tool/**/*.test.mjs"`
+   - `node tool/class-model/generate.mjs --check`
+   - `node tool/generate-ui.mjs --check`
    - `flutter pub get`
+   - `dart run tool/model_check/bin/check.dart`
    - `dart format --output=none --set-exit-if-changed .`
    - `flutter analyze --fatal-infos --fatal-warnings`
    - `flutter test --coverage` in every package that has a `test/` folder

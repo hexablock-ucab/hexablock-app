@@ -9,6 +9,26 @@
 
 > **Project status:** all four variants (Hexa Lines, Hexa Fit, Hexa Sort, Hexa Merge) are playable end-to-end across all four Clean Architecture layers with local SQLite persistence (drift), offline-first progress synchronization, user accounts, global and per-level leaderboards, incremental level downloads, and unit, integration, contract, and widget test suites.
 
+## Contents
+
+- [Description](#description)
+- [Documentation](#documentation)
+- [Demo / Screenshots](#demo--screenshots)
+- [Architecture](#architecture)
+- [Generic Engine](#generic-engine)
+- [Design Patterns](#design-patterns)
+- [SOLID Principles](#solid-principles)
+- [AOP](#aop)
+- [Offline play and sync](#offline-play-and-sync)
+- [Levels](#levels)
+- [Getting Started](#getting-started)
+- [Running Tests](#running-tests)
+- [AI Usage Documentation](#ai-usage-documentation)
+- [Contributing](#contributing)
+- [Team](#team)
+- [Credits](#credits)
+- [License](#license)
+
 ## Description
 
 HexaBlock Suite is a mobile app with four casual puzzle games played on a hexagonal board — **Hexa Lines**, **Hexa Fit**, **Hexa Sort** and **Hexa Merge** — built on **one generic game engine**. Each game is an instantiation of the engine, not a copy: adding a fifth variant means adding classes or configuration, never editing the engine.
@@ -23,7 +43,7 @@ Stack: Flutter and Dart ([ADR-0002](docs/adr/0002-flutter-and-dart.md)). Progres
 | [docs/adr/](docs/adr/) | Architecture Decision Records |
 | [docs/EXTENSIBILITY.md](docs/EXTENSIBILITY.md) | How to add a fifth variant without touching the engine |
 | [docs/domain-model.md](docs/domain-model.md) | Domain model (D1): every class of the engine, the variants and the layers, with its role, invariant and traces |
-| [docs/diagrams/](docs/diagrams/) | Class, Clean layers and extensibility diagrams (image and editable source). Start with the [package overview](docs/diagrams/class-diagram.png) and the [interactive class explorer](docs/diagrams/class-explorer.html); [how to view the model](docs/diagrams/README.md#how-to-view-the-model) lists every format |
+| [docs/diagrams/](docs/diagrams/) | Class, Clean layers and extensibility diagrams, each as a high-resolution image (PNG and SVG) and an editable draw.io source, all generated from the class model. [How to view the model](docs/diagrams/README.md#how-to-view-the-model) lists every format |
 | [odd/](odd/) | One document per substantial task: specs, verification and log |
 | [AGENTS.md](AGENTS.md) | Rules every contributor and AI agent follows |
 
@@ -37,16 +57,21 @@ The four games as designed in the UI mockups ([docs/ui/](docs/ui/)), which the s
 
 ## Architecture
 
-```mermaid
-flowchart LR
-  subgraph L4["4 · Frameworks & drivers — app"]
-    subgraph L3["3 · Interface adapters — hexablock_adapters"]
-      subgraph L2["2 · Use cases — hexablock_application"]
-        L1["1 · Entities — hexablock_engine"]
-      end
-    end
-  end
-```
+Three diagrams show the design. They are generated from the [class model](docs/diagrams/class-model.json), and CI fails when one of them no longer matches it. Click an image to open its SVG and zoom in.
+
+**Class diagram.** Every class with its members, one band per layer, the GoF patterns and the `«bind»` of each variant to the generic engine. Its text can be searched in the SVG. Editable source: [class-diagram.drawio](docs/diagrams/class-diagram.drawio).
+
+[![UML class diagram: one band per Clean Architecture layer, from the domain at the top to the frameworks at the bottom, with every class, its members and its relations](docs/diagrams/class-diagram.png)](docs/diagrams/class-diagram.svg)
+
+**Clean Architecture layers.** The main classes of each layer, the ports between layers with the class that calls or implements each one, and the tests as the outer ring. Editable source: [clean-architecture.drawio](docs/diagrams/clean-architecture.drawio).
+
+[![Clean Architecture layers: the domain in the center, then the use cases, the interface adapters and the frameworks, with the tests outside; every dependency points to the center](docs/diagrams/clean-architecture.png)](docs/diagrams/clean-architecture.svg)
+
+**Extensibility.** The generic engine with its numbered extension points, the class of each variant that fills each point, and what a fifth variant implements ([guide](docs/EXTENSIBILITY.md)). Editable source: [extensibility.drawio](docs/diagrams/extensibility.drawio).
+
+[![Extensibility: the generic engine and its extension points in the center, two variants on each side and a fifth variant below](docs/diagrams/extensibility.png)](docs/diagrams/extensibility.svg)
+
+### Layers
 
 Each ring depends only on the rings inside it:
 
@@ -544,6 +569,8 @@ node tool/run-tests.mjs              # flutter test --coverage in each package; 
 node tool/check-coverage.mjs         # 90% line coverage minimum in the engine and the use cases
 node tool/check-architecture.mjs     # Clean Architecture import rules
 node tool/check-test-names.mjs       # should_<result>_when_<condition>
+node tool/class-model/generate.mjs --check   # the diagrams match the class model, and the model follows the UML rules
+dart run tool/model_check/bin/check.dart     # the class model and the Dart code say the same, in both directions
 ```
 
 To test one package only, run `flutter test` inside its folder.

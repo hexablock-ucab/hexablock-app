@@ -52,6 +52,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-11-25 | [Requirements baseline](#2026-11-25--requirements-baseline-docs-no-task-document) |
 | 2026-11-25 | [ADRs of the app accepted](#2026-11-25--adrs-of-the-app-accepted-oddtasks0006-accept-adrsmd) |
 | 2026-11-24 | [Script that copies the levels from hexablock-api](#2026-11-24--script-that-copies-the-levels-from-hexablock-api-oddtasks0004-sync-levelsmd) |
+| 2026-12-01 | [Diagram renderer: one UML class diagram, layers, extensibility and explorer](#2026-12-01--diagram-renderer-one-uml-class-diagram-layers-extensibility-and-explorer-oddtasks0010-diagram-renderermd) |
 | 2026-12-01 | [Client without value objects (requirements and ADR-0010)](#2026-12-01--client-without-value-objects-requirements-and-adr-0010-oddtasks0009-domain-model-reviewmd) |
 | 2026-12-01 | [Domain model review: 198 classes, session in layer 2, generator as adapter](#2026-12-01--domain-model-review-198-classes-session-in-layer-2-generator-as-adapter-oddtasks0009-domain-model-reviewmd) |
 | 2026-12-02 | [Automatic check of the class model and the model corrected to pass it](#2026-12-02--automatic-check-of-the-class-model-and-the-model-corrected-to-pass-it-oddtasks0009-domain-model-reviewmd) |
@@ -86,6 +87,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-08 | [Client API branch updated with `main`](#2026-12-08--client-api-branch-updated-with-main-oddtasks0023-api-client-syncmd) |
 | 2026-12-08 | [Review and merge of #47, #51, #52 and #46, and the diagram images](#2026-12-08--review-and-merge-of-47-51-52-and-46-and-the-diagram-images-oddtasks0029-render-diagramsmd) |
 | 2026-12-10 | [Hexa Sort offers three stacks in a generic tray](#2026-12-10--hexa-sort-offers-three-stacks-in-a-generic-tray-oddtasks0031-sort-three-stacksmd) |
+| 2026-12-11 | [Check that the class model and the code agree](#2026-12-11--check-that-the-class-model-and-the-code-agree-oddtasks0034-model-code-checkmd) |
 
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
@@ -344,6 +346,31 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Errors and corrections:** The first version printed every file as "missing" on the first copy and a stack trace when the API had no `levels/` folder — detected by running it; it now prints a summary and a one-line message. It also deleted the whole destination folder before copying and only warned in CI — Eduard's review; it now copies only what changed, deletes only stale levels, and the CI step fails.
 - **Verification:** 4 tool tests on temporary folders (first copy, other files kept, only changed and stale levels touched, every difference listed); run against hexablock-api `main`: 25 levels copied, a `README.md` in the folder kept, an extra level reported and then removed.
 - **Lessons:** A script that writes into someone else's folder should touch only what it owns.
+
+### 2026-12-01 — Diagram renderer: one UML class diagram, layers, extensibility and explorer (odd/tasks/0010-diagram-renderer.md)
+
+- **Author:** Eduard
+- **Tool / model:** Claude Code (VS Code extension), model Claude Opus 5.5, one session without sub-agents.
+- **Task:** Replace the 14 PlantUML views and the Cytoscape explorer with one UML 2.5 class diagram, the Clean layers diagram and the extensibility diagram, each with an image and an editable source, plus a UML explorer, all generated from `docs/diagrams/class-model.json` (C-11, C-12; Eduard's decision 7 of 2026-12-01).
+- **Prompts:**
+  - "construye la herramienta que genera, desde docs/diagrams/class-model.json, (1) el diagrama de clases único para entregar: imagen de alta resolución (SVG y PNG) con cajas UML 2.5 completas, franja o color por capa con leyenda, «bind», «create», {readOnly}, dependencias punteadas, patrones marcados, líneas ortogonales con pocos cruces; (2) el fuente editable (.puml o .drawio, elige el que quede mejor y justifícalo); (3) el explorador interactivo que reemplaza class-explorer.html"
+  - "Prepara también el diagrama de capas (§4.2, con las pruebas como anillo exterior verde) y el de extensibilidad (§4.3) desde el mismo JSON. Otra sesión está cambiando el contenido del modelo: no edites class-model.json"
+  - "Haz merge de origin/main (sin rebase), regenera con el class-model.json actual y revisa sus comentarios antes de empezar" (2026-12-11, after the review)
+  - The full prompts are in the task document's log.
+- **Result (2026-12-11):** the team decided to deliver one image and one editable source per diagram, so the explorer described below was removed.
+- **Result:** `tool/class-model/uml.mjs` (UML boxes and relations as SVG, sizes from Arial's width table), `layout.mjs` (one ELK Layered layout per Clean layer, ports on the band border kept in the order of the neighbour band, crossing-free tracks between bands), `figures.mjs` (layers and extensibility diagrams, extension points computed from the model), `drawio.mjs` (editable sources with the image's positions), a rewritten `generate.mjs` (PNG through resvg with the SVG's hash inside, so `--check` needs no rasterizer), a new explorer template (same boxes, highlighting, filters, re-layout in the browser) and 17 tests on a fixture model. The PlantUML views and Cytoscape are removed.
+- **Team modifications:** In the review the team rejected the images, because they drew the model from before #29 and #30, and asked for the new model. Eduard then fixed the notation the generator must follow: constructors without «create», private attributes without `{readOnly}`, no dependency arrows, the diamond alone on the side of the whole, only the names of the type parameters in the template box, the pattern as a badge under the class name instead of a note, real class names in the layers diagram instead of "folder · number of classes", one single class diagram image in the README, and no line through a box, checked by the program. The generator, its tests and `docs/diagrams/README.md` were rewritten to follow it on 2026-12-11.
+- **Errors and corrections:**
+  - The first layout (one ELK graph with nested layer and folder containers) had 2,720 crossings and long detours around the containers. Detected by counting crossings and looking at the PNG; replaced by the band layout (1,111 crossings, none between bands).
+  - Ports on the band border were first given to ELK as in-layer constraints, which ELK ignored (424 inversions in one gap). Detected with a small probe; replaced by semi-interactive ordering with positions.
+  - Line ends landed on the room reserved for the template box and the pattern note instead of the class box. Detected in a crop of the PNG; the ends are now snapped to the box and a test checks it.
+  - The first layers diagram put chips over the ports and the ring titles under the dependency arrow. Detected by looking at the PNG; chips moved to rows in the bottom of each ring.
+  - After the merge, 39 lines crossed a box in the class diagram and 32 arrows in the layers diagram. Detected by the new checks (`linesThroughBoxes`, `arrowsThroughBoxes`); fixed by attaching each line outside the template box and by aligning each adapter with its port.
+  - Lines of the same kind into the same class were drawn one over another, so a dashed line looked solid. Detected by looking at the PNG; each shared stretch is now drawn once.
+  - About 30 boxes of the layers diagram had no line. The team saw it in the review; the diagram is laid out again with the relations of the model, and the generator now fails when a box has none.
+- **Verification (2026-12-11, current model of 254 classes):** `generate.mjs --check` passes and the 75 tests of the generator and the model rules pass; 0 lines through boxes and 0 labels over boxes; 1,467 crossings between lines (1,999 with the first version on the same model). After the last change of the team: the same checks pass, no box of the layers diagram is left without a line, and the PNG of the class diagram weighs 2.4 MB.
+- **Verification (2026-12-01):** `node tool/class-model/generate.mjs --check` passes in a second process (the output is deterministic); `node --test "tool/**/*.test.mjs"`: 17 of 17 generator tests pass (the one failing test, `sync-levels` on Windows paths, predates this branch); the explorer driven in headless Brave with no console errors; the `.drawio` files parsed as XML with no dangling references. The `.drawio` files were not opened in the draw.io app in this session.
+- **Lessons:** Measure before tuning: counting crossings per region showed where they came from (lines between bands, and association ends the boxes already listed) and decided the design.
 
 ### 2026-12-01 — Client without value objects: requirements and ADR-0010 (odd/tasks/0009-domain-model-review.md)
 
@@ -838,6 +865,23 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** `flutter analyze --fatal-infos`, `node tool/run-tests.mjs` (640 tests), `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, `node tool/generate-ui.mjs --check`, `node tool/check-coverage.mjs` (engine 98.1 %, application 97.1 %), `node tool/class-model/generate.mjs --check`, `node --test "tool/**/*.test.mjs"` (69). Each commit ran alone in a separate worktree. The diagram images were opened and read.
 - **Lessons:** Moving a type to the core first, with its own tests, let the Sort change touch only the variant, its mapper and its presenter.
 
+### 2026-12-11 — Check that the class model and the code agree ([odd/tasks/0034-model-code-check.md](odd/tasks/0034-model-code-check.md))
+
+- **Author:** Eduard Velasco
+- **Pull request:** `feat/model-code-check` (#60, draft, targets `main`, contains #31)
+- **Tool / model:** Claude Code (desktop app), model Claude Opus 5.5.
+- **Task:** Write a check that compares `docs/diagrams/class-model.json` with the Dart code in both directions, correct every difference, and review the three diagram images again (C-11, C-12).
+- **Prompts (faithful paraphrase; original in Spanish in the task log):**
+  - "Read and run the instructions of prompts/2026-12-08-noche/I-diagramas-y-coherencia-app.md" (a check with the official analyzer, from the model to the code and from the code to the model, with actionable messages and tests over minimal projects; run it, correct the model where it is wrong, and say where the code breaks a rule without changing behavior; finish the diagrams of #31 and look at each image by zones).
+- **Result:** `tool/model_check` (package of its own, 32 tests), a step of the CI and of the `pre-push` hook. The first run found 207 differences; now there are none and the list of exceptions is empty. The root widget entered the model. In the code, without a change of behavior: five public fields nobody reads are private (`CompositionRoot`, `JsonFields`), `GameSession.outcome` is private, `LeaderboardViewModel.setScope` is `selectScope`, and the unused class `ListedGame` is gone.
+- **Team modifications:** Pending review in the pull request.
+- **Errors and corrections:**
+  - The first version reported 361 differences, and 154 of them came from the tool and not from the project: it asked for low-level widgets, read the named fields of a record in order although Dart gives them none, took a record alias for a `«bind»`, and did not see that a named constructor creates its class. Each one was corrected in the tool before touching the model.
+  - The check did not see a field of a screen when its private `State` had one with the same name. Looking at the image showed it (`GameScreen.levelNumber`); a test reproduces it.
+  - The corrected model made some boxes taller, and two lines crossed the titles of their blocks. The check of the generator caught it; a block without a free place for its title now keeps a column for it.
+- **Verification:** The tests of the check, `dart run tool/model_check/bin/check.dart`, `node tool/class-model/generate.mjs --check`, `node --test "tool/**/*.test.mjs"`, `flutter analyze --fatal-infos`, `node tool/run-tests.mjs`, and the rest of the checks of the CI. The images were opened at full size and read by zones.
+- **Lessons:** A diagram generated from a model can be consistent and still be wrong: only a comparison with the code shows it.
+
 ## Critical evaluation
 
 - **Approximate share of code with AI assistance:** TODO (updated at the end of the project).
@@ -860,6 +904,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-11-25 | State transitions that needed the points before the scoring policy could compute them | The AI noticed it while applying the review fixes | Design |
 | 2026-11-25 | PlantUML files that did not parse, and PNGs cut at 4096 px | `plantuml -checkonly` and inspection of the PNGs | Tooling |
 | 2026-11-24 | `sync-levels.mjs` deleted the whole destination folder and the CI only warned | Eduard's review of #20 | Tooling |
+| 2026-12-01 | First class-diagram layout with 2,720 crossings; port order ignored by ELK; line ends off the class boxes; chips over the ports in the layers diagram | Crossing counts per region, a probe of ELK's options and crops of the PNGs | Tooling |
 | 2026-11-25 | The test-name check skipped tests whose name `dart format` moved to the next line | The count it printed (2) did not match the tests that ran (4) | Tooling |
 | 2026-12-01 | A static constant and a field with the same name in `SortLevelBuilder`; one-line `if` statements against the lint set | `flutter test` and `flutter analyze` on the MacBook Neo | Code |
 | 2026-12-02 | A helper defined twice in the test support; upper-case check codes in test names | `dart analyze` and `check-test-names.mjs` in the workspace | Code |
