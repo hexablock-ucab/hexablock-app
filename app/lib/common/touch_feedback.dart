@@ -38,10 +38,17 @@ extension TouchFeedback on BuildContext {
           choose(value);
         };
 
-  /// [change] with the sound of a switch.
+  /// [change] with the sound of a switch, always while the effects are on:
+  /// before it goes off and after it goes on, so the switch of the effects
+  /// itself is heard both ways.
   ValueChanged<bool> switched(ValueChanged<bool> change) => (value) {
-    _give(GameMoment.toggle);
+    if (!value) {
+      _give(GameMoment.toggle);
+    }
     change(value);
+    if (value) {
+      _give(GameMoment.toggle);
+    }
   };
 
   void _give(GameMoment moment) =>
