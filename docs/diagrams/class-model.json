@@ -23556,6 +23556,20 @@
           "kind": "query"
         },
         {
+          "name": "swipeMoves",
+          "parameters": [
+            {
+              "name": "direction",
+              "type": "int"
+            }
+          ],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
           "name": "noticeKey",
           "parameters": [],
           "returns": "String",

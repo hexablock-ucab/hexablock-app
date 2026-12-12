@@ -284,6 +284,21 @@ abstract final class OnixMotion {
   /// Duration of one idle-hint demonstration cycle (2400 ms).
   static const Duration hintCycle = Duration(milliseconds: 2400);
 
+  /// The hand of the idle hint appears (250 ms).
+  static const Duration hintIn = Duration(milliseconds: 250);
+
+  /// It presses the piece (200 ms).
+  static const Duration hintPress = Duration(milliseconds: 200);
+
+  /// It carries the piece to its target (1000 ms).
+  static const Duration hintCarry = Duration(milliseconds: 1000);
+
+  /// It lets the piece go (300 ms).
+  static const Duration hintRelease = Duration(milliseconds: 300);
+
+  /// It leaves (400 ms).
+  static const Duration hintLeave = Duration(milliseconds: 400);
+
   /// Pause between idle-hint cycles (1600 ms).
   static const Duration hintGap = Duration(milliseconds: 1600);
 

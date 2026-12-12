@@ -27,6 +27,8 @@ import 'fit_motion.dart';
 import 'game_hud.dart';
 import 'game_stage.dart';
 import 'held_figures.dart';
+import 'hint_plan.dart';
+import 'idle_hint.dart';
 import 'line_clear.dart';
 import 'merge_slide.dart';
 import 'motion_cue.dart';
@@ -244,6 +246,9 @@ class _GameScreenState extends State<GameScreen>
   };
   late final StageEffects _effects = StageEffects(this);
 
+  /// Shows a first move to a player who makes none (FR-70, spec §13).
+  late final IdleHint _hint = IdleHint(this, _planHint);
+
   /// What the HUD still shows from before the move that plays, and the
   /// number of that move.
   final HeldFigures _figures = HeldFigures();
@@ -450,12 +455,14 @@ class _GameScreenState extends State<GameScreen>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _effects.reduced = MediaQuery.disableAnimationsOf(context);
+    _hint.reduced = _effects.reduced;
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final view = widget.viewModel.view;
     if (state == AppLifecycleState.paused) {
+      _hint.pause();
       if (view != null && view.phase == PhaseKind.playing) {
         _backgroundPaused = true;
         unawaited(widget.viewModel.pause());
@@ -464,6 +471,9 @@ class _GameScreenState extends State<GameScreen>
       if (_backgroundPaused && !_pauseMenuOpen) {
         _backgroundPaused = false;
         widget.viewModel.resume();
+      }
+      if (!_pauseMenuOpen) {
+        _hint.resume();
       }
     }
   }
@@ -492,6 +502,39 @@ class _GameScreenState extends State<GameScreen>
     if (widget.showHowToFirst && howTo != null) {
       await _showHowToFirst(howTo);
     }
+    // A game that continues had its moves before.
+    if (mounted && !widget.continueSaved) {
+      _hint.start();
+    }
+  }
+
+  /// The move the idle hint shows now, or null while a sheet is open or
+  /// something plays.
+  HintPlan? _planHint() {
+    final view = widget.viewModel.view;
+    final layout = _layout;
+    if (view == null ||
+        layout == null ||
+        view.phase != PhaseKind.playing ||
+        _pauseMenuOpen ||
+        _ending != null ||
+        _drag != null ||
+        _returning != null ||
+        _resolving ||
+        _mergeSlide != null ||
+        _turn != null ||
+        _entryController.isAnimating) {
+      return null;
+    }
+    return view.trayUse == TrayUse.none
+        ? HintPlan.ofSwipe(layout, view, moves: widget.viewModel.swipeMoves)
+        : HintPlan.ofPiece(
+            layout,
+            view,
+            widget.topology,
+            fits: widget.viewModel.pieceFitsAt,
+            framesRows: widget.framesRows,
+          );
   }
 
   Future<void> _showHowToFirst(HowToPlay howTo) async {
@@ -575,6 +618,7 @@ class _GameScreenState extends State<GameScreen>
     _flyController.dispose();
     _stageController.dispose();
     _effects.dispose();
+    _hint.dispose();
     widget.viewModel.removeListener(_redraw);
     widget.syncChanges?.removeListener(_syncChanged);
     widget.settings.removeListener(_syncChanged);
@@ -590,6 +634,9 @@ class _GameScreenState extends State<GameScreen>
   void _redraw() {
     if (!mounted) {
       return;
+    }
+    if (widget.viewModel.lastEffects.any((e) => e.kind == 'move-applied')) {
+      _hint.stop();
     }
     final view = widget.viewModel.view;
     if (view != null) {
@@ -622,6 +669,7 @@ class _GameScreenState extends State<GameScreen>
 
   Future<void> _pause() async {
     _cancelDrag();
+    _hint.pause();
     final vm = widget.viewModel;
     _pauseMenuOpen = true;
     _backgroundPaused = false;
@@ -661,6 +709,7 @@ class _GameScreenState extends State<GameScreen>
         await _leaveAndPop();
       default:
         vm.resume();
+        _hint.resume();
     }
   }
 
@@ -811,6 +860,7 @@ class _GameScreenState extends State<GameScreen>
     _sheen = null;
     _wave = null;
     _waved = Future.value();
+    _hint.start();
   }
 
   /// How far the held piece has risen, eased (specification §7.1).
@@ -2230,11 +2280,14 @@ class _GameScreenState extends State<GameScreen>
           unawaited(_leaveAndPop());
         }
       },
-      child: OnixScaffold(
-        key: ScreenKeys.gameEntry,
-        body: view == null
-            ? const SizedBox.shrink()
-            : _body(context, strings, view),
+      child: Listener(
+        onPointerDown: (_) => _hint.touched(),
+        child: OnixScaffold(
+          key: ScreenKeys.gameEntry,
+          body: view == null
+              ? const SizedBox.shrink()
+              : _body(context, strings, view),
+        ),
       ),
     );
   }
@@ -2403,6 +2456,12 @@ class _GameScreenState extends State<GameScreen>
         ),
         ?_floatingPiece(layout, palette, symbols: symbols),
         if (label != null) _comboLabel(label, layout),
+        HintLayer(
+          _hint,
+          renderer: layout.board,
+          palette: palette,
+          symbols: symbols,
+        ),
         IgnorePointer(
           child: AnimatedBuilder(
             animation: _dimController,

@@ -25,22 +25,38 @@ void main() {
     app.thenTheHintIsGone();
   });
 
-  for (final game in ['hexa-fit', 'hexa-sort', 'hexa-merge']) {
-    testWidgets('should_show_the_hint_of_${game}_when_it_waits', (
-      tester,
-    ) async {
-      final app = AppTestApi(tester).givenAFreshInstallation();
-      if (game == 'hexa-merge') {
-        await app.givenTheGameIsOpen(game);
-      } else {
-        await app.givenTheLevelIsOpen(game, 1);
-      }
+  testWidgets('should_show_the_first_piece_when_fit_waits_for_a_move', (
+    tester,
+  ) async {
+    final app = AppTestApi(tester).givenAFreshInstallation();
+    await app.givenTheLevelIsOpen('hexa-fit', 1);
 
-      await app.whenThePlayerWaits(const Duration(milliseconds: 6500));
+    await app.whenThePlayerWaits(const Duration(milliseconds: 6500));
 
-      app.thenTheHintIsShown();
-    });
-  }
+    app.thenTheHintIsShown();
+  });
+
+  testWidgets('should_show_the_first_stack_when_sort_waits_for_a_move', (
+    tester,
+  ) async {
+    final app = AppTestApi(tester).givenAFreshInstallation();
+    await app.givenTheLevelIsOpen('hexa-sort', 1);
+
+    await app.whenThePlayerWaits(const Duration(milliseconds: 6500));
+
+    app.thenTheHintIsShown();
+  });
+
+  testWidgets('should_show_the_swipe_when_merge_waits_for_a_move', (
+    tester,
+  ) async {
+    final app = AppTestApi(tester).givenAFreshInstallation();
+    await app.givenTheGameIsOpen('hexa-merge');
+
+    await app.whenThePlayerWaits(const Duration(milliseconds: 6500));
+
+    app.thenTheHintIsShown();
+  });
 
   testWidgets('should_take_the_hint_away_when_the_player_touches_the_screen', (
     tester,
@@ -54,21 +70,32 @@ void main() {
     app.thenTheHintIsGone();
   });
 
-  for (final (seconds, result) in [(19, 'no_hint'), (21, 'the_hint')]) {
-    testWidgets(
-      'should_show_${result}_when_${seconds}_seconds_pass_since_the_touch',
-      (tester) async {
-        final app = AppTestApi(tester).givenAFreshInstallation();
-        await app.givenTheGameIsOpen('hexa-lines');
-        await app.whenThePlayerWaits(const Duration(milliseconds: 6500));
-        await app.whenThePlayerTouchesTheBoard();
+  testWidgets(
+    'should_keep_the_hint_away_when_less_than_20_seconds_pass_since_a_touch',
+    (tester) async {
+      final app = AppTestApi(tester).givenAFreshInstallation();
+      await app.givenTheGameIsOpen('hexa-lines');
+      await app.whenThePlayerWaits(const Duration(milliseconds: 6500));
+      await app.whenThePlayerTouchesTheBoard();
 
-        await app.whenThePlayerWaits(Duration(seconds: seconds));
+      await app.whenThePlayerWaits(const Duration(seconds: 19));
 
-        seconds < 20 ? app.thenTheHintIsGone() : app.thenTheHintIsShown();
-      },
-    );
-  }
+      app.thenTheHintIsGone();
+    },
+  );
+
+  testWidgets('should_show_the_hint_again_when_20_seconds_pass_since_a_touch', (
+    tester,
+  ) async {
+    final app = AppTestApi(tester).givenAFreshInstallation();
+    await app.givenTheGameIsOpen('hexa-lines');
+    await app.whenThePlayerWaits(const Duration(milliseconds: 6500));
+    await app.whenThePlayerTouchesTheBoard();
+
+    await app.whenThePlayerWaits(const Duration(seconds: 21));
+
+    app.thenTheHintIsShown();
+  });
 
   testWidgets('should_never_show_the_hint_when_the_first_move_was_made', (
     tester,
