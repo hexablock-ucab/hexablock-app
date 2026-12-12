@@ -235,6 +235,9 @@ class HexBoardRenderer implements IBoardRenderer {
   }
 
   @override
+  bool get stacks => _look.stacks;
+
+  @override
   double get liftScale => _look.stacks ? OnixMotion.liftScale : 1;
 
   @override

@@ -58,6 +58,9 @@ abstract interface class IBoardRenderer {
   /// centred on [at].
   void paintSlotOutline(Canvas canvas, PieceView piece, Offset at);
 
+  /// Whether a cell holds a stack of tiles (Sort) rather than one tile.
+  bool get stacks;
+
   /// The centre of the tile at [level] (0 is the bottom) of the stack on
   /// the cell at [position]; the cell's centre when the look has no stacks.
   Offset stackTileCentre(List<int> position, int level);
@@ -65,7 +68,7 @@ abstract interface class IBoardRenderer {
   /// Draws one [fill] tile apart from its stack, centred on [at], for the
   /// cascade of Sort (spec §7.2): squashed to [flip] along [angle] while it
   /// flies, lit toward its lighter tone by [light], shrunk to [scale] and
-  /// faded to [opacity]. A look without stacks draws nothing.
+  /// faded to [opacity]; for Lines, a seating or clearing tile (§7.3).
   void paintLooseTile(
     Canvas canvas,
     String fill,

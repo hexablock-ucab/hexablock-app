@@ -384,7 +384,38 @@ class OutlineTileLook implements ITileLook {
     double opacity = 1,
     double flip = 1,
     double angle = 0,
-  }) {}
+  }) {
+    if (scale <= 0 || opacity <= 0) {
+      return;
+    }
+    final painter = LineTilePainter(radius * tileScale, squash: squash);
+    final color = palette[fill] ?? const Color(0xFF888888);
+    canvas
+      ..save()
+      ..translate(at.dx, at.dy)
+      ..scale(scale, scale);
+    final layer = opacity < 1;
+    if (layer) {
+      canvas.saveLayer(null, Paint()..color = Color.fromRGBO(0, 0, 0, opacity));
+    }
+    painter.paint(canvas, Offset.zero, color);
+    if (light > 0) {
+      // The flash of a clearing line: the same tile added on top at up to
+      // 40 % (the prototype's Lines board, `lighter` composite).
+      canvas.saveLayer(
+        null,
+        Paint()
+          ..blendMode = BlendMode.plus
+          ..color = Color.fromRGBO(0, 0, 0, .4 * light.clamp(0, 1)),
+      );
+      painter.paint(canvas, Offset.zero, color);
+      canvas.restore();
+    }
+    if (layer) {
+      canvas.restore();
+    }
+    canvas.restore();
+  }
 
   @override
   void paintPieceCell(

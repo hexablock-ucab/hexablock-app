@@ -1022,6 +1022,13 @@
   "@hudStreak": {
     "description": "HUD figure: the streak of clearing moves (Hexa Lines)."
   },
+  "labelCombo": "Combo ×{lines}",
+  "@labelCombo": {
+    "description": "Label over the board when one move clears two or more lines (Hexa Lines).",
+    "placeholders": {
+      "lines": {}
+    }
+  },
   "hudHighest": "Mayor",
   "@hudHighest": {
     "description": "HUD figure: the highest tile on the board (Hexa Merge)."

@@ -211,6 +211,7 @@
   "hudTime": "Time",
   "hudBest": "Best",
   "hudStreak": "Streak",
+  "labelCombo": "Combo ×{lines}",
   "hudHighest": "Top tile",
   "hudPar": "par {n}",
   "hudNextStar": "{k}★ ≤ {n}",

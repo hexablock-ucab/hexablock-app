@@ -258,4 +258,7 @@ abstract final class ScreenKeys {
 
   /// The pinned row of the signed-in player on the leaderboard screen.
   static const leaderboardMyRow = ValueKey<String>('leaderboard.my-row');
+
+  /// The combo label over the Lines board (spec §7.3).
+  static const comboLabel = ValueKey<String>('game.combo-label');
 }
