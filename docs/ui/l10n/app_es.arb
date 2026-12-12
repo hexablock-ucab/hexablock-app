@@ -60,9 +60,18 @@
   "@actionRedo": {
     "description": "Redo button (accessibility label)."
   },
-  "actionRotate": "Girar",
-  "@actionRotate": {
-    "description": "Rotate button (accessibility label)."
+  "actionRotateLeft": "Girar a la izquierda",
+  "@actionRotateLeft": {
+    "description": "Arrow that turns a tray piece counterclockwise (accessibility label)."
+  },
+  "actionRotateRight": "Girar a la derecha",
+  "@actionRotateRight": {
+    "description": "Arrow that turns a tray piece clockwise (accessibility label)."
+  },
+  "trayPiece": "Pieza {n} de la bandeja",
+  "@trayPiece": {
+    "description": "A tray piece to pick or drag (accessibility label).",
+    "placeholders": {"n": {"type": "int"}}
   },
   "actionPause": "Pausa",
   "@actionPause": {

@@ -171,7 +171,7 @@ class FiguresRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     key: ScreenKeys.hudFigures,
-    padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+    padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
     child: SizedBox(
       height: 62,
       child: Row(

@@ -15,6 +15,7 @@ abstract final class OnixType {
   /// «HexaBlock» on the home screen.
   static const TextStyle brand = TextStyle(
     fontFamily: family,
+    leadingDistribution: TextLeadingDistribution.even,
     fontSize: 27,
     fontWeight: FontWeight.w600,
     height: 1.1,
@@ -24,6 +25,7 @@ abstract final class OnixType {
   /// The game name on a home carousel card.
   static const TextStyle cardTitle = TextStyle(
     fontFamily: family,
+    leadingDistribution: TextLeadingDistribution.even,
     fontSize: 25,
     fontWeight: FontWeight.w600,
     height: 1.1,
@@ -33,6 +35,7 @@ abstract final class OnixType {
   /// The title of the pause, how-to-play and result sheets.
   static const TextStyle sheetTitle = TextStyle(
     fontFamily: family,
+    leadingDistribution: TextLeadingDistribution.even,
     fontSize: 26,
     fontWeight: FontWeight.w600,
     height: 1.15,
@@ -42,6 +45,7 @@ abstract final class OnixType {
   /// The points on the result sheet.
   static const TextStyle resultPoints = TextStyle(
     fontFamily: family,
+    leadingDistribution: TextLeadingDistribution.even,
     letterSpacing: 0,
     fontSize: 40,
     fontWeight: FontWeight.w600,
@@ -53,6 +57,7 @@ abstract final class OnixType {
   /// pixels below.
   static const TextStyle comboLabel = TextStyle(
     fontFamily: family,
+    leadingDistribution: TextLeadingDistribution.even,
     letterSpacing: 0,
     fontSize: 34,
     fontWeight: FontWeight.w600,
@@ -63,6 +68,7 @@ abstract final class OnixType {
   /// A figure of the HUD row (points, moves, time).
   static const TextStyle hudFigure = TextStyle(
     fontFamily: family,
+    leadingDistribution: TextLeadingDistribution.even,
     fontSize: 22,
     fontWeight: FontWeight.w600,
     height: 1.15,
@@ -73,6 +79,7 @@ abstract final class OnixType {
   /// The game name in the HUD bar.
   static const TextStyle barTitle = TextStyle(
     fontFamily: family,
+    leadingDistribution: TextLeadingDistribution.even,
     fontSize: 17,
     fontWeight: FontWeight.w600,
     letterSpacing: 17 * -0.01,
@@ -81,6 +88,7 @@ abstract final class OnixType {
   /// The text of a button.
   static const TextStyle button = TextStyle(
     fontFamily: family,
+    leadingDistribution: TextLeadingDistribution.even,
     letterSpacing: 0,
     fontSize: 16,
     fontWeight: FontWeight.w600,
@@ -89,6 +97,7 @@ abstract final class OnixType {
   /// The text of a small button.
   static const TextStyle smallButton = TextStyle(
     fontFamily: family,
+    leadingDistribution: TextLeadingDistribution.even,
     letterSpacing: 0,
     fontSize: 14,
     fontWeight: FontWeight.w600,
@@ -97,6 +106,7 @@ abstract final class OnixType {
   /// The text of sheets and cards.
   static const TextStyle body = TextStyle(
     fontFamily: family,
+    leadingDistribution: TextLeadingDistribution.even,
     letterSpacing: 0,
     fontSize: 15,
     fontWeight: FontWeight.w400,
@@ -106,6 +116,7 @@ abstract final class OnixType {
   /// «Nivel 5», «Partida libre»; shown in `text-muted`.
   static const TextStyle subtitle = TextStyle(
     fontFamily: family,
+    leadingDistribution: TextLeadingDistribution.even,
     letterSpacing: 0,
     fontSize: 14,
     fontWeight: FontWeight.w400,
@@ -114,6 +125,7 @@ abstract final class OnixType {
   /// HUD labels and chips, in `text-muted` and never in capitals.
   static const TextStyle label = TextStyle(
     fontFamily: family,
+    leadingDistribution: TextLeadingDistribution.even,
     letterSpacing: 0,
     fontSize: 12,
     fontWeight: FontWeight.w400,
@@ -124,6 +136,7 @@ abstract final class OnixType {
   /// Lines and Merge uses 15 and the line clear 19 in gold (spec §2.3).
   static const TextStyle plus = TextStyle(
     fontFamily: family,
+    leadingDistribution: TextLeadingDistribution.even,
     letterSpacing: 0,
     fontSize: 17,
     fontWeight: FontWeight.w600,

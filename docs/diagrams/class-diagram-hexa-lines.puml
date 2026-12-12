@@ -46,6 +46,7 @@ package "hexablock_engine / variants/hexa_lines" {
     +LinesState(board : Board<TileColor>, tray : Tray<LinesPiece>, score : int, streak : int, source : IPieceSource<LinesPiece>, cellsPlacedLastMove : int, linesClearedLastMove : int) {exception InvalidValueError}
     +board() : Board<TileColor>
     +offered() : Map<int, LinesPiece>
+    +trayCapacity() : int
     +score() : int
     +streak() : int
     +cellsPlacedLastMove() : int

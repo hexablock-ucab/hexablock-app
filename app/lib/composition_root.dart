@@ -512,6 +512,7 @@ class CompositionRoot {
       howTo: _howTo,
       previews: _previews,
       timedGameIds: const {'hexa-fit'},
+      rowGameIds: const {'hexa-lines'},
       renderer: HexBoardRenderer(1, Offset.zero),
       renderers: {
         'hexa-sort': HexBoardRenderer(

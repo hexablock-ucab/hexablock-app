@@ -24,6 +24,9 @@ abstract interface class ITileLook {
   /// The radius of a tile as a share of the cell radius.
   double get tileShare;
 
+  /// The largest cell radius the tiles are drawn at (spec §6.4).
+  double get largestCell;
+
   /// Draws the content of [cell], whose cell of [radius] is centred on
   /// [centre]; [symbols] adds the color symbols (FR-18).
   void paintCell(
@@ -94,6 +97,9 @@ class StackTileLook implements ITileLook {
 
   @override
   double get tileShare => tileScale;
+
+  @override
+  double get largestCell => 42;
 
   @override
   bool get stacks => true;
@@ -240,10 +246,23 @@ class StackTileLook implements ITileLook {
     sprites,
     centre,
     radius,
-    CellView(const [0, 0], fills, '', const []),
+    CellView(const [0, 0], fills, '${_topRun(fills)}', const []),
     palette,
     true,
   );
+
+  // The size of the top block: the number every stack shows, on the board
+  // and off it.
+  static int _topRun(List<String> fills) {
+    var run = 0;
+    for (final fill in fills.reversed) {
+      if (fill != fills.last) {
+        break;
+      }
+      run++;
+    }
+    return run;
+  }
 }
 
 /// Hexa Merge: tiles of style B colored by their value, number on top.
@@ -265,6 +284,9 @@ class NumberTileLook implements ITileLook {
   // Merge tiles are never dragged; they fill the cell.
   @override
   double get tileShare => 1;
+
+  @override
+  double get largestCell => 44;
 
   @override
   void paintCell(
@@ -394,7 +416,14 @@ class OutlineTileLook implements ITileLook {
   /// The look with tiles of [tileScale] × the cell radius (0.88 in Lines,
   /// 0.9 in Fit); [tileKeyOf] maps a palette key to its tile color name,
   /// for the symbols.
-  const OutlineTileLook(this.tileScale, {this.tileKeyOf = _sameKey});
+  const OutlineTileLook(
+    this.tileScale, {
+    this.largestCell = 44,
+    this.tileKeyOf = _sameKey,
+  });
+
+  @override
+  final double largestCell;
 
   /// The tile radius as a share of the cell radius.
   final double tileScale;

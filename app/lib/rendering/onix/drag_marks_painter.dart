@@ -51,25 +51,87 @@ class DragMarksPainter {
         }
       }
     }
+    canvas.drawPath(
+      body,
+      Paint()..color = color.withValues(alpha: .3 * opacity),
+    );
+    _glow(canvas, rim, opacity, wide: 3.5, halo: .22, thin: 1.4, line: 1);
+  }
+
+  /// Where a stack would land: the well of each cell of [centres] (0.9 of
+  /// the radius) filled with [color] at 30 % inside the double ivory stroke,
+  /// all [opacity] strong (spec §7.2).
+  void paintLanding(
+    Canvas canvas,
+    Iterable<Offset> centres,
+    Color color,
+    double opacity,
+  ) {
+    if (opacity <= 0) {
+      return;
+    }
+    for (final c in centres) {
+      final well = HexGeometry.polygon(
+        HexGeometry.shape(c, radius * .9, squash, radius * .12),
+      );
+      canvas.drawPath(
+        well,
+        Paint()..color = color.withValues(alpha: .3 * opacity),
+      );
+      _glow(canvas, well, opacity, wide: 3.5, halo: .22, thin: 1.4, line: 1);
+    }
+  }
+
+  /// The frame around a row of cells a drop would fill, from the cell
+  /// centred on [first] to the one on [last], all [opacity] strong (the
+  /// prototype's `capsule`).
+  void paintRowFrame(Canvas canvas, Offset first, Offset last, double opacity) {
+    if (opacity <= 0) {
+      return;
+    }
+    final half = radius * 1.02;
+    final along = last - first;
     canvas
-      ..drawPath(body, Paint()..color = color.withValues(alpha: .3 * opacity))
+      ..save()
+      ..translate(first.dx, first.dy)
+      ..rotate(along.direction);
+    final frame = Path()
+      ..addRRect(
+        RRect.fromLTRBR(
+          -half * .95,
+          -half,
+          along.distance + half * .95,
+          half,
+          Radius.circular(half * .5),
+        ),
+      );
+    _glow(canvas, frame, opacity, wide: 3, halo: .45, thin: 1, line: .85);
+    canvas.restore();
+  }
+
+  // A thin ivory stroke over a wide blurred one.
+  static void _glow(
+    Canvas canvas,
+    Path path,
+    double opacity, {
+    required double wide,
+    required double halo,
+    required double thin,
+    required double line,
+  }) {
+    Paint stroke(double width, double alpha) => Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = width
+      ..color = ivory.withValues(alpha: alpha * opacity);
+    canvas
       ..drawPath(
-        rim,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeCap = StrokeCap.round
-          ..strokeWidth = 3.5
-          ..color = ivory.withValues(alpha: .22 * opacity)
+        path,
+        stroke(wide, halo)
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
       )
-      ..drawPath(
-        rim,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeCap = StrokeCap.round
-          ..strokeWidth = 1.4
-          ..color = ivory.withValues(alpha: opacity),
-      );
+      ..drawPath(path, stroke(wide, halo))
+      ..drawPath(path, stroke(thin, line));
   }
 
   /// The «does not fit» marks: a dashed rounded outline in [no] over a

@@ -18,15 +18,20 @@ import '../rendering/board_palette.dart';
 import '../rendering/board_renderer.dart';
 import '../rendering/onix/onix_colors.dart';
 import '../screen_keys.dart';
+import '../theme/hexablock_theme.dart';
 import '../theme/onix_motion.dart';
 import '../theme/onix_type.dart';
 import 'dragged_piece.dart';
 import 'fit_motion.dart';
 import 'game_hud.dart';
+import 'game_stage.dart';
 import 'line_clear.dart';
 import 'merge_slide.dart';
 import 'result_sheet.dart';
 import 'stack_cascade.dart';
+import 'stage_layout.dart';
+import 'stage_painter.dart';
+import 'tray_entry.dart';
 
 /// The unified game screen for every registered variant (FR-03 to FR-08,
 /// FR-16, FR-17, FR-32, FR-41, FR-42, FIT-8, C-20, C-22).
@@ -52,6 +57,7 @@ class GameScreen extends StatefulWidget {
     this.onHowToShown,
     this.onOpenSettings,
     this.best = 0,
+    this.framesRows = false,
     this.syncLook,
     this.syncChanges,
     super.key,
@@ -102,6 +108,10 @@ class GameScreen extends StatefulWidget {
   /// The best score stored for this game, for the HUD's best figure.
   final int best;
 
+  /// Whether the rows a held piece would fill are framed (spec §7.1): the
+  /// games that clear whole rows.
+  final bool framesRows;
+
   /// What the sync icon of the game bar shows now; a guest's when null.
   final SyncLook Function()? syncLook;
 
@@ -116,28 +126,31 @@ class _ActiveDrag {
   _ActiveDrag({
     required this.piece,
     required this.fromBoard,
-    required this.startPointerGlobal,
-    required this.originStackCenter,
-    required this.currentStackCenter,
+    required this.origin,
+    required this.held,
     this.originScale = 1,
-    this.originCell,
+    this.originCell = const [],
     this.ownBoardCells = const {},
   });
 
   final PieceView piece;
   final bool fromBoard;
-  final Offset startPointerGlobal;
-  final Offset originStackCenter;
+
+  /// The centre of the piece when the finger took it, on the stage.
+  final Offset origin;
   final double originScale;
-  final List<int>? originCell;
+
+  /// The cell the finger took a placed piece by.
+  final List<int> originCell;
   final Set<String> ownBoardCells;
 
   /// Where the held piece's centre goes once fully lifted: the finger,
   /// raised by the renderer's lift rise.
-  Offset currentStackCenter;
+  Offset held;
   List<int>? snappedTarget;
   List<List<int>> previewCells = const [];
   List<List<int>> blockedCells = const [];
+  List<List<List<int>>> filledRows = const [];
   bool fits = false;
   bool isOutsideBoard = true;
   bool isSameOrigin = false;
@@ -146,23 +159,48 @@ class _ActiveDrag {
 class _ReturningPiece {
   const _ReturningPiece({
     required this.piece,
-    required this.fromStackCenter,
-    required this.toStackCenter,
+    required this.from,
+    required this.to,
     required this.hiddenBoardCells,
     this.fromScale = 1,
     this.toScale = 1,
     this.placing = false,
+    this.squashes = false,
   });
 
   final PieceView piece;
-  final Offset fromStackCenter;
-  final Offset toStackCenter;
+  final Offset from;
+  final Offset to;
   final Set<String> hiddenBoardCells;
   final double fromScale;
   final double toScale;
 
   /// Whether the piece is settling on its target rather than going back.
   final bool placing;
+
+  /// Whether it lands like a stack: on its target at 60 % of the way,
+  /// squashed to .96, then back to its size (spec §8, `arrastre.soltar`).
+  final bool squashes;
+
+  static const double _touches = .6;
+
+  /// Where its centre is [e] of the way, already eased.
+  Offset centreAt(double e) =>
+      Offset.lerp(from, to, squashes ? math.min(1, e / _touches) : e)!;
+
+  /// Its scale [e] of the way, already eased.
+  double scaleAt(double e) {
+    if (!squashes) {
+      return fromScale + (toScale - fromScale) * e;
+    }
+    return e < _touches
+        ? fromScale + (.96 - fromScale) * e / _touches
+        : .96 +
+              .04 *
+                  OnixMotion.easeOutBack.transform(
+                    ((e - _touches) / (1 - _touches)).clamp(0, 1),
+                  );
+  }
 }
 
 /// The end of a game, kept while its sheet closes over the next one.
@@ -174,11 +212,53 @@ class _GameScreenState extends State<GameScreen>
   /// neighboring cell when slightly off-center.
   static const double _magnetRadiusFactor = 1.45;
 
-  final GlobalKey _stackKey = GlobalKey();
-  final GlobalKey _boardKey = GlobalKey();
-  final GlobalKey _trayKey = GlobalKey();
-  final Map<int, GlobalKey> _slotKeys = {};
-  final ScrollController _trayScroll = ScrollController();
+  /// The same for a stack, which has one cell (spec §7.2).
+  static const double _stackMagnetFactor = 1.05;
+
+  final GlobalKey _stageKey = GlobalKey();
+
+  /// Where everything is on the stage, as of the last build.
+  StageLayout? _layout;
+
+  // The finger being followed, where it landed, whether it already moved
+  // too far for a tap and whether it already swiped.
+  int? _pointer;
+  Offset _downAt = Offset.zero;
+  bool _wandered = false;
+  bool _swiped = false;
+
+  /// Counts the games played on this screen, so an animation that waits for
+  /// another knows its game is over.
+  int _game = 0;
+
+  /// Whether a drop is still playing: no other piece is taken meanwhile
+  /// (spec §7.1).
+  bool _placing = false;
+
+  /// The slots whose pieces stay while a drop plays; the ones the refill
+  /// brings wait. Null when no drop plays.
+  Set<int>? _staying;
+
+  /// The slots whose pieces are coming in, in order, and how.
+  List<int> _entering = const [];
+  TrayEntry? _entry;
+  late final AnimationController _entryController = AnimationController(
+    vsync: this,
+  )..addListener(_repaint);
+
+  /// The pieces an undo or a redo moves, by their slot (spec §7.4).
+  Map<int, ({Offset from, Offset to, double fromScale, double toScale})>
+  _flying = const {};
+  late final AnimationController _flyController = AnimationController(
+    vsync: this,
+    duration: OnixMotion.undo,
+  )..addListener(_repaint);
+
+  /// How far the stage has appeared since the game opened (spec §6.4).
+  late final AnimationController _stageController = AnimationController(
+    vsync: this,
+    duration: OnixMotion.screen,
+  );
 
   late final AnimationController _returnController;
   late final AnimationController _liftController = AnimationController(
@@ -340,6 +420,7 @@ class _GameScreenState extends State<GameScreen>
       ..start();
     _ticker ??= Timer.periodic(OnixMotion.clockTick, (_) => _tick());
     setState(() => _selectedSlot = null);
+    unawaited(_stageController.forward());
     final howTo = widget.howTo;
     if (widget.showHowToFirst && howTo != null) {
       await _showHowToFirst(howTo);
@@ -423,7 +504,9 @@ class _GameScreenState extends State<GameScreen>
     _dimController.dispose();
     _waitController.dispose();
     _endingController.dispose();
-    _trayScroll.dispose();
+    _entryController.dispose();
+    _flyController.dispose();
+    _stageController.dispose();
     widget.viewModel.removeListener(_redraw);
     widget.syncChanges?.removeListener(_syncChanged);
     widget.settings.removeListener(_syncChanged);
@@ -567,6 +650,7 @@ class _GameScreenState extends State<GameScreen>
       return;
     }
     _closeEnding();
+    _clearMotion();
     _baseSeconds = 0;
     _displayClock
       ..reset()
@@ -584,6 +668,7 @@ class _GameScreenState extends State<GameScreen>
       return;
     }
     _closeEnding();
+    _clearMotion();
     _syncLevelNumber();
     _baseSeconds = 0;
     _displayClock
@@ -611,158 +696,248 @@ class _GameScreenState extends State<GameScreen>
 
   void _cancelDrag() {
     _returnController.stop();
+    _pointer = null;
     _drag = null;
     _returning = null;
     _hoverKey = '';
   }
 
+  /// Ends every animation of the game before, whose board is gone.
+  void _clearMotion() {
+    _game++;
+    for (final controller in [
+      _cascadeController,
+      _lineController,
+      _labelController,
+      _mergeController,
+      _turnController,
+      _sheenController,
+      _waveController,
+      _entryController,
+      _flyController,
+    ]) {
+      controller.stop();
+    }
+    _fadeController.value = 0;
+    _placing = false;
+    _staying = null;
+    _entry = null;
+    _entering = const [];
+    _flying = const {};
+    _cascade = null;
+    _lineClear = null;
+    _label = null;
+    _mergeSlide = null;
+    _turn = null;
+    _sheen = null;
+    _wave = null;
+    _waved = Future.value();
+  }
+
   /// How far the held piece has risen, eased (specification §7.1).
   double get _lift => OnixMotion.easeOutCubic.transform(_liftController.value);
 
-  /// The tray cell size of [piece]: smaller cells for larger pieces.
-  static double _trayCellSize(PieceView piece) =>
-      13.0 / math.sqrt(math.max(1, piece.cells.length).toDouble()) + 5.5;
-
-  GlobalKey _keyForSlot(int slot) => _slotKeys.putIfAbsent(slot, GlobalKey.new);
-
-  RenderBox? _boxOf(GlobalKey key) {
-    final ctx = key.currentContext;
-    final render = ctx?.findRenderObject();
-    return render is RenderBox && render.hasSize ? render : null;
+  Offset _onStage(Offset global) {
+    final render = _stageKey.currentContext?.findRenderObject();
+    return render is RenderBox && render.hasSize
+        ? render.globalToLocal(global)
+        : global;
   }
 
-  Offset _globalToStack(Offset global) {
-    final stackBox = _boxOf(_stackKey);
-    return stackBox == null ? global : stackBox.globalToLocal(global);
-  }
-
-  Offset? _slotCenterInStack(int slot) {
-    final slotBox = _boxOf(_keyForSlot(slot));
-    if (slotBox == null) {
-      return null;
-    }
-    final centerGlobal = slotBox.localToGlobal(
-      slotBox.size.center(Offset.zero),
-    );
-    return _globalToStack(centerGlobal);
-  }
-
-  bool _isOverTray(Offset global) {
-    final trayBox = _boxOf(_trayKey);
-    if (trayBox == null) {
-      return false;
-    }
-    final local = trayBox.globalToLocal(global);
-    return (Offset.zero & trayBox.size).contains(local);
-  }
-
-  double _currentBoardCellSize(SessionView view) {
-    final boardBox = _boxOf(_boardKey);
-    if (boardBox == null) {
-      return 24;
-    }
-    return widget.renderer.fitted(view.board, boardBox.size).cellSize;
-  }
+  /// The scale of a tray piece against the board's.
+  static double _trayScale(StageLayout layout) =>
+      layout.trayCell / layout.board.cellSize;
 
   static String _cellKey(List<int> cell) => '${cell[0]},${cell[1]}';
 
-  /// Whether the last drop is still settling or playing: no other piece is
-  /// taken meanwhile (spec §7.1).
-  bool get _resolving =>
-      _cascade != null || _lineClear != null || (_returning?.placing ?? false);
+  /// Whether the last drop or undo is still playing.
+  bool get _resolving => _placing || _flying.isNotEmpty;
+
+  void _onSlotDown(int slot, PointerDownEvent event) {
+    if (_pointer != null) {
+      return;
+    }
+    _follow(event);
+    final view = widget.viewModel.view;
+    final piece = view?.tray.where((p) => p.slot == slot).firstOrNull;
+    if (view != null && piece != null) {
+      _startTrayDrag(piece, event.position, view);
+    }
+  }
+
+  void _onBoardDown(PointerDownEvent event) {
+    if (_pointer != null) {
+      return;
+    }
+    _follow(event);
+    final view = widget.viewModel.view;
+    final layout = _layout;
+    if (view == null || layout == null) {
+      return;
+    }
+    final at = _onStage(event.position);
+    if (layout.board.hitsCell(at, view.board)) {
+      _tryStartBoardPieceDrag(
+        layout.board.cellAt(at, view.board),
+        event.position,
+        view,
+      );
+    }
+  }
+
+  void _follow(PointerDownEvent event) {
+    _pointer = event.pointer;
+    _downAt = event.position;
+    _wandered = false;
+    _swiped = false;
+  }
+
+  void _onPointerMove(PointerMoveEvent event) {
+    final view = widget.viewModel.view;
+    if (event.pointer != _pointer || view == null) {
+      return;
+    }
+    final way = event.position - _downAt;
+    _wandered = _wandered || way.distance > kTouchSlop;
+    if (_drag != null) {
+      _updateDrag(event.position, view);
+      return;
+    }
+    final board = _layout?.board;
+    if (!_swiped && board != null && board.isSwipe(way)) {
+      _swiped = true;
+      unawaited(_onSwipe(board.directionOf(way), view));
+    }
+  }
+
+  void _onPointerUp(PointerUpEvent event) {
+    if (event.pointer != _pointer) {
+      return;
+    }
+    _pointer = null;
+    final view = widget.viewModel.view;
+    if (view == null) {
+      return;
+    }
+    if (_drag != null) {
+      if (_wandered) {
+        unawaited(_endDrag());
+      } else {
+        _tapHeld(view);
+      }
+      return;
+    }
+    final board = _layout?.board;
+    final at = _onStage(event.position);
+    if (!_wandered && board != null && board.hitsCell(at, view.board)) {
+      unawaited(_onCell(board.cellAt(at, view.board), view));
+    }
+  }
+
+  void _onPointerCancel(PointerCancelEvent event) {
+    // A touch the system takes (a call, a system gesture) drops and removes
+    // nothing.
+    if (event.pointer == _pointer) {
+      setState(_cancelDrag);
+    }
+  }
+
+  /// A touch that lifted a piece and let it go where it was: from the tray
+  /// it picks the piece, from the board it takes the piece back.
+  void _tapHeld(SessionView view) {
+    final drag = _drag!;
+    if (drag.fromBoard) {
+      unawaited(_endDrag(takesBack: true));
+      return;
+    }
+    final turns =
+        _pickedSlot(view.tray) == drag.piece.slot && drag.piece.canRotate;
+    if (turns) {
+      setState(() => _drag = null);
+    } else {
+      unawaited(_endDrag(goesBack: true));
+    }
+    _onTrayPiece(drag.piece, view);
+  }
 
   void _startTrayDrag(PieceView piece, Offset pointerGlobal, SessionView view) {
+    final layout = _layout;
     if (view.phase != PhaseKind.playing ||
         !_picksPieces(view) ||
         piece.isPlaced ||
-        _resolving) {
+        _resolving ||
+        layout == null ||
+        piece.slot >= layout.slots.length) {
       return;
     }
     _returnController.stop();
     _returning = null;
-    final origin =
-        _slotCenterInStack(piece.slot) ?? _globalToStack(pointerGlobal);
-    final drag = _ActiveDrag(
-      piece: piece,
-      fromBoard: false,
-      startPointerGlobal: pointerGlobal,
-      originStackCenter: origin,
-      originScale: _trayCellSize(piece) / _currentBoardCellSize(view),
-      currentStackCenter: _globalToStack(pointerGlobal),
+    final origin = layout.slots[piece.slot].centre;
+    _hold(
+      _ActiveDrag(
+        piece: piece,
+        fromBoard: false,
+        origin: origin,
+        originScale: _trayScale(layout),
+        held: origin,
+      ),
+      pointerGlobal,
+      view,
     );
-    _hoverKey = '';
-    unawaited(_liftController.forward(from: 0));
-    _updateHover(drag, pointerGlobal, view);
-    setState(() {
-      _selectedSlot = piece.slot;
-      _drag = drag;
-    });
   }
 
-  bool _tryStartBoardPieceDrag(
-    List<int> startCell,
-    Offset pointerGlobal,
-    SessionView view,
-  ) {
-    if (view.phase != PhaseKind.playing || _resolving) {
-      return false;
-    }
-    final hit = view.board.cells.where(
-      (c) =>
-          c.position[0] == startCell[0] &&
-          c.position[1] == startCell[1] &&
-          c.fills.isNotEmpty,
-    );
-    if (hit.isEmpty || !widget.viewModel.canLiftPieceAt(startCell)) {
-      return false;
-    }
-    final fill = hit.first.fills.last;
-    PieceView? matched;
-    for (final p in view.tray) {
-      if (p.isPlaced && p.fill == fill) {
-        matched = p;
-        break;
-      }
-    }
-    if (matched == null) {
-      return false;
-    }
-    final boardBox = _boxOf(_boardKey);
-    if (boardBox == null) {
-      return false;
-    }
-    final renderer = widget.renderer.fitted(view.board, boardBox.size);
-    final ownKeys = <String>{};
-    var centroidLocal = Offset.zero;
-    var count = 0;
-    for (final c in view.board.cells) {
-      if (c.fills.isNotEmpty && c.fills.last == fill) {
-        ownKeys.add(_cellKey(c.position));
-        centroidLocal += renderer.centreOf(c.position);
-        count++;
-      }
-    }
-    final originGlobal = count > 0
-        ? boardBox.localToGlobal(centroidLocal / count.toDouble())
-        : pointerGlobal;
-    final originStack = _globalToStack(originGlobal);
-    _returnController.stop();
-    _returning = null;
-    final drag = _ActiveDrag(
-      piece: matched,
-      fromBoard: true,
-      startPointerGlobal: pointerGlobal,
-      originStackCenter: originStack,
-      currentStackCenter: originStack,
-      originCell: List<int>.unmodifiable(startCell),
-      ownBoardCells: Set<String>.unmodifiable(ownKeys),
-    );
+  void _hold(_ActiveDrag drag, Offset pointerGlobal, SessionView view) {
     _hoverKey = '';
     unawaited(_liftController.forward(from: 0));
     _updateHover(drag, pointerGlobal, view);
     setState(() => _drag = drag);
-    return true;
   }
+
+  void _tryStartBoardPieceDrag(
+    List<int> startCell,
+    Offset pointerGlobal,
+    SessionView view,
+  ) {
+    final layout = _layout;
+    if (view.phase != PhaseKind.playing || _resolving || layout == null) {
+      return;
+    }
+    final hit = view.board.cells.where(
+      (c) => _same(c.position, startCell) && c.fills.isNotEmpty,
+    );
+    if (hit.isEmpty || !widget.viewModel.canLiftPieceAt(startCell)) {
+      return;
+    }
+    final fill = hit.first.fills.last;
+    final matched = view.tray
+        .where((p) => p.isPlaced && p.fill == fill)
+        .firstOrNull;
+    if (matched == null) {
+      return;
+    }
+    final own = _cellsOf(matched, view.board);
+    final origin = layout.board.boundsOf(own).center;
+    _returnController.stop();
+    _returning = null;
+    _hold(
+      _ActiveDrag(
+        piece: matched,
+        fromBoard: true,
+        origin: origin,
+        held: origin,
+        originCell: List<int>.unmodifiable(startCell),
+        ownBoardCells: {for (final cell in own) _cellKey(cell)},
+      ),
+      pointerGlobal,
+      view,
+    );
+  }
+
+  /// The cells of [board] a placed [piece] covers.
+  static List<List<int>> _cellsOf(PieceView piece, BoardView board) => [
+    for (final cell in board.cells)
+      if (cell.fills.isNotEmpty && cell.fills.last == piece.fill) cell.position,
+  ];
 
   void _updateDrag(Offset pointerGlobal, SessionView view) {
     final drag = _drag;
@@ -774,7 +949,7 @@ class _GameScreenState extends State<GameScreen>
   }
 
   void _updateHover(_ActiveDrag drag, Offset pointerGlobal, SessionView view) {
-    _measureHover(drag, pointerGlobal, view);
+    _measureHover(drag, _onStage(pointerGlobal), view);
     final key = drag.previewCells.isEmpty
         ? ''
         : '${drag.fits}${drag.snappedTarget}';
@@ -786,46 +961,31 @@ class _GameScreenState extends State<GameScreen>
     }
   }
 
-  void _measureHover(_ActiveDrag drag, Offset pointerGlobal, SessionView view) {
+  void _measureHover(_ActiveDrag drag, Offset finger, SessionView view) {
+    final layout = _layout;
+    if (layout == null) {
+      return;
+    }
+    final renderer = layout.board;
     // The piece is held liftRise above the finger, and its target is read
     // 0.9 R below its centre, so the silhouette shows under the held piece
     // (specification §7.1).
-    final held = widget.renderer.sized(_currentBoardCellSize(view));
-    final heldGlobal = pointerGlobal.translate(0, -held.liftRise);
-    drag.currentStackCenter = _globalToStack(heldGlobal);
-    final visualGlobal = heldGlobal.translate(
-      0,
-      held.cellSize * OnixMotion.liftElev,
-    );
-
-    final boardBox = _boxOf(_boardKey);
-    if (boardBox == null || _isOverTray(pointerGlobal)) {
-      drag
-        ..snappedTarget = null
-        ..previewCells = const []
-        ..fits = false
-        ..isOutsideBoard = true
-        ..isSameOrigin = false;
-      return;
-    }
-
-    final renderer = widget.renderer.fitted(view.board, boardBox.size);
-    final visualBoardLocal = boardBox.globalToLocal(visualGlobal);
+    drag
+      ..held = finger.translate(0, -renderer.liftRise)
+      ..snappedTarget = null
+      ..previewCells = const []
+      ..blockedCells = const []
+      ..filledRows = const []
+      ..fits = false
+      ..isOutsideBoard = true
+      ..isSameOrigin = false;
     final middleCell = dropMiddleCell(widget.topology, drag.piece.cells);
-    final drawnMiddleLocal =
-        visualBoardLocal + renderer.pieceCellOffset(drag.piece, middleCell);
-    final rawTarget = renderer.cellAt(drawnMiddleLocal, view.board);
+    final drawnMiddle =
+        drag.held.translate(0, renderer.cellSize * OnixMotion.liftElev) +
+        renderer.pieceCellOffset(drag.piece, middleCell);
+    final rawTarget = renderer.cellAt(drawnMiddle, view.board);
 
-    final boardLookup = <String, List<int>>{
-      for (final c in view.board.cells) _cellKey(c.position): c.position,
-    };
-    final occupied = {
-      for (final c in view.board.cells)
-        if (c.fills.isNotEmpty &&
-            !drag.ownBoardCells.contains(_cellKey(c.position)))
-          _cellKey(c.position),
-    };
-    drag.blockedCells = const [];
+    final onBoard = {for (final c in view.board.cells) _cellKey(c.position): c};
 
     List<List<int>> boardCellsFor(List<int> target) => [
       for (final pos in dropFootprint(
@@ -833,7 +993,7 @@ class _GameScreenState extends State<GameScreen>
         drag.piece.cells,
         target,
       ))
-        if (boardLookup.containsKey(_cellKey(pos))) pos,
+        if (onBoard.containsKey(_cellKey(pos))) pos,
     ];
 
     bool sameAsOrigin(List<int> target) {
@@ -849,157 +1009,229 @@ class _GameScreenState extends State<GameScreen>
         widget.viewModel.pieceFitsAt(drag.piece.slot, target) ||
         sameAsOrigin(target);
 
-    if (targetFits(rawTarget)) {
-      drag
-        ..snappedTarget = rawTarget
-        ..previewCells = boardCellsFor(rawTarget)
-        ..fits = true
-        ..isOutsideBoard = false
-        ..isSameOrigin = sameAsOrigin(rawTarget);
-      return;
-    }
-
-    // Short-radius magnet: snap to the closest valid immediate neighbor within
-    // `_magnetRadiusFactor * cellSize` of the floating piece's middle cell.
-    final magnetRadius = renderer.cellSize * _magnetRadiusFactor;
-    List<int>? bestNeighbor;
-    var bestDistance = double.infinity;
-    for (final neighbor in widget.topology.neighborsOf(Coordinate(rawTarget))) {
-      final candidate = [
-        for (var i = 0; i < neighbor.dimension; i++) neighbor.component(i),
-      ];
-      final dist = (renderer.centreOf(candidate) - drawnMiddleLocal).distance;
-      if (dist <= magnetRadius &&
-          dist < bestDistance &&
-          targetFits(candidate)) {
-        bestDistance = dist;
-        bestNeighbor = candidate;
+    // The cell under the piece or, within a short magnet, the closest of its
+    // neighbors where it fits.
+    var target = targetFits(rawTarget) ? rawTarget : null;
+    if (target == null) {
+      var best =
+          renderer.cellSize *
+          (renderer.stacks ? _stackMagnetFactor : _magnetRadiusFactor);
+      for (final neighbor in widget.topology.neighborsOf(
+        Coordinate(rawTarget),
+      )) {
+        final candidate = [
+          for (var i = 0; i < neighbor.dimension; i++) neighbor.component(i),
+        ];
+        final distance = (renderer.centreOf(candidate) - drawnMiddle).distance;
+        if (distance <= best && targetFits(candidate)) {
+          best = distance;
+          target = candidate;
+        }
       }
     }
-
-    if (bestNeighbor != null) {
+    if (target != null) {
+      final cells = boardCellsFor(target);
       drag
-        ..snappedTarget = bestNeighbor
-        ..previewCells = boardCellsFor(bestNeighbor)
+        ..snappedTarget = target
+        ..previewCells = cells
+        ..filledRows = widget.framesRows
+            ? LineClear.rowsFilledBy(cells, view.board, widget.topology)
+            : const []
         ..fits = true
         ..isOutsideBoard = false
-        ..isSameOrigin = sameAsOrigin(bestNeighbor);
+        ..isSameOrigin = sameAsOrigin(target);
       return;
     }
 
-    final overlappingBoardCells = boardCellsFor(rawTarget);
-    if (overlappingBoardCells.isEmpty) {
-      drag
-        ..snappedTarget = null
-        ..previewCells = const []
-        ..fits = false
-        ..isOutsideBoard = true
-        ..isSameOrigin = false;
+    // Over the tray, or a stack between cells: no mark (spec §7.1, §7.2).
+    final tray = layout.trayBox;
+    final overTray = tray != null && finger.dy >= tray.top;
+    final covered = boardCellsFor(rawTarget);
+    if (covered.isEmpty || overTray || renderer.stacks) {
       return;
     }
-
     drag
       ..snappedTarget = rawTarget
-      ..previewCells = overlappingBoardCells
+      ..previewCells = covered
       ..blockedCells = [
-        for (final cell in overlappingBoardCells)
-          if (occupied.contains(_cellKey(cell))) cell,
+        for (final cell in covered)
+          if (onBoard[_cellKey(cell)]!.fills.isNotEmpty &&
+              !drag.ownBoardCells.contains(_cellKey(cell)))
+            cell,
       ]
-      ..fits = false
-      ..isOutsideBoard = false
-      ..isSameOrigin = false;
+      ..isOutsideBoard = false;
   }
 
-  Future<void> _endDrag() async {
+  /// Ends the drag where the piece is; [goesBack] returns it to its slot and
+  /// [takesBack] takes it off the board, wherever it is held.
+  Future<void> _endDrag({bool goesBack = false, bool takesBack = false}) async {
     final drag = _drag;
-    if (drag == null) {
+    final layout = _layout;
+    if (drag == null || layout == null) {
       return;
     }
     final lift = _lift;
-    final heldCenter = _heldCenter(drag, lift);
-    final heldScale = _heldScale(drag, lift);
+    final from = _heldCentre(drag, lift);
+    final scale = _heldScale(drag, lift);
     _liftController.stop();
     _hoverKey = '';
     setState(() => _drag = null);
 
     if (!drag.fromBoard) {
-      if (drag.fits && drag.snappedTarget != null) {
-        await _place(drag, heldCenter, heldScale);
+      if (drag.fits && !goesBack) {
+        await _place(drag, from, scale);
         return;
       }
       _animateReturn(
         piece: drag.piece,
-        from: heldCenter,
-        to: _slotCenterInStack(drag.piece.slot) ?? drag.originStackCenter,
-        fromScale: heldScale,
+        from: from,
+        to: drag.origin,
+        fromScale: scale,
         toScale: drag.originScale,
       );
       return;
     }
 
     // Dragged an already placed piece from the board (FIT-8).
-    if (drag.isOutsideBoard) {
-      final originCell = drag.originCell;
-      if (originCell != null) {
-        await widget.viewModel.apply(PlayerIntent.lift(originCell));
-      }
+    if (drag.isOutsideBoard || takesBack) {
+      _animateReturn(
+        piece: drag.piece,
+        from: from,
+        to: layout.slots[drag.piece.slot].centre,
+        fromScale: scale,
+        toScale: _trayScale(layout),
+        hiddenBoardCells: drag.ownBoardCells,
+      );
+      await widget.viewModel.apply(PlayerIntent.lift(drag.originCell));
       return;
     }
-    if (drag.isSameOrigin) {
-      return;
-    }
-    if (drag.fits && drag.snappedTarget != null) {
-      await _place(drag, heldCenter, heldScale);
+    if (drag.fits && !drag.isSameOrigin) {
+      await _place(drag, from, scale);
       return;
     }
     _animateReturn(
       piece: drag.piece,
-      from: heldCenter,
-      to: drag.originStackCenter,
-      fromScale: heldScale,
+      from: from,
+      to: drag.origin,
+      fromScale: scale,
       hiddenBoardCells: drag.ownBoardCells,
     );
   }
 
-  /// Drops the piece of [drag] on its target, from [center] at [scale]: it
+  /// Drops the piece of [drag] on its target, from [centre] at [scale]: it
   /// settles, the move is applied and all it starts plays in turn, up to the
   /// result when it ends the game.
-  Future<void> _place(_ActiveDrag drag, Offset center, double scale) async {
+  Future<void> _place(_ActiveDrag drag, Offset centre, double scale) async {
+    final view = widget.viewModel.view;
+    if (view == null) {
+      return;
+    }
+    final game = _game;
     final target = drag.snappedTarget!;
     final before = _boardWithStack(target, drag.piece);
     final placed = [...drag.previewCells];
     final withPiece = _boardWithPiece(placed, drag.piece);
-    await _settle(drag, center, scale);
-    await widget.viewModel.apply(PlayerIntent.drop(drag.piece.slot, target));
-    await _playCascade(before);
-    await _playLineClear(withPiece, placed);
-    _playFitSnap(placed, drag.piece.fill);
-    if (mounted) {
-      setState(() => _selectedSlot = null);
+    _placing = true;
+    if (!await _settle(drag, centre, scale)) {
+      _placing = false;
+      return;
     }
+    if (view.trayUse == TrayUse.pick) {
+      _staying = {
+        for (final piece in view.tray)
+          if (piece.slot != drag.piece.slot) piece.slot,
+      };
+    }
+    await widget.viewModel.apply(PlayerIntent.drop(drag.piece.slot, target));
+    if (_isOver(game)) {
+      return;
+    }
+    _returning = null;
+    await _playCascade(before);
+    if (_isOver(game)) {
+      return;
+    }
+    await _playLineClear(withPiece, placed);
+    if (_isOver(game)) {
+      return;
+    }
+    _playFitSnap(placed, drag.piece.fill);
+    await _playRefill();
+    if (_isOver(game)) {
+      return;
+    }
+    setState(() {
+      _placing = false;
+      _selectedSlot = null;
+    });
     await _concludeOnceShown();
+  }
+
+  /// Whether [game] was left or played again while one of its animations ran.
+  bool _isOver(int game) => !mounted || game != _game;
+
+  /// Brings in the pieces that refilled the tray, one after another (spec
+  /// §8, `bandeja.rellenar`); a won game leaves its tray as it is.
+  Future<void> _playRefill() async {
+    final staying = _staying;
+    final view = widget.viewModel.view;
+    if (staying == null || view == null || view.phase == PhaseKind.won) {
+      return;
+    }
+    final fresh = [
+      for (final piece in view.tray)
+        if (!staying.contains(piece.slot)) piece.slot,
+    ];
+    if (fresh.isNotEmpty) {
+      final entry = TrayEntry(
+        fresh.length,
+        reduced: MediaQuery.disableAnimationsOf(context),
+      );
+      setState(() {
+        _entry = entry;
+        _entering = fresh;
+      });
+      _entryController.duration = entry.duration;
+      await _entryController.forward(from: 0).orCancel.catchError((_) {});
+    }
+    if (mounted) {
+      setState(() {
+        _entry = null;
+        _entering = const [];
+        _staying = null;
+      });
+    }
+  }
+
+  /// How the piece in [slot] has come into the tray by now.
+  EntryLook _entryLookOf(int slot) {
+    final entry = _entry;
+    final order = _entering.indexOf(slot);
+    if (entry != null && order >= 0) {
+      return entry.lookAt(entry.duration * _entryController.value, order);
+    }
+    final waits = _staying?.contains(slot) == false;
+    return (scale: waits ? 0 : 1, opacity: 1);
   }
 
   /// Drops tray [piece] with its middle on [cell] without a drag (a tap): it
   /// flies from its slot and plays like a drop.
-  Future<void> _placeFromTray(
-    PieceView piece,
-    List<int> cell,
-    SessionView view,
-  ) async {
-    final from = _slotCenterInStack(piece.slot);
-    if (from == null || !widget.viewModel.pieceFitsAt(piece.slot, cell)) {
+  Future<void> _placeFromTray(PieceView piece, List<int> cell) async {
+    final layout = _layout;
+    if (layout == null ||
+        piece.slot >= layout.slots.length ||
+        !widget.viewModel.pieceFitsAt(piece.slot, cell)) {
       await widget.viewModel.apply(PlayerIntent.drop(piece.slot, cell));
       return;
     }
-    final scale = _trayCellSize(piece) / _currentBoardCellSize(view);
+    final from = layout.slots[piece.slot].centre;
+    final scale = _trayScale(layout);
     final drag =
         _ActiveDrag(
             piece: piece,
             fromBoard: false,
-            startPointerGlobal: Offset.zero,
-            originStackCenter: from,
-            currentStackCenter: from,
+            origin: from,
+            held: from,
             originScale: scale,
           )
           ..snappedTarget = cell
@@ -1010,59 +1242,52 @@ class _GameScreenState extends State<GameScreen>
 
   /// The centre of the held piece, [lift] of the way from its slot to above
   /// the finger.
-  Offset _heldCenter(_ActiveDrag drag, double lift) =>
-      Offset.lerp(drag.originStackCenter, drag.currentStackCenter, lift)!;
+  static Offset _heldCentre(_ActiveDrag drag, double lift) =>
+      Offset.lerp(drag.origin, drag.held, lift)!;
 
   /// The scale of the held piece, [lift] of the way from its slot's to the
   /// board's.
   double _heldScale(_ActiveDrag drag, double lift) {
-    final view = widget.viewModel.view;
-    final held = view == null
-        ? 1.0
-        : widget.renderer.sized(_currentBoardCellSize(view)).liftScale;
+    final held = _layout?.board.liftScale ?? 1;
     return drag.originScale + (held - drag.originScale) * lift;
   }
 
-  /// Moves the released piece onto its target at the board's scale in
-  /// 0.73 × `drop` (the prototype's `place`), before the move is applied.
-  Future<void> _settle(_ActiveDrag drag, Offset from, double fromScale) async {
+  /// Moves the released piece onto its target at the board's scale before
+  /// the move is applied; answers false when the drop was cancelled. Sort
+  /// drops in `drop`, Fit snaps in `fSnap`, Lines in 0.73 × `drop` (the
+  /// prototype's `place`), all easeOutCubic.
+  Future<bool> _settle(_ActiveDrag drag, Offset from, double fromScale) async {
     final view = widget.viewModel.view;
-    final boardBox = _boxOf(_boardKey);
+    final renderer = _layout?.board;
     final target = drag.snappedTarget;
-    if (view == null || boardBox == null || target == null || !mounted) {
-      return;
+    if (view == null || renderer == null || target == null || !mounted) {
+      return false;
     }
-    final renderer = widget.renderer.fitted(view.board, boardBox.size);
     final middle = dropMiddleCell(widget.topology, drag.piece.cells);
-    final local =
-        renderer.centreOf(target) -
-        renderer.pieceCellOffset(drag.piece, middle);
-    final to = _globalToStack(boardBox.localToGlobal(local));
     setState(() {
       _returning = _ReturningPiece(
         piece: drag.piece,
-        fromStackCenter: from,
-        toStackCenter: to,
+        from: from,
+        to:
+            renderer.centreOf(target) -
+            renderer.pieceCellOffset(drag.piece, middle),
         hiddenBoardCells: drag.ownBoardCells,
         fromScale: fromScale,
         placing: true,
+        squashes: renderer.stacks,
       );
     });
-    _returnController.value = 0;
-    // Sort drops in `drop`, Fit snaps in `fSnap`, Lines in 0.73 × `drop`
-    // (the prototype's `place`), all easeOutCubic.
-    await _returnController.animateTo(
-      1,
-      duration: widget.renderer.stacks
-          ? OnixMotion.drop
-          : view.trayUse == TrayUse.pickAndRotate
-          ? OnixMotion.fSnap
-          : OnixMotion.drop * .73,
-      curve: OnixMotion.easeOutCubic,
-    );
-    if (mounted) {
-      _returnController.value = 0;
-      setState(() => _returning = null);
+    _returnController.duration = renderer.stacks
+        ? OnixMotion.drop
+        : view.trayUse == TrayUse.pickAndRotate
+        ? OnixMotion.fSnap
+        : OnixMotion.drop * .73;
+    try {
+      // The piece stays on its target until the board holds it.
+      await _returnController.forward(from: 0).orCancel;
+      return mounted;
+    } on TickerCanceled {
+      return false;
     }
   }
 
@@ -1084,21 +1309,15 @@ class _GameScreenState extends State<GameScreen>
     setState(() {
       _returning = _ReturningPiece(
         piece: piece,
-        fromStackCenter: from,
-        toStackCenter: to,
+        from: from,
+        to: to,
         hiddenBoardCells: hiddenBoardCells,
         fromScale: fromScale,
         toScale: toScale,
       );
     });
-    _returnController.value = 0;
-    unawaited(
-      _returnController.animateTo(
-        1,
-        duration: OnixMotion.back,
-        curve: Curves.linear,
-      ),
-    );
+    _returnController.duration = OnixMotion.back;
+    unawaited(_returnController.forward(from: 0));
   }
 
   Future<void> _onCell(List<int> cell, SessionView view) async {
@@ -1125,11 +1344,7 @@ class _GameScreenState extends State<GameScreen>
     }
     final slot = _pickedSlot(view.tray);
     if (slot != null) {
-      await _placeFromTray(
-        view.tray.firstWhere((p) => p.slot == slot),
-        cell,
-        view,
-      );
+      await _placeFromTray(view.tray.firstWhere((p) => p.slot == slot), cell);
     }
   }
 
@@ -1144,7 +1359,7 @@ class _GameScreenState extends State<GameScreen>
     if (_pickedSlot(view.tray) != piece.slot) {
       setState(() => _selectedSlot = piece.slot);
     } else if (view.trayUse == TrayUse.pickAndRotate) {
-      unawaited(widget.viewModel.apply(PlayerIntent.rotate(piece.slot)));
+      unawaited(_turnPiece(piece.slot, clockwise: true));
     }
   }
 
@@ -1206,6 +1421,9 @@ class _GameScreenState extends State<GameScreen>
 
   /// Turns a tray piece 60° and plays its turn (spec §7.4, FIT-7).
   Future<void> _turnPiece(int slot, {required bool clockwise}) async {
+    if (_resolving || _drag != null) {
+      return;
+    }
     await widget.viewModel.apply(PlayerIntent.rotate(slot, clockwise ? 1 : -1));
     if (!mounted || MediaQuery.disableAnimationsOf(context)) {
       return;
@@ -1253,11 +1471,10 @@ class _GameScreenState extends State<GameScreen>
     if (view.phase != PhaseKind.won) {
       return;
     }
-    final box = _boxOf(_boardKey);
-    if (box == null) {
+    final renderer = _layout?.board;
+    if (renderer == null) {
       return;
     }
-    final renderer = widget.renderer.fitted(view.board, box.size);
     final wave = FitWave(
       [
         for (final cell in view.board.cells)
@@ -1277,14 +1494,18 @@ class _GameScreenState extends State<GameScreen>
     });
   }
 
-  /// Undoes the last move; on a board without a tray (Merge) the board
-  /// fades out in 100 ms and back with the state before (spec §7.5).
+  /// Undoes the last move: on a board without a tray (Merge) the board fades
+  /// out in 100 ms and back with the state before (spec §7.5); with one, the
+  /// pieces that moved fly back to where they were (§7.4).
   Future<void> _undo(SessionView view) async {
-    final fades =
-        view.trayUse == TrayUse.none &&
-        !MediaQuery.disableAnimationsOf(context) &&
-        _mergeSlide == null;
-    if (!fades) {
+    if (_resolving || _mergeSlide != null) {
+      return;
+    }
+    if (view.trayUse != TrayUse.none) {
+      await _fly(widget.viewModel.undo);
+      return;
+    }
+    if (MediaQuery.disableAnimationsOf(context)) {
       widget.viewModel.undo();
       return;
     }
@@ -1293,11 +1514,70 @@ class _GameScreenState extends State<GameScreen>
         .animateTo(1, duration: half, curve: OnixMotion.easeInOutCubic)
         .orCancel
         .catchError((_) {});
+    if (!mounted) {
+      return;
+    }
     widget.viewModel.undo();
     await _fadeController
         .animateTo(0, duration: half, curve: OnixMotion.easeInOutCubic)
         .orCancel
         .catchError((_) {});
+  }
+
+  /// Runs [change] (an undo or a redo) and moves every piece it relocates in
+  /// a straight line to its new place and scale, in 200 ms (spec §7.4).
+  Future<void> _fly(VoidCallback change) async {
+    if (_resolving) {
+      return;
+    }
+    _returnController.stop();
+    _returning = null;
+    final before = _placesOf(widget.viewModel.view);
+    change();
+    final after = _placesOf(widget.viewModel.view);
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return;
+    }
+    final moved = {
+      for (final MapEntry(key: slot, value: to) in after.entries)
+        if (before[slot] case final from? when (from.at - to.at).distance > 1)
+          slot: (
+            from: from.at,
+            to: to.at,
+            fromScale: from.scale,
+            toScale: to.scale,
+          ),
+    };
+    if (moved.isEmpty) {
+      return;
+    }
+    setState(() => _flying = moved);
+    await _flyController.forward(from: 0).orCancel.catchError((_) {});
+    if (mounted) {
+      setState(() => _flying = const {});
+    }
+  }
+
+  /// Where each tray piece of [view] is: in its slot, or over the cells it
+  /// covers.
+  Map<int, ({Offset at, double scale})> _placesOf(SessionView? view) {
+    final layout = _layout;
+    if (view == null || layout == null) {
+      return const {};
+    }
+    return {
+      for (final piece in view.tray)
+        if (piece.slot < layout.slots.length)
+          piece.slot: piece.isPlaced
+              ? (
+                  at: layout.board.boundsOf(_cellsOf(piece, view.board)).center,
+                  scale: 1,
+                )
+              : (
+                  at: layout.slots[piece.slot].centre,
+                  scale: _trayScale(layout),
+                ),
+    };
   }
 
   /// The frame of the Merge swipe being played, or null.
@@ -1325,7 +1605,9 @@ class _GameScreenState extends State<GameScreen>
       offersRedo: view.offersRedo,
       onBack: () => unawaited(_leaveAndPop()),
       onUndo: view.canUndo ? () => unawaited(_undo(view)) : null,
-      onRedo: view.canRedo ? widget.viewModel.redo : null,
+      onRedo: view.canRedo
+          ? () => unawaited(_fly(widget.viewModel.redo))
+          : null,
       onPause: playing ? _pause : null,
     );
     return Column(
@@ -1513,8 +1795,14 @@ class _GameScreenState extends State<GameScreen>
     if (merge != null) {
       return merge.board;
     }
-    final hidden = _drag?.ownBoardCells ?? _returning?.hiddenBoardCells;
-    if (hidden == null || hidden.isEmpty) {
+    final hidden = {
+      ...?_drag?.ownBoardCells,
+      ...?_returning?.hiddenBoardCells,
+      for (final piece in widget.viewModel.view?.tray ?? const <PieceView>[])
+        if (piece.isPlaced && _flying.containsKey(piece.slot))
+          for (final cell in _cellsOf(piece, board)) _cellKey(cell),
+    };
+    if (hidden.isEmpty) {
       return board;
     }
     return BoardView([
@@ -1546,325 +1834,48 @@ class _GameScreenState extends State<GameScreen>
   }
 
   Widget _body(BuildContext context, AppStrings strings, SessionView view) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final palette = BoardPalette.of(context);
-    final tray = view.tray;
-    final selected = _pickedSlot(tray);
-    final showRotate =
-        view.phase == PhaseKind.playing &&
-        selected != null &&
-        view.trayUse == TrayUse.pickAndRotate;
     final noticeKey = widget.viewModel.noticeKey;
-    final showRotateButtons = view.trayUse == TrayUse.pickAndRotate;
-    final hint = view.hintKeys.map(strings.text).join(' · ');
-
-    final activeDrag = _drag;
-    final returning = _returning;
-    PieceView? floatingPiece;
-    Offset? floatingCenter;
-    var floatingScale = 1.0;
-    var floatingLift = 0.0;
-    var floatingShadow = false;
-    if (activeDrag != null) {
-      floatingPiece = activeDrag.piece;
-      floatingLift = _lift;
-      floatingCenter = _heldCenter(activeDrag, floatingLift);
-      floatingScale = _heldScale(activeDrag, floatingLift);
-      floatingShadow = true;
-    } else if (returning != null) {
-      floatingPiece = returning.piece;
-      final t = OnixMotion.easeOutCubic.transform(_returnController.value);
-      floatingCenter = Offset.lerp(
-        returning.fromStackCenter,
-        returning.toStackCenter,
-        t,
-      );
-      floatingScale =
-          returning.fromScale + (returning.toScale - returning.fromScale) * t;
-    }
-
-    // A held piece leaves its slot outlined; one going back or settling
-    // leaves it empty (specification §7.1).
-    final outlinedTraySlot = activeDrag != null && !activeDrag.fromBoard
-        ? activeDrag.piece.slot
-        : null;
-    final liftedTraySlot =
-        outlinedTraySlot ??
-        (returning != null && returning.hiddenBoardCells.isEmpty
-            ? returning.piece.slot
-            : null);
-
     final stage = SafeArea(
-      // A touch the system cancels (a call, a system gesture) ends an accepted
-      // pan with `onPanEnd`, which would drop or remove the piece. The drag is
-      // discarded first, so it applies nothing.
-      child: Listener(
-        onPointerCancel: (_) => setState(_cancelDrag),
-        child: Stack(
-          key: _stackKey,
-          children: [
-            Column(
-              children: [
-                _hud(strings, view),
-                if (showRotate)
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      IconButton(
-                        key: ScreenKeys.rotateButton,
-                        tooltip: strings.text('actionRotate'),
-                        onPressed: () => unawaited(
-                          widget.viewModel.apply(PlayerIntent.rotate(selected)),
-                        ),
-                        icon: const Icon(Icons.rotate_right),
-                      ),
-                    ],
-                  ),
-                Expanded(
-                  child: view.boardHidden
-                      ? Center(
-                          key: ScreenKeys.boardHidden,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.visibility_off,
-                                size: 48,
-                                color: colors.onSurfaceVariant,
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                strings.text('pauseBoardHidden'),
-                                style: theme.textTheme.bodyLarge,
-                                textAlign: TextAlign.center,
-                              ),
-                            ],
-                          ),
-                        )
-                      : _ShakeAndLabel(
-                          shake: _lineFrame?.shake ?? Offset.zero,
-                          opacity: 1 - _fadeController.value,
-                          label: _label,
-                          labelFrame: LineClear.labelAt(
-                            LineClear.labelLength * _labelController.value,
-                            reduced: MediaQuery.disableAnimationsOf(context),
-                          ),
-                          child: _BoardArea(
-                            renderer: widget.renderer,
-                            boardKey: _boardKey,
-                            board: _presentedBoard(view.board),
-                            boardHidden: view.boardHidden,
-                            previewCells: activeDrag?.previewCells ?? const [],
-                            previewValid: activeDrag?.fits ?? false,
-                            previewFill: activeDrag?.piece.fill ?? '',
-                            previewBlocked:
-                                activeDrag?.blockedCells ?? const [],
-                            previewOpacity: _hoverController.value,
-                            cascade: _looseFrame,
-                            merge: _mergeFrame,
-                            sheen: _sheen == null
-                                ? null
-                                : (
-                                    cells: _sheen!.cells,
-                                    fill: _sheen!.fill,
-                                    progress: FitMotion.sheenAt(
-                                      FitMotion.sheenLength *
-                                          _sheenController.value,
-                                    ),
-                                  ),
-                            wave: _wave,
-                            waveAt:
-                                (_wave?.duration ?? Duration.zero) *
-                                _waveController.value,
-                            palette: palette,
-                            symbols: widget.settings.current.tileSymbols,
-                            onCell: (cell) => unawaited(_onCell(cell, view)),
-                            onSwipe: (dir) => unawaited(_onSwipe(dir, view)),
-                            onTryStartPieceDrag: (cell, global) =>
-                                _tryStartBoardPieceDrag(cell, global, view),
-                            onPieceDragUpdate: (global) =>
-                                _updateDrag(global, view),
-                            onPieceDragEnd: () => unawaited(_endDrag()),
-                            onPieceDragCancel: () => setState(_cancelDrag),
-                          ),
-                        ),
-                ),
-                if (view.trayUse == TrayUse.given && tray.isNotEmpty)
-                  CustomPaint(
-                    painter: _TrayBoxPainter(palette, 26),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Row(
-                        children: [
-                          for (final piece in tray)
-                            Padding(
-                              padding: const EdgeInsets.only(right: 16),
-                              child: _PieceTile(
-                                renderer: widget.renderer,
-                                slotKey: _keyForSlot(piece.slot),
-                                piece: piece,
-                                palette: palette,
-                                selected: true,
-                                liftedFromTray: false,
-                                outlined: false,
-                                showRotateButtons: false,
-                                rotateTooltip: '',
-                                scrollController: _trayScroll,
-                                onTap: null,
-                                onRotateLeft: null,
-                                onRotateRight: null,
-                                onDragStart: (_) {},
-                                onDragUpdate: (_) {},
-                                onDragEnd: () {},
-                                onDragCancel: () {},
-                              ),
-                            ),
-                          Expanded(
-                            child: Text(
-                              hint,
-                              style: theme.textTheme.titleMedium,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                else if (_picksPieces(view) && tray.isNotEmpty)
-                  Transform.translate(
-                    offset: _lineFrame?.shake ?? Offset.zero,
-                    child: CustomPaint(
-                      painter: _TrayBoxPainter(
-                        palette,
-                        showRotateButtons ? 22 : 26,
-                      ),
-                      child: Container(
-                        key: _trayKey,
-                        height: showRotateButtons ? 142 : 108,
-                        padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Stack(
+        children: [
+          Column(
+            children: [
+              _hud(strings, view),
+              Expanded(
+                child: view.boardHidden
+                    ? _hiddenBoard(strings)
+                    : FadeTransition(
+                        opacity: _stageController,
                         child: LayoutBuilder(
-                          builder: (context, constraints) =>
-                              SingleChildScrollView(
-                                controller: _trayScroll,
-                                scrollDirection: Axis.horizontal,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                ),
-                                child: ConstrainedBox(
-                                  constraints: BoxConstraints(
-                                    minWidth: math.max(
-                                      0,
-                                      constraints.maxWidth - 24,
-                                    ),
-                                  ),
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      for (var i = 0; i < tray.length; i++) ...[
-                                        if (i > 0) const SizedBox(width: 10),
-                                        _PieceTile(
-                                          renderer: widget.renderer,
-                                          slotKey: _keyForSlot(tray[i].slot),
-                                          piece: tray[i],
-                                          palette: palette,
-                                          selected:
-                                              !tray[i].isPlaced &&
-                                              tray[i].slot == selected,
-                                          liftedFromTray:
-                                              tray[i].slot == liftedTraySlot,
-                                          outlined:
-                                              tray[i].slot == outlinedTraySlot,
-                                          showRotateButtons: showRotateButtons,
-                                          turn: _turnOf(tray[i].slot),
-                                          rotateTooltip: strings.text(
-                                            'actionRotate',
-                                          ),
-                                          scrollController: _trayScroll,
-                                          onTap: tray[i].isPlaced
-                                              ? null
-                                              : () =>
-                                                    _onTrayPiece(tray[i], view),
-                                          onRotateLeft: tray[i].canRotate
-                                              ? () => unawaited(
-                                                  _turnPiece(
-                                                    tray[i].slot,
-                                                    clockwise: false,
-                                                  ),
-                                                )
-                                              : null,
-                                          onRotateRight: tray[i].canRotate
-                                              ? () => unawaited(
-                                                  _turnPiece(
-                                                    tray[i].slot,
-                                                    clockwise: true,
-                                                  ),
-                                                )
-                                              : null,
-                                          onDragStart: (global) =>
-                                              _startTrayDrag(
-                                                tray[i],
-                                                global,
-                                                view,
-                                              ),
-                                          onDragUpdate: (global) =>
-                                              _updateDrag(global, view),
-                                          onDragEnd: () =>
-                                              unawaited(_endDrag()),
-                                          onDragCancel: () =>
-                                              setState(_cancelDrag),
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                ),
-                              ),
+                          builder: (context, constraints) => _stage(
+                            context,
+                            strings,
+                            view,
+                            constraints.biggest,
+                          ),
                         ),
                       ),
-                    ),
-                  )
-                else if (hint.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Text(
-                      hint,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-              ],
-            ),
-            if (floatingPiece != null && floatingCenter != null)
-              DraggedPiece(
-                piece: floatingPiece,
-                center: floatingCenter,
-                renderer: widget.renderer.sized(_currentBoardCellSize(view)),
-                palette: palette,
-                symbols: widget.settings.current.tileSymbols,
-                scale: floatingScale,
-                lift: floatingLift,
-                shadow: floatingShadow,
               ),
-            if (noticeKey.isNotEmpty)
-              Positioned(
-                top: _noticeTop,
-                left: 8,
-                right: 8,
-                child: Center(
-                  child: OnixToast(
-                    key: ScreenKeys.noticeBanner,
-                    text: strings.text(noticeKey, widget.viewModel.noticeArgs),
-                    strong: [
-                      for (final value in widget.viewModel.noticeArgs.values)
-                        '$value',
-                    ],
-                    onGone: widget.viewModel.clearNotice,
-                  ),
+            ],
+          ),
+          if (noticeKey.isNotEmpty)
+            Positioned(
+              top: _noticeTop,
+              left: 8,
+              right: 8,
+              child: Center(
+                child: OnixToast(
+                  key: ScreenKeys.noticeBanner,
+                  text: strings.text(noticeKey, widget.viewModel.noticeArgs),
+                  strong: [
+                    for (final value in widget.viewModel.noticeArgs.values)
+                      '$value',
+                  ],
+                  onGone: widget.viewModel.clearNotice,
                 ),
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
     final ending = _ending;
@@ -1875,18 +1886,6 @@ class _GameScreenState extends State<GameScreen>
       fit: StackFit.expand,
       children: [
         stage,
-        IgnorePointer(
-          child: AnimatedBuilder(
-            animation: _dimController,
-            builder: (context, _) => ColoredBox(
-              color: _dim.withValues(
-                alpha:
-                    .55 *
-                    OnixMotion.easeInOutCubic.transform(_dimController.value),
-              ),
-            ),
-          ),
-        ),
         AnimatedBuilder(
           animation: _endingOpen,
           builder: (context, sheet) => _endingController.isDismissed
@@ -1909,660 +1908,254 @@ class _GameScreenState extends State<GameScreen>
     );
   }
 
-  /// Where the notice goes: 124 under the safe area (spec §2.4).
-  static const double _noticeTop = 124;
+  /// What shows instead of the board of a timed game while it is paused
+  /// (FIT-6).
+  Widget _hiddenBoard(AppStrings strings) => Center(
+    key: ScreenKeys.boardHidden,
+    child: Text(
+      strings.text('pauseBoardHidden'),
+      style: OnixType.body.copyWith(
+        color: DesignColors.of(context).color('text-muted'),
+      ),
+      textAlign: TextAlign.center,
+    ),
+  );
 
-  static const Color _dim = Color(0xFF08090A);
-}
-
-/// The board, scaled to the space it gets, handling cell taps, placed-piece
-/// relocation drags, and 6-direction swipes (ADR-0004, FIT-8).
-/// The board moved by the stage shake of a combo, with the combo label
-/// over its centre (spec §7.3, the prototype's `label`).
-class _ShakeAndLabel extends StatelessWidget {
-  const _ShakeAndLabel({
-    required this.shake,
-    required this.opacity,
-    required this.label,
-    required this.labelFrame,
-    required this.child,
-  });
-
-  final Offset shake;
-  final double opacity;
-  final ({String text, String? sub})? label;
-  final LabelFrame labelFrame;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final label = this.label;
+  Widget _stage(
+    BuildContext context,
+    AppStrings strings,
+    SessionView view,
+    Size size,
+  ) {
+    final layout = _layout = StageLayout.of(
+      widget.renderer,
+      view.board,
+      view.tray,
+      view.traySlots,
+      view.trayUse,
+      widget.topology,
+      size,
+    );
+    final palette = BoardPalette.of(context);
+    final symbols = widget.settings.current.tileSymbols;
+    final sheen = _sheen;
+    final wave = _wave;
+    final label = _label;
     return Stack(
+      key: _stageKey,
+      clipBehavior: Clip.none,
       fit: StackFit.expand,
       children: [
-        Opacity(
-          opacity: opacity.clamp(0, 1),
-          child: Transform.translate(offset: shake, child: child),
-        ),
-        if (label != null)
-          IgnorePointer(
-            child: Center(
-              child: Transform.translate(
-                offset: Offset(0, -labelFrame.rise),
-                child: Transform.scale(
-                  scale: labelFrame.scale,
-                  child: Opacity(
-                    opacity: labelFrame.opacity.clamp(0, 1),
-                    child: Column(
-                      key: ScreenKeys.comboLabel,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          label.text,
-                          style: const TextStyle(
-                            fontFamily: OnixType.family,
-                            fontSize: 34,
-                            fontWeight: FontWeight.w600,
-                            height: 1,
-                            color: OnixColors.ivory,
-                            shadows: [
-                              Shadow(
-                                color: Color(0x80000000),
-                                offset: Offset(0, 2),
-                              ),
-                            ],
-                          ),
-                        ),
-                        if (label.sub != null)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 10),
-                            child: Text(
-                              label.sub!,
-                              style: const TextStyle(
-                                fontFamily: OnixType.family,
-                                fontSize: 16,
-                                height: 1,
-                                color: OnixColors.gold,
-                              ),
-                            ),
-                          ),
-                      ],
+        GameStage(
+          layout: layout,
+          board: view.board,
+          tray: view.tray,
+          use: view.trayUse,
+          picked: view.phase == PhaseKind.playing ? _selectedSlot : null,
+          hint: view.hintKeys.map(strings.text).join(' · '),
+          onBoardDown: _onBoardDown,
+          onSlotDown: _onSlotDown,
+          onMove: _onPointerMove,
+          onUp: _onPointerUp,
+          onCancel: _onPointerCancel,
+          onPick: (slot) => _onTrayPiece(
+            view.tray.firstWhere((piece) => piece.slot == slot),
+            view,
+          ),
+          onTurn: (slot, {required clockwise}) =>
+              unawaited(_turnPiece(slot, clockwise: clockwise)),
+          painter: StagePainter(
+            layout: layout,
+            board: _presentedBoard(view.board),
+            palette: palette,
+            symbols: symbols,
+            tray: [for (final piece in view.tray) _lookOf(piece, view)],
+            flights: _flights(view),
+            preview: _preview,
+            cascade: _looseFrame,
+            merge: _mergeFrame,
+            sheen: sheen == null
+                ? null
+                : (
+                    cells: sheen.cells,
+                    fill: sheen.fill,
+                    progress: FitMotion.sheenAt(
+                      FitMotion.sheenLength * _sheenController.value,
                     ),
                   ),
-                ),
+            wave: wave,
+            waveAt: (wave?.duration ?? Duration.zero) * _waveController.value,
+            shake: _lineFrame?.shake ?? Offset.zero,
+            boardOpacity: 1 - _fadeController.value,
+          ),
+        ),
+        ?_floatingPiece(layout, palette, symbols: symbols),
+        if (label != null) _comboLabel(label, layout),
+        IgnorePointer(
+          child: AnimatedBuilder(
+            animation: _dimController,
+            builder: (context, _) => ColoredBox(
+              color: _dim.withValues(
+                alpha:
+                    .55 *
+                    OnixMotion.easeInOutCubic.transform(_dimController.value),
               ),
             ),
           ),
+        ),
       ],
     );
   }
-}
 
-class _BoardArea extends StatefulWidget {
-  const _BoardArea({
-    required this.renderer,
-    required this.boardKey,
-    required this.board,
-    required this.boardHidden,
-    required this.previewCells,
-    required this.previewValid,
-    required this.previewFill,
-    required this.previewBlocked,
-    required this.previewOpacity,
-    required this.cascade,
-    required this.merge,
-    required this.sheen,
-    required this.wave,
-    required this.waveAt,
-    required this.palette,
-    required this.symbols,
-    required this.onCell,
-    required this.onSwipe,
-    required this.onTryStartPieceDrag,
-    required this.onPieceDragUpdate,
-    required this.onPieceDragEnd,
-    required this.onPieceDragCancel,
-  });
+  /// How [piece] shows in its slot: a held piece leaves its outline, one on
+  /// its way or coming in leaves the slot empty, and a game whose pieces
+  /// turn keeps the outline of every piece that is not there (spec §7.1,
+  /// §7.4).
+  TrayPieceLook _lookOf(PieceView piece, SessionView view) {
+    final held = _drag?.piece.slot == piece.slot;
+    final moving = _returning?.piece.slot == piece.slot;
+    final flying = _flying.containsKey(piece.slot);
+    return (
+      piece: piece,
+      drawn: !piece.isPlaced && !held && !moving && !flying,
+      outlined:
+          held ||
+          (view.trayUse == TrayUse.pickAndRotate &&
+              !flying &&
+              (piece.isPlaced || moving)),
+      entry: _entryLookOf(piece.slot),
+      turn: _turnOf(piece.slot),
+    );
+  }
 
-  final IBoardRenderer renderer;
-  final GlobalKey boardKey;
-  final BoardView board;
-  final bool boardHidden;
-  final List<List<int>> previewCells;
-  final bool previewValid;
-  final String previewFill;
-  final List<List<int>> previewBlocked;
-  final double previewOpacity;
-  final StackFrame? cascade;
-  final MergeFrame? merge;
-  final ({List<List<int>> cells, String fill, double progress})? sheen;
-  final FitWave? wave;
-  final Duration waveAt;
-  final Map<String, Color> palette;
-  final bool symbols;
-  final void Function(List<int> cell) onCell;
-  final void Function(int direction) onSwipe;
-  final bool Function(List<int> cell, Offset globalPosition)
-  onTryStartPieceDrag;
-  final void Function(Offset globalPosition) onPieceDragUpdate;
-  final VoidCallback onPieceDragEnd;
-  final VoidCallback onPieceDragCancel;
-
-  @override
-  State<_BoardArea> createState() => _BoardAreaState();
-}
-
-class _BoardAreaState extends State<_BoardArea> {
-  Offset _panDelta = Offset.zero;
-  bool _draggingBoardPiece = false;
-  // Where the finger landed. The pan is recognized only after it moved past
-  // the touch slop, which can already be another cell.
-  DragDownDetails? _down;
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final renderer = widget.renderer.fitted(
-        widget.board,
-        constraints.biggest,
-      );
-      return SizedBox(
-        key: widget.boardKey,
-        width: constraints.maxWidth,
-        height: constraints.maxHeight,
-        child: GestureDetector(
-          key: ScreenKeys.board,
-          behavior: HitTestBehavior.opaque,
-          onTapUp: (details) {
-            if (renderer.hitsCell(details.localPosition, widget.board)) {
-              widget.onCell(
-                renderer.cellAt(details.localPosition, widget.board),
-              );
-            }
-          },
-          onPanDown: (details) => _down = details,
-          onPanStart: (details) {
-            _panDelta = Offset.zero;
-            _draggingBoardPiece = false;
-            final local = _down?.localPosition ?? details.localPosition;
-            if (renderer.hitsCell(local, widget.board)) {
-              _draggingBoardPiece = widget.onTryStartPieceDrag(
-                renderer.cellAt(local, widget.board),
-                _down?.globalPosition ?? details.globalPosition,
-              );
-              if (_draggingBoardPiece) {
-                widget.onPieceDragUpdate(details.globalPosition);
-              }
-            }
-          },
-          onPanUpdate: (details) {
-            if (_draggingBoardPiece) {
-              widget.onPieceDragUpdate(details.globalPosition);
-            } else {
-              _panDelta += details.delta;
-            }
-          },
-          onPanEnd: (_) {
-            if (_draggingBoardPiece) {
-              _draggingBoardPiece = false;
-              widget.onPieceDragEnd();
-              return;
-            }
-            if (renderer.isSwipe(_panDelta)) {
-              widget.onSwipe(renderer.directionOf(_panDelta));
-            }
-            _panDelta = Offset.zero;
-          },
-          onPanCancel: () {
-            if (_draggingBoardPiece) {
-              _draggingBoardPiece = false;
-              widget.onPieceDragCancel();
-            }
-            _panDelta = Offset.zero;
-          },
-          child: CustomPaint(
-            size: constraints.biggest,
-            painter: _BoardPainter(
-              renderer: renderer,
-              board: widget.board,
-              boardHidden: widget.boardHidden,
-              previewCells: widget.previewCells,
-              previewValid: widget.previewValid,
-              previewFill: widget.previewFill,
-              previewBlocked: widget.previewBlocked,
-              previewOpacity: widget.previewOpacity,
-              cascade: widget.cascade,
-              merge: widget.merge,
-              sheen: widget.sheen,
-              wave: widget.wave,
-              waveAt: widget.waveAt,
-              palette: widget.palette,
-              symbols: widget.symbols,
-            ),
+  List<PieceFlight> _flights(SessionView view) {
+    final e = OnixMotion.easeInOutCubic.transform(_flyController.value);
+    return [
+      for (final piece in view.tray)
+        if (_flying[piece.slot] case final flight?)
+          (
+            piece: piece,
+            at: Offset.lerp(flight.from, flight.to, e)!,
+            scale: flight.fromScale + (flight.toScale - flight.fromScale) * e,
           ),
-        ),
-      );
-    },
-  );
-}
-
-class _BoardPainter extends CustomPainter {
-  _BoardPainter({
-    required this.renderer,
-    required this.board,
-    required this.boardHidden,
-    required this.previewCells,
-    required this.previewValid,
-    required this.previewFill,
-    required this.previewBlocked,
-    required this.previewOpacity,
-    required this.cascade,
-    required this.merge,
-    required this.sheen,
-    required this.wave,
-    required this.waveAt,
-    required this.palette,
-    required this.symbols,
-  });
-
-  final IBoardRenderer renderer;
-  final BoardView board;
-  final bool boardHidden;
-  final List<List<int>> previewCells;
-  final bool previewValid;
-  final String previewFill;
-  final List<List<int>> previewBlocked;
-  final double previewOpacity;
-  final StackFrame? cascade;
-  final MergeFrame? merge;
-  final ({List<List<int>> cells, String fill, double progress})? sheen;
-  final FitWave? wave;
-  final Duration waveAt;
-  final Map<String, Color> palette;
-  final bool symbols;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (!boardHidden) {
-      renderer.paint(canvas, board, palette, symbols);
-      final frame = cascade;
-      if (frame != null) {
-        _paintCascade(canvas, frame);
-      }
-      final merge = this.merge;
-      if (merge != null) {
-        _paintMerge(canvas, merge);
-      }
-      final wave = this.wave;
-      if (wave != null) {
-        _paintWave(canvas, wave);
-      }
-      final sheen = this.sheen;
-      if (sheen != null) {
-        renderer.paintSheen(
-          canvas,
-          sheen.cells,
-          palette[sheen.fill] ?? const Color(0xFF888888),
-          sheen.progress,
-        );
-      }
-      if (previewCells.isNotEmpty) {
-        renderer.paintPreview(
-          canvas,
-          previewCells,
-          previewValid,
-          palette,
-          fill: previewFill,
-          blocked: previewBlocked,
-          opacity: previewOpacity,
-        );
-      }
-    }
+    ];
   }
 
-  /// The loose tiles of a Sort cascade, lower ones first, then the flying
-  /// ones on their arcs (spec §7.2).
-  void _paintCascade(Canvas canvas, StackFrame frame) {
-    final loose = [...frame.loose]..sort((a, b) => a.level - b.level);
-    for (final tile in loose) {
-      renderer.paintLooseTile(
-        canvas,
-        tile.fill,
-        palette,
-        renderer.stackTileCentre(tile.at, tile.level),
-        light: tile.light,
-        scale: tile.scale,
-        opacity: tile.opacity,
-      );
-    }
-    // The arc peaks 0.75 cell widths above the taller of the two stacks.
-    final lift = renderer.cellSize * math.sqrt(3) * OnixMotion.sortArc;
-    for (final tile in frame.flights) {
-      final from = renderer.stackTileCentre(tile.from, tile.fromLevel);
-      final to = renderer.stackTileCentre(tile.to, tile.toLevel);
-      final peak =
-          math.min(
-            renderer.stackTileCentre(tile.from, tile.peakFrom).dy,
-            renderer.stackTileCentre(tile.to, tile.peakTo).dy,
-          ) -
-          lift;
-      final h = (from.dy + to.dy) / 2 - peak;
-      final e = tile.progress;
-      final at = Offset(
-        from.dx + (to.dx - from.dx) * e,
-        from.dy + (to.dy - from.dy) * e - 4 * h * e * (1 - e),
-      );
-      final base = renderer.centreOf(tile.from);
-      final end = renderer.centreOf(tile.to);
-      renderer.paintLooseTile(
-        canvas,
-        tile.fill,
-        palette,
-        at,
-        flip: math.cos(math.pi * e).abs(),
-        angle: math.atan2(end.dy - base.dy, end.dx - base.dx),
-      );
-    }
+  DropPreview? get _preview {
+    final drag = _drag;
+    return drag == null
+        ? null
+        : (
+            cells: drag.previewCells,
+            fits: drag.fits,
+            fill: drag.piece.fill,
+            blocked: drag.blockedCells,
+            rows: drag.filledRows,
+            opacity: _hoverController.value,
+          );
   }
 
-  /// The completed Fit figure, raised and lit column by column (§7.4).
-  void _paintWave(Canvas canvas, FitWave wave) {
-    for (final cell in board.cells) {
-      if (cell.fills.isEmpty) {
-        continue;
-      }
-      final w = wave.cellAt(cell.position, waveAt);
-      if (w.lift == 0 && w.light == 0) {
-        continue;
-      }
-      renderer.paintLooseTile(
-        canvas,
-        cell.fills.last,
-        palette,
-        renderer.centreOf(cell.position) - Offset(0, w.lift),
-        light: .35 * w.light,
+  /// The piece off the board and the tray: held, settling or going back.
+  Widget? _floatingPiece(
+    StageLayout layout,
+    Map<String, Color> palette, {
+    required bool symbols,
+  }) {
+    final drag = _drag;
+    if (drag != null) {
+      final lift = _lift;
+      return DraggedPiece(
+        piece: drag.piece,
+        center: _heldCentre(drag, lift),
+        renderer: layout.board,
+        palette: palette,
+        symbols: symbols,
+        scale: _heldScale(drag, lift),
+        lift: lift,
       );
     }
-  }
-
-  /// The sliding, pulsing and new tiles of a Merge swipe, back ones first
-  /// (spec §7.5): stretched 1 + .06 s along the swipe and 1 − .05 s across.
-  void _paintMerge(Canvas canvas, MergeFrame frame) {
-    final placed = [
-      for (final tile in frame.tiles)
-        (
-          tile: tile,
-          at: Offset.lerp(
-            renderer.centreOf(tile.from),
-            renderer.centreOf(tile.to),
-            tile.progress,
-          )!,
-        ),
-    ]..sort((a, b) => a.at.dy.compareTo(b.at.dy));
-    for (final (:tile, :at) in placed) {
-      final from = renderer.centreOf(tile.from);
-      final to = renderer.centreOf(tile.to);
-      renderer.paintLooseTile(
-        canvas,
-        tile.label,
-        palette,
-        at,
-        light: tile.light,
-        scale: tile.scale,
-        opacity: tile.opacity,
-        flip: 1 + .06 * tile.stretch,
-        across: 1 - .05 * tile.stretch,
-        angle: math.atan2(to.dy - from.dy, to.dx - from.dx),
-        oldLabel: tile.oldLabel,
-        labelScale: tile.labelScale,
-        labelOpacity: tile.labelOpacity,
-      );
+    final returning = _returning;
+    if (returning == null) {
+      return null;
     }
+    final e = OnixMotion.easeOutCubic.transform(_returnController.value);
+    return DraggedPiece(
+      piece: returning.piece,
+      center: returning.centreAt(e),
+      renderer: layout.board,
+      palette: palette,
+      symbols: symbols,
+      scale: returning.scaleAt(e),
+      lift: 0,
+      shadow: false,
+    );
   }
 
-  @override
-  bool shouldRepaint(_BoardPainter oldDelegate) => true;
-}
-
-/// One tray piece card: draggable onto the board, tappable as an accessible
-/// selection alternative, attenuated while placed on the board, and carrying
-/// 60° left/right rotation buttons when the game's tray pieces rotate.
-class _PieceTile extends StatefulWidget {
-  const _PieceTile({
-    required this.renderer,
-    required this.slotKey,
-    required this.piece,
-    required this.palette,
-    required this.selected,
-    required this.liftedFromTray,
-    required this.outlined,
-    required this.showRotateButtons,
-    this.turn = 0,
-    required this.rotateTooltip,
-    required this.scrollController,
-    required this.onTap,
-    required this.onRotateLeft,
-    required this.onRotateRight,
-    required this.onDragStart,
-    required this.onDragUpdate,
-    required this.onDragEnd,
-    required this.onDragCancel,
-  });
-
-  final IBoardRenderer renderer;
-  final GlobalKey slotKey;
-  final PieceView piece;
-  final Map<String, Color> palette;
-  final bool selected;
-  final bool liftedFromTray;
-
-  /// Whether the slot shows the dashed outline of its held piece.
-  final bool outlined;
-  final bool showRotateButtons;
-
-  /// The extra turn in radians while the piece turns (spec §7.4).
-  final double turn;
-  final String rotateTooltip;
-  final ScrollController scrollController;
-  final VoidCallback? onTap;
-  final VoidCallback? onRotateLeft;
-  final VoidCallback? onRotateRight;
-  final void Function(Offset globalPosition) onDragStart;
-  final void Function(Offset globalPosition) onDragUpdate;
-  final VoidCallback onDragEnd;
-  final VoidCallback onDragCancel;
-
-  @override
-  State<_PieceTile> createState() => _PieceTileState();
-}
-
-enum _TrayPanMode { undecided, scrollingTray, draggingPiece }
-
-class _PieceTileState extends State<_PieceTile> {
-  _TrayPanMode _mode = _TrayPanMode.undecided;
-  Offset _startGlobal = Offset.zero;
-
-  bool get _trayCanScroll =>
-      widget.scrollController.hasClients &&
-      widget.scrollController.position.maxScrollExtent > 0;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final hexSize = _GameScreenState._trayCellSize(widget.piece);
-    final opacity = widget.piece.isPlaced ? 0.3 : 1.0;
-
-    return Opacity(
-      opacity: opacity,
-      child: Material(
-        color: colors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(
-            color: widget.selected ? colors.secondary : colors.outline,
-            width: widget.selected ? 3 : 1,
-          ),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            GestureDetector(
-              key: ScreenKeys.traySlot(widget.piece.slot),
-              behavior: HitTestBehavior.opaque,
-              dragStartBehavior: DragStartBehavior.down,
-              onTap: widget.onTap,
-              onPanStart: widget.piece.isPlaced
-                  ? null
-                  : (details) {
-                      _startGlobal = details.globalPosition;
-                      if (!_trayCanScroll) {
-                        _mode = _TrayPanMode.draggingPiece;
-                        widget.onDragStart(details.globalPosition);
-                      } else {
-                        _mode = _TrayPanMode.undecided;
-                      }
-                    },
-              onPanUpdate: widget.piece.isPlaced
-                  ? null
-                  : (details) {
-                      if (_mode == _TrayPanMode.undecided) {
-                        final delta = details.globalPosition - _startGlobal;
-                        if (delta.distance < 8) {
-                          return;
-                        }
-                        if (_trayCanScroll &&
-                            delta.dx.abs() > delta.dy.abs() * 1.8 &&
-                            delta.dy > -8) {
-                          _mode = _TrayPanMode.scrollingTray;
-                        } else {
-                          _mode = _TrayPanMode.draggingPiece;
-                          widget.onDragStart(_startGlobal);
-                        }
-                      }
-                      if (_mode == _TrayPanMode.scrollingTray &&
-                          _trayCanScroll) {
-                        final pos = widget.scrollController.position;
-                        widget.scrollController.jumpTo(
-                          (widget.scrollController.offset - details.delta.dx)
-                              .clamp(0.0, pos.maxScrollExtent),
-                        );
-                      } else if (_mode == _TrayPanMode.draggingPiece) {
-                        widget.onDragUpdate(details.globalPosition);
-                      }
-                    },
-              onPanEnd: widget.piece.isPlaced
-                  ? null
-                  : (_) {
-                      if (_mode == _TrayPanMode.draggingPiece) {
-                        widget.onDragEnd();
-                      }
-                      _mode = _TrayPanMode.undecided;
-                    },
-              onPanCancel: widget.piece.isPlaced
-                  ? null
-                  : () {
-                      if (_mode == _TrayPanMode.draggingPiece) {
-                        widget.onDragCancel();
-                      }
-                      _mode = _TrayPanMode.undecided;
-                    },
-              child: SizedBox(
-                key: widget.slotKey,
-                width: 96,
-                height: widget.showRotateButtons ? 74 : 88,
-                child: Transform.rotate(
-                  angle: widget.turn,
-                  child: CustomPaint(
-                    painter: _PiecePainter(
-                      widget.renderer.sized(hexSize),
-                      widget.piece,
-                      widget.palette,
-                      shown: !widget.liftedFromTray,
-                      outlined: widget.outlined,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            if (widget.showRotateButtons)
-              Row(
+  /// The combo label with its first line on the label height of the stage
+  /// (spec §7.3, the prototype's `label`).
+  Widget _comboLabel(({String text, String? sub}) label, StageLayout layout) {
+    final frame = LineClear.labelAt(
+      LineClear.labelLength * _labelController.value,
+      reduced: MediaQuery.disableAnimationsOf(context),
+    );
+    return Positioned(
+      left: 0,
+      right: 0,
+      top: layout.labelY - _labelRoom - frame.rise,
+      child: IgnorePointer(
+        child: Opacity(
+          opacity: frame.opacity.clamp(0, 1),
+          child: Transform.scale(
+            scale: frame.scale,
+            child: Baseline(
+              baseline: _labelRoom,
+              baselineType: TextBaseline.alphabetic,
+              child: Column(
+                key: ScreenKeys.comboLabel,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  SizedBox(
-                    width: 48,
-                    height: 48,
-                    child: IconButton(
-                      key: ScreenKeys.trayRotateLeft(widget.piece.slot),
-                      tooltip: widget.rotateTooltip,
-                      onPressed: widget.onRotateLeft,
-                      icon: const Icon(Icons.rotate_left, size: 20),
+                  Text(
+                    label.text,
+                    style: const TextStyle(
+                      fontFamily: OnixType.family,
+                      fontSize: 34,
+                      fontWeight: FontWeight.w600,
+                      height: 1,
+                      letterSpacing: 0,
+                      color: OnixColors.ivory,
+                      shadows: [
+                        Shadow(color: Color(0x80000000), offset: Offset(0, 2)),
+                      ],
                     ),
                   ),
-                  SizedBox(
-                    width: 48,
-                    height: 48,
-                    child: IconButton(
-                      key: ScreenKeys.trayRotateRight(widget.piece.slot),
-                      tooltip: widget.rotateTooltip,
-                      onPressed: widget.onRotateRight,
-                      icon: const Icon(Icons.rotate_right, size: 20),
+                  if (label.sub != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(
+                        label.sub!,
+                        style: const TextStyle(
+                          fontFamily: OnixType.family,
+                          fontSize: 16,
+                          height: 1,
+                          letterSpacing: 0,
+                          color: OnixColors.gold,
+                        ),
+                      ),
                     ),
-                  ),
                 ],
               ),
-          ],
+            ),
+          ),
         ),
       ),
     );
   }
-}
 
-class _PiecePainter extends CustomPainter {
-  _PiecePainter(
-    this.renderer,
-    this.piece,
-    this.palette, {
-    this.shown = true,
-    this.outlined = false,
-  });
+  /// The room over the first line of the combo label.
+  static const double _labelRoom = 40;
 
-  final IBoardRenderer renderer;
-  final PieceView piece;
-  final Map<String, Color> palette;
-  final bool shown;
-  final bool outlined;
+  /// Where the notice goes: 124 under the safe area (spec §2.4).
+  static const double _noticeTop = 124;
 
-  @override
-  void paint(Canvas canvas, Size size) {
-    final at = size.center(Offset.zero);
-    if (outlined) {
-      renderer.paintSlotOutline(canvas, piece, at);
-    }
-    if (shown) {
-      renderer.paintPiece(canvas, piece, at, palette);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_PiecePainter oldDelegate) => true;
-}
-
-/// The Ónix tray box behind the tray pieces (specification §5.4), inset 10
-/// from the screen sides like the prototype's tray.
-class _TrayBoxPainter extends CustomPainter {
-  _TrayBoxPainter(this.palette, this.radius);
-
-  final Map<String, Color> palette;
-  final double radius;
-
-  @override
-  void paint(Canvas canvas, Size size) => BoardPalette.trayOf(palette).paintBox(
-    canvas,
-    Rect.fromLTWH(10, 0, size.width - 20, size.height),
-    radius,
-  );
-
-  @override
-  bool shouldRepaint(_TrayBoxPainter oldDelegate) =>
-      oldDelegate.radius != radius || oldDelegate.palette != palette;
+  static const Color _dim = Color(0xFF08090A);
 }

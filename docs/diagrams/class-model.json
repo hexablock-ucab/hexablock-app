@@ -5774,6 +5774,15 @@
           "kind": "query"
         },
         {
+          "name": "trayCapacity",
+          "parameters": [],
+          "returns": "int",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
           "name": "score",
           "parameters": [],
           "returns": "int",
@@ -18373,6 +18382,12 @@
           "type": "ResultSummary",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "traySlots",
+          "type": "int",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -18430,6 +18445,10 @@
             {
               "name": "summary",
               "type": "ResultSummary"
+            },
+            {
+              "name": "traySlots",
+              "type": "int"
             }
           ],
           "returns": null,
@@ -18451,6 +18470,15 @@
           "name": "tray",
           "parameters": [],
           "returns": "List<PieceView>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "traySlots",
+          "parameters": [],
+          "returns": "int",
           "visibility": "public",
           "static": false,
           "abstract": false,

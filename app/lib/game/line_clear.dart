@@ -72,6 +72,35 @@ class LineClear {
   /// The kind of the effect that clears lines.
   static const clearKind = 'lines-cleared';
 
+  /// The rows of [board] that putting a piece on the cells [placed] would
+  /// fill, in the order of the board's [topology]; only the drawing of a
+  /// held piece asks (spec §7.1), the rules find the lines they clear.
+  static List<List<List<int>>> rowsFilledBy(
+    List<List<int>> placed,
+    BoardView board,
+    ITopology topology,
+  ) {
+    final own = {for (final cell in placed) _key(cell)};
+    final filled = {
+      ...own,
+      for (final cell in board.cells)
+        if (cell.fills.isNotEmpty) _key(cell.position),
+    };
+    final cells = {for (final cell in board.cells) Coordinate(cell.position)};
+    return [
+      for (var axis = 0; axis < topology.axisCount; axis++)
+        for (final row in topology.rowsAlong(axis, cells))
+          if (row.length > 1 &&
+              row.any((at) => own.contains(_key(_numbers(at)))) &&
+              row.every((at) => filled.contains(_key(_numbers(at)))))
+            [for (final at in row) _numbers(at)],
+    ];
+  }
+
+  static List<int> _numbers(Coordinate at) => [
+    for (var i = 0; i < at.dimension; i++) at.component(i),
+  ];
+
   /// How long a combo label stays on screen.
   static final labelLength =
       OnixMotion.labelIn + OnixMotion.labelHold + OnixMotion.labelOut;

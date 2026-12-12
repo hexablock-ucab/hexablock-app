@@ -63,6 +63,7 @@ class LinesPresenter implements IVariantPresenter<LinesMove, LinesState> {
       0,
       TrayUse.pick,
       const [],
+      traySlots: state.trayCapacity,
       summary: phase == PhaseKind.lost
           ? (
               titleKey: 'overTitle',

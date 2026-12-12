@@ -10,12 +10,18 @@ abstract interface class IBoardRenderer {
   /// The size of a cell in logical pixels.
   double get cellSize;
 
+  /// The largest cell the look is drawn at, however wide the screen.
+  double get largestCell;
+
   /// A renderer of the same cell shape that fits [board] inside [space].
   IBoardRenderer fitted(BoardView board, Size space);
 
   /// A renderer of the same cell shape with cells of [cellSize] and the cell
   /// at position zero at [origin].
   IBoardRenderer sized(double cellSize, [Offset origin = Offset.zero]);
+
+  /// The box around [cells], from the outer corners of their cells.
+  Rect boundsOf(Iterable<List<int>> cells);
 
   /// The screen point at the middle of the cell at [position].
   Offset centreOf(List<int> position);
@@ -95,7 +101,34 @@ abstract interface class IBoardRenderer {
     double labelOpacity = 1,
   });
 
-  /// Draws [board]; [symbols] adds a symbol per color (FR-18).
+  /// Draws the plate of [board] with its empty cells, which never moves
+  /// (spec §6.4).
+  void paintPlate(Canvas canvas, BoardView board, Map<String, Color> palette);
+
+  /// Draws what the cells of [board] hold, over [paintPlate]; [symbols] adds
+  /// a symbol per color (FR-18).
+  void paintCells(
+    Canvas canvas,
+    BoardView board,
+    Map<String, Color> palette,
+    bool symbols,
+  );
+
+  /// Draws the well of an empty tray slot at [at], where the cells hold
+  /// stacks; nothing otherwise.
+  void paintTrayWell(Canvas canvas, Offset at, Map<String, Color> palette);
+
+  /// Frames the row of cells from [first] to [last], which a drop would
+  /// fill, [opacity] faded in (spec §7.1).
+  void paintRowFrame(
+    Canvas canvas,
+    List<int> first,
+    List<int> last,
+    double opacity,
+  );
+
+  /// Draws [board], its plate and its cells; [symbols] adds a symbol per
+  /// color (FR-18).
   void paint(
     Canvas canvas,
     BoardView board,

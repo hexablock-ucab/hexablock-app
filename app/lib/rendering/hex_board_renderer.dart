@@ -5,6 +5,7 @@ import 'package:hexablock_application/hexablock_application.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/onix_motion.dart';
+import 'board_palette.dart';
 import 'board_renderer.dart';
 import 'onix/board_plate_painter.dart';
 import 'onix/drag_marks_painter.dart';
@@ -28,7 +29,7 @@ class HexBoardRenderer implements IBoardRenderer {
   HexBoardRenderer(
     double cellSize,
     Offset origin, {
-    this._look = const OutlineTileLook(.88),
+    this._look = const OutlineTileLook(.88, largestCell: 26),
     TileSpriteCache? sprites,
   }) : _cellSize = cellSize,
        _origin = origin,
@@ -82,6 +83,23 @@ class HexBoardRenderer implements IBoardRenderer {
   double get cellSize => _cellSize;
 
   @override
+  double get largestCell => _look.largestCell;
+
+  @override
+  Rect boundsOf(Iterable<List<int>> cells) {
+    Rect? bounds;
+    for (final cell in cells) {
+      final box = Rect.fromCenter(
+        center: centreOf(cell),
+        width: _cellSize * HexGeometry.sqrt3,
+        height: 2 * _cellSize * _squash,
+      );
+      bounds = bounds?.expandToInclude(box) ?? box;
+    }
+    return bounds ?? Rect.zero;
+  }
+
+  @override
   HexBoardRenderer sized(double cellSize, [Offset origin = Offset.zero]) =>
       HexBoardRenderer(cellSize, origin, look: _look, sprites: _sprites);
 
@@ -132,13 +150,31 @@ class HexBoardRenderer implements IBoardRenderer {
     Map<String, Color> palette,
     bool symbols,
   ) {
-    final cells = [...board.cells]
-      ..sort((a, b) {
+    paintPlate(canvas, board, palette);
+    paintCells(canvas, board, palette, symbols);
+  }
+
+  @override
+  void paintPlate(Canvas canvas, BoardView board, Map<String, Color> palette) {
+    if (board.cells.isNotEmpty) {
+      _paintPlate(canvas, _ordered(board), palette);
+    }
+  }
+
+  static List<CellView> _ordered(BoardView board) =>
+      [...board.cells]..sort((a, b) {
         final byRow = a.position[1].compareTo(b.position[1]);
         return byRow != 0 ? byRow : a.position[0].compareTo(b.position[0]);
       });
-    _paintPlate(canvas, cells, palette);
-    for (final cell in cells) {
+
+  @override
+  void paintCells(
+    Canvas canvas,
+    BoardView board,
+    Map<String, Color> palette,
+    bool symbols,
+  ) {
+    for (final cell in _ordered(board)) {
       _look.paintCell(
         canvas,
         _sprites,
@@ -218,13 +254,9 @@ class HexBoardRenderer implements IBoardRenderer {
     }
   }
 
-  Offset _middleOf(PieceView piece) {
-    var middle = Offset.zero;
-    for (final cell in piece.cells) {
-      middle += centreOf(cell) - _origin;
-    }
-    return middle / piece.cells.length.toDouble();
-  }
+  // The prototype holds a piece by the middle of its box, not by the mean
+  // of its cells.
+  Offset _middleOf(PieceView piece) => boundsOf(piece.cells).center - _origin;
 
   /// Screen offset from [at] (the visual center passed to [paintPiece]) to the
   /// center of [relativeCell] within [piece].
@@ -310,6 +342,15 @@ class HexBoardRenderer implements IBoardRenderer {
     Iterable<List<int>> blocked = const [],
     double opacity = 1,
   }) {
+    if (valid && _look.stacks) {
+      _marks.paintLanding(
+        canvas,
+        [for (final cell in cells) centreOf(cell)],
+        palette[fill] ?? palette[dropValidKey] ?? DragMarksPainter.ivory,
+        opacity,
+      );
+      return;
+    }
     if (valid) {
       _marks.paintFits(
         canvas,
@@ -327,6 +368,22 @@ class HexBoardRenderer implements IBoardRenderer {
       palette[dropInvalidFillKey] ?? const Color(0x1AE07A62),
       opacity,
     );
+  }
+
+  @override
+  void paintRowFrame(
+    Canvas canvas,
+    List<int> first,
+    List<int> last,
+    double opacity,
+  ) => _marks.paintRowFrame(canvas, centreOf(first), centreOf(last), opacity);
+
+  @override
+  void paintTrayWell(Canvas canvas, Offset at, Map<String, Color> palette) {
+    if (_look.stacks) {
+      BoardPalette.trayOf(palette)
+          .paintStackSlot(canvas, at, _cellSize * _look.tileShare * 1.07);
+    }
   }
 
   @override
@@ -409,7 +466,7 @@ class HexBoardRenderer implements IBoardRenderer {
   }
 
   @override
-  bool isSwipe(Offset gesture) => gesture.distance >= _cellSize * 0.6;
+  bool isSwipe(Offset gesture) => gesture.distance >= OnixMotion.swipeMin;
 
   /// The direction, 0 (east) to 5 counterclockwise, whose neighbour lies
   /// closest to the gesture on the squashed board (specification §7.5).

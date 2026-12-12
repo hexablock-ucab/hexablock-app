@@ -82,6 +82,7 @@ class GameSession<TCell, TMove, TState>
       offersUndo: _capabilities.offersUndo,
       offersRedo: _capabilities.offersRedo,
       summary: raw.summary,
+      traySlots: raw.traySlots,
     );
   }
 

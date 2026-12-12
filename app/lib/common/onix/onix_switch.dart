@@ -140,15 +140,10 @@ class OnixLinkLine extends StatelessWidget {
     onTap: onTap,
     child: _SheetLine(
       label: label,
-      trailing: SizedBox(
-        width: 46,
-        child: Center(
-          child: StrokeIcon(
-            OnixIcons.forward,
-            size: 20,
-            color: DesignColors.of(context).color('text-muted'),
-          ),
-        ),
+      trailing: StrokeIcon(
+        OnixIcons.forward,
+        size: 20,
+        color: DesignColors.of(context).color('text-muted'),
       ),
       onTap: onTap,
     ),

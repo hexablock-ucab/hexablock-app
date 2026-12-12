@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:math' as math;
 
 import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
@@ -977,6 +976,7 @@ class AppTestApi {
     return switch (_tester.widget(finder)) {
       final OnixIconButton button => button.onPressed != null,
       final IconButton button => button.onPressed != null,
+      final TurnArrow arrow => arrow.onPressed != null,
       _ => false,
     };
   }

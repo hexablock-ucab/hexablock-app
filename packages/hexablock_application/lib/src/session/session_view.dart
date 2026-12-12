@@ -39,6 +39,7 @@ class SessionView {
     this._offersUndo = false,
     this._offersRedo = false,
     this._summary,
+    int? traySlots,
   }) : _board = board,
        _tray = List.unmodifiable(tray),
        _stats = List.unmodifiable(stats),
@@ -48,7 +49,8 @@ class SessionView {
        _canRedo = canRedo,
        _elapsedSeconds = elapsedSeconds,
        _trayUse = trayUse,
-       _hintKeys = List.unmodifiable(hintKeys);
+       _hintKeys = List.unmodifiable(hintKeys),
+       _traySlots = traySlots ?? tray.length;
 
   final BoardView _board;
   final List<PieceView> _tray;
@@ -63,12 +65,17 @@ class SessionView {
   final bool _offersUndo;
   final bool _offersRedo;
   final ResultSummary? _summary;
+  final int _traySlots;
 
   /// The board.
   BoardView get board => _board;
 
   /// The pieces the player can place.
   List<PieceView> get tray => _tray;
+
+  /// How many slots the tray has, the empty ones included, so a slot keeps
+  /// its place when its piece leaves; the pieces of [tray] when not given.
+  int get traySlots => _traySlots;
 
   /// The statistics of the header.
   List<StatLine> get stats => _stats;

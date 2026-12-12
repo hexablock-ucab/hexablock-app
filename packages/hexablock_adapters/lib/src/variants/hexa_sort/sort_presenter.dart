@@ -67,6 +67,7 @@ class SortPresenter implements IVariantPresenter<SortMove, SortState> {
       TrayUse.pick,
       const ['sortDragStack'],
       summary: _summary(state, phase),
+      traySlots: state.tray.capacity,
     );
   }
 

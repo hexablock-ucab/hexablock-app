@@ -36,6 +36,7 @@ class HexaBlockApp extends StatefulWidget {
     this.levelSelectHints = const {},
     this.howTo = const {},
     this.timedGameIds = const {},
+    this.rowGameIds = const {},
     super.key,
   });
 
@@ -47,6 +48,10 @@ class HexaBlockApp extends StatefulWidget {
 
   /// Game ids whose per-level leaderboard displays elapsed time.
   final Set<String> timedGameIds;
+
+  /// The games that clear whole rows of cells, whose board frames the rows a
+  /// held piece would fill.
+  final Set<String> rowGameIds;
 
   /// The preferences.
   final SettingsViewModel settings;
@@ -170,6 +175,7 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
         onHowToShown: () => unawaited(widget.settings.markHowToSeen(gameId)),
         onOpenSettings: () => unawaited(_openSettings()),
         best: _bestScoreOf(gameId),
+        framesRows: widget.rowGameIds.contains(gameId),
         syncLook: () => syncLookOf(
           signedIn: widget.home.account.isSignedIn,
           syncing: widget.home.isSyncing,

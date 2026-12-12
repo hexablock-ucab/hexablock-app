@@ -113,9 +113,6 @@ abstract final class ScreenKeys {
   /// The redo button on the game screen.
   static const redoButton = ValueKey<String>('game.redo');
 
-  /// The rotate button on the game screen.
-  static const rotateButton = ValueKey<String>('game.rotate');
-
   /// The notice banner on the game screen.
   static const noticeBanner = ValueKey<String>('game.notice');
 
