@@ -1268,7 +1268,7 @@ Orchestrates; the level and the state hold the logic. validate: state.hasStackAt
 
 domain · `hexablock_engine` · `variants/hexa_sort` · Traces: FR-52, FR-53, SORT-1, SORT-2, SORT-3, SORT-4
 
-The resolution rule of Hexa Sort (§1.5, "cascade transfer"; SORT-1..4): top blocks of the same color move toward the stack with more of that color (tie: SORT-2), in the order of SORT-3 (Board.inFixedOrder), until nothing moves; a block of 10 or more is removed (SORT-4). Answers the board, the removed blocks and the events in order.
+The resolution rule of Hexa Sort (§1.5, "cascade transfer"; SORT-1..4): top blocks of the same color move toward the stack with more of that color (tie: SORT-2), in the order of SORT-3 (the pair that touches the stack changed last, smallest neighbor first; a tie follows Board.inFixedOrder), until nothing moves; a block of 10 or more is removed (SORT-4). Answers the board, the removed blocks and the events in order.
 
 - **Operations:** `+CascadeTransferRule()`, `+resolveFrom(board : Board<ColorStack>, placedAt : Coordinate) : Cascade`
 - **Relations:** association `StackTransferred` (creates); association `BlockRemoved` (creates)
@@ -2882,7 +2882,7 @@ The audio as the screens see it: besides the switches that the preferences use c
 
 frameworks · `app` · `platform` · Facade (facade), Singleton (singleton) · Traces: FR-09, NFR-02
 
-Facade over the audio subsystem (the players of the effects and of the music, over an external package): the use cases see only IAudioOutput and the sounds of the game only IGameAudio. applyPreferences keeps the two switches and starts or stops the looping music (none while musicAsset is empty); appHidden stops it while the app is hidden and appShown plays it again; play does nothing while the effects are off. Singleton by injection (assignment §3.3 names AudioManager): one audio output for the whole app, created once by the composition root.
+Facade over the audio subsystem (the players of the effects and of the music, over an external package): the use cases see only IAudioOutput and the sounds of the game only IGameAudio. applyPreferences keeps the two switches and starts or stops the looping music (none while musicAsset is empty); appHidden stops it and silences the effects while the app is hidden, and appShown plays it again; play does nothing while the effects are off or the app is hidden. Singleton by injection (assignment §3.3 names AudioManager): one audio output for the whole app, created once by the composition root.
 
 - **Attributes:** `-effects: IEffectsPlayer`, `-music: IMusicPlayer`, `-musicAsset: String`, `-effectsOn: bool`, `-musicOn: bool`, `-inForeground: bool`
 - **Operations:** `+AudioManager(effects : IEffectsPlayer, music : IMusicPlayer, musicAsset : String)`, `+applyPreferences(preferences : Preferences) : void`, `+prepare(assets : Set<String>) : void`, `+play(asset : String) : void`, `+appHidden() : void`, `+appShown() : void`
@@ -2892,9 +2892,9 @@ Facade over the audio subsystem (the players of the effects and of the music, ov
 
 frameworks · `app` · `platform` · Facade (subsystem) · Traces: FR-09
 
-The effects that AudioManager plays: keep a set of sounds loaded, play one over the others. It hides the audio package so AudioManager is tested with a fake.
+The effects that AudioManager plays: keep a set of sounds loaded, play one over the others, silence what plays or waits to play. It hides the audio package so AudioManager is tested with a fake.
 
-- **Operations:** `+prepare(assets : Set<String>) : void`, `+play(asset : String) : void`
+- **Operations:** `+prepare(assets : Set<String>) : void`, `+play(asset : String) : void`, `+silence() : void`
 
 #### `IMusicPlayer` — interface
 
@@ -2910,8 +2910,8 @@ frameworks · `app` · `platform` · Adapter (adapter) · Traces: FR-09
 
 The effects over the audio package (audioplayers) in its low latency mode: one loaded player per sound, and up to three that take turns for a sound that comes back, so it does not cut itself. A sound that fails to load or to play is reported in the debug log, never stops the game or the next load, and is tried again the next time it plays.
 
-- **Attributes:** `-voices: Map<String, List<Future<AudioPlayer>>>`, `-turns: Map<String, int>`, `-wanted: Set<String>`, `-newPlayer: AudioPlayer Function()`
-- **Operations:** `+AudioplayersEffectsPlayer(newPlayer : AudioPlayer Function())`, `+prepare(assets : Set<String>) : void`, `+play(asset : String) : void`
+- **Attributes:** `-voices: Map<String, List<Future<AudioPlayer>>>`, `-turns: Map<String, int>`, `-wanted: Set<String>`, `-newPlayer: AudioPlayer Function()`, `-silences: int`, `-starting: Set<AudioPlayer>`, `-muted: Set<AudioPlayer>`
+- **Operations:** `+AudioplayersEffectsPlayer(newPlayer : AudioPlayer Function())`, `+prepare(assets : Set<String>) : void`, `+play(asset : String) : void`, `+silence() : void`
 - **Relations:** realization `IEffectsPlayer`
 
 #### `AudioplayersMusicPlayer` — class

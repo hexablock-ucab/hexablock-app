@@ -1015,6 +1015,36 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** `flutter analyze --fatal-infos`, `node tool/run-tests.mjs` (640 tests), `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, `node tool/generate-ui.mjs --check`, `node tool/check-coverage.mjs` (engine 98.1 %, application 97.1 %), `node tool/class-model/generate.mjs --check`, `node --test "tool/**/*.test.mjs"` (69). Each commit ran alone in a separate worktree. The diagram images were opened and read.
 - **Lessons:** Moving a type to the core first, with its own tests, let the Sort change touch only the variant, its mapper and its presenter.
 
+### 2026-12-12 — Ónix UI Block F: fixes from the play test on an iPhone ([odd/tasks/0036-onix-block-f.md](odd/tasks/0036-onix-block-f.md))
+
+- **Author:** Eduard Velasco, through an orchestrating Claude Code session
+- **Pull request:** `feat/onix-f` (targets `feat/onix-e`), paired with `fix/sort-cascade-order` of hexablock-api
+- **Tool / model:** Claude Code (desktop app), model Claude Opus 5.5
+- **Task:** Bring `main` into the pull requests of blocks A to E and fix what the play test found, each fault after a red test.
+- **Prompt (verbatim, Spanish):**
+  > Siguiente tanda en hexablock-app: conflictos de app#55 y correcciones tras la prueba en iPhone. Contexto completo en ../hexablock-workspace/docs/revision-previa/pendientes-12-12.md. Cuida el cupo, sin bajar calidad ni saltar hooks.
+  >
+  > 1) Resuelve los conflictos de app#55 (feat/onix-a contra main) y propaga a b, c, d, e con merges (sin rebase ni force push). Con CI verde, marca listos (no draft) #55, #57, #58, #59 y #62 para que puedan revisarlos. No fusiones nada. No toques el worktree hexablock-app-onix.
+  >
+  > 2) En una rama nueva feat/onix-f sobre feat/onix-e (PR propio), cada error con su prueba en rojo primero:
+  > - Pausa -> Ajustes: la pausa queda encima de Ajustes y cada toque apila otra copia. Debe verse Ajustes de inmediato, abrirse una sola vez y volver a la pausa.
+  > - Merge: el aviso muestra la clave hexa-merge-nothing-moves. Sacudida corta del tablero + "Nada se mueve hacia ahí" (ES/EN).
+  > - Merge: un gesto hecho durante la animación la termina al instante y se ejecuta; no se pierde.
+  > - Sort, regla SORT-3 (cambio decidido): entre los pares que tocan la pila cambiada más recientemente, tomar primero el del vecino con el bloque superior MÁS PEQUEÑO; empate, la casilla más baja. Motivo: el resultado depende de lo que se ve y no de la posición, y junta las fichas antes de moverlas (FR-52, NFR-05). Actualiza docs/game-rules.md con ejemplo, sin nombres de personas, pruebas, y revisa que los niveles de Sort sigan ganables y sus umbrales de estrellas (SORT-7).
+  > - Sort: la pila desaparece un instante antes de recibir fichas, sobre todo si el turno completa una o varias pilas.
+  > - Al volver a la app sin cerrarla suenan juntos varios sonidos anteriores. Y hay un fallo leve al salir y volver a entrar (sin más detalle; búscalo).
+  >
+  > 3) Respóndeme en tu informe, con archivo y línea: ¿las 3 fichas de la bandeja de Lines siempre caben?, ¿cuándo entra una partida de Lines/Merge al leaderboard?, ¿causa de los tirones en Sort y en combos de Lines? Sin cambiar eso todavía.
+  >
+  > No toques aún el guardado de partidas sin jugadas (depende de app#61).
+- **Result:** The settings open once and over the pause; a swipe of Merge that moves nothing shakes the board and says so, and one made during a slide is played; SORT-3 takes the neighbor with the smallest top block first; the stacks stay while the last move of a game is stored; animations, sounds and the saved game survive leaving the app and coming back. The three questions are answered in the task document, with no change.
+- **Team modifications:** Pending review in the pull request. The new SORT-3 is a decision of the team.
+- **Errors and corrections:**
+  - The first fix for a sound that starts late threw its player away; it is now muted, so the rotation of voices stays whole.
+  - The first test of the last move asked for the victory panel too early; the test now checks only the board.
+- **Verification:** see the task document; nothing was heard on a phone.
+- **Lessons:** A test whose storage answers at once hides what a player sees while a phone writes. The test storage can now answer late.
+
 ## Critical evaluation
 
 - **Approximate share of code with AI assistance:** TODO (updated at the end of the project).

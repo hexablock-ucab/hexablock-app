@@ -10443,7 +10443,7 @@
         "SORT-4"
       ],
       "invariant": null,
-      "summary": "The resolution rule of Hexa Sort (§1.5, \"cascade transfer\"; SORT-1..4): top blocks of the same color move toward the stack with more of that color (tie: SORT-2), in the order of SORT-3 (Board.inFixedOrder), until nothing moves; a block of 10 or more is removed (SORT-4). Answers the board, the removed blocks and the events in order."
+      "summary": "The resolution rule of Hexa Sort (§1.5, \"cascade transfer\"; SORT-1..4): top blocks of the same color move toward the stack with more of that color (tie: SORT-2), in the order of SORT-3 (the pair that touches the stack changed last, smallest neighbor first; a tie follows Board.inFixedOrder), until nothing moves; a block of 10 or more is removed (SORT-4). Answers the board, the removed blocks and the events in order."
     },
     {
       "name": "StackRecipe",
@@ -28887,7 +28887,7 @@
         "NFR-02"
       ],
       "invariant": null,
-      "summary": "Facade over the audio subsystem (the players of the effects and of the music, over an external package): the use cases see only IAudioOutput and the sounds of the game only IGameAudio. applyPreferences keeps the two switches and starts or stops the looping music (none while musicAsset is empty); appHidden stops it while the app is hidden and appShown plays it again; play does nothing while the effects are off. Singleton by injection (assignment §3.3 names AudioManager): one audio output for the whole app, created once by the composition root."
+      "summary": "Facade over the audio subsystem (the players of the effects and of the music, over an external package): the use cases see only IAudioOutput and the sounds of the game only IGameAudio. applyPreferences keeps the two switches and starts or stops the looping music (none while musicAsset is empty); appHidden stops it and silences the effects while the app is hidden, and appShown plays it again; play does nothing while the effects are off or the app is hidden. Singleton by injection (assignment §3.3 names AudioManager): one audio output for the whole app, created once by the composition root."
     },
     {
       "name": "IEffectsPlayer",
@@ -28930,6 +28930,15 @@
           "static": false,
           "abstract": true,
           "kind": "command"
+        },
+        {
+          "name": "silence",
+          "parameters": [],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "command"
         }
       ],
       "literals": [],
@@ -28944,7 +28953,7 @@
         "FR-09"
       ],
       "invariant": null,
-      "summary": "The effects that AudioManager plays: keep a set of sounds loaded, play one over the others. It hides the audio package so AudioManager is tested with a fake."
+      "summary": "The effects that AudioManager plays: keep a set of sounds loaded, play one over the others, silence what plays or waits to play. It hides the audio package so AudioManager is tested with a fake."
     },
     {
       "name": "IMusicPlayer",
@@ -29032,6 +29041,24 @@
           "type": "AudioPlayer Function()",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "silences",
+          "type": "int",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "starting",
+          "type": "Set<AudioPlayer>",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "muted",
+          "type": "Set<AudioPlayer>",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -29071,6 +29098,15 @@
               "type": "String"
             }
           ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "silence",
+          "parameters": [],
           "returns": "void",
           "visibility": "public",
           "static": false,

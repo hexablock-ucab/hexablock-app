@@ -1,0 +1,113 @@
+# 0036 — Ónix UI Block F (fixes from the play test on an iPhone)
+
+- **Status:** Done (in review)
+- **Owner:** Eduard Velasco
+- **Branch / PR:** `feat/onix-f` (from `feat/onix-e`), paired with hexablock-api #55
+- **Requirements:** FR-05, FR-06, FR-09, FR-10, FR-15, FR-16, FR-18, FR-52, FR-61, NFR-05, NFR-07
+- **ADRs:** ADR-0002, ADR-0003
+
+## Objective
+
+The faults found while playing the four games on an iPhone are gone, and the cascade of Hexa Sort goes in an order that the player can see.
+
+## Scope
+
+- **In scope:** the pause and its settings, the swipes of Merge, the order of the Sort cascade, the last move of a game, what the app does when the player leaves and comes back.
+- **Out of scope:** saving a game without moves (depends on pull request #61 of the app), the fit of the Lines tray, when a score reaches the leaderboard, and the speed of the animations: only investigated, see *Findings*.
+
+## Specs
+
+- **S23** (FR-09, FR-18): given the pause, when the player taps Settings, the settings cover it at once; more taps open no other copy; going back shows the pause.
+- **S24** (FR-61, FR-10): a swipe that moves nothing shakes the board and says «Nada se mueve hacia ahí» / «Nothing moves that way». No refusal of any game shows its key. With reduced motion the board does not shake.
+- **S25** (FR-61): a swipe or an undo made while the tiles slide ends that slide at once and is played.
+- **S26** (SORT-3; FR-52, NFR-05): among the pairs that touch the stack changed last, the one whose neighbor has the smallest top block goes first; the lowest cell breaks a tie. Every Sort level can still be won.
+- **S27** (FR-06, FR-52): the stacks stay on the board until the animation of the move that ends the game starts.
+- **S28** (FR-09): no sound plays while the app is hidden, and none waits to play when it comes back.
+- **S29** (FR-16): an animation goes on where it was when the player comes back, and the points of its blocks count. A browser that hides the app pauses and saves the game, as a phone does. The board stays until the screen has gone when the player leaves the game.
+
+## Allowed edit surfaces
+
+- `app/lib/**`, `app/test/**`, `docs/ui/l10n/**`
+- `packages/hexablock_engine/lib/src/variants/hexa_sort/cascade_transfer_rule.dart` and its test
+- `docs/game-rules.md`, `docs/domain-model.md`, `docs/diagrams/**`, `AI_USAGE.md`, this document
+- hexablock-api: `tool/simulate-sort.mjs`, `levels/**`, `AI_USAGE.md`
+
+## Tasks
+
+- [x] **T1** (S23) Settings from the pause.
+- [x] **T2** (S24, S25) Swipes of Merge and the texts of the refusals.
+- [x] **T3** (S26) SORT-3, its simulator and the star thresholds.
+- [x] **T4** (S27) The last move of a game.
+- [x] **T5** (S28, S29) Leaving and coming back.
+- [x] **T6** Findings, class model, `AI_USAGE.md` and pull request.
+- [ ] **T7** After hexablock-api #55 merges: `node tool/sync-levels.mjs`, for the new thresholds of Sort levels 4, 5, 7 and 10.
+
+## Verification
+
+```bash
+dart format --output=none --set-exit-if-changed .
+flutter analyze --fatal-infos
+node tool/run-tests.mjs
+node tool/check-architecture.mjs
+node tool/check-test-names.mjs
+node tool/class-model/generate.mjs --check
+node tool/generate-ui.mjs --check
+node --test "tool/**/*.test.mjs"
+```
+
+| Spec | Evidence | Verdict |
+|---|---|---|
+| S23 | `pause` tests of `app/test/game` | Pass |
+| S24, S25 | `merge_swipe_test.dart`, `refusals_test.dart` | Pass |
+| S26 | the cascade tests of the engine; the simulator of hexablock-api | Pass |
+| S27 | `last_move_test.dart`, with a storage that answers late | Pass |
+| S28 | `audio_manager_test.dart`, `sound_player_test.dart` | Pass; not heard on a phone |
+| S29 | `leaving_test.dart`, `save_all_variants_test.dart` | Pass |
+
+## Findings (investigated, nothing changed)
+
+- **Do the three pieces of the Lines tray always fit? No.** `CatalogRecipe.draw` takes any entry of the catalog (`catalog_recipe.dart:27`), without looking at the board, and `LinesState.withTrayRefilled` (`lines_state.dart:185`) adds no check. It is the rule LINES-6. The game ends only when none of the three fits (`hexa_lines_rules.dart:56`), so one or two that do not fit are normal.
+- **When does a game of Lines or Merge reach the leaderboard?** Only when it ends because no move is left: `ApplyMoveUseCase` stores nothing while the game goes on (`apply_move_use_case.dart:41`) and saves the result only if it beats the best one (`:53` to `:76`). The screen then asks for a synchronization (`game_view_model.dart:100` to `:104`), which sends it if there is a connection and a session (`sync_with_server_use_case.dart:60` and `:76`). Leaving only saves the game (`leave_game_use_case.dart:21`), and a new game or a retry discards it (`start_game_use_case.dart:63`), so its score is lost.
+- **Why do Sort and the combos of Lines stutter?** By reading the code, not measured on a phone:
+  1. Each tick of an animation rebuilds the whole game screen (`game_screen.dart`, `_repaint`), and the frame of the animation is computed twice per build (`_presentedBoard` and the painter).
+  2. A tile at rest is a sprite, but one that moves is drawn again with its paths and gradients in every frame (`tile_look.dart:184` for Sort, `:469` for Lines), and one that lights up or fades adds one or two `saveLayer`, which are costly. A combo of Lines lights and fades every cleared cell at the same time.
+  3. `StagePainter.shouldRepaint` is always true (`stage_painter.dart:395`), and for each cell it filters all the moving tiles.
+
+## Remaining differences
+
+**On purpose**
+
+- The specification (§7.5) ignores a swipe made while another plays. Now it ends the slide and is played, as asked after the play test.
+
+**Not verified**
+
+- The sounds and the return to the app on a real iPhone. The slight fault on leaving and coming back had no more detail: S29 has the ones found in the code.
+
+## Next step
+
+Merge hexablock-api #55, synchronize the levels (T7) and play on the phone: hide the app in the middle of a cascade and come back.
+
+## Log
+
+- 2026-12-12 — Request (verbatim, Spanish), from Eduard Velasco's orchestrating session:
+  > Siguiente tanda en hexablock-app: conflictos de app#55 y correcciones tras la prueba en iPhone. Contexto completo en ../hexablock-workspace/docs/revision-previa/pendientes-12-12.md. Cuida el cupo, sin bajar calidad ni saltar hooks.
+  >
+  > 1) Resuelve los conflictos de app#55 (feat/onix-a contra main) y propaga a b, c, d, e con merges (sin rebase ni force push). Con CI verde, marca listos (no draft) #55, #57, #58, #59 y #62 para que puedan revisarlos. No fusiones nada. No toques el worktree hexablock-app-onix.
+  >
+  > 2) En una rama nueva feat/onix-f sobre feat/onix-e (PR propio), cada error con su prueba en rojo primero:
+  > - Pausa -> Ajustes: la pausa queda encima de Ajustes y cada toque apila otra copia. Debe verse Ajustes de inmediato, abrirse una sola vez y volver a la pausa.
+  > - Merge: el aviso muestra la clave hexa-merge-nothing-moves. Sacudida corta del tablero + "Nada se mueve hacia ahí" (ES/EN).
+  > - Merge: un gesto hecho durante la animación la termina al instante y se ejecuta; no se pierde.
+  > - Sort, regla SORT-3 (cambio decidido): entre los pares que tocan la pila cambiada más recientemente, tomar primero el del vecino con el bloque superior MÁS PEQUEÑO; empate, la casilla más baja. Motivo: el resultado depende de lo que se ve y no de la posición, y junta las fichas antes de moverlas (FR-52, NFR-05). Actualiza docs/game-rules.md con ejemplo, sin nombres de personas, pruebas, y revisa que los niveles de Sort sigan ganables y sus umbrales de estrellas (SORT-7).
+  > - Sort: la pila desaparece un instante antes de recibir fichas, sobre todo si el turno completa una o varias pilas.
+  > - Al volver a la app sin cerrarla suenan juntos varios sonidos anteriores. Y hay un fallo leve al salir y volver a entrar (sin más detalle; búscalo).
+  >
+  > 3) Respóndeme en tu informe, con archivo y línea: ¿las 3 fichas de la bandeja de Lines siempre caben?, ¿cuándo entra una partida de Lines/Merge al leaderboard?, ¿causa de los tirones en Sort y en combos de Lines? Sin cambiar eso todavía.
+  >
+  > No toques aún el guardado de partidas sin jugadas (depende de app#61).
+- 2026-12-12 — The pull requests of blocks A to E have `main` merged in, one into the next, without rebase. Only `AI_USAGE.md` had a conflict; both entries stay.
+- 2026-12-12 — S23: red 2bd0c5f, 56c4906. S24 and S25: red 981e22f, 4f9c302. S26: red e17025a, f715d13.
+- 2026-12-12 — S26: the working notes say «the neighbor with fewer tiles» and the request says «the smallest top block». The request is newer and more exact, so the rule follows it.
+- 2026-12-12 — S26, levels: the greedy player of the simulator wins more than before (levels 6 to 10: 99, 90, 82, 73 and 67 %), and every seed is won within its 3★ threshold. Four thresholds go down by one or two moves, in hexablock-api #55. The app copies the levels from `main` of that repository, so it keeps today's, a little easier, until that merge.
+- 2026-12-12 — S27: red 428aa22, 0d77327. The move that ends a game is stored before its animation starts, and the screen showed the final board meanwhile. Any other move has no such wait. The same fix covers Lines and Merge.
+- 2026-12-12 — S28 and S29: red 4a18b75, dc5b549, 7e344b2. The clock of the frames runs while the app is hidden, so the first frame back ended the animation with all its sounds: 16 at once in the test, now 1 at most. Found on the way: a pause in the middle of a cascade lost the effects of the move, a browser did not pause nor save the game when hidden, and the board went blank while the screen closed.
