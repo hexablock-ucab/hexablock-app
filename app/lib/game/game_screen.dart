@@ -267,6 +267,11 @@ class _GameScreenState extends State<GameScreen>
   /// wait for them in a game with a goal (spec §7.2).
   final List<Future<void>> _orbs = [];
 
+  /// The board the player sees while a move is applied, until its animation
+  /// starts: the session shows its result at once, and the move that ends a
+  /// game is stored before it answers.
+  BoardView? _kept;
+
   /// Whether the notice of a move waits for its animation.
   bool _noticeWaits = false;
 
@@ -810,6 +815,7 @@ class _GameScreenState extends State<GameScreen>
     _figures.clear();
     _orbs.clear();
     _noticeWaits = false;
+    _kept = null;
     _fadeController.value = 0;
     _placing = false;
     _staying = null;
@@ -1251,10 +1257,12 @@ class _GameScreenState extends State<GameScreen>
       };
     }
     _holdFigures(view);
+    _kept = widget.renderer.stacks ? before : withPiece;
     await widget.viewModel.apply(PlayerIntent.drop(drag.piece.slot, target));
     if (_isOver(game)) {
       return;
     }
+    _kept = null;
     _returning = null;
     _feel(
       view.trayUse == TrayUse.pickAndRotate ? GameMoment.snap : GameMoment.drop,
@@ -1794,10 +1802,13 @@ class _GameScreenState extends State<GameScreen>
     final before = view.board;
     _holdFigures(view);
     _noticeWaits = true;
+    final game = _game;
+    _kept = before;
     await widget.viewModel.apply(PlayerIntent.swipe(direction));
-    if (!mounted) {
+    if (_isOver(game)) {
       return;
     }
+    _kept = null;
     _countGained(view);
     final after = widget.viewModel.view?.board;
     final effects = widget.viewModel.lastEffects;
@@ -2239,6 +2250,9 @@ class _GameScreenState extends State<GameScreen>
     final merge = _mergeFrame;
     if (merge != null) {
       return merge.board;
+    }
+    if (_kept case final kept?) {
+      return kept;
     }
     final hidden = {
       ...?_drag?.ownBoardCells,
