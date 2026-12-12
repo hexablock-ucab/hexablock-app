@@ -357,6 +357,7 @@ package "hexablock_application / session" {
   }
   enum FigureShape << (■,#7E57C2) >> #ECE2F7 {
     plain
+    score
     goal
     stars
     clock

@@ -1,6 +1,7 @@
 import 'package:hexablock_application/hexablock_application.dart';
 
 import '../theme/onix_motion.dart';
+import 'motion_cue.dart';
 
 /// One tile flying from the top of a stack to the top of another, as
 /// `[from]`/`[to]` positions and levels (0 is the bottom tile). [peakFrom]
@@ -123,6 +124,9 @@ class StackCascade {
   /// How long the whole cascade lasts.
   Duration get duration => _duration;
 
+  /// What happens along the cascade, oldest first.
+  List<MotionCue> get cues => [for (final step in _steps) ...step.cues];
+
   /// What the board shows [t] after the cascade starts.
   StackFrame frameAt(Duration t) {
     final fills = {
@@ -176,6 +180,8 @@ abstract class _Step {
 
   Duration get length;
 
+  Iterable<MotionCue> get cues;
+
   /// Changes [fills] and adds what moves at [t]; a step that has not started
   /// changes nothing, and one that ended leaves only its result.
   void apply(
@@ -211,6 +217,23 @@ class _Transfer extends _Step {
   Duration get length => reduced
       ? OnixMotion.sortFade
       : OnixMotion.sortStagger * (n - 1) + OnixMotion.sortFly;
+
+  @override
+  Iterable<MotionCue> get cues sync* {
+    for (var i = 0; i < (reduced ? 1 : n); i++) {
+      yield (
+        at: reduced
+            ? start + length
+            : start + OnixMotion.sortStagger * i + OnixMotion.sortFly,
+        kind: CueKind.tileLands,
+        cells: [to],
+        level: toHeight + i,
+        fill: fill,
+        step: i,
+        amount: 1,
+      );
+    }
+  }
 
   @override
   void apply(
@@ -309,6 +332,30 @@ class _Removal extends _Step {
   @override
   Duration get length =>
       reduced ? OnixMotion.reducedClear : OnixMotion.sortAntic + _retire;
+
+  @override
+  Iterable<MotionCue> get cues sync* {
+    for (var j = 0; j < n && !reduced; j++) {
+      yield (
+        at: start + OnixMotion.sortAntic + OnixMotion.sortStep * j,
+        kind: CueKind.tileLeaves,
+        cells: [at],
+        level: height - 1 - j,
+        fill: fill,
+        step: j,
+        amount: 1,
+      );
+    }
+    yield (
+      at: start + length,
+      kind: CueKind.blockGone,
+      cells: [at],
+      level: height - n,
+      fill: fill,
+      step: 0,
+      amount: n,
+    );
+  }
 
   @override
   void apply(

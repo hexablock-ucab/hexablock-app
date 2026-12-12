@@ -76,7 +76,7 @@ class SortPresenter implements IVariantPresenter<SortMove, SortState> {
     if (level == null) {
       return [
         HudFigure.plain('hudBlocks', state.goals),
-        HudFigure.plain('hudScore', state.score),
+        HudFigure.score('hudScore', state.score),
         HudFigure.plain('hudMoves', state.moves),
       ];
     }
@@ -84,7 +84,7 @@ class SortPresenter implements IVariantPresenter<SortMove, SortState> {
     final limit = level.movesFor(inPlay);
     return [
       HudFigure.goal('hudBlocks', state.goals, level.goal),
-      HudFigure.plain('hudScore', state.score),
+      HudFigure.score('hudScore', state.score),
       limit == null
           ? HudFigure.plain(
               'hudMoves',

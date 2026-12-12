@@ -41,7 +41,7 @@ class MergePresenter implements IVariantPresenter<MergeMove, MergeState> {
       ]),
       const [],
       [
-        HudFigure.plain('hudScore', state.score),
+        HudFigure.score('hudScore', state.score),
         HudFigure.best('hudBest', state.score),
         state.targetReached
             ? HudFigure.plain(

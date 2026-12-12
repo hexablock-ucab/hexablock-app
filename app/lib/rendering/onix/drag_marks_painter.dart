@@ -110,6 +110,23 @@ class DragMarksPainter {
   }
 
   // A thin ivory stroke over a wide blurred one.
+  /// A ring that widens from the cell centred on [at] to 1.8 times its
+  /// radius while it fades, [progress] of the way.
+  void paintRing(Canvas canvas, Offset at, double progress) => canvas.drawPath(
+    Path()..addPolygon(
+      HexGeometry.vertices(
+        at.translate(0, -radius * .15),
+        radius * (1 + .8 * progress),
+        squash,
+      ),
+      true,
+    ),
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4
+      ..color = ivory.withValues(alpha: .6 * (1 - progress)),
+  );
+
   static void _glow(
     Canvas canvas,
     Path path,

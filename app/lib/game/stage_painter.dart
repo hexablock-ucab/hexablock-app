@@ -167,8 +167,11 @@ class StagePainter extends CustomPainter {
         Paint()..color = Color.fromRGBO(0, 0, 0, boardOpacity.clamp(0, 1)),
       );
     }
-    renderer.paintCells(canvas, board, palette, symbols);
     final merge = this.merge;
+    for (final ring in merge?.rings ?? const <MergeRing>[]) {
+      renderer.paintRing(canvas, ring.at, ring.progress);
+    }
+    renderer.paintCells(canvas, board, palette, symbols);
     if (merge != null) {
       _paintMerge(canvas, merge);
     }

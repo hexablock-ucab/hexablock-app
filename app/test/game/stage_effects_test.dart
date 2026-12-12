@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui';
 
@@ -35,7 +36,7 @@ void main() {
   ) async {
     final effects = _effects();
     var arrived = false;
-    effects.orb(_from, _to, _red).then((_) => arrived = true);
+    unawaited(effects.orb(_from, _to, _red).then((_) => arrived = true));
     await tester.pump();
 
     await tester.pump(const Duration(milliseconds: 225));
@@ -74,7 +75,7 @@ void main() {
       ..sparks(_from, 40, _red)
       ..float(_from, '+5');
     var arrived = false;
-    effects.orb(_from, _to, _red).then((_) => arrived = true);
+    unawaited(effects.orb(_from, _to, _red).then((_) => arrived = true));
 
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
@@ -82,5 +83,7 @@ void main() {
     expect(effects.particleCount, 0);
     expect(arrived, isTrue);
     expect(effects.floatsShown.single.at, _from);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(effects.floatsShown, isEmpty);
   });
 }

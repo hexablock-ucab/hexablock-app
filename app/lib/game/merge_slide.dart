@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:hexablock_application/hexablock_application.dart';
 
 import '../theme/onix_motion.dart';
+import 'motion_cue.dart';
 
 /// One Merge tile drawn apart from the board: sliding from [from] to [to]
 /// ([progress] already eased) and stretched along the swipe by [stretch]
@@ -22,9 +23,17 @@ typedef SlidingTile = ({
   double labelOpacity,
 });
 
+/// A ring that widens around the tile on [at] after a great merge,
+/// [progress] 0 to 1, already eased.
+typedef MergeRing = ({List<int> at, double progress});
+
 /// What the board shows at one moment of a swipe: the [board] without the
-/// animated [tiles].
-typedef MergeFrame = ({BoardView board, List<SlidingTile> tiles});
+/// animated [tiles], and the [rings] under them.
+typedef MergeFrame = ({
+  BoardView board,
+  List<SlidingTile> tiles,
+  List<MergeRing> rings,
+});
 
 /// The Onix sequence of a Merge swipe (spec §7.5, MERGE-2, MERGE-3): every
 /// tile slides to where the `tiles-slid` effect says, the `tiles-merged`
@@ -72,9 +81,39 @@ class MergeSlide {
       bumpsEnd = math.max(bumpsEnd, start + _bumpMs);
     }
     _spawnStart = bumpsEnd + OnixMotion.mSpawnDelay.inMilliseconds;
+    cues = [..._cuesOf(order, labels, bumpsEnd)];
     final end = _spawn == null ? bumpsEnd : _spawnStart + _spawnMs;
-    duration = OnixMotion.mSlide * (end / OnixMotion.mSlide.inMilliseconds);
+    duration = _time(end);
   }
+
+  Iterable<MotionCue> _cuesOf(
+    List<String> order,
+    Map<String, String> labels,
+    double bumpsEnd,
+  ) sync* {
+    final cells = {for (final c in _after.cells) _key(c.position): c.position};
+    MotionCue cue(double at, CueKind kind, List<String> keys, int step) => (
+      at: _time(at),
+      kind: kind,
+      cells: [for (final key in keys) cells[key]!],
+      level: 0,
+      fill: keys.isEmpty ? '' : 'merge-${labels[keys.last]}',
+      step: step,
+      amount: kind == CueKind.tileSpawns ? 0 : _value(labels[keys.last]),
+    );
+    for (var j = 0; j < order.length; j++) {
+      yield cue(_bumpStart[order[j]]!, CueKind.tileMerges, [order[j]], j);
+    }
+    if (order.isNotEmpty) {
+      yield cue(bumpsEnd, CueKind.tilesMerged, order, 0);
+    }
+    if (_spawn case final spawn?) {
+      yield cue(_spawnStart, CueKind.tileSpawns, [spawn], 0);
+    }
+  }
+
+  static Duration _time(double ms) =>
+      OnixMotion.mSlide * (ms / OnixMotion.mSlide.inMilliseconds);
 
   /// The kinds of the effects it plays.
   static const slidKind = 'tiles-slid';
@@ -99,6 +138,14 @@ class MergeSlide {
   /// How long the whole swipe plays.
   late final Duration duration;
 
+  /// What happens along the swipe, oldest first: each merge, from the
+  /// smallest, with its value.
+  late final List<MotionCue> cues;
+
+  /// The value a merge has to reach to be celebrated with a ring and sparks
+  /// (spec §7.5).
+  static const int great = 256;
+
   /// Whether [effects] hold a swipe to play.
   static bool plays(List<Effect> effects) =>
       effects.any((e) => e.kind == slidKind || e.kind == spawnedKind);
@@ -119,7 +166,11 @@ class MergeSlide {
   MergeFrame frameAt(Duration at) {
     final t = at.inMicroseconds / 1000;
     if (at >= duration) {
-      return (board: _after, tiles: const <SlidingTile>[]);
+      return (
+        board: _after,
+        tiles: const <SlidingTile>[],
+        rings: const <MergeRing>[],
+      );
     }
     if (t < _slideMs) {
       final e = OnixMotion.easeOutCubic.transform(t / _slideMs);
@@ -138,6 +189,7 @@ class MergeSlide {
                     : math.sin(math.pi * e),
               ),
         ],
+        rings: const <MergeRing>[],
       );
     }
     final tiles = <SlidingTile>[];
@@ -156,7 +208,22 @@ class MergeSlide {
         (key) => key == _spawn || tiles.any((tile) => _key(tile.to) == key),
       ),
       tiles: tiles,
+      rings: [
+        for (final cue in cues)
+          if (cue.kind == CueKind.tileMerges && cue.amount >= great)
+            if (_ringAt(t - cue.at.inMicroseconds / 1000) case final p?)
+              (at: cue.cells.single, progress: p),
+      ],
     );
+  }
+
+  // How wide the ring of a great merge is [t] ms after it, or null when
+  // there is none.
+  double? _ringAt(double t) {
+    final p = t / OnixMotion.mRing.inMilliseconds;
+    return reduced || p < 0 || p >= 1
+        ? null
+        : OnixMotion.easeOutCubic.transform(p);
   }
 
   SlidingTile _bump(CellView cell, double t) {

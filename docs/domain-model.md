@@ -2203,9 +2203,9 @@ What the last sync achieved, for the indicator of ADR-0009 §1: everything synce
 
 application · `hexablock_application` · `session` · Traces: C-20, FR-03
 
-How the game screen draws one figure of the HUD (spec 6.3): as text, against a goal with segments, as three stars still in play, as the clock, or as the best score. The presenter of each variant picks it, so the screen never asks which game it shows.
+How the game screen draws one figure of the HUD (spec 6.3): as text, as the points that count up, against a goal with segments, as three stars still in play, as the clock, or as the best score. The presenter of each variant picks it, so the screen never asks which game it shows.
 
-- **Literals:** `plain`, `goal`, `stars`, `clock`, `best`
+- **Literals:** `plain`, `score`, `goal`, `stars`, `clock`, `best`
 
 #### `TrayUse` — enum
 
@@ -2557,7 +2557,7 @@ adapters · `hexablock_adapters` · `variants` · Traces: C-20
 
 Builds the figures of the HUD (spec 6.3) that the presenters declare: one static factory per FigureShape, and the m:ss of a time.
 
-- **Operations:** `static +plain(labelKey : String, value : Object, noteKey : String, noteArgs : Map<String, Object>) : StatLine`, `static +goal(labelKey : String, done : int, goal : int) : StatLine`, `static +stars(labelKey : String, inPlay : int, clockLimit : int) : StatLine`, `static +clock(labelKey : String, noteKey : String, noteArgs : Map<String, Object>) : StatLine`, `static +best(labelKey : String, score : int) : StatLine`, `static +time(seconds : int) : String`
+- **Operations:** `static +plain(labelKey : String, value : Object, noteKey : String, noteArgs : Map<String, Object>) : StatLine`, `static +score(labelKey : String, points : int) : StatLine`, `static +goal(labelKey : String, done : int, goal : int) : StatLine`, `static +stars(labelKey : String, inPlay : int, clockLimit : int) : StatLine`, `static +clock(labelKey : String, noteKey : String, noteArgs : Map<String, Object>) : StatLine`, `static +best(labelKey : String, score : int) : StatLine`, `static +time(seconds : int) : String`
 
 ### Hexa Lines (adapters)
 

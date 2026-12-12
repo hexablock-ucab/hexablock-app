@@ -25,10 +25,13 @@ import 'dragged_piece.dart';
 import 'fit_motion.dart';
 import 'game_hud.dart';
 import 'game_stage.dart';
+import 'held_figures.dart';
 import 'line_clear.dart';
 import 'merge_slide.dart';
+import 'motion_cue.dart';
 import 'result_sheet.dart';
 import 'stack_cascade.dart';
+import 'stage_effects.dart';
 import 'stage_layout.dart';
 import 'stage_painter.dart';
 import 'tray_entry.dart';
@@ -227,6 +230,33 @@ class _GameScreenState extends State<GameScreen>
   bool _wandered = false;
   bool _swiped = false;
 
+  // The layer of particles, orbs and «+N» over the screen (spec §5.6), and
+  // the figures of the HUD the orbs go to.
+  final GlobalKey _layerKey = GlobalKey();
+  final Map<FigureShape, GlobalKey> _figureKeys = {
+    FigureShape.goal: GlobalKey(),
+    FigureShape.score: GlobalKey(),
+  };
+  late final StageEffects _effects = StageEffects(this);
+
+  /// What the HUD still shows from before the move that plays, and the
+  /// number of that move.
+  final HeldFigures _figures = HeldFigures();
+  int _move = 0;
+
+  /// The points of the move that plays and how many tiles of it count.
+  int _gained = 0;
+
+  /// How long the score counts up to its next value.
+  Duration _rollTime = OnixMotion.roll;
+
+  /// The orbs of the move that plays: the refill and the end of the game
+  /// wait for them in a game with a goal (spec §7.2).
+  final List<Future<void>> _orbs = [];
+
+  /// Whether the notice of a move waits for its animation.
+  bool _noticeWaits = false;
+
   /// Counts the games played on this screen, so an animation that waits for
   /// another knows its game is over.
   int _game = 0;
@@ -386,6 +416,12 @@ class _GameScreenState extends State<GameScreen>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _effects.reduced = MediaQuery.disableAnimationsOf(context);
+  }
+
+  @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final view = widget.viewModel.view;
     if (state == AppLifecycleState.paused) {
@@ -507,6 +543,7 @@ class _GameScreenState extends State<GameScreen>
     _entryController.dispose();
     _flyController.dispose();
     _stageController.dispose();
+    _effects.dispose();
     widget.viewModel.removeListener(_redraw);
     widget.syncChanges?.removeListener(_syncChanged);
     widget.settings.removeListener(_syncChanged);
@@ -718,6 +755,10 @@ class _GameScreenState extends State<GameScreen>
     ]) {
       controller.stop();
     }
+    _effects.clear();
+    _figures.clear();
+    _orbs.clear();
+    _noticeWaits = false;
     _fadeController.value = 0;
     _placing = false;
     _staying = null;
@@ -1142,14 +1183,24 @@ class _GameScreenState extends State<GameScreen>
           if (piece.slot != drag.piece.slot) piece.slot,
       };
     }
+    _holdFigures(view);
     await widget.viewModel.apply(PlayerIntent.drop(drag.piece.slot, target));
     if (_isOver(game)) {
       return;
     }
     _returning = null;
+    _countGained(view);
+    if (withPiece != null) {
+      _givePlacedPoints(placed);
+    }
     await _playCascade(before);
+    await Future.wait(_orbs);
     if (_isOver(game)) {
       return;
+    }
+    _orbs.clear();
+    if (withPiece == null) {
+      _figures.release(_move);
     }
     await _playLineClear(withPiece, placed);
     if (_isOver(game)) {
@@ -1165,6 +1216,233 @@ class _GameScreenState extends State<GameScreen>
       _selectedSlot = null;
     });
     await _concludeOnceShown();
+  }
+
+  /// Keeps the figures of [view] on the HUD until the orbs of the next move
+  /// arrive; a stack counts its move as soon as it lands.
+  void _holdFigures(SessionView view) {
+    final stacks = _layout?.board.stacks ?? false;
+    if (view.trayUse != TrayUse.pickAndRotate) {
+      _move = _figures.hold(view.stats, all: !stacks);
+    }
+  }
+
+  static int _scoreOf(SessionView? view) =>
+      int.tryParse(
+        view?.stats
+                .where((figure) => figure.shape == FigureShape.score)
+                .firstOrNull
+                ?.value ??
+            '',
+      ) ??
+      0;
+
+  /// Reads the points the move just applied gave over [before].
+  void _countGained(SessionView before) =>
+      _gained = _scoreOf(widget.viewModel.view) - _scoreOf(before);
+
+  int _amountOf(String kind) => widget.viewModel.lastEffects
+      .where((effect) => effect.kind == kind)
+      .fold(0, (sum, effect) => sum + effect.amount);
+
+  /// Floats the points of a piece just placed on [cells] and counts them;
+  /// the rest of [_gained], if any, comes with the lines it completed.
+  void _givePlacedPoints(List<List<int>> cells) {
+    final layout = _layout;
+    if (layout == null || cells.isEmpty || _gained <= 0) {
+      return;
+    }
+    final clears = _amountOf(LineClear.clearKind) > 0;
+    final points = clears ? math.min(cells.length, _gained) : _gained;
+    _gained -= points;
+    _effects.float(
+      _onLayer(
+        layout.board
+            .boundsOf(cells)
+            .center
+            .translate(0, -layout.board.cellSize),
+      ),
+      '+$points',
+      size: 15,
+    );
+    setState(() {
+      _rollTime = OnixMotion.rollPlaced;
+      if (clears) {
+        _figures.add(_move, points: points);
+      } else {
+        _figures.release(_move);
+      }
+    });
+  }
+
+  /// A point of the stage on the effects layer.
+  Offset _onLayer(Offset onStage) {
+    final stage = _stageKey.currentContext?.findRenderObject();
+    final layer = _layerKey.currentContext?.findRenderObject();
+    return stage is RenderBox && layer is RenderBox
+        ? layer.globalToLocal(stage.localToGlobal(onStage))
+        : onStage;
+  }
+
+  /// Where the orbs go: the goal of the level, or the score.
+  Offset? get _orbTarget {
+    final layer = _layerKey.currentContext?.findRenderObject();
+    for (final shape in const [FigureShape.goal, FigureShape.score]) {
+      final figure = _figureKeys[shape]!.currentContext?.findRenderObject();
+      if (figure is RenderBox && layer is RenderBox) {
+        final at = layer.globalToLocal(figure.localToGlobal(Offset.zero));
+        return at +
+            Offset(
+              math.min(figure.size.width, 60) / 2,
+              figure.size.height * .62,
+            );
+      }
+    }
+    return null;
+  }
+
+  /// Sends an orb of [color] from [from], on the stage, to the HUD; [then]
+  /// changes the figures when it arrives.
+  Future<void> _sendOrb(
+    Offset from,
+    Color color,
+    VoidCallback then, {
+    Duration time = OnixMotion.orb,
+  }) async {
+    final game = _game;
+    final to = _orbTarget;
+    if (to != null) {
+      await _effects.orb(_onLayer(from), to, color, time: time);
+    }
+    if (!_isOver(game)) {
+      setState(() {
+        _rollTime = OnixMotion.roll;
+        then();
+      });
+    }
+  }
+
+  /// Plays a motion of [length] on [controller], giving each of its [cues]
+  /// in its moment.
+  Future<void> _playMotion(
+    AnimationController controller,
+    Duration length,
+    List<MotionCue> cues,
+  ) async {
+    final track = CueTrack(cues);
+    void give() => track.upTo(length * controller.value).forEach(_onCue);
+    controller
+      ..duration = length
+      ..value = 0
+      ..addListener(give);
+    try {
+      await controller.forward().orCancel;
+    } on TickerCanceled {
+      // The game it belonged to is over.
+    } finally {
+      controller.removeListener(give);
+    }
+  }
+
+  /// What a moment of a motion gives off: particles where a tile leaves,
+  /// and points that float and go to the HUD (spec §7.2, §7.3, §7.5).
+  void _onCue(MotionCue cue) {
+    final board = _layout?.board;
+    if (board == null || !mounted) {
+      return;
+    }
+    final palette = BoardPalette.of(context);
+    final color = palette[cue.fill] ?? OnixColors.ivory;
+    final move = _move;
+    switch (cue.kind) {
+      case CueKind.tileLeaves:
+        final at = board.stackTileCentre(cue.cells.single, cue.level);
+        _effects.burst(_onLayer(at), color);
+      case CueKind.cellLeaves:
+        final at = board.centreOf(cue.cells.single);
+        _effects.burst(
+          _onLayer(at),
+          color,
+          count: 2,
+          speed: 70,
+          withIvory: false,
+        );
+      case CueKind.blockGone:
+        // Each block takes its share of the points of the move.
+        final points =
+            _gained * cue.amount ~/ _amountOf(StackCascade.removalKind);
+        final at = board.stackTileCentre(cue.cells.single, cue.level);
+        _effects.float(_onLayer(at.translate(0, -8)), '+$points');
+        _orbs.add(
+          _sendOrb(
+            at,
+            color,
+            () => _figures.add(move, points: points, goals: 1),
+          ),
+        );
+      case CueKind.linesGone:
+        final at =
+            cue.cells.fold(Offset.zero, (sum, c) => sum + board.centreOf(c)) /
+            cue.cells.length.toDouble();
+        _effects.float(
+          _onLayer(at),
+          '+$_gained',
+          size: 19,
+          color: OnixColors.gold,
+        );
+        unawaited(
+          _sendOrb(
+            at,
+            palette[_orbOfLines] ?? OnixColors.ivory,
+            () => _figures.release(move),
+          ),
+        );
+      case CueKind.tileMerges:
+        if (cue.amount >= MergeSlide.great) {
+          _effects.sparks(
+            _onLayer(
+              board
+                  .centreOf(cue.cells.single)
+                  .translate(0, -board.cellSize * .2),
+            ),
+            board.cellSize,
+            OnixColors.highlight(color),
+          );
+        }
+      case CueKind.tilesMerged:
+        _giveMergedPoints(cue, color, move);
+      case CueKind.tileLands || CueKind.linesStruck || CueKind.tileSpawns:
+        break;
+    }
+  }
+
+  /// The tile color of the orb of a line clear, which may mix several: bone.
+  static const String _orbOfLines = 'yellow';
+
+  /// Floats the value of each merged tile and sends the orb of the greatest
+  /// one (spec §7.5).
+  void _giveMergedPoints(MotionCue cue, Color color, int move) {
+    final board = _layout!.board;
+    final labels = {
+      for (final cell in widget.viewModel.view?.board.cells ?? <CellView>[])
+        _cellKey(cell.position): cell.label,
+    };
+    for (final cell in cue.cells) {
+      _effects.float(
+        _onLayer(board.centreOf(cell).translate(0, -board.cellSize * .9)),
+        '+${labels[_cellKey(cell)]}',
+        size: 15,
+      );
+    }
+    _noticeWaits = false;
+    unawaited(
+      _sendOrb(
+        board.centreOf(cue.cells.last).translate(0, -board.cellSize * .3),
+        color,
+        () => _figures.release(move),
+        time: OnixMotion.orbMerge,
+      ),
+    );
   }
 
   /// Whether [game] was left or played again while one of its animations ran.
@@ -1382,10 +1660,23 @@ class _GameScreenState extends State<GameScreen>
       return;
     }
     final before = view.board;
+    _holdFigures(view);
+    _noticeWaits = true;
     await widget.viewModel.apply(PlayerIntent.swipe(direction));
+    if (!mounted) {
+      return;
+    }
+    _countGained(view);
     final after = widget.viewModel.view?.board;
     final effects = widget.viewModel.lastEffects;
-    if (after == null || !mounted || !MergeSlide.plays(effects)) {
+    final plays = after != null && MergeSlide.plays(effects);
+    if (!plays || _gained == 0) {
+      setState(() {
+        _noticeWaits = false;
+        _figures.release(_move);
+      });
+    }
+    if (!plays) {
       await _concludeOnceShown();
       return;
     }
@@ -1396,11 +1687,8 @@ class _GameScreenState extends State<GameScreen>
       reduced: MediaQuery.disableAnimationsOf(context),
     );
     setState(() => _mergeSlide = slide);
-    _mergeController
-      ..duration = slide.duration
-      ..value = 0;
-    await _mergeController.forward().orCancel.catchError((_) {});
-    if (!mounted) {
+    await _playMotion(_mergeController, slide.duration, slide.cues);
+    if (!mounted || _mergeSlide != slide) {
       return;
     }
     setState(() => _mergeSlide = null);
@@ -1615,7 +1903,9 @@ class _GameScreenState extends State<GameScreen>
       children: [
         bar,
         FiguresRow(
-          figures: view.stats,
+          figures: _figures.over(view.stats),
+          rollTime: _rollTime,
+          valueKeys: _figureKeys,
           seconds: math.max(_shownSeconds, view.elapsedSeconds),
           best: widget.best,
         ),
@@ -1673,10 +1963,7 @@ class _GameScreenState extends State<GameScreen>
     );
     if (clear.duration > Duration.zero) {
       setState(() => _lineClear = clear);
-      _lineController
-        ..duration = clear.duration
-        ..value = 0;
-      await _lineController.forward().orCancel.catchError((_) {});
+      await _playMotion(_lineController, clear.duration, clear.cues);
       if (!mounted) {
         return;
       }
@@ -1736,10 +2023,7 @@ class _GameScreenState extends State<GameScreen>
       reduced: MediaQuery.disableAnimationsOf(context),
     );
     setState(() => _cascade = cascade);
-    _cascadeController
-      ..duration = cascade.duration
-      ..value = 0;
-    await _cascadeController.forward().orCancel.catchError((_) {});
+    await _playMotion(_cascadeController, cascade.duration, cascade.cues);
     if (mounted) {
       setState(() => _cascade = null);
     }
@@ -1858,7 +2142,8 @@ class _GameScreenState extends State<GameScreen>
               ),
             ],
           ),
-          if (noticeKey.isNotEmpty)
+          Positioned.fill(child: EffectsLayer(_effects, key: _layerKey)),
+          if (noticeKey.isNotEmpty && !_noticeWaits)
             Positioned(
               top: _noticeTop,
               left: 8,
@@ -2110,39 +2395,45 @@ class _GameScreenState extends State<GameScreen>
             child: Baseline(
               baseline: _labelRoom,
               baselineType: TextBaseline.alphabetic,
-              child: Column(
-                key: ScreenKeys.comboLabel,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    label.text,
-                    style: const TextStyle(
-                      fontFamily: OnixType.family,
-                      fontSize: 34,
-                      fontWeight: FontWeight.w600,
-                      height: 1,
-                      letterSpacing: 0,
-                      color: OnixColors.ivory,
-                      shadows: [
-                        Shadow(color: Color(0x80000000), offset: Offset(0, 2)),
-                      ],
-                    ),
-                  ),
-                  if (label.sub != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text(
-                        label.sub!,
-                        style: const TextStyle(
-                          fontFamily: OnixType.family,
-                          fontSize: 16,
-                          height: 1,
-                          letterSpacing: 0,
-                          color: OnixColors.gold,
-                        ),
+              child: SizedBox(
+                width: double.infinity,
+                child: Column(
+                  key: ScreenKeys.comboLabel,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      label.text,
+                      style: const TextStyle(
+                        fontFamily: OnixType.family,
+                        fontSize: 34,
+                        fontWeight: FontWeight.w600,
+                        height: 1,
+                        letterSpacing: 0,
+                        color: OnixColors.ivory,
+                        shadows: [
+                          Shadow(
+                            color: Color(0x80000000),
+                            offset: Offset(0, 2),
+                          ),
+                        ],
                       ),
                     ),
-                ],
+                    if (label.sub != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text(
+                          label.sub!,
+                          style: const TextStyle(
+                            fontFamily: OnixType.family,
+                            fontSize: 16,
+                            height: 1,
+                            letterSpacing: 0,
+                            color: OnixColors.gold,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),

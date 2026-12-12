@@ -295,7 +295,7 @@ void main() {
 
       expect(_figures(view), [
         ['hudBlocks', FigureShape.goal, '0', 1, 0, '', <String, Object>{}],
-        ['hudScore', FigureShape.plain, '0', 0, 0, '', <String, Object>{}],
+        ['hudScore', FigureShape.score, '0', 0, 0, '', <String, Object>{}],
         [
           'hudMoves',
           FigureShape.plain,

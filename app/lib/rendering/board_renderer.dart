@@ -127,6 +127,10 @@ abstract interface class IBoardRenderer {
     double opacity,
   );
 
+  /// Draws the ring that widens around the cell at [position] after a great
+  /// merge, [progress] 0 to 1 of its way (spec §7.5).
+  void paintRing(Canvas canvas, List<int> position, double progress);
+
   /// Draws [board], its plate and its cells; [symbols] adds a symbol per
   /// color (FR-18).
   void paint(

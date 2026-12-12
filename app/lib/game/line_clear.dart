@@ -5,6 +5,7 @@ import 'package:hexablock_application/hexablock_application.dart';
 import 'package:hexablock_engine/hexablock_engine.dart';
 
 import '../theme/onix_motion.dart';
+import 'motion_cue.dart';
 
 /// One tile drawn apart from the board while it seats or clears: [scale]
 /// around its cell, [light] 0 to 1 of the additive flash and [opacity].
@@ -67,6 +68,46 @@ class LineClear {
         : OnixMotion.lineLandStagger * (_placed.length - 1) +
               OnixMotion.lineLand;
     duration = clearEnd > seatEnd ? clearEnd : seatEnd;
+    if (_cleared.isNotEmpty) {
+      cues = [..._cuesOf(clear!.cells, clearEnd)];
+    }
+  }
+
+  Iterable<MotionCue> _cuesOf(List<List<int>> cells, Duration end) sync* {
+    final fills = {
+      for (final cell in _before.cells)
+        _key(cell.position): cell.fills.isEmpty ? '' : cell.fills.last,
+    };
+    MotionCue cue(
+      Duration at,
+      CueKind kind,
+      List<List<int>> cells, {
+      String fill = '',
+      int step = 0,
+      int amount = 1,
+    }) => (
+      at: at,
+      kind: kind,
+      cells: cells,
+      level: 0,
+      fill: fill,
+      step: step,
+      amount: amount,
+    );
+    yield cue(_flashStart, CueKind.linesStruck, cells, amount: _lines);
+    for (final cell in cells) {
+      final ring = _rings[_key(cell)] ?? 0;
+      if (!reduced) {
+        yield cue(
+          _flashStart + OnixMotion.lineFlash + OnixMotion.lineStep * ring,
+          CueKind.cellLeaves,
+          [cell],
+          fill: fills[_key(cell)] ?? '',
+          step: ring,
+        );
+      }
+    }
+    yield cue(end, CueKind.linesGone, cells, amount: _lines);
   }
 
   /// The kind of the effect that clears lines.
@@ -117,6 +158,9 @@ class LineClear {
 
   /// How long the whole placement plays.
   late final Duration duration;
+
+  /// What happens along the line clear; nothing when no line was completed.
+  List<MotionCue> cues = const [];
 
   /// How many lines the move cleared (0 when none).
   int get lines => _lines;

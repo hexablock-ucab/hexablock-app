@@ -379,6 +379,10 @@ class HexBoardRenderer implements IBoardRenderer {
   ) => _marks.paintRowFrame(canvas, centreOf(first), centreOf(last), opacity);
 
   @override
+  void paintRing(Canvas canvas, List<int> position, double progress) =>
+      _marks.paintRing(canvas, centreOf(position), progress);
+
+  @override
   void paintTrayWell(Canvas canvas, Offset at, Map<String, Color> palette) {
     if (_look.stacks) {
       BoardPalette.trayOf(palette)

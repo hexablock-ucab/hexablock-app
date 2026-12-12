@@ -52,7 +52,7 @@ class LinesPresenter implements IVariantPresenter<LinesMove, LinesState> {
           ], entry.value.color.name),
       ],
       [
-        HudFigure.plain('hudScore', state.score),
+        HudFigure.score('hudScore', state.score),
         HudFigure.best('hudBest', state.score),
         HudFigure.plain('hudStreak', _streak(state.streak)),
       ],

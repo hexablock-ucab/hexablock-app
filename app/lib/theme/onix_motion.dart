@@ -106,6 +106,18 @@ abstract final class OnixMotion {
   /// Sync icon full 360° rotation loop (§6.3, 1200 ms).
   static const Duration syncSpin = Duration(milliseconds: 1200);
 
+  /// Shortest life of a particle (420 ms).
+  static const Duration burst = Duration(milliseconds: 420);
+
+  /// How much longer a particle may live (200 ms).
+  static const Duration burstSpread = Duration(milliseconds: 200);
+
+  /// Life of the sparks around a merged tile (380 ms).
+  static const Duration spark = Duration(milliseconds: 380);
+
+  /// Score roll of a placed piece in Lines (300 ms).
+  static const Duration rollPlaced = Duration(milliseconds: 300);
+
   /// Periodic HUD timer refresh interval (1 s).
   static const Duration clockTick = Duration(seconds: 1);
 

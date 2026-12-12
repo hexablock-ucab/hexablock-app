@@ -325,6 +325,7 @@ package "hexablock_adapters / variants" {
   class HudFigure << (●,#2F6DB5) >> #DCEBFA {
     --
     {static} +plain(labelKey : String, value : Object, noteKey : String, noteArgs : Map<String, Object>) : StatLine
+    {static} +score(labelKey : String, points : int) : StatLine
     {static} +goal(labelKey : String, done : int, goal : int) : StatLine
     {static} +stars(labelKey : String, inPlay : int, clockLimit : int) : StatLine
     {static} +clock(labelKey : String, noteKey : String, noteArgs : Map<String, Object>) : StatLine

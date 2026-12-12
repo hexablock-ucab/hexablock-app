@@ -26445,6 +26445,24 @@
           "kind": "factory"
         },
         {
+          "name": "score",
+          "parameters": [
+            {
+              "name": "labelKey",
+              "type": "String"
+            },
+            {
+              "name": "points",
+              "type": "int"
+            }
+          ],
+          "returns": "StatLine",
+          "visibility": "public",
+          "static": true,
+          "abstract": false,
+          "kind": "factory"
+        },
+        {
           "name": "goal",
           "parameters": [
             {
@@ -29572,6 +29590,7 @@
       "operations": [],
       "literals": [
         "plain",
+        "score",
         "goal",
         "stars",
         "clock",
@@ -29584,7 +29603,7 @@
         "FR-03"
       ],
       "invariant": null,
-      "summary": "How the game screen draws one figure of the HUD (spec 6.3): as text, against a goal with segments, as three stars still in play, as the clock, or as the best score. The presenter of each variant picks it, so the screen never asks which game it shows."
+      "summary": "How the game screen draws one figure of the HUD (spec 6.3): as text, as the points that count up, against a goal with segments, as three stars still in play, as the clock, or as the best score. The presenter of each variant picks it, so the screen never asks which game it shows."
     },
     {
       "name": "TrayUse",
