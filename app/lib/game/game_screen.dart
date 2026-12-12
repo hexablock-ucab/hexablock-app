@@ -14,6 +14,7 @@ import '../common/onix/onix_toast.dart';
 import '../common/onix/sync_icon.dart';
 import '../common/pause_menu.dart';
 import '../l10n/app_strings.dart';
+import '../platform/game_feedback.dart';
 import '../rendering/board_palette.dart';
 import '../rendering/board_renderer.dart';
 import '../rendering/onix/onix_colors.dart';
@@ -47,6 +48,7 @@ class GameScreen extends StatefulWidget {
   /// Creates the game screen backed by [viewModel].
   const GameScreen({
     required this.viewModel,
+    required this.feedback,
     required this.renderer,
     required this.topology,
     required this.gameId,
@@ -68,6 +70,9 @@ class GameScreen extends StatefulWidget {
 
   /// The session view model wired by the composition root.
   final GameViewModel viewModel;
+
+  /// What the player feels at each moment of the game.
+  final GameFeedback feedback;
 
   /// The id of the game to play.
   final String gameId;
@@ -669,6 +674,9 @@ class _GameScreenState extends State<GameScreen>
       return;
     }
     final lost = view.phase == PhaseKind.lost;
+    if (lost) {
+      _feel(GameMoment.lost);
+    }
     // Claimed now, so a second call while it dims does not open it twice.
     _ending = (
       summary: summary,
@@ -957,6 +965,7 @@ class _GameScreenState extends State<GameScreen>
 
   void _hold(_ActiveDrag drag, Offset pointerGlobal, SessionView view) {
     _hoverKey = '';
+    _feel(GameMoment.lift);
     if (MediaQuery.disableAnimationsOf(context)) {
       _liftController.value = 1;
     } else {
@@ -1031,6 +1040,9 @@ class _GameScreenState extends State<GameScreen>
       _hoverKey = key;
       if (key.isNotEmpty) {
         unawaited(_hoverController.forward(from: 0));
+        if (drag.fits && !drag.isSameOrigin) {
+          _feel(GameMoment.target);
+        }
       }
     }
   }
@@ -1150,6 +1162,10 @@ class _GameScreenState extends State<GameScreen>
     _liftController.stop();
     _hoverKey = '';
     setState(() => _drag = null);
+    final lands = drag.fits && !goesBack && !takesBack && !drag.isSameOrigin;
+    if (!lands) {
+      _feel(GameMoment.back);
+    }
 
     if (!drag.fromBoard) {
       if (drag.fits && !goesBack) {
@@ -1223,6 +1239,9 @@ class _GameScreenState extends State<GameScreen>
       return;
     }
     _returning = null;
+    _feel(
+      view.trayUse == TrayUse.pickAndRotate ? GameMoment.snap : GameMoment.drop,
+    );
     _countGained(view);
     if (withPiece != null) {
       _givePlacedPoints(placed);
@@ -1349,6 +1368,9 @@ class _GameScreenState extends State<GameScreen>
       await _effects.orb(_onLayer(from), to, color, time: time);
     }
     if (!_isOver(game)) {
+      if (!_effects.reduced) {
+        _feel(GameMoment.orb);
+      }
       setState(() {
         _rollTime = OnixMotion.roll;
         then();
@@ -1392,6 +1414,7 @@ class _GameScreenState extends State<GameScreen>
       case CueKind.tileLeaves:
         final at = board.stackTileCentre(cue.cells.single, cue.level);
         _effects.burst(_onLayer(at), color);
+        _feel(GameMoment.tileLeaves, step: cue.step);
       case CueKind.cellLeaves:
         final at = board.centreOf(cue.cells.single);
         _effects.burst(
@@ -1402,6 +1425,7 @@ class _GameScreenState extends State<GameScreen>
           withIvory: false,
         );
       case CueKind.blockGone:
+        _feel(GameMoment.blockGone);
         // Each block takes its share of the points of the move.
         final points =
             _gained * cue.amount ~/ _amountOf(StackCascade.removalKind);
@@ -1432,7 +1456,9 @@ class _GameScreenState extends State<GameScreen>
           ),
         );
       case CueKind.tileMerges:
-        if (cue.amount >= MergeSlide.great) {
+        final great = cue.amount >= MergeSlide.great;
+        _feel(great ? GameMoment.greatMerge : GameMoment.merge);
+        if (great) {
           _effects.sparks(
             _onLayer(
               board
@@ -1445,7 +1471,11 @@ class _GameScreenState extends State<GameScreen>
         }
       case CueKind.tilesMerged:
         _giveMergedPoints(cue, color, move);
-      case CueKind.tileLands || CueKind.linesStruck || CueKind.tileSpawns:
+      case CueKind.pieceEnters:
+        _feel(GameMoment.trayPiece, step: cue.step);
+      case CueKind.tileLands:
+        _feel(GameMoment.tileLands, step: cue.step);
+      case CueKind.linesStruck || CueKind.tileSpawns:
         break;
     }
   }
@@ -1469,6 +1499,9 @@ class _GameScreenState extends State<GameScreen>
       );
     }
     _noticeWaits = false;
+    if (widget.viewModel.lastEffects.any((e) => e.kind == _goalKind)) {
+      _feel(GameMoment.goal);
+    }
     unawaited(
       _sendOrb(
         board.centreOf(cue.cells.last).translate(0, -board.cellSize * .3),
@@ -1478,6 +1511,12 @@ class _GameScreenState extends State<GameScreen>
       ),
     );
   }
+
+  /// The effect of a move that reaches the target of the game.
+  static const String _goalKind = 'target-reached';
+
+  void _feel(GameMoment moment, {int step = 0}) =>
+      widget.feedback.give(moment, step: step);
 
   /// Whether [game] was left or played again while one of its animations ran.
   bool _isOver(int game) => !mounted || game != _game;
@@ -1503,8 +1542,7 @@ class _GameScreenState extends State<GameScreen>
         _entry = entry;
         _entering = fresh;
       });
-      _entryController.duration = entry.duration;
-      await _entryController.forward(from: 0).orCancel.catchError((_) {});
+      await _playMotion(_entryController, entry.duration, entry.cues);
     }
     if (mounted) {
       setState(() {
@@ -1670,6 +1708,7 @@ class _GameScreenState extends State<GameScreen>
           c.fills.isNotEmpty,
     );
     if (covered && widget.viewModel.canLiftPieceAt(cell)) {
+      _feel(GameMoment.back);
       await widget.viewModel.apply(PlayerIntent.lift(cell));
       return;
     }
@@ -1740,6 +1779,7 @@ class _GameScreenState extends State<GameScreen>
       reduced: MediaQuery.disableAnimationsOf(context),
     );
     setState(() => _mergeSlide = slide);
+    _feel(GameMoment.slide);
     await _playMotion(_mergeController, slide.duration, slide.cues);
     if (!mounted || _mergeSlide != slide) {
       return;
@@ -1766,6 +1806,7 @@ class _GameScreenState extends State<GameScreen>
       return;
     }
     await widget.viewModel.apply(PlayerIntent.rotate(slot, clockwise ? 1 : -1));
+    _feel(GameMoment.turn);
     if (!mounted || MediaQuery.disableAnimationsOf(context)) {
       return;
     }
@@ -1830,6 +1871,7 @@ class _GameScreenState extends State<GameScreen>
       _,
     ) {
       if (mounted) {
+        _feel(GameMoment.figureDone);
         setState(() => _wave = null);
       }
     });
@@ -1846,6 +1888,7 @@ class _GameScreenState extends State<GameScreen>
       await _fly(widget.viewModel.undo);
       return;
     }
+    _feel(GameMoment.undo);
     if (MediaQuery.disableAnimationsOf(context)) {
       widget.viewModel.undo();
       return;
@@ -1874,6 +1917,7 @@ class _GameScreenState extends State<GameScreen>
     _returnController.stop();
     _returning = null;
     _fadingSlot = null;
+    _feel(GameMoment.undo);
     final before = _placesOf(widget.viewModel.view);
     change();
     final after = _placesOf(widget.viewModel.view);
@@ -2041,7 +2085,9 @@ class _GameScreenState extends State<GameScreen>
     final streakText = streak == null || streak == '—'
         ? null
         : '${strings.text('hudStreak')} $streak';
-    if (lines < 2 && streakText == null) {
+    final combo = lines >= 2 || streakText != null;
+    _feel(combo ? GameMoment.combo : GameMoment.line);
+    if (!combo) {
       return;
     }
     setState(() {
@@ -2236,6 +2282,10 @@ class _GameScreenState extends State<GameScreen>
               result: ending.result,
               seconds: ending.seconds,
               best: widget.best,
+              onStar: (star, {required last}) => _feel(
+                last ? GameMoment.lastStar : GameMoment.star,
+                step: star,
+              ),
               leaveKey: _levelNumber == null ? 'actionHome' : 'actionLevels',
               onNext: () => unawaited(_playNextLevel()),
               onRetry: () => unawaited(_retry()),

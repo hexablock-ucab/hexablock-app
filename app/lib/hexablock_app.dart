@@ -15,6 +15,7 @@ import 'game/level_select_screen.dart';
 import 'home/home_screen.dart';
 import 'l10n/app_strings.dart';
 import 'leaderboard/leaderboard_screen.dart';
+import 'platform/game_feedback.dart';
 import 'rendering/board_renderer.dart';
 import 'settings/settings_screen.dart';
 import 'theme/hexablock_theme.dart';
@@ -91,6 +92,9 @@ class HexaBlockApp extends StatefulWidget {
 
 class _HexaBlockAppState extends State<HexaBlockApp> {
   final GlobalKey<NavigatorState> _navigator = GlobalKey<NavigatorState>();
+  late final GameFeedback _feedback = GameFeedback(
+    hapticsOn: () => widget.settings.current.hapticsOn,
+  );
 
   @override
   void initState() {
@@ -160,9 +164,11 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
     int? levelNumber,
     bool continueSaved = false,
   }) async {
+    _feedback.give(GameMoment.screen);
     await _push(
       GameScreen(
         viewModel: widget.game,
+        feedback: _feedback,
         renderer: widget.renderers[gameId] ?? widget.renderer,
         topology: widget.topology,
         gameId: gameId,

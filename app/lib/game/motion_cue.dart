@@ -28,6 +28,9 @@ enum CueKind {
 
   /// The new tile of a swipe appears.
   tileSpawns,
+
+  /// A new piece starts to come into the tray.
+  pieceEnters,
 }
 
 /// A cue of a motion, [at] a time from its start, on the [cells] it is

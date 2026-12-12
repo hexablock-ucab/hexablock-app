@@ -1,4 +1,5 @@
 import '../theme/onix_motion.dart';
+import 'motion_cue.dart';
 
 /// How a piece coming into the tray looks at one moment.
 typedef EntryLook = ({double scale, double opacity});
@@ -21,6 +22,20 @@ class TrayEntry {
   Duration get duration => reduced
       ? OnixMotion.reducedTrayIn
       : OnixMotion.trayIn + OnixMotion.trayStagger * (count - 1);
+
+  /// Each piece that starts to come in, in order.
+  List<MotionCue> get cues => [
+    for (var order = 0; order < count; order++)
+      (
+        at: reduced ? Duration.zero : OnixMotion.trayStagger * order,
+        kind: CueKind.pieceEnters,
+        cells: const [],
+        level: 0,
+        fill: '',
+        step: order,
+        amount: 1,
+      ),
+  ];
 
   /// How the piece that comes in [order]th (from 0) looks [at] the time
   /// since the entry started.

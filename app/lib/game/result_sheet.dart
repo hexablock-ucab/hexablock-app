@@ -27,6 +27,7 @@ class ResultSheet extends StatefulWidget {
     required this.seconds,
     required this.best,
     required this.leaveKey,
+    required this.onStar,
     required this.onNext,
     required this.onRetry,
     required this.onLeave,
@@ -47,6 +48,9 @@ class ResultSheet extends StatefulWidget {
 
   /// The translation key of the button that leaves.
   final String leaveKey;
+
+  /// Tells that an earned star lights, and whether it is the last one.
+  final void Function(int star, {required bool last}) onStar;
 
   /// Plays the next level.
   final VoidCallback onNext;
@@ -82,7 +86,18 @@ class _ResultSheetState extends State<ResultSheet>
       _motion = motion;
       _reveal
         ..duration = motion.duration
+        ..addListener(_tellStars)
         ..forward();
+    }
+  }
+
+  int _lit = 0;
+
+  void _tellStars() {
+    final motion = _motion!;
+    while (motion.isLit(_lit, motion.duration * _reveal.value)) {
+      widget.onStar(_lit, last: _lit == _stars - 1);
+      _lit++;
     }
   }
 
