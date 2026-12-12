@@ -247,6 +247,34 @@ class AppTestApi {
   Future<void> whenThePlayerOpensTheSettings() =>
       _tap(ScreenKeys.settingsButton);
 
+  /// The player taps the settings button and [after] passes.
+  Future<void> whenThePlayerOpensTheSettingsAnd(Duration after) async {
+    await _tester.tap(find.byKey(ScreenKeys.settingsButton));
+    await _tester.pump();
+    await _pumpFor(after);
+  }
+
+  /// The settings are not opaque yet and, when [growing], smaller than the
+  /// screen (spec §8, `ui.pantalla`).
+  void thenTheSettingsAreComingIn({required bool growing}) {
+    final screen = find.byKey(ScreenKeys.settings);
+    final fades = _tester.widgetList<FadeTransition>(
+      find.ancestor(of: screen, matching: find.byType(FadeTransition)),
+    );
+    expect(fades.map((f) => f.opacity.value), contains(inExclusiveRange(0, 1)));
+    expect(
+      _tester.getRect(screen).width,
+      growing ? lessThan(_screenWidth) : _screenWidth,
+    );
+  }
+
+  /// The settings cover the whole screen.
+  void thenTheSettingsFillTheScreen() =>
+      expect(_tester.getRect(find.byKey(ScreenKeys.settings)).left, 0);
+
+  double get _screenWidth =>
+      _tester.view.physicalSize.width / _tester.view.devicePixelRatio;
+
   /// The player opens the credits from the settings, scrolling down to
   /// their row, the last of the list.
   Future<void> whenThePlayerOpensTheCredits() async {
@@ -590,6 +618,61 @@ class AppTestApi {
     await gesture.up();
     await _tester.pump();
     await _pumpFor(after);
+  }
+
+  /// The player lets tray piece [slot] go over the figures of the HUD and
+  /// [after] passes.
+  Future<void> whenThePlayerDropsTrayPieceOffTheBoardAnd(
+    int slot,
+    Duration after,
+  ) async {
+    final from = _tester.getCenter(find.byKey(ScreenKeys.traySlot(slot)));
+    final gesture = await _tester.startGesture(from);
+    await _tester.pump();
+    await gesture.moveTo(_tester.getTopLeft(find.byType(GameStage)));
+    await _tester.pump(const Duration(milliseconds: 16));
+    await gesture.up();
+    await _tester.pump();
+    await _pumpFor(after);
+  }
+
+  /// The held piece is drawn at the size it has over the board.
+  void thenTheHeldPieceIsFullyLifted() {
+    final piece = _tester.widget<DraggedPiece>(find.byType(DraggedPiece));
+    expect(piece.scale, closeTo(piece.renderer.liftScale, .001));
+    expect(piece.lift, 1);
+  }
+
+  /// Tray piece [slot] is in its slot, not yet opaque.
+  void thenTrayPieceIsFadingIn(int slot) {
+    final look = _stage.painter.tray.firstWhere((l) => l.piece.slot == slot);
+    expect(look.drawn, isTrue);
+    expect(look.entry.scale, 1);
+    expect(look.entry.opacity, inExclusiveRange(0, 1));
+  }
+
+  /// The player swipes one way after another until a merge scores, and
+  /// answers how many orbs flew meanwhile.
+  Future<int> whenThePlayerSwipesUntilTheScoreChanges() async {
+    const ways = [Offset(40, 0), Offset(24, 42), Offset(-24, 42)];
+    var orbs = 0;
+    _scoreBefore = _statValue('hudScore');
+    for (var i = 0; i < 60; i++) {
+      final gesture = await _tester.startGesture(
+        _tester.getCenter(find.byKey(ScreenKeys.board)),
+      );
+      await gesture.moveBy(i % 7 == 6 ? -ways.first : ways[i % ways.length]);
+      await gesture.up();
+      for (var frame = 0; frame < 20; frame++) {
+        await _tester.pump(const Duration(milliseconds: 16));
+        orbs += _effectsLayer.orbsAt.length;
+      }
+      await _tester.pumpAndSettle();
+      if (_statValue('hudScore') != _scoreBefore) {
+        return orbs;
+      }
+    }
+    fail('No swipe merged two tiles.');
   }
 
   String _scoreBefore = '';
