@@ -1011,7 +1011,8 @@ class AppTestApi {
   Future<void> whenThePlayerSignsOut() async {
     await whenThePlayerOpensTheAccount();
     await _tap(ScreenKeys.accountSignOutButton);
-    await whenThePlayerGoesBack();
+    await _tester.tap(find.byIcon(Icons.close));
+    await _tester.pumpAndSettle();
   }
 
   /// The player places a piece of Hexa Lines and quits the game.

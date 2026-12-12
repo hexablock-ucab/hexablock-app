@@ -427,7 +427,10 @@ void main() {
       await api.leaveGame.execute();
 
       expect(api.sessions.hasActive, isFalse);
-      expect(await api.savedGames.hasSaved('hexa-lines'), isTrue);
+      expect(
+        await api.savedGames.hasSaved(ProgressOwner.guest(), 'hexa-lines'),
+        isTrue,
+      );
     });
 
     test(
@@ -449,7 +452,10 @@ void main() {
 
       await api.pauseGame.execute();
 
-      expect(await api.savedGames.hasSaved('hexa-lines'), isTrue);
+      expect(
+        await api.savedGames.hasSaved(ProgressOwner.guest(), 'hexa-lines'),
+        isTrue,
+      );
     });
 
     test(
@@ -464,7 +470,10 @@ void main() {
         expect(ended.end, GameEnd.lost);
         expect(ended.isNewBest, isTrue);
         expect(ended.stats['score'], greaterThan(0));
-        expect(await api.savedGames.hasSaved('hexa-lines'), isFalse);
+        expect(
+          await api.savedGames.hasSaved(ProgressOwner.guest(), 'hexa-lines'),
+          isFalse,
+        );
       },
     );
 
@@ -475,7 +484,10 @@ void main() {
       await api.leaveGame.execute();
 
       expect(api.sessions.hasActive, isFalse);
-      expect(await api.savedGames.hasSaved('hexa-lines'), isFalse);
+      expect(
+        await api.savedGames.hasSaved(ProgressOwner.guest(), 'hexa-lines'),
+        isFalse,
+      );
     });
 
     test(
@@ -537,7 +549,10 @@ void main() {
 
       await api.pauseGame.execute();
 
-      expect(await api.savedGames.hasSaved('hexa-merge'), isTrue);
+      expect(
+        await api.savedGames.hasSaved(ProgressOwner.guest(), 'hexa-merge'),
+        isTrue,
+      );
     });
 
     test(
@@ -563,7 +578,10 @@ void main() {
         expect(last.isOver, isTrue);
         expect(last.end, GameEnd.lost);
         expect(last.isNewBest, isTrue);
-        expect(await api.savedGames.hasSaved('hexa-merge'), isFalse);
+        expect(
+          await api.savedGames.hasSaved(ProgressOwner.guest(), 'hexa-merge'),
+          isFalse,
+        );
       },
     );
   });
@@ -645,7 +663,10 @@ void main() {
       expect(resumedSort.isLocked, isFalse);
       expect(resumedSort.gameId, 'hexa-sort');
       expect(resumedSort.levelId, 'hexa-sort-001');
-      expect(await api.savedGames.hasSaved('hexa-fit'), isTrue);
+      expect(
+        await api.savedGames.hasSaved(ProgressOwner.guest(), 'hexa-fit'),
+        isTrue,
+      );
     });
 
     test(
@@ -666,12 +687,12 @@ void main() {
       'should_discard_stale_save_and_start_level_when_saved_level_is_missing',
       () async {
         final api = ApplyMoveTestApi();
-        await api.savedGames.save((
+        await api.savedGames.save(ProgressOwner.guest(), (
           gameId: 'hexa-fit',
           levelId: 'hexa-fit-999',
           payload: 'stale',
         ));
-        await api.savedGames.rememberLastPlayed((
+        await api.savedGames.rememberLastPlayed(ProgressOwner.guest(), (
           gameId: 'hexa-fit',
           levelId: 'hexa-fit-001',
         ));
@@ -680,13 +701,16 @@ void main() {
 
         expect(fallback.isLocked, isFalse);
         expect(fallback.levelId, 'hexa-fit-001');
-        expect(await api.savedGames.hasSaved('hexa-fit'), isFalse);
+        expect(
+          await api.savedGames.hasSaved(ProgressOwner.guest(), 'hexa-fit'),
+          isFalse,
+        );
       },
     );
 
     test('should_discard_the_save_and_start_its_level_again_when_the_saved_game_cannot_be_read', () async {
       final api = ApplyMoveTestApi();
-      await api.savedGames.save((
+      await api.savedGames.save(ProgressOwner.guest(), (
         gameId: 'hexa-sort',
         levelId: 'hexa-sort-001',
         payload: 'saved-before-the-tray-of-three',
@@ -696,19 +720,22 @@ void main() {
 
       expect(started.isLocked, isFalse);
       expect(started.levelId, 'hexa-sort-001');
-      expect(await api.savedGames.hasSaved('hexa-sort'), isFalse);
+      expect(
+        await api.savedGames.hasSaved(ProgressOwner.guest(), 'hexa-sort'),
+        isFalse,
+      );
     });
 
     test(
       'should_open_the_first_level_when_the_saved_last_level_left_the_catalog',
       () async {
         final api = ApplyMoveTestApi();
-        await api.savedGames.save((
+        await api.savedGames.save(ProgressOwner.guest(), (
           gameId: 'hexa-fit',
           levelId: 'hexa-fit-999',
           payload: 'stale',
         ));
-        await api.savedGames.rememberLastPlayed((
+        await api.savedGames.rememberLastPlayed(ProgressOwner.guest(), (
           gameId: 'hexa-fit',
           levelId: 'hexa-fit-999',
         ));
