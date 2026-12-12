@@ -28,7 +28,7 @@ class IdleHint extends ChangeNotifier {
       ..addStatusListener((status) {
         if (status == AnimationStatus.completed) {
           _hide();
-          _wait(OnixMotion.hintRearm);
+          _wait();
         }
       });
   }
@@ -38,6 +38,9 @@ class IdleHint extends ChangeNotifier {
   Timer? _timer;
   HintPlan? _plan;
   bool _wanted = false;
+
+  /// Whether it has shown in this game: from then on it waits longer.
+  bool _shown = false;
 
   /// Whether the hint moves in its reduced version.
   bool reduced = false;
@@ -55,6 +58,7 @@ class IdleHint extends ChangeNotifier {
   /// A game starts and waits for its first move.
   void start() {
     _wanted = true;
+    _shown = false;
     resume();
   }
 
@@ -68,19 +72,15 @@ class IdleHint extends ChangeNotifier {
   /// still to come.
   void resume() {
     if (_wanted) {
-      _wait(OnixMotion.hintWait);
+      _wait();
     }
   }
 
   /// The player touched the screen: the hint goes at once, and the count
   /// starts again.
   void touched() {
-    if (!_wanted) {
-      return;
-    }
-    final shown = _plan != null;
     _hide();
-    _wait(shown ? OnixMotion.hintRearm : OnixMotion.hintWait);
+    resume();
   }
 
   /// The first move was made: the hint does not come back in this game.
@@ -89,17 +89,18 @@ class IdleHint extends ChangeNotifier {
     pause();
   }
 
-  void _wait(Duration time) {
+  void _wait() {
     _timer?.cancel();
-    _timer = Timer(time, _show);
+    _timer = Timer(_shown ? OnixMotion.hintRearm : OnixMotion.hintWait, _show);
   }
 
   void _show() {
     _plan = _planOf();
     if (_plan == null) {
-      _wait(OnixMotion.hintWait);
+      _wait();
       return;
     }
+    _shown = true;
     _controller.duration = _motion.duration;
     unawaited(_controller.forward(from: 0));
   }
