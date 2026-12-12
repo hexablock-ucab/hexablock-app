@@ -21,6 +21,23 @@ void main() {
   );
 
   test(
+    'should_send_the_progress_when_a_new_game_discards_the_saved_one',
+    () async {
+      await api.givenAMergeGameLeftHalfway();
+
+      await api.whenThePlayerStarts('hexa-merge');
+
+      api.thenTheProgressWasSent(1);
+    },
+  );
+
+  test('should_send_nothing_when_a_new_game_replaces_none', () async {
+    await api.whenThePlayerStarts('hexa-merge');
+
+    api.thenTheProgressWasSent(0);
+  });
+
+  test(
     'should_play_the_continued_game_when_another_game_was_played_last',
     () async {
       await api.givenPlayedAndLeft('hexa-fit', levelId: 'hexa-fit-001');

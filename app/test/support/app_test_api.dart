@@ -504,6 +504,9 @@ class AppTestApi {
     await _tester.pump(const Duration(seconds: 1));
   }
 
+  /// The score the HUD shows.
+  String get scoreOfTheGame => _statValue('hudScore');
+
   /// The HUD shows the time [text].
   void thenTheClockShows(String text) => expect(_statValue('hudTime'), text);
 

@@ -185,6 +185,40 @@ class ApplyMoveTestApi {
       if (game.isLastPlayed) game.gameId,
   ].join();
 
+  /// What [bestScoreOf] answers when no score is stored.
+  static const int noScore = -1;
+
+  /// The score on screen.
+  int get scoreShown => sessions.active.resultAt(clock.now).stats['score']!;
+
+  /// A Hexa Lines game with points was left; answers its score.
+  Future<int> givenALinesGameLeftWithItsScore() async {
+    await givenALinesLineCleared();
+    final score = scoreShown;
+    await leaveGame.execute();
+    return score;
+  }
+
+  /// The guest already has a synchronized best [score] in [gameId].
+  Future<void> givenABestScoreOf(String gameId, int score) async {
+    await progress.save(
+      ProgressOwner.guest(),
+      ProgressMother.endlessScore(gameId, score),
+    );
+    await progress.clearPending(ProgressOwner.guest(), gameId);
+  }
+
+  /// The stored best score of [account] in [gameId], of the guest without
+  /// one; [noScore] when there is none.
+  Future<int> bestScoreOf(String gameId, {String account = ''}) async {
+    final owner = account.isEmpty
+        ? ProgressOwner.guest()
+        : ProgressOwner.account(account);
+    return await progress.hasBest(owner, gameId, '')
+        ? (await progress.bestOf(owner, gameId, '')).best.stats['score']!
+        : noScore;
+  }
+
   /// The player continues [gameId] and gets its [StartResult].
   Future<StartResult> whenPlayerContinues(String gameId) =>
       continueGame.execute(gameId, screenListener);
