@@ -17,8 +17,8 @@ void main() {
   tearDown(() => api.dispose());
 
   group('AppDatabase migration', () {
-    test('should_keep_the_saved_game_when_a_version_1_database_is_upgraded', () async {
-      // The saved-game table as version 1 created it, with a game in it.
+    test('should_keep_the_saved_game_as_the_guests_when_a_version_1_database_is_upgraded', () async {
+      // The tables as version 1 created them, with a game in them.
       final old = AppDatabase(
         NativeDatabase.memory(
           setup: (raw) => raw
@@ -27,20 +27,77 @@ void main() {
               'game_id TEXT NOT NULL PRIMARY KEY, payload TEXT NOT NULL)',
             )
             ..execute(
-              "INSERT INTO saved_games VALUES ('hexa-lines', '{\"score\":42}')",
+              'CREATE TABLE last_played ('
+              'slot INTEGER NOT NULL PRIMARY KEY CHECK (slot = 1), '
+              'game_id TEXT NOT NULL, level_id TEXT NOT NULL)',
+            )
+            ..execute(
+              'INSERT INTO saved_games '
+              "VALUES ('hexa-lines', '{\"score\":42}')",
             )
             ..execute('PRAGMA user_version = 1'),
         ),
       );
       addTearDown(old.close);
 
-      final loaded = await DriftSavedGameRepository(old).load('hexa-lines');
+      final loaded = await DriftSavedGameRepository(old)
+          .load(ProgressOwner.guest(), 'hexa-lines');
 
       expect(loaded, (
         gameId: 'hexa-lines',
         levelId: '',
         payload: '{"score":42}',
       ));
+    });
+
+    test('should_keep_every_current_game_as_the_guests_when_a_version_2_database_is_upgraded', () async {
+      final old = AppDatabase(
+        NativeDatabase.memory(
+          setup: (raw) => raw
+            ..execute(
+              'CREATE TABLE saved_games ('
+              'game_id TEXT NOT NULL PRIMARY KEY, '
+              "level_id TEXT NOT NULL DEFAULT '', payload TEXT NOT NULL)",
+            )
+            ..execute(
+              'CREATE TABLE last_played ('
+              'slot INTEGER NOT NULL PRIMARY KEY CHECK (slot = 1), '
+              'game_id TEXT NOT NULL, level_id TEXT NOT NULL)',
+            )
+            ..execute(
+              'INSERT INTO saved_games VALUES '
+              "('hexa-fit', 'hexa-fit-002', 'fit'), "
+              "('hexa-lines', '', 'lines')",
+            )
+            ..execute(
+              "INSERT INTO last_played VALUES (1, 'hexa-fit', 'hexa-fit-002')",
+            )
+            ..execute('PRAGMA user_version = 2'),
+        ),
+      );
+      addTearDown(old.close);
+      final repository = DriftSavedGameRepository(old);
+      final guest = ProgressOwner.guest();
+
+      final fit = await repository.load(guest, 'hexa-fit');
+
+      expect(fit, (
+        gameId: 'hexa-fit',
+        levelId: 'hexa-fit-002',
+        payload: 'fit',
+      ));
+      expect((await repository.load(guest, 'hexa-lines')).payload, 'lines');
+      expect(await repository.lastPlayed(guest), (
+        gameId: 'hexa-fit',
+        levelId: 'hexa-fit-002',
+      ));
+      expect(
+        await repository.hasSaved(
+          ProgressOwner.account('user-alice'),
+          'hexa-fit',
+        ),
+        isFalse,
+      );
     });
   });
 
@@ -210,8 +267,8 @@ void main() {
       () async {
         final repository = api.savedGames;
 
-        final saved = await repository.hasSaved('hexa-lines');
-        final lastPlayed = await repository.hasLastPlayed();
+        final saved = await repository.hasSaved(api.guest, 'hexa-lines');
+        final lastPlayed = await repository.hasLastPlayed(api.guest);
 
         expect(saved, isFalse);
         expect(lastPlayed, isFalse);
@@ -221,10 +278,10 @@ void main() {
     test('should_persist_the_saved_game_when_stored_in_sqlite', () async {
       const game = (gameId: 'hexa-lines', levelId: '', payload: '{"score":42}');
 
-      await api.savedGames.save(game);
+      await api.savedGames.save(api.guest, game);
 
-      expect(await api.savedGames.hasSaved('hexa-lines'), isTrue);
-      expect(await api.savedGames.load('hexa-lines'), game);
+      expect(await api.savedGames.hasSaved(api.guest, 'hexa-lines'), isTrue);
+      expect(await api.savedGames.load(api.guest, 'hexa-lines'), game);
     });
 
     test('should_keep_level_id_and_separate_saves_per_variant_when_multiple_games_are_saved', () async {
@@ -238,29 +295,66 @@ void main() {
         levelId: 'hexa-sort-003',
         payload: '{"moves":7}',
       );
-      await api.savedGames.save(fit);
+      await api.savedGames.save(api.guest, fit);
 
-      await api.savedGames.save(sort);
+      await api.savedGames.save(api.guest, sort);
 
-      expect(await api.savedGames.load('hexa-fit'), fit);
-      expect(await api.savedGames.load('hexa-sort'), sort);
+      expect(await api.savedGames.load(api.guest, 'hexa-fit'), fit);
+      expect(await api.savedGames.load(api.guest, 'hexa-sort'), sort);
     });
 
     test('should_persist_the_last_played_game_when_stored_in_sqlite', () async {
       const played = (gameId: 'hexa-fit', levelId: 'hexa-fit-003');
 
-      await api.savedGames.rememberLastPlayed(played);
+      await api.savedGames.rememberLastPlayed(api.guest, played);
 
-      expect(await api.savedGames.hasLastPlayed(), isTrue);
-      expect(await api.savedGames.lastPlayed(), played);
+      expect(await api.savedGames.hasLastPlayed(api.guest), isTrue);
+      expect(await api.savedGames.lastPlayed(api.guest), played);
     });
 
     test('should_forget_the_saved_game_when_it_is_discarded', () async {
       await api.givenASavedLinesGame();
 
-      await api.savedGames.discard('hexa-lines');
+      await api.savedGames.discard(api.guest, 'hexa-lines');
 
-      expect(await api.savedGames.hasSaved('hexa-lines'), isFalse);
+      expect(await api.savedGames.hasSaved(api.guest, 'hexa-lines'), isFalse);
+    });
+
+    test(
+      'should_keep_one_saved_game_per_owner_when_they_play_the_same_variant',
+      () async {
+        const mine = (gameId: 'hexa-lines', levelId: '', payload: 'mine');
+        const hers = (gameId: 'hexa-lines', levelId: '', payload: 'hers');
+        await api.savedGames.save(api.guest, mine);
+
+        await api.savedGames.save(api.alice, hers);
+
+        expect(await api.savedGames.load(api.guest, 'hexa-lines'), mine);
+        expect(await api.savedGames.load(api.alice, 'hexa-lines'), hers);
+      },
+    );
+
+    test(
+      'should_keep_the_other_owners_game_when_one_owner_discards_its_own',
+      () async {
+        await api.givenASavedLinesGame();
+
+        await api.savedGames.discard(api.alice, 'hexa-lines');
+
+        expect(await api.savedGames.hasSaved(api.guest, 'hexa-lines'), isTrue);
+      },
+    );
+
+    test('should_keep_one_last_played_game_per_owner_when_both_play', () async {
+      const mine = (gameId: 'hexa-lines', levelId: '');
+      await api.savedGames.rememberLastPlayed(api.guest, mine);
+
+      await api.savedGames.rememberLastPlayed(api.alice, (
+        gameId: 'hexa-merge',
+        levelId: '',
+      ));
+
+      expect(await api.savedGames.lastPlayed(api.guest), mine);
     });
   });
 

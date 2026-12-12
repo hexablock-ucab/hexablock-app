@@ -70,6 +70,7 @@ class ApplyMoveTestApi {
       savedGames,
       levels,
       registry,
+      player,
       sessions,
       startGame,
     );
@@ -140,6 +141,25 @@ class ApplyMoveTestApi {
   Future<StartResult> whenPlayerStarts(String gameId, {String levelId = ''}) =>
       startGame.execute(gameId, levelId, screenListener);
 
+  /// The account [userId] is signed in on the phone.
+  Future<void> givenSignedInAs(String userId) => sessionStore.keep(
+    AuthSession(
+      userId,
+      userId,
+      'token-$userId',
+      clock.now.add(const Duration(days: 1)),
+    ),
+  );
+
+  /// The player signed out, so the guest plays.
+  Future<void> givenSignedOut() => sessionStore.clear();
+
+  /// Whether the home screen offers a saved game of [gameId] to the player.
+  Future<bool> whenPlayerSeesASavedGame(String gameId) async =>
+      (await listGames.execute())
+          .singleWhere((game) => game.gameId == gameId)
+          .hasSavedGame;
+
   /// The player played [gameId] (at [levelId] for a level game) and left
   /// it, so a game that saves keeps its game in progress.
   Future<void> givenPlayedAndLeft(String gameId, {String levelId = ''}) async {
@@ -159,6 +179,24 @@ class ApplyMoveTestApi {
       [sessions.active.gameId, sessions.active.levelId],
       [gameId, levelId],
     );
+  }
+
+  /// Asserts that the account [userId] keeps a saved game of [gameId].
+  Future<void> thenTheSavedGameBelongsTo(String gameId, String userId) async {
+    final owner = ProgressOwner.account(userId);
+    expect(await savedGames.hasSaved(owner, gameId), isTrue);
+  }
+
+  /// Asserts that the account [userId] has no saved game of [gameId].
+  Future<void> thenHoldsNoSavedGame(String gameId, String userId) async {
+    final owner = ProgressOwner.account(userId);
+    expect(await savedGames.hasSaved(owner, gameId), isFalse);
+  }
+
+  /// Asserts that no cell of the active board holds a piece.
+  void thenTheBoardIsEmpty() {
+    final cells = sessions.active.view.board.cells;
+    expect(cells.every((cell) => cell.fills.isEmpty), isTrue);
   }
 
   /// Submits [intent] through [ApplyMoveUseCase].

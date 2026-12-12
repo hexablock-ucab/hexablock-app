@@ -78,17 +78,20 @@ void main() {
       ProgressMother.levelStars('hexa-fit', 'hexa-fit-002', 2),
     );
     await progress.save(guest, ProgressMother.endlessScore('hexa-lines', 420));
-    await savedGames.save((
+    await savedGames.save(guest, (
       gameId: 'hexa-fit',
       levelId: 'hexa-fit-002',
       payload: 'fit-state',
     ));
-    await savedGames.save((
+    await savedGames.save(guest, (
       gameId: 'hexa-lines',
       levelId: '',
       payload: 'state-1',
     ));
-    await savedGames.rememberLastPlayed((gameId: 'hexa-lines', levelId: ''));
+    await savedGames.rememberLastPlayed(guest, (
+      gameId: 'hexa-lines',
+      levelId: '',
+    ));
 
     final games = await ListGamesUseCase(
       registry,
