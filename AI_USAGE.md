@@ -936,6 +936,38 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** `dart format`, `flutter analyze --fatal-infos`, `node tool/run-tests.mjs`, `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, `node tool/class-model/generate.mjs --check`, on Flutter 3.47.8 in Docker. Frame-by-frame comparison at 390 only for the Sort transfer; the rest is checked by the timeline tests (see the task's remaining differences).
 - **Lessons:** Replaying the effects the engine already returns keeps every animation free of rules; when the engine knew more than it said (where a tile slid), saying it generically was enough. A timeline as a pure class (`frameAt(t)`) can be tested without pumping widgets.
 
+### 2026-12-12 — Ónix UI Block D, steps 14, 15, 17, 19 and 20: sheets, effects, reduced motion, haptics, symbols ([odd/tasks/0033-onix-block-d.md](odd/tasks/0033-onix-block-d.md))
+
+- **Author:** Eduard Velasco
+- **Tool / model:** Claude Code — Claude Opus 5.5
+- **Task:** Finish block D of §15 on `feat/onix-d` from where steps 9 to 13 left it, with the trays and stages of the four games as the prototype draws them.
+- **Prompt (verbatim, Spanish; written by Eduard's orchestrating Claude Code session on his instructions):**
+  > Background: HexaBlock app (Flutter) se entrega el lunes 14-12-2026. Valentina Maza dejó el bloque D de la interfaz Ónix (PR #59, rama feat/onix-d) hecho hasta el paso 13 y con el paso 14 empezado y sin probar en la rama wip/onix-d-step-14. Eduard Velasco (admin) pide terminar D y luego hacer el bloque E (prompt 6). Eduard no estará disponible durante horas: no te detengas a pedir aprobación; decide con la especificación y deja dudas escritas en el PR y la tarea ODD.
+  > >
+  > > Task: Lee C:\Users\Usuario\.claude\CLAUDE.md, el AGENTS.md del repo, C:\Users\Usuario\Documents\Proyectos\hexablock\hexablock-workspace\prompts\2026-12-10\UI-onix.md (seccion 'Prompt': las reglas de fidelidad al prototipo son obligatorias), C:\Users\Usuario\Documents\Proyectos\hexablock\hexablock-workspace\design\ESPECIFICACION-IMPLEMENTACION.md entera, el prototipo C:\Users\Usuario\Documents\Proyectos\hexablock\hexablock-workspace\design\2026-12-08-direcciones\claude\ronda-2.html y odd/tasks/0033-onix-block-d.md de la rama feat/onix-d (con su lista de diferencias pendientes).
+  > >
+  > > PARTE 1, terminar el BLOQUE D. Estas en un worktree propio de hexablock-app: no cambies la rama del checkout principal. Haz `git fetch origin`; revisa feat/onix-d y wip/onix-d-step-14 (el wip trae el paso 14 empezado y sin probar). Trabaja sobre feat/onix-d: integra el wip (cherry-pick o merge), haz que el paso 14 funcione y tenga pruebas, y completa los pasos 14 (hojas: pausa, como jugar, resultados al ganar/perder con estrellas escalonadas y puntos que cuentan, aviso), 15 (capa de efectos: particulas, orbes, '+N', rotulos como 'Combo x2'), 17 (movimiento reducido), 19 (haptica) y 20 (simbolos), mas lo que la tarea ODD marca pendiente y las diferencias que listo Valentina: comparar a 360 (no solo 390), Fit deshacer/rehacer con movimiento en linea recta, Merge anillo de fusiones de 256 o mas, y la BANDEJA de Hexa Sort: tres pilas sueltas sobre una bandeja redondeada, sin tarjetas de Material y del tamano de las piezas del tablero, como en el prototipo (6.4); idem bandejas de los demas juegos. Cada paso: commit rojo test(...) primero, un commit por paso, push a origin feat/onix-d tras cada paso (git push origin HEAD:feat/onix-d; si no es avance rapido, reconcilia con cuidado, nunca force push). Antes de cada push: flutter analyze --fatal-infos, dart format, pruebas y chequeos de tool/ (entorno Docker hb-flutter si es el del repo, como en la tarea 0033). Al cerrar D: marca T0 a T11 en la tarea ODD, actualiza el cuerpo del PR #59 (gh pr edit) con capturas lado a lado a 390 y 360 y la lista honesta de diferencias restantes, entrada de AI_USAGE.md con el prompt copiado tal cual.
+  > >
+  > > PARTE 2, BLOQUE E (pasos 18 y 16) solo cuando D este completo y su CI en verde: rama feat/onix-e desde origin/feat/onix-d (worktree propio), mismas reglas del prompt UI-onix.md con letra E y pasos 18 (sonido: recetas, archivos, AudioManager, creditos) y 16 (FR-70 en los dos requirements.md = tambien en hexablock-api, par de PR, y la pista a los 6 s); tarea ODD siguiente numero libre; PR en borrador con base feat/onix-d. Para FR-70 en la api usa un worktree aparte de hexablock-api desde origin/main y abre PR sin fusionar, con el mismo slug.
+  > >
+  > > REGLAS DURAS: git add con rutas concretas (nunca -A); nunca --no-verify ni LEFTHOOK_EXCLUDE ni debilitar CI/hooks/pruebas; no fuerces push; no apruebes ni fusiones ningun PR; no envies mensajes; no toques otras ramas ni otras sesiones. Si hay un fallo de red o de cupo, reintenta con espera y deja el estado en la tarea ODD y el PR. Resumen final corto: pasos hechos, diferencias, PRs y CI.
+  >
+  > Follow-ups: «Cuida el consumo sin bajar la calidad ni saltar pasos: recorta la salida de pruebas y analyze (tail o solo fallos), corre las pruebas afectadas mientras trabajas y la suite completa antes de cada commit, lee por rangos, sin subagentes, y capturas a escala reducida cuando alcance para comparar.»; «Decisión del usuario: deja las comparaciones cuadro por cuadro de las animaciones (no compiles en cámara lenta ni captures secuencias). Se mantienen las pruebas de tiempos y curvas y las capturas fijas a 390 y 360 contra el prototipo; las animaciones las revisará el usuario jugando en el teléfono. Anótalo en el documento de la tarea y en las diferencias pendientes del PR.»
+- **Result:** A red test before each step, then the implementation:
+  - Step 14: pause, how to play, results and notices on the Ónix sheets, with staggered stars and a score that counts.
+  - Stages and trays: `StageLayout` places each game like the prototype, with loose pieces on one rounded tray.
+  - Step 15: `StageEffects` draws particles, orbs and «+N»; each motion gives its moments as `MotionCue`s, and the HUD waits for the orbs.
+  - Step 17: the reduced column of table 8, with a widget test per game, and the screen change of `ui.pantalla`.
+  - Step 19: `GameFeedback` with one haptic per moment, off with «Vibración».
+  - Step 20: the color symbols on every tile of Lines and Fit, also off the board.
+- **Team modifications:** Pending review on the pull request; Eduard reviews the animations on the phone.
+- **Errors and corrections:**
+  - Flutter cuts animations to a twentieth with reduced motion, so the first version of every reduced time was never seen; a widget test caught it, the unit tests of the timelines could not.
+  - The combo label sat at the left of the stage; a side-by-side capture caught it.
+  - A commit message cites FR-57, which does not exist; the task document has the right requirements.
+- **Verification:** `dart format`, `flutter analyze --fatal-infos`, the checks of `tool/` and the whole test suite before each commit, on Flutter 3.47.8; fixed captures of the same boards in the app and the prototype at 390 × 844 and 360 × 640.
+- **Lessons:** Saving a game with the prototype's own board and opening it in the app made fair comparisons cheap. One list of moments per motion serves the effects, the vibration and, later, the sound.
+
 ### 2026-12-10 — Hexa Sort offers three stacks in a generic tray ([odd/tasks/0031-sort-three-stacks.md](odd/tasks/0031-sort-three-stacks.md))
 
 - **Author:** Valentina Maza
