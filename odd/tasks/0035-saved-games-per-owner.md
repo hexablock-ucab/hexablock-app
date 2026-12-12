@@ -2,7 +2,7 @@
 
 - **Status:** Verifying
 - **Owner:** Eduard Velasco
-- **Branch / PR:** `fix/saved-games-per-owner`
+- **Branch / PR:** `fix/saved-games-per-owner` · #61
 - **Requirements:** FR-11, FR-16, FR-19, NFR-02, C-24a, C-24c, C-25
 - **ADRs:** 0009 (amended: §6), 0007, 0010, 0012
 
