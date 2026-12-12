@@ -101,10 +101,19 @@ class AppTestApi {
 
   /// Preferences saved earlier in [language] with [theme].
   AppTestApi givenSavedPreferences({
-    required Language language,
+    Language language = Language.es,
     ThemeChoice theme = ThemeChoice.dark,
+    bool hapticsOn = true,
   }) {
-    _saved = Preferences(true, true, language, theme, false);
+    _saved = Preferences(
+      true,
+      true,
+      language,
+      theme,
+      false,
+      const {},
+      hapticsOn,
+    );
     return this;
   }
 
@@ -214,6 +223,7 @@ class AppTestApi {
 
   /// The player opens the app.
   Future<void> whenThePlayerStartsTheApp() async {
+    _listenToTheHaptics();
     rootBundle.clear();
     final saved = _newToTheGames
         ? _saved
@@ -635,6 +645,30 @@ class AppTestApi {
     await _tester.pump();
     await _pumpFor(after);
   }
+
+  final List<String> _felt = [];
+
+  void _listenToTheHaptics() {
+    _tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'HapticFeedback.vibrate') {
+          _felt.add('${call.arguments}'.split('.').last);
+        }
+        return null;
+      },
+    );
+  }
+
+  /// What the player felt until now is forgotten.
+  void givenThePhoneIsStill() => _felt.clear();
+
+  /// The player felt exactly [touches], in order.
+  void thenThePlayerFeels(List<String> touches) => expect(_felt, touches);
+
+  /// The last touches the player felt are [touches].
+  void thenThePlayerFeelsAtTheEnd(List<String> touches) =>
+      expect(_felt.skip(_felt.length - touches.length), touches);
 
   /// The held piece is drawn at the size it has over the board.
   void thenTheHeldPieceIsFullyLifted() {
