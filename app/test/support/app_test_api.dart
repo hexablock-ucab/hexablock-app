@@ -399,6 +399,20 @@ class AppTestApi {
     }
   }
 
+  /// [seconds] pass on the clock of the phone, which a test cannot fake: the
+  /// figure of the time counts with a [Stopwatch].
+  Future<void> whenSecondsPass(double seconds) async {
+    await _tester.runAsync(
+      () => Future<void>.delayed(
+        Duration(milliseconds: (seconds * 1000).round()),
+      ),
+    );
+    await _tester.pump(const Duration(seconds: 1));
+  }
+
+  /// The HUD shows the time [text].
+  void thenTheClockShows(String text) => expect(_statValue('hudTime'), text);
+
   /// The player touches the board, without a move.
   Future<void> whenThePlayerTouchesTheBoard() async {
     await _tester.tapAt(_tester.getCenter(find.byKey(ScreenKeys.board)));
