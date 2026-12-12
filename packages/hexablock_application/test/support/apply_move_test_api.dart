@@ -164,8 +164,26 @@ class ApplyMoveTestApi {
   /// it, so a game that saves keeps its game in progress.
   Future<void> givenPlayedAndLeft(String gameId, {String levelId = ''}) async {
     await startGame.execute(gameId, levelId, screenListener);
+    await _whenPlayerMakesAMove(gameId);
     await leaveGame.execute();
   }
+
+  Future<void> _whenPlayerMakesAMove(String gameId) async {
+    switch (gameId) {
+      case 'hexa-merge':
+        await whenPlayerSwipesUntilTilesMove();
+      case 'hexa-fit':
+        await whenPlayerActs(PlayerIntent.rotate(0));
+      default:
+        await whenPlayerActs(PlayerIntent.drop(0, [0, 0]));
+    }
+  }
+
+  /// The id of the game that Continue offers; empty when it offers none.
+  Future<String> whenPlayerSeesTheGameToContinue() async => [
+    for (final game in await listGames.execute())
+      if (game.isLastPlayed) game.gameId,
+  ].join();
 
   /// The player continues [gameId] and gets its [StartResult].
   Future<StartResult> whenPlayerContinues(String gameId) =>
@@ -341,8 +359,7 @@ class ApplyMoveTestApi {
   /// The game one piece from the end was paused, so saved, and resumed.
   Future<void> givenALinesGameOnePieceFromTheEndSaved() async {
     await givenALinesGameOnePieceFromTheEnd();
-    await pauseGame.execute();
-    resumeGame.execute();
+    await savedGames.save(sessions.owner, sessions.active.save());
   }
 
   /// The saved Hexa Lines game ended.

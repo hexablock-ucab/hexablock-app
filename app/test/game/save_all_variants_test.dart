@@ -92,6 +92,21 @@ void main() {
     },
   );
 
+  testWidgets('should_offer_nothing_to_continue_when_a_game_had_no_move', (
+    tester,
+  ) async {
+    final app = AppTestApi(tester).givenAFreshInstallation();
+    await app.whenThePlayerStartsTheApp();
+    await app.whenThePlayerOpensTheGame('hexa-lines');
+
+    await app.whenThePlayerPausesAndQuits();
+
+    app
+      ..thenTheHomeScreenIsShown()
+      ..thenContinueCardIsHidden();
+    await app.thenTheSavedBadgeIsHiddenFor('hexa-lines');
+  });
+
   testWidgets('should_save_the_game_when_the_browser_hides_the_app', (
     tester,
   ) async {

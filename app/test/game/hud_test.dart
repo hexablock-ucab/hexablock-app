@@ -196,6 +196,8 @@ void main() {
       final app = AppTestApi(tester).givenAPhoneOf(360, 640);
       await app.givenTheAppIsOpen();
       await app.whenThePlayerPlaysTheFirstLevelOf('hexa-lines');
+      await app.whenThePlayerPicksTrayPiece(0);
+      await app.whenThePlayerTapsTheMiddleOfTheBoard();
 
       await app.whenThePlayerTapsBackToHome();
 
