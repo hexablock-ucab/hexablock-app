@@ -397,7 +397,10 @@ void main() {
         final sortCells = sessions.active.view.board.cells;
         await applyMove.execute(PlayerIntent.drop(0, sortCells[0].position));
         await applyMove.execute(PlayerIntent.drop(1, sortCells[1].position));
-        final sortMovesBeforeLeave = sessions.active.view.stats;
+        final sortMovesBeforeLeave = [
+          for (final stat in sessions.active.view.stats)
+            (stat.labelKey, stat.value),
+        ];
         final sortTrayBeforeLeave = sessions.active.view.tray.single.cells;
         await leaveGame.execute();
 
@@ -441,7 +444,10 @@ void main() {
         final resumedSort = await continueGame.execute('hexa-sort', listener);
         expect(resumedSort.gameId, 'hexa-sort');
         expect(resumedSort.levelId, 'hexa-sort-001');
-        expect(resumedSort.view.stats, sortMovesBeforeLeave);
+        expect([
+          for (final stat in resumedSort.view.stats)
+            (stat.labelKey, stat.value),
+        ], sortMovesBeforeLeave);
         expect(resumedSort.view.tray.single.cells, sortTrayBeforeLeave);
         await leaveGame.execute();
 

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'account/account_screen.dart';
 import 'common/how_to_play.dart';
+import 'common/onix/sync_icon.dart';
 import 'common/pause_menu.dart';
 import 'game/game_screen.dart';
 import 'game/level_select_screen.dart';
@@ -31,6 +32,7 @@ class HexaBlockApp extends StatefulWidget {
     required this.renderer,
     required this.topology,
     this.renderers = const {},
+    this.previews = const {},
     this.levelSelectHints = const {},
     this.howTo = const {},
     this.timedGameIds = const {},
@@ -73,6 +75,9 @@ class HexaBlockApp extends StatefulWidget {
 
   /// The geometry of the board.
   final ITopology topology;
+
+  /// The thumbnail board of each game's home card, by game id (spec §6.2).
+  final Map<String, BoardView> previews;
 
   @override
   State<HexaBlockApp> createState() => _HexaBlockAppState();
@@ -164,9 +169,25 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
         showHowToFirst: !widget.settings.current.hasSeenHowTo(gameId),
         onHowToShown: () => unawaited(widget.settings.markHowToSeen(gameId)),
         onOpenSettings: () => unawaited(_openSettings()),
+        best: _bestScoreOf(gameId),
+        syncLook: () => syncLookOf(
+          signedIn: widget.home.account.isSignedIn,
+          syncing: widget.home.isSyncing,
+          status: widget.home.syncStatus,
+        ),
+        syncChanges: widget.home,
       ),
     );
     await widget.home.load();
+  }
+
+  int _bestScoreOf(String gameId) {
+    for (final game in widget.home.games) {
+      if (game.gameId == gameId) {
+        return game.best['score'] ?? 0;
+      }
+    }
+    return 0;
   }
 
   Future<void> _openGame(GameSummary game) async {
@@ -283,6 +304,11 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
         onOpenLeaderboard: widget.leaderboard == null
             ? null
             : () => unawaited(_openLeaderboard()),
+        previews: widget.previews,
+        renderers: {
+          for (final gameId in widget.previews.keys)
+            gameId: widget.renderers[gameId] ?? widget.renderer,
+        },
       ),
     );
   }

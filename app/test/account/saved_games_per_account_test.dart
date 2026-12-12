@@ -12,15 +12,15 @@ void main() {
       await app.whenThePlayerStartsTheApp();
       await app.whenThePlayerSignsInAs('alice@example.com');
       await app.whenThePlayerLeavesALinesGameHalfway();
-      app.thenTheSavedBadgeIsShownFor('hexa-lines');
+      await app.thenTheSavedBadgeIsShownFor('hexa-lines');
       await app.whenThePlayerSignsOut();
 
       await app.whenThePlayerSignsInAs('bob@example.com');
 
       app
         ..thenTheHomeScreenIsShown()
-        ..thenTheSavedBadgeIsHiddenFor('hexa-lines')
         ..thenContinueCardIsHidden();
+      await app.thenTheSavedBadgeIsHiddenFor('hexa-lines');
     },
   );
 
@@ -32,13 +32,12 @@ void main() {
       await app.whenThePlayerSignsInAs('alice@example.com');
       await app.whenThePlayerLeavesALinesGameHalfway();
       await app.whenThePlayerSignsOut();
-      app.thenTheSavedBadgeIsHiddenFor('hexa-lines');
+      await app.thenTheSavedBadgeIsHiddenFor('hexa-lines');
 
       await app.whenThePlayerSignsInAs('alice@example.com');
 
-      app
-        ..thenTheSavedBadgeIsShownFor('hexa-lines')
-        ..thenContinueCardIsShown();
+      app.thenContinueCardIsShown();
+      await app.thenTheSavedBadgeIsShownFor('hexa-lines');
     },
   );
 }

@@ -207,6 +207,9 @@ package "hexablock_application / ports/output" {
   interface IVariantPresenter<TMove, TState> << (►,#7E57C2) interface >> #ECE2F7
   interface IStateCodec<TState> << (►,#7E57C2) interface >> #ECE2F7
 }
+package "hexablock_adapters / variants" {
+  class HudFigure << (●,#2F6DB5) >> #DCEBFA
+}
 
 hide GameEngine members
 hide IGameFactory members
@@ -231,6 +234,7 @@ hide GameAssembler members
 hide IVariantPresenter members
 hide IStateCodec members
 hide SessionView members
+hide HudFigure members
 HexaMergeEngine ..> GameEngine : <<bind>>\n<TCell -> NumberTile, TMove -> MergeMove, TState -> MergeState>
 HexaMergeFactory ..|> IGameFactory : <TCell -> NumberTile, TMove -> MergeMove, TState -> MergeState>
 HexaMergeFactory --> "1" IRandomSource : random
@@ -273,6 +277,7 @@ HexaMergeModule --> "1" IVariantPresenter : presenter
 HexaMergeModule --> "1" IStateCodec : codec
 MergePresenter ..|> IVariantPresenter : <TMove -> MergeMove, TState -> MergeState>
 MergePresenter --> SessionView : creates >
+MergePresenter --> HudFigure : uses >
 MergeStateMapper ..|> IStateCodec : <TState -> MergeState>
 MergeStateMapper --> "1" ITopology : topology
 MergeStateMapper --> "1" IRandomSource : random

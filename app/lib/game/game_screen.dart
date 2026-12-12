@@ -8,14 +8,16 @@ import 'package:hexablock_engine/hexablock_engine.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../common/how_to_play.dart';
+import '../common/onix/onix_background.dart';
+import '../common/onix/sync_icon.dart';
 import '../common/pause_menu.dart';
 import '../l10n/app_strings.dart';
 import '../rendering/board_palette.dart';
 import '../rendering/board_renderer.dart';
 import '../screen_keys.dart';
 import '../theme/onix_motion.dart';
-import '../theme/onix_type.dart';
 import 'dragged_piece.dart';
+import 'game_hud.dart';
 
 /// The unified game screen for every registered variant (FR-03 to FR-08,
 /// FR-16, FR-17, FR-32, FR-41, FR-42, FIT-8, C-20, C-22).
@@ -40,6 +42,9 @@ class GameScreen extends StatefulWidget {
     this.showHowToFirst = false,
     this.onHowToShown,
     this.onOpenSettings,
+    this.best = 0,
+    this.syncLook,
+    this.syncChanges,
     super.key,
   });
 
@@ -83,6 +88,15 @@ class GameScreen extends StatefulWidget {
 
   /// Opens settings from the pause menu when provided.
   final VoidCallback? onOpenSettings;
+
+  /// The best score stored for this game, for the HUD's best figure.
+  final int best;
+
+  /// What the sync icon of the game bar shows now; a guest's when null.
+  final SyncLook Function()? syncLook;
+
+  /// Tells when [syncLook] may have changed.
+  final ViewModel? syncChanges;
 
   @override
   State<GameScreen> createState() => _GameScreenState();
@@ -175,6 +189,7 @@ class _GameScreenState extends State<GameScreen>
             }
           });
     widget.viewModel.addListener(_redraw);
+    widget.syncChanges?.addListener(_syncChanged);
     unawaited(_open());
   }
 
@@ -270,7 +285,14 @@ class _GameScreenState extends State<GameScreen>
     _returnController.dispose();
     _trayScroll.dispose();
     widget.viewModel.removeListener(_redraw);
+    widget.syncChanges?.removeListener(_syncChanged);
     super.dispose();
+  }
+
+  void _syncChanged() {
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   void _redraw() {
@@ -795,13 +817,39 @@ class _GameScreenState extends State<GameScreen>
     await widget.viewModel.apply(PlayerIntent.swipe(direction));
   }
 
-  String _title(AppStrings strings) {
-    final name = strings.text(widget.nameKey);
+  String _subtitle(AppStrings strings) {
     final level = _levelNumber;
-    if (level == null) {
-      return name;
-    }
-    return '$name · ${strings.text('levelNumber', {'level': level})}';
+    return level == null
+        ? strings.text('hudFreePlay')
+        : strings.text('hudLevel', {'n': level});
+  }
+
+  // The bar and the figures of the HUD (spec §6.3); the sync icon follows
+  // the player's sync while the game is open ([_syncChanged]).
+  Widget _hud(AppStrings strings, SessionView view) {
+    final playing = view.phase == PhaseKind.playing;
+    final bar = GameBar(
+      name: strings.text(widget.nameKey),
+      subtitle: _subtitle(strings),
+      sync: widget.syncLook?.call() ?? SyncLook.guest,
+      offersUndo: view.offersUndo,
+      offersRedo: view.offersRedo,
+      onBack: () => unawaited(_leaveAndPop()),
+      onUndo: view.canUndo ? widget.viewModel.undo : null,
+      onRedo: view.canRedo ? widget.viewModel.redo : null,
+      onPause: playing ? _pause : null,
+    );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        bar,
+        FiguresRow(
+          figures: view.stats,
+          seconds: math.max(_shownSeconds, view.elapsedSeconds),
+          best: widget.best,
+        ),
+      ],
+    );
   }
 
   BoardView _presentedBoard(BoardView board) {
@@ -828,21 +876,8 @@ class _GameScreenState extends State<GameScreen>
           unawaited(_leaveAndPop());
         }
       },
-      child: Scaffold(
+      child: OnixScaffold(
         key: ScreenKeys.gameEntry,
-        appBar: AppBar(
-          title: Text(_title(strings)),
-          actions: [
-            if (widget.howTo case final howTo?) HowToPlayButton(howTo),
-            if (view != null && view.phase == PhaseKind.playing)
-              IconButton(
-                key: ScreenKeys.pauseButton,
-                tooltip: strings.text('actionPause'),
-                onPressed: _pause,
-                icon: const Icon(Icons.pause),
-              ),
-          ],
-        ),
         body: view == null
             ? const SizedBox.shrink()
             : _body(context, strings, view),
@@ -856,13 +891,10 @@ class _GameScreenState extends State<GameScreen>
     final palette = BoardPalette.of(context);
     final tray = view.tray;
     final selected = _pickedSlot(tray);
-    final showTimer =
-        (widget.howTo?.stopsClock ?? false) || view.elapsedSeconds > 0;
-    final showControls =
+    final showRotate =
         view.phase == PhaseKind.playing &&
-        (view.canUndo ||
-            view.canRedo ||
-            (_picksPieces(view) && tray.any((p) => !p.isPlaced)));
+        selected != null &&
+        view.trayUse == TrayUse.pickAndRotate;
     final noticeKey = widget.viewModel.noticeKey;
     final showRotateButtons = view.trayUse == TrayUse.pickAndRotate;
     final hint = view.hintKeys.map(strings.text).join(' · ');
@@ -901,53 +933,19 @@ class _GameScreenState extends State<GameScreen>
           children: [
             Column(
               children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  child: Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: 24,
-                    runSpacing: 8,
-                    children: [
-                      for (final stat in view.stats)
-                        _Stat(strings.text(stat.labelKey), stat.value),
-                      if (showTimer)
-                        _Stat(
-                          strings.text('statTime'),
-                          _clock(math.max(_shownSeconds, view.elapsedSeconds)),
-                        ),
-                    ],
-                  ),
-                ),
-                if (showControls)
+                _hud(strings, view),
+                if (showRotate)
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       IconButton(
-                        key: ScreenKeys.undoButton,
-                        tooltip: strings.text('actionUndo'),
-                        onPressed: view.canUndo ? widget.viewModel.undo : null,
-                        icon: const Icon(Icons.undo),
-                      ),
-                      IconButton(
-                        key: ScreenKeys.redoButton,
-                        tooltip: strings.text('actionRedo'),
-                        onPressed: view.canRedo ? widget.viewModel.redo : null,
-                        icon: const Icon(Icons.redo),
-                      ),
-                      if (selected != null && showRotateButtons)
-                        IconButton(
-                          key: ScreenKeys.rotateButton,
-                          tooltip: strings.text('actionRotate'),
-                          onPressed: () => unawaited(
-                            widget.viewModel.apply(
-                              PlayerIntent.rotate(selected),
-                            ),
-                          ),
-                          icon: const Icon(Icons.rotate_right),
+                        key: ScreenKeys.rotateButton,
+                        tooltip: strings.text('actionRotate'),
+                        onPressed: () => unawaited(
+                          widget.viewModel.apply(PlayerIntent.rotate(selected)),
                         ),
+                        icon: const Icon(Icons.rotate_right),
+                      ),
                     ],
                   ),
                 if (noticeKey.isNotEmpty)
@@ -1180,9 +1178,6 @@ class _GameScreenState extends State<GameScreen>
       ),
     );
   }
-
-  static String _clock(int seconds) =>
-      '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
 }
 
 /// The end-of-game panel: title, stars or new-record badge, and next actions
@@ -1290,30 +1285,6 @@ class _ResultPanel extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _Stat extends StatelessWidget {
-  const _Stat(this.label, this.value);
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(label, style: theme.textTheme.labelMedium),
-        Text(
-          value,
-          style: OnixType.hudFigure.copyWith(
-            color: theme.colorScheme.onSurface,
-          ),
-        ),
-      ],
     );
   }
 }

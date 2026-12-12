@@ -3489,6 +3489,24 @@
           "kind": "factory"
         },
         {
+          "name": "offersUndo",
+          "parameters": [],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "offersRedo",
+          "parameters": [],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
           "name": "canUndo",
           "parameters": [],
           "returns": "bool",
@@ -7047,6 +7065,24 @@
           "kind": "query"
         },
         {
+          "name": "parMoves",
+          "parameters": [],
+          "returns": "int",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "parSeconds",
+          "parameters": [],
+          "returns": "int",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
           "name": "starsFor",
           "parameters": [
             {
@@ -9124,6 +9160,29 @@
           "kind": "query"
         },
         {
+          "name": "goal",
+          "parameters": [],
+          "returns": "int",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "movesFor",
+          "parameters": [
+            {
+              "name": "stars",
+              "type": "int"
+            }
+          ],
+          "returns": "int",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
           "name": "isGoalMet",
           "parameters": [
             {
@@ -9243,7 +9302,7 @@
         "C-32"
       ],
       "invariant": "radius >= 1; goal >= 1; 0 <= seed <= 2^32 - 1; at least 2 colors, none repeated; S1: 1 <= minStackSize <= maxStackSize <= 9; S2: firstThreshold > secondThreshold >= 1.",
-      "summary": "A Hexa Sort level, an entity: its identity is the id of its header. It protects its own rules: its library-private constructor checks the board, the goal, the tray (S1) and the thresholds (S2) and raises InvalidValueError with the code. emptyBoard() builds the empty board of its radius in its topology; trayFrom(random) answers the tray every player gets (SORT-6): a SeededPieceSource seeded with the level's own seed (random.seeded(seed)) over a StackRecipe of its colors and sizes, so they never leave the level; isGoalMet(goals) is the win of FR-54; starsFor(moves) is SORT-7: 1 + one per threshold the moves are within."
+      "summary": "A Hexa Sort level, an entity: its identity is the id of its header. It protects its own rules: its library-private constructor checks the board, the goal, the tray (S1) and the thresholds (S2) and raises InvalidValueError with the code. emptyBoard() builds the empty board of its radius in its topology; trayFrom(random) answers the tray every player gets (SORT-6): a SeededPieceSource seeded with the level's own seed (random.seeded(seed)) over a StackRecipe of its colors and sizes, so they never leave the level; isGoalMet(goals) is the win of FR-54; starsFor(moves) is SORT-7: 1 + one per threshold the moves are within. movesFor answers no limit (null in Dart) for one star."
     },
     {
       "name": "SortLevelBuilder",
@@ -18243,6 +18302,18 @@
           "type": "List<String>",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "offersUndo",
+          "type": "bool",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "offersRedo",
+          "type": "bool",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -18288,6 +18359,14 @@
             {
               "name": "hintKeys",
               "type": "List<String>"
+            },
+            {
+              "name": "offersUndo",
+              "type": "bool"
+            },
+            {
+              "name": "offersRedo",
+              "type": "bool"
             }
           ],
           "returns": null,
@@ -18352,6 +18431,24 @@
         },
         {
           "name": "canRedo",
+          "parameters": [],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "offersUndo",
+          "parameters": [],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "offersRedo",
           "parameters": [],
           "returns": "bool",
           "visibility": "public",
@@ -24716,6 +24813,12 @@
           "multiplicity": "1",
           "role": "topology",
           "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "HudFigure",
+          "targetType": "HudFigure",
+          "label": "uses"
         }
       ],
       "patterns": [
@@ -25511,6 +25614,12 @@
           "type": "ITopology",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "level",
+          "type": "FitLevel",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -25527,6 +25636,20 @@
           "static": false,
           "abstract": false,
           "kind": "constructor"
+        },
+        {
+          "name": "forLevel",
+          "parameters": [
+            {
+              "name": "level",
+              "type": "FitLevel"
+            }
+          ],
+          "returns": "FitPresenter",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "factory"
         },
         {
           "name": "understands",
@@ -25631,6 +25754,18 @@
           "multiplicity": "1",
           "role": "topology",
           "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "FitLevel",
+          "targetType": "FitLevel",
+          "label": "reads"
+        },
+        {
+          "type": "association",
+          "target": "HudFigure",
+          "targetType": "HudFigure",
+          "label": "uses"
         }
       ],
       "patterns": [
@@ -25648,7 +25783,7 @@
         "FIT-8"
       ],
       "invariant": null,
-      "summary": "Hexa Fit: understands drop (PlaceFitPiece for a free piece, RelocateFitPiece for a placed piece), lift (RemoveFitPiece of the piece at that cell) and rotate (RotateFitPiece by signed steps); presents covered cells by piece, all level pieces in their current orientation (placed ones marked isPlaced) and the moves. The middle of a piece is found on the ITopology it receives (C-31)."
+      "summary": "Hexa Fit: understands drop (PlaceFitPiece for a free piece, RelocateFitPiece for a placed piece), lift (RemoveFitPiece of the piece at that cell) and rotate (RotateFitPiece by signed steps); presents covered cells by piece, all level pieces in their current orientation (placed ones marked isPlaced) and the moves. The middle of a piece is found on the ITopology it receives (C-31). The level is absent until forLevel gives one."
     },
     {
       "name": "FitLevelMapper",
@@ -26155,6 +26290,152 @@
       "summary": "SortState ⇄ saved-game payload (JSON with board stacks, the three tray slots (a list of stacks or null), goals, moves, score and seeded generator cursor). decode restores the seeded source via source.restoredAt(cursor). decode refuses a payload without \"tray\", such as one saved with one offered stack, with InvalidValueError (check sort-state)."
     },
     {
+      "name": "HudFigure",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "adapters",
+      "port": null,
+      "package": "hexablock_adapters",
+      "folder": "variants",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "plain",
+          "parameters": [
+            {
+              "name": "labelKey",
+              "type": "String"
+            },
+            {
+              "name": "value",
+              "type": "Object"
+            },
+            {
+              "name": "noteKey",
+              "type": "String"
+            },
+            {
+              "name": "noteArgs",
+              "type": "Map<String, Object>"
+            }
+          ],
+          "returns": "StatLine",
+          "visibility": "public",
+          "static": true,
+          "abstract": false,
+          "kind": "factory"
+        },
+        {
+          "name": "goal",
+          "parameters": [
+            {
+              "name": "labelKey",
+              "type": "String"
+            },
+            {
+              "name": "done",
+              "type": "int"
+            },
+            {
+              "name": "goal",
+              "type": "int"
+            }
+          ],
+          "returns": "StatLine",
+          "visibility": "public",
+          "static": true,
+          "abstract": false,
+          "kind": "factory"
+        },
+        {
+          "name": "stars",
+          "parameters": [
+            {
+              "name": "labelKey",
+              "type": "String"
+            },
+            {
+              "name": "inPlay",
+              "type": "int"
+            },
+            {
+              "name": "clockLimit",
+              "type": "int"
+            }
+          ],
+          "returns": "StatLine",
+          "visibility": "public",
+          "static": true,
+          "abstract": false,
+          "kind": "factory"
+        },
+        {
+          "name": "clock",
+          "parameters": [
+            {
+              "name": "labelKey",
+              "type": "String"
+            },
+            {
+              "name": "noteKey",
+              "type": "String"
+            },
+            {
+              "name": "noteArgs",
+              "type": "Map<String, Object>"
+            }
+          ],
+          "returns": "StatLine",
+          "visibility": "public",
+          "static": true,
+          "abstract": false,
+          "kind": "factory"
+        },
+        {
+          "name": "best",
+          "parameters": [
+            {
+              "name": "labelKey",
+              "type": "String"
+            },
+            {
+              "name": "score",
+              "type": "int"
+            }
+          ],
+          "returns": "StatLine",
+          "visibility": "public",
+          "static": true,
+          "abstract": false,
+          "kind": "factory"
+        },
+        {
+          "name": "time",
+          "parameters": [
+            {
+              "name": "seconds",
+              "type": "int"
+            }
+          ],
+          "returns": "String",
+          "visibility": "public",
+          "static": true,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [],
+      "patterns": [],
+      "traces": [
+        "C-20"
+      ],
+      "invariant": null,
+      "summary": "Builds the figures of the HUD (spec 6.3) that the presenters declare: one static factory per FigureShape, and the m:ss of a time."
+    },
+    {
       "name": "SortPresenter",
       "kind": "class",
       "stereotypes": [],
@@ -26164,7 +26445,14 @@
       "folder": "variants/hexa_sort",
       "scope": "hexa-sort",
       "typeParameters": [],
-      "attributes": [],
+      "attributes": [
+        {
+          "name": "level",
+          "type": "SortLevel",
+          "visibility": "private",
+          "static": false
+        }
+      ],
       "operations": [
         {
           "name": "SortPresenter",
@@ -26174,6 +26462,20 @@
           "static": false,
           "abstract": false,
           "kind": "constructor"
+        },
+        {
+          "name": "forLevel",
+          "parameters": [
+            {
+              "name": "level",
+              "type": "SortLevel"
+            }
+          ],
+          "returns": "SortPresenter",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "factory"
         },
         {
           "name": "understands",
@@ -26269,6 +26571,18 @@
           "target": "SessionView",
           "targetType": "SessionView",
           "label": "creates"
+        },
+        {
+          "type": "association",
+          "target": "SortLevel",
+          "targetType": "SortLevel",
+          "label": "reads"
+        },
+        {
+          "type": "association",
+          "target": "HudFigure",
+          "targetType": "HudFigure",
+          "label": "uses"
         }
       ],
       "patterns": [
@@ -26284,7 +26598,7 @@
         "SORT-6"
       ],
       "invariant": null,
-      "summary": "Hexa Sort: understands a drop, which becomes a SortMove of that slot and cell; presents the stacks as fills bottom to top, each offered stack as a tray piece of one cell that carries all its tiles, goals and moves. Its tray is pick, with the hint sortDragStack; it tells no notice."
+      "summary": "Hexa Sort: understands a drop, which becomes a SortMove of that slot and cell; presents the stacks as fills bottom to top, each offered stack as a tray piece of one cell that carries all its tiles, and the blocks, score and moves; with its level (forLevel) the blocks read against the goal, the moves tell the next star limit and the stars in play are shown. Its tray is pick, with the hint sortDragStack; it tells no notice. The level is absent until forLevel gives one."
     },
     {
       "name": "SortLevelMapper",
@@ -26806,6 +27120,12 @@
           "target": "SessionView",
           "targetType": "SessionView",
           "label": "creates"
+        },
+        {
+          "type": "association",
+          "target": "HudFigure",
+          "targetType": "HudFigure",
+          "label": "uses"
         }
       ],
       "patterns": [
@@ -29122,6 +29442,34 @@
       "summary": "The Main component (Martin, ch. 26): creates every object with a single scope (the topology registry with HexTopology, the Mulberry32 generator, the clock, the variant registry, SessionManager, CurrentPlayer, AudioManager with the sound entries of every variant, the database, the repositories, gateways and use cases), loads the Lines catalog (AssetLinesCatalog), picks the board renderer of the registered topology, registers the four variant modules with their configuration (radius, target, odds, catalog), wires the view models and starts the SyncController. The only place that names the variants, the topologies and the generator."
     },
     {
+      "name": "FigureShape",
+      "kind": "enum",
+      "stereotypes": [],
+      "layer": "application",
+      "port": null,
+      "package": "hexablock_application",
+      "folder": "session",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [],
+      "literals": [
+        "plain",
+        "goal",
+        "stars",
+        "clock",
+        "best"
+      ],
+      "relations": [],
+      "patterns": [],
+      "traces": [
+        "C-20",
+        "FR-03"
+      ],
+      "invariant": null,
+      "summary": "How the game screen draws one figure of the HUD (spec 6.3): as text, against a goal with segments, as three stars still in play, as the clock, or as the best score. The presenter of each variant picks it, so the screen never asks which game it shows."
+    },
+    {
       "name": "TrayUse",
       "kind": "enum",
       "stereotypes": [],
@@ -30451,13 +30799,13 @@
     },
     {
       "name": "StatLine",
-      "fields": "({String labelKey, String value})",
+      "fields": "({String labelKey, String value, FigureShape shape, int total, int clockLimit, String noteKey, Map<String, Object> noteArgs})",
       "layer": "application",
       "package": "hexablock_application",
       "folder": "session",
       "scope": "generic",
-      "checkedBy": "the presenter that builds the view",
-      "summary": "One statistic of the game screen: the translation key of its label and its value as text.",
+      "checkedBy": "the presenter that builds the view, through HudFigure",
+      "summary": "One figure of the HUD (spec 6.3): the translation key of its label, its value as text, its shape, the total of a goal, the clock seconds after which a stars figure loses one star (0 for none) and the note under it (a translation key and its values; an empty key for none).",
       "traces": [
         "C-20"
       ]

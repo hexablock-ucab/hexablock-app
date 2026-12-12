@@ -2,14 +2,15 @@ import 'package:hexablock_application/hexablock_application.dart';
 import 'package:hexablock_engine/hexablock_engine.dart';
 
 import '../drop_anchor.dart';
+import '../hud_figure.dart';
 
 /// Hexa Lines for the game screen (C-20, FR-32, FR-34).
 ///
 /// A drop becomes a [LinesMove] on the tray piece of that slot, with the
 /// middle of the piece on the cell the player chose ([dropAnchor]). Occupied
 /// cells are presented by color name, the pieces still in the tray with
-/// their slot, cells and color name, and the score and the streak as
-/// statistics. The middle of a piece is found on the [ITopology] it
+/// their slot, cells and color name, and the score, the best score and the
+/// streak as the figures of the HUD. The middle of a piece is found on the [ITopology] it
 /// receives (C-31).
 class LinesPresenter implements IVariantPresenter<LinesMove, LinesState> {
   /// The presenter on the board geometry [topology]; it holds no state.
@@ -51,8 +52,9 @@ class LinesPresenter implements IVariantPresenter<LinesMove, LinesState> {
           ], entry.value.color.name),
       ],
       [
-        (labelKey: 'statScore', value: '${state.score}'),
-        (labelKey: 'statStreak', value: '${state.streak}'),
+        HudFigure.plain('hudScore', state.score),
+        HudFigure.best('hudBest', state.score),
+        HudFigure.plain('hudStreak', _streak(state.streak)),
       ],
       phase,
       false,
@@ -67,6 +69,9 @@ class LinesPresenter implements IVariantPresenter<LinesMove, LinesState> {
   @override
   Notice noticeOf(List<GameEvent> events, LinesState state) =>
       (key: '', args: const {});
+
+  // A streak counts from its second clearing move (spec §6.3).
+  static String _streak(int streak) => streak >= 2 ? '×$streak' : '—';
 
   static List<int> _numbers(Coordinate at) => [
     for (var i = 0; i < at.dimension; i++) at.component(i),

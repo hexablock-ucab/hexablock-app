@@ -49,7 +49,7 @@ void main() {
       );
 
       app
-        ..thenTheStatIsNot('statScore', '0')
+        ..thenTheStatIsNot('hudScore', '0')
         ..thenTrayPieceIsShown(0)
         ..thenTrayPieceIsShown(1)
         ..thenTrayPieceIsShown(2);
@@ -76,7 +76,7 @@ void main() {
       app
         ..thenDraggedPieceOverlayIsGone()
         ..thenTrayPieceIsShown(0)
-        ..thenTheStatShows('statScore', '0');
+        ..thenTheStatShows('hudScore', '0');
     },
   );
 
@@ -104,7 +104,7 @@ void main() {
 
       app
         ..thenDraggedPieceOverlayIsGone()
-        ..thenTheStatShows('statMoves', '1')
+        ..thenTheStatShows('hudMoves', '1')
         ..thenPieceRotationIsEnabled(1);
     },
   );
@@ -134,7 +134,7 @@ void main() {
       );
 
       app
-        ..thenTheStatShows('statMoves', '3')
+        ..thenTheStatShows('hudMoves', '3')
         ..thenTrayPieceIsShown(0)
         ..thenTrayPieceIsShown(1)
         ..thenPieceRotationIsDisabled(0)
@@ -164,18 +164,18 @@ void main() {
         pieceCells: _fitLevel1Piece0,
       );
       app
-        ..thenTheStatShows('statMoves', '2')
+        ..thenTheStatShows('hudMoves', '2')
         ..thenPieceRotationIsDisabled(0);
 
       await app.whenThePlayerTapsUndo();
       app
-        ..thenTheStatShows('statMoves', '2')
+        ..thenTheStatShows('hudMoves', '2')
         ..thenPieceRotationIsDisabled(0)
         ..thenRedoIsEnabled();
 
       await app.whenThePlayerTapsRedo();
       app
-        ..thenTheStatShows('statMoves', '2')
+        ..thenTheStatShows('hudMoves', '2')
         ..thenPieceRotationIsDisabled(0);
     },
   );
@@ -203,7 +203,7 @@ void main() {
 
       app
         ..thenDraggedPieceOverlayIsGone()
-        ..thenTheStatShows('statMoves', '1')
+        ..thenTheStatShows('hudMoves', '1')
         ..thenPieceRotationIsDisabled(0);
     },
   );
@@ -229,7 +229,7 @@ void main() {
       );
 
       app
-        ..thenTheStatShows('statMoves', '2')
+        ..thenTheStatShows('hudMoves', '2')
         ..thenPieceRotationIsEnabled(0);
     },
   );
@@ -254,7 +254,7 @@ void main() {
       ], figure: _fitLevel1Figure);
 
       app
-        ..thenTheStatShows('statMoves', '2')
+        ..thenTheStatShows('hudMoves', '2')
         ..thenPieceRotationIsEnabled(0);
     },
   );
@@ -281,7 +281,7 @@ void main() {
 
       app
         ..thenDraggedPieceOverlayIsGone()
-        ..thenTheStatShows('statMoves', '1')
+        ..thenTheStatShows('hudMoves', '1')
         ..thenPieceRotationIsDisabled(0);
     },
   );
@@ -307,7 +307,7 @@ void main() {
         pieceCells: _fitLevel1Piece0,
       );
 
-      app.thenTheStatShows('statMoves', '2');
+      app.thenTheStatShows('hudMoves', '2');
     },
   );
 }

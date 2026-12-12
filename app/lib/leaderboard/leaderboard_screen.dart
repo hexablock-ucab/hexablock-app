@@ -4,6 +4,7 @@ import 'package:hexablock_adapters/hexablock_adapters.dart';
 import 'package:hexablock_application/hexablock_application.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../common/onix/onix_background.dart';
 import '../l10n/app_strings.dart';
 import '../screen_keys.dart';
 import '../theme/hexablock_theme.dart';
@@ -78,7 +79,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     final vm = widget.viewModel;
     final showTimeColumn = widget.timedGameIds.contains(vm.gameId);
 
-    return Scaffold(
+    return OnixScaffold(
       key: ScreenKeys.leaderboard,
       appBar: AppBar(title: Text(strings.text('leaderboardTitle'))),
       body: SafeArea(

@@ -1,12 +1,24 @@
 import 'package:hexablock_engine/hexablock_engine.dart';
 
 import 'board_view.dart';
+import 'figure_shape.dart';
 import 'piece_view.dart';
 import 'tray_use.dart';
 
-/// One statistic of the game screen: the translation key of its label and
-/// its value as text.
-typedef StatLine = ({String labelKey, String value});
+/// One figure of the HUD (spec §6.3): the translation key of its label, its
+/// value as text, how it is drawn, the [total] of a goal, the [clockLimit]
+/// (seconds) after which a stars figure loses one star (0 for none), and
+/// the note under it as a translation key and its values (an empty key
+/// for none).
+typedef StatLine = ({
+  String labelKey,
+  String value,
+  FigureShape shape,
+  int total,
+  int clockLimit,
+  String noteKey,
+  Map<String, Object> noteArgs,
+});
 
 /// Everything the game screen draws, the same for every variant (C-20,
 /// C-22, FR-03, FIT-6). The screen only obeys.
@@ -22,17 +34,19 @@ class SessionView {
     bool canRedo,
     int elapsedSeconds,
     TrayUse trayUse,
-    List<String> hintKeys,
-  ) : _board = board,
-      _tray = List.unmodifiable(tray),
-      _stats = List.unmodifiable(stats),
-      _phase = phase,
-      _boardHidden = boardHidden,
-      _canUndo = canUndo,
-      _canRedo = canRedo,
-      _elapsedSeconds = elapsedSeconds,
-      _trayUse = trayUse,
-      _hintKeys = List.unmodifiable(hintKeys);
+    List<String> hintKeys, {
+    this._offersUndo = false,
+    this._offersRedo = false,
+  }) : _board = board,
+       _tray = List.unmodifiable(tray),
+       _stats = List.unmodifiable(stats),
+       _phase = phase,
+       _boardHidden = boardHidden,
+       _canUndo = canUndo,
+       _canRedo = canRedo,
+       _elapsedSeconds = elapsedSeconds,
+       _trayUse = trayUse,
+       _hintKeys = List.unmodifiable(hintKeys);
 
   final BoardView _board;
   final List<PieceView> _tray;
@@ -44,6 +58,8 @@ class SessionView {
   final int _elapsedSeconds;
   final TrayUse _trayUse;
   final List<String> _hintKeys;
+  final bool _offersUndo;
+  final bool _offersRedo;
 
   /// The board.
   BoardView get board => _board;
@@ -65,6 +81,13 @@ class SessionView {
 
   /// Whether redo can run.
   bool get canRedo => _canRedo;
+
+  /// Whether the game offers undo at all; the button shows, disabled while
+  /// [canUndo] is false.
+  bool get offersUndo => _offersUndo;
+
+  /// Whether the game offers redo at all.
+  bool get offersRedo => _offersRedo;
 
   /// The seconds of a timed game.
   int get elapsedSeconds => _elapsedSeconds;

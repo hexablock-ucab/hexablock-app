@@ -50,6 +50,8 @@ package "hexablock_engine / variants/hexa_fit" {
     ~FitLevel(header : LevelHeader, topology : ITopology, figure : Shape, pieces : List<FitPiece>, parMoves : int, parSeconds : int) {exception InvalidValueError}
     +emptyBoard() : Board<int>
     +pieceSource() : IPieceSource<FitPiece>
+    +parMoves() : int
+    +parSeconds() : int
     +starsFor(moves : int, seconds : int) : int
     +operator ==(other : Object) : bool
     +hashCode() : int
@@ -200,8 +202,10 @@ package "hexablock_adapters / variants/hexa_fit" {
     +decode(payload : String) : FitState {exception InvalidValueError}
   }
   class FitPresenter << (●,#2F6DB5) >> #DCEBFA {
+    -level : FitLevel
     --
     +FitPresenter(topology : ITopology)
+    +forLevel(level : FitLevel) : FitPresenter
     +understands(intent : PlayerIntent) : bool
     +toMove(intent : PlayerIntent, state : FitState) : FitMove
     +present(state : FitState, phase : PhaseKind) : SessionView
@@ -257,6 +261,9 @@ package "hexablock_application / ports/output" {
   interface IVariantPresenter<TMove, TState> << (►,#7E57C2) interface >> #ECE2F7
   interface IStateCodec<TState> << (►,#7E57C2) interface >> #ECE2F7
 }
+package "hexablock_adapters / variants" {
+  class HudFigure << (●,#2F6DB5) >> #DCEBFA
+}
 package "hexablock_adapters / levels" {
   class LevelMapper << (●,#2F6DB5) Mapper >> #DCEBFA
   class JsonFields << (●,#2F6DB5) >> #DCEBFA
@@ -283,6 +290,7 @@ hide GameAssembler members
 hide IVariantPresenter members
 hide IStateCodec members
 hide SessionView members
+hide HudFigure members
 hide LevelMapper members
 hide JsonFields members
 HexaFitEngine ..> GameEngine : <<bind>>\n<TCell -> int, TMove -> FitMove, TState -> FitState>
@@ -334,6 +342,8 @@ FitSessionCodec --> "1" HexaFitFactory : factory
 FitPresenter ..|> IVariantPresenter : <TMove -> FitMove, TState -> FitState>
 FitPresenter --> SessionView : creates >
 FitPresenter --> "1" ITopology : topology
+FitPresenter --> FitLevel : reads >
+FitPresenter --> HudFigure : uses >
 FitLevelMapper --> "1" TopologyRegistry : topologies
 FitLevelMapper --> "1" LevelMapper : levels
 FitLevelMapper --> FitLevelBuilder : creates >

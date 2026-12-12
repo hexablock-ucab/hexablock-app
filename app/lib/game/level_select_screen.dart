@@ -6,6 +6,7 @@ import 'package:hexablock_application/hexablock_application.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../common/how_to_play.dart';
+import '../common/onix/onix_background.dart';
 import '../l10n/app_strings.dart';
 import '../screen_keys.dart';
 
@@ -76,7 +77,7 @@ class _LevelSelectScreenState extends State<LevelSelectScreen> {
     final colors = theme.colorScheme;
     final levels = widget.viewModel.levels;
     final savedLevel = widget.viewModel.savedLevel;
-    return Scaffold(
+    return OnixScaffold(
       key: ScreenKeys.levelSelect,
       appBar: AppBar(
         title: Text(strings.text(widget.nameKey)),

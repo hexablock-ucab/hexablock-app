@@ -15,7 +15,7 @@ package "app (frameworks)" as app #E6E9ED {
   }
 }
 package "hexablock_adapters (adapters)" as hexablock_adapters #E3EEFB {
-  package "generic\n32 classes" as hexablock_adapters_generic #E3EEFB {
+  package "generic\n33 classes" as hexablock_adapters_generic #E3EEFB {
   }
   package "hexa-lines\n4 classes" as hexablock_adapters_hexa_lines #E3EEFB {
   }
@@ -27,7 +27,7 @@ package "hexablock_adapters (adapters)" as hexablock_adapters #E3EEFB {
   }
 }
 package "hexablock_application (application)" as hexablock_application #EFE6FA {
-  package "generic\n85 classes" as hexablock_application_generic #EFE6FA {
+  package "generic\n86 classes" as hexablock_application_generic #EFE6FA {
   }
 }
 package "hexablock_engine (domain)" as hexablock_engine #FFF4C2 {
@@ -64,6 +64,7 @@ hexablock_adapters_hexa_lines ..> hexablock_adapters_generic
 hexablock_adapters_hexa_lines ..> hexablock_application_generic
 hexablock_adapters_hexa_lines ..> hexablock_engine_generic
 hexablock_adapters_hexa_lines ..> hexablock_engine_hexa_lines
+hexablock_adapters_hexa_merge ..> hexablock_adapters_generic
 hexablock_adapters_hexa_merge ..> hexablock_application_generic
 hexablock_adapters_hexa_merge ..> hexablock_engine_generic
 hexablock_adapters_hexa_merge ..> hexablock_engine_hexa_merge
