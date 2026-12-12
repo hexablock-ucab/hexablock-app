@@ -32,11 +32,15 @@ class AudioManager implements IGameAudio {
     );
   }
 
-  /// Stops the music while the app is hidden, so it never sounds from the
-  /// background.
-  void appHidden() => _switchMusic(() => _inForeground = false);
+  /// Stops the music and the effects while the app is hidden, so nothing
+  /// sounds from the background nor waits for the app to come back.
+  void appHidden() {
+    _switchMusic(() => _inForeground = false);
+    _effects.silence();
+  }
 
-  /// Plays the music again when the app comes back, if it is on.
+  /// Plays the music again when the app comes back, if it is on, and lets
+  /// the effects sound.
   void appShown() => _switchMusic(() => _inForeground = true);
 
   void _switchMusic(void Function() change) {
@@ -54,7 +58,7 @@ class AudioManager implements IGameAudio {
 
   @override
   void play(String asset) {
-    if (_effectsOn) {
+    if (_effectsOn && _inForeground) {
       _effects.play(asset);
     }
   }

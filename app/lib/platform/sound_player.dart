@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 
+import '../theme/onix_motion.dart';
+
 /// The effects that `AudioManager` plays. It hides the audio package, so the
 /// manager is tested with a fake.
 abstract interface class IEffectsPlayer {
@@ -11,6 +13,9 @@ abstract interface class IEffectsPlayer {
 
   /// Plays [asset] once, over whatever is playing.
   void play(String asset);
+
+  /// Stops what plays and forgets what has not sounded yet.
+  void silence();
 }
 
 /// The music that `AudioManager` plays.
@@ -65,6 +70,12 @@ class AudioplayersEffectsPlayer implements IEffectsPlayer {
 
   final Map<String, List<Future<AudioPlayer>>> _voices = {};
   final Map<String, int> _turns = {};
+  int _silences = 0;
+
+  /// The players asked to play that have not started, and the ones that
+  /// started too late to be heard.
+  final Set<AudioPlayer> _starting = {};
+  final Set<AudioPlayer> _muted = {};
   Future<void> _loading = Future.value();
 
   /// The sounds of the last [prepare]: a load that waits its turn for a game
@@ -77,7 +88,12 @@ class AudioplayersEffectsPlayer implements IEffectsPlayer {
     for (final gone in _voices.keys.toSet().difference(assets)) {
       _turns.remove(gone);
       for (final voice in _voices.remove(gone)!) {
-        _quietly(voice.then((player) => player.dispose()));
+        _quietly(
+          voice.then((player) {
+            _muted.remove(player);
+            return player.dispose();
+          }),
+        );
       }
     }
     // One after another, so opening a game does not stall on them; one that
@@ -95,14 +111,52 @@ class AudioplayersEffectsPlayer implements IEffectsPlayer {
   void play(String asset) {
     final voices = _voices[asset];
     if (voices == null) {
-      _quietly(_addVoice(asset).then(_restart));
+      _quietly(_sound(_addVoice(asset)));
       return;
     }
     final turn = _turns.update(asset, (last) => last + 1, ifAbsent: () => 0);
-    _quietly(voices[turn % voices.length].then(_restart));
+    _quietly(_sound(voices[turn % voices.length]));
     if (voices.length < _mostVoices) {
       _quietly(_addVoice(asset));
     }
+  }
+
+  @override
+  void silence() {
+    _silences++;
+    for (final player in {..._starting}) {
+      _quietly(_mute(player));
+    }
+    for (final voice in _voices.values.expand((voices) => voices)) {
+      _quietly(voice.then((player) => player.stop()));
+    }
+  }
+
+  /// Plays [voice], unless it is not ready in time or the sounds were
+  /// silenced meanwhile. One that does not start in time is muted: a browser
+  /// keeps it waiting until it lets the page sound, and then every sound
+  /// that waits would play at once.
+  Future<void> _sound(Future<AudioPlayer> voice) async {
+    final silences = _silences;
+    final waited = Stopwatch()..start();
+    final player = await voice;
+    if (silences != _silences || waited.elapsed > OnixMotion.soundDelay) {
+      return;
+    }
+    if (_muted.remove(player)) {
+      await player.setVolume(1);
+    }
+    await player.stop();
+    _starting.add(player);
+    await player
+        .resume()
+        .timeout(OnixMotion.soundDelay, onTimeout: () => _mute(player))
+        .whenComplete(() => _starting.remove(player));
+  }
+
+  Future<void> _mute(AudioPlayer player) {
+    _muted.add(player);
+    return player.setVolume(0);
   }
 
   Future<AudioPlayer> _addVoice(String asset) {
@@ -134,11 +188,6 @@ class AudioplayersEffectsPlayer implements IEffectsPlayer {
       rethrow;
     }
     return player;
-  }
-
-  static Future<void> _restart(AudioPlayer player) async {
-    await player.stop();
-    await player.resume();
   }
 }
 
