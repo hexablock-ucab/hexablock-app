@@ -364,6 +364,7 @@ void main() {
           savedGames,
           levels,
           registry,
+          player,
           sessions,
           startGame,
         );

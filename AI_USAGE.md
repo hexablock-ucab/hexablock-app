@@ -86,6 +86,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-08 | [Client API branch updated with `main`](#2026-12-08--client-api-branch-updated-with-main-oddtasks0023-api-client-syncmd) |
 | 2026-12-08 | [Review and merge of #47, #51, #52 and #46, and the diagram images](#2026-12-08--review-and-merge-of-47-51-52-and-46-and-the-diagram-images-oddtasks0029-render-diagramsmd) |
 | 2026-12-10 | [Hexa Sort offers three stacks in a generic tray](#2026-12-10--hexa-sort-offers-three-stacks-in-a-generic-tray-oddtasks0031-sort-three-stacksmd) |
+| 2026-12-12 | [Saved games per account and guest](#2026-12-12--saved-games-per-account-and-guest-oddtasks0035-saved-games-per-ownermd-pr-61) |
 
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
@@ -838,6 +839,18 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** `flutter analyze --fatal-infos`, `node tool/run-tests.mjs` (640 tests), `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, `node tool/generate-ui.mjs --check`, `node tool/check-coverage.mjs` (engine 98.1 %, application 97.1 %), `node tool/class-model/generate.mjs --check`, `node --test "tool/**/*.test.mjs"` (69). Each commit ran alone in a separate worktree. The diagram images were opened and read.
 - **Lessons:** Moving a type to the core first, with its own tests, let the Sort change touch only the variant, its mapper and its presenter.
 
+### 2026-12-12 — Saved games per account and guest ([odd/tasks/0035-saved-games-per-owner.md](odd/tasks/0035-saved-games-per-owner.md), PR #61)
+
+- **Author:** Eduard Velasco
+- **Tool / model:** Claude Code — Sonnet 5.5 (exploration and first version of the tests), Opus 5.5 (the rest)
+- **Task:** on a shared phone, an account loaded the saved games of the account that played before it (reported by Ali; FR-11, FR-16, FR-19).
+- **Prompts:** "En un teléfono: inicia sesión en la cuenta A, deja partidas a medias, cierra sesión, inicia sesión en la cuenta B y B carga las partidas de A. […] Regla primero, en una enmienda al ADR-0009 […]: la clave pasa a (propietario, `game_id`), propietario = `userId` o invitado. Cada cuenta ve solo sus partidas guardadas; las del invitado quedan separadas y vuelven al jugar como invitado; cerrar sesión no borra nada; una partida guardada es un único estado en curso y no se fusiona […]. Compara en el ADR la alternativa de adoptar la partida del invitado al iniciar sesión […]; recomienda una. Si dudas, aplica la estricta y deja la duda en 'Preguntas abiertas para Eduard'."
+- **Result:** the rule in ADR-0009 §6; the owner in every operation of `ISavedGameRepository`; the owner of the active game in `SessionManager`; version 3 of the local database, which hands the existing rows to the guest; tests of the use cases, of drift with both migrations, and of the whole app.
+- **Team modifications:** pending the review of the pull request.
+- **Errors and corrections:** the first version of two tests checked only that the new account did not see the game, so losing the game would also have passed; they now check that its owner keeps it. A test helper looked for a back button on the account screen, which closes with an ✕; the widget test failed and showed it. The first version of the migration protected only its last step with a transaction; the drift documentation showed that an upgrade from version 1 could still stop halfway, so one transaction now covers all of it.
+- **Verification:** the red commit comes before the code; every check of the CI ran locally; two deliberate faults (the repository ignoring the owner, the session not keeping it) make the new tests fail.
+- **Lessons:** a rule about who owns the data must name every table: the ADR named the progress, and the saved games stayed without an owner.
+
 ## Critical evaluation
 
 - **Approximate share of code with AI assistance:** TODO (updated at the end of the project).
@@ -882,6 +895,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-08 | One drag widget test lacked `_when_` in its name; `AppTestApi` defaulted to `SystemClock` and caused wall-clock seed flakiness in Hexa Lines drag tests | `check-test-names.mjs`; full `node tool/run-tests.mjs` run | Testing |
 | 2026-12-08 | Initial read of sibling `../hexablock-api/docs/openapi.yaml` saw a stale local branch before checking `origin/main` P-1 `stats` schema; untyped collection literals in Dart 3.13 records; `SettingsScreen` account header shifted theme picker past 600 px in widget test before scroll settle | `git -C ../hexablock-api log origin/main`, `gh pr diff 38`, and local `flutter test` runs | Process / Code |
 | 2026-12-10 | A record in the class model with a type variable it did not declare; two widget tests that tapped the board without picking a stack | The class-model generator; `flutter test` | Code / Tooling |
+| 2026-12-12 | Two tests that would also pass if the saved game were lost; a migration whose transaction covered only its last step | Rereading the tests before the red commit; the drift documentation on migrations | Testing / Code |
 
 - **Impact on productivity and quality:** TODO.
 

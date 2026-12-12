@@ -225,37 +225,39 @@ class InMemoryLevelRepository implements ILevelRepository {
 
 /// In-memory stub for [ISavedGameRepository].
 class InMemorySavedGameRepository implements ISavedGameRepository {
-  final Map<String, SavedGame> _saved = {};
-  LastPlayed? _lastPlayed;
+  final Map<ProgressOwner, Map<String, SavedGame>> _saved = {};
+  final Map<ProgressOwner, LastPlayed> _lastPlayed = {};
 
   @override
-  Future<void> save(SavedGame game) async {
-    _saved[game.gameId] = game;
+  Future<void> save(ProgressOwner owner, SavedGame game) async {
+    _saved.putIfAbsent(owner, () => {})[game.gameId] = game;
   }
 
   @override
-  Future<bool> hasSaved(String gameId) async => _saved.containsKey(gameId);
+  Future<bool> hasSaved(ProgressOwner owner, String gameId) async =>
+      _saved[owner]?.containsKey(gameId) ?? false;
 
   @override
-  Future<SavedGame> load(String gameId) async =>
-      _saved[gameId] ?? (throw StateError('no saved game for $gameId'));
+  Future<SavedGame> load(ProgressOwner owner, String gameId) async =>
+      _saved[owner]?[gameId] ?? (throw StateError('no saved game for $gameId'));
 
   @override
-  Future<void> discard(String gameId) async {
-    _saved.remove(gameId);
+  Future<void> discard(ProgressOwner owner, String gameId) async {
+    _saved[owner]?.remove(gameId);
   }
 
   @override
-  Future<void> rememberLastPlayed(LastPlayed game) async {
-    _lastPlayed = game;
+  Future<void> rememberLastPlayed(ProgressOwner owner, LastPlayed game) async {
+    _lastPlayed[owner] = game;
   }
 
   @override
-  Future<bool> hasLastPlayed() async => _lastPlayed != null;
+  Future<bool> hasLastPlayed(ProgressOwner owner) async =>
+      _lastPlayed.containsKey(owner);
 
   @override
-  Future<LastPlayed> lastPlayed() async =>
-      _lastPlayed ?? (throw StateError('no last played game'));
+  Future<LastPlayed> lastPlayed(ProgressOwner owner) async =>
+      _lastPlayed[owner] ?? (throw StateError('no last played game'));
 }
 
 /// In-memory stub for [ISessionStore].

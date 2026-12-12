@@ -61,7 +61,14 @@ class GameViewModelTestApi {
     );
     _game = GameViewModel(
       startGame,
-      ContinueGameUseCase(savedGames, levels, registry, sessions, startGame),
+      ContinueGameUseCase(
+        savedGames,
+        levels,
+        registry,
+        player,
+        sessions,
+        startGame,
+      ),
       RetryGameUseCase(sessions, startGame),
       PlayNextLevelUseCase(sessions, levels, startGame),
       LeaveGameUseCase(sessions, savedGames),

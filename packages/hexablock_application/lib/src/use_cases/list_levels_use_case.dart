@@ -36,8 +36,8 @@ class ListLevelsUseCase implements IListLevelsUseCase {
     final byLevel = {for (final record in records) record.levelId: record.best};
     final completed = byLevel.keys.toSet();
     final savedLevelId =
-        _savedGames != null && await _savedGames.hasSaved(gameId)
-        ? (await _savedGames.load(gameId)).levelId
+        _savedGames != null && await _savedGames.hasSaved(owner, gameId)
+        ? (await _savedGames.load(owner, gameId)).levelId
         : '';
 
     return List.unmodifiable([

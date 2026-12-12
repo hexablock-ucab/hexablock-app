@@ -4,7 +4,8 @@
 - **Date:** 2026-11-28
 - **Proposed by:** Ali Dahouk, Eduard Velasco
 - **Deciders:** Pending (Eduard Velasco, Ali Dahouk, Valentina Maza)
-- **Requirements:** C-05, C-22, C-24, C-26, FR-04, FR-08, FR-11, FR-12, FR-14, FR-15, FR-16, FR-20, FR-21, FR-23, NFR-02, NFR-03, NFR-05, NFR-06
+- **Amended:** 2026-12-12 (task 0035): §6, saved games belong to an owner. It completes §1 and §5, which scoped only the progress.
+- **Requirements:** C-05, C-22, C-24, C-26, FR-04, FR-08, FR-11, FR-12, FR-14, FR-15, FR-16, FR-19, FR-20, FR-21, FR-23, NFR-02, NFR-03, NFR-05, NFR-06
 
 ## Context
 
@@ -80,6 +81,33 @@ Building on ADR-0007, all local persistence stays behind layer-2 ports in `packa
   - Local progress in drift (still scoped to its `userId`), pending-sync flags, downloaded levels, saved games, and `shared_preferences` remain completely untouched. New offline play while signed out is recorded under `userId = null` (guest).
   - On `401`, the app drops back to offline/guest mode seamlessly, shows a non-blocking prompt inviting the player to sign in again, and reconciles guest (`null`) plus the account's pending progress once re-authenticated.
 
+### 6. Saved games belong to an owner (amendment of 2026-12-12)
+
+**Problem.** §5 scopes the progress by `userId` (`null` = guest), but §1 and §5 said nothing about who owns a saved game. The table held one row per `gameId`, so on a shared phone an account loaded, overwrote and discarded the games in progress of the account that played before it. The same happened with the last game played ("Continue", FR-19).
+
+**Rule.**
+
+- A saved game is keyed by **(owner, `gameId`)** and the last game played by **owner**. The owner is the one of §5: the `userId` of a valid session, or the guest. "One saved game per variant" (FR-16) means one per owner and variant.
+- Each owner sees, continues, replaces and discards **only its own** saved games. The guest's stay apart while an account is signed in and are offered again when the player plays as a guest.
+- Signing in, signing out or a `401` deletes and moves nothing: each account finds its games when it signs in again on that device.
+- A game belongs to **whoever opened it**. If the account changes while the game is open (sign-in from the settings, an expired token), then pausing, leaving or ending it still acts on the saved game of the owner who opened it, so a saved game never changes hands by accident. The *result* of a finished game keeps following §5: it is recorded for the player who is signed in when the game ends, or for the guest.
+- A saved game is one state in progress, so it is **never merged**, neither between two accounts nor between the guest and an account. There is no better half of two boards to keep. Progress and records are different: the API merges them with `RANK-1` (§2), which keeps the better score or the better stars.
+- Saved games stay on the device and are never sent to the API (§1); the API contract does not change.
+
+**Existing data.** Version 3 of the local database adds `owner_id` to the key of `saved_games` and `last_played`. Earlier versions did not record who played, so their rows become the guest's: no saved game is lost and no account receives a game that may be someone else's. The whole upgrade runs in one transaction, so an app closed halfway repeats it from the untouched tables.
+
+**Alternative: adopt the guest's game when signing in.** The account would receive the guest's saved game of a variant, only if it has none of that variant and the player confirms it.
+
+| Criterion | Strict separation (recommended) | Adoption with confirmation |
+|---|---|---|
+| A player who starts as a guest and then creates an account | Finds the records in the account (§5); the game in progress waits in guest mode | Continues the game in progress in the account |
+| Another person signs in on a shared phone | Never receives the guest's game | Is offered a game that is not theirs, and one tap takes it away from the guest |
+| Rule to explain and test | One: each owner has its own games | Depends on the variant, on whether the account has a saved game, and on the answer |
+| Screens | No change | A new dialog after sign-in, up to once per variant, in both languages |
+| Requirements | FR-11 limits the account to syncing progress and leaderboards; FR-16 keeps the saved game on the device | No requirement asks for it |
+
+The strict rule is the recommendation: it fixes the reported defect for every combination of owners, and adoption would open the same door again between the guest and an account. Adoption can be added later as one use case, without a change in the tables, because the owner is already part of the key.
+
 ## Alternatives considered
 
 | Option | Why not |
@@ -95,6 +123,8 @@ Building on ADR-0007, all local persistence stays behind layer-2 ports in `packa
 
 - `packages/hexablock_application` defines pure-Dart output ports (`IProgressGateway`, `ILevelGateway`, `ISessionStore`, `IProgressRepository`, `ILevelRepository`) and uses the domain's `Clock` port (`packages/hexablock_engine`) with zero imports of `http`, `drift`, or `flutter_secure_storage` (C-05, NFR-03). `ConnectivityStatus` is not yet part of `docs/domain-model.md` (PR #30) and will be added as a new pure-Dart output port in `packages/hexablock_application` when implementing synchronization to detect connectivity recovery and feed the sync status indicator.
 - `IProgressRepository` (currently keyed only by `gameId` and `levelId` in `docs/domain-model.md`) must be extended during the synchronization task with an owner parameter (`userId?`, where `null` represents guest progress) and a per-`(userId, gameId)` pending-sync marker so accounts sharing a device never mix their local progress.
+- `ISavedGameRepository` receives the owner in every operation, and `SessionManager` keeps the owner of the active game, so `LeaveGameUseCase`, `PauseGameUseCase` and `ApplyMoveUseCase` act on the saved game of whoever opened it (§6).
+- A player who was signed in before the upgrade to version 3 finds the games saved until then in guest mode, not in the account (§6).
 - Replacing the backend HTTP client or switching away from drift before the defense (C-31, NFR-02) stays confined to `packages/hexablock_adapters` and the composition root in `app/`.
 - Integration tests with drift's in-memory database and stubbed HTTP/clock ports (C-24a, C-24c) must cover: offline play followed by sync, in-flight local improvement preserved via `IProgressModel.isBetter` without clearing the pending flag, guest-to-login merge without mixing another account's local progress, `401` keeping local progress and pending flags intact, omitting a rejected entry on `404`/`400` without losing local data, and discarding an invalid remote level while saving valid ones in the same batch.
 - Contract tests on the client side validate DTO serialization/deserialization against `hexablock-api/docs/openapi.yaml` (C-26).

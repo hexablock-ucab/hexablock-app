@@ -44,11 +44,11 @@ class StartGameUseCase implements IStartGameUseCase {
     ISessionListener output,
   ) async {
     final module = _registry.moduleFor(gameId);
+    final owner = await _player.owner();
     var levelDocument = '';
     if (module.hasLevels) {
       final catalog = (await _levels.bundled(gameId))
           .mergedWith(await _levels.downloaded(gameId));
-      final owner = await _player.owner();
       final records = await _progress.allOf(owner, gameId);
       final completed = {for (final record in records) record.levelId};
       if (!catalog.isUnlocked(levelId, completed)) {
@@ -59,9 +59,12 @@ class StartGameUseCase implements IStartGameUseCase {
 
     final seed = _clock.now.microsecondsSinceEpoch & 0xFFFFFFFF;
     final session = module.startSession(levelDocument, seed);
-    final view = _sessions.activate(session, output);
-    await _savedGames.discard(gameId);
-    await _savedGames.rememberLastPlayed((gameId: gameId, levelId: levelId));
+    final view = _sessions.activate(session, owner, output);
+    await _savedGames.discard(owner, gameId);
+    await _savedGames.rememberLastPlayed(owner, (
+      gameId: gameId,
+      levelId: levelId,
+    ));
     return StartResult.started(gameId, levelId, view);
   }
 }
