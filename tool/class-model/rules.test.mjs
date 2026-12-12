@@ -559,3 +559,12 @@ test('should_accept_an_external_type_when_the_model_lists_it', () => {
 
   assert.deepEqual(rules, []);
 });
+
+test('should_report_the_layer_when_it_is_not_the_one_of_the_package', () => {
+  const model = validModel();
+  find(model, 'Board').package = 'app';
+
+  const rules = rulesOf(model);
+
+  assert.ok(rules.includes('layer-of-package'), rules.join());
+});

@@ -62,6 +62,11 @@ jobs:
         if: steps.detect.outputs.present == 'true'
         run: flutter pub get
 
+      # Needs the resolved packages: it reads the code with the Dart analyzer.
+      - name: Class model and code agree
+        if: steps.detect.outputs.present == 'true'
+        run: dart run tool/model_check/bin/check.dart
+
       - name: Check formatting
         if: steps.detect.outputs.present == 'true'
         run: dart format --output=none --set-exit-if-changed .

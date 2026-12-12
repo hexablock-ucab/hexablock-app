@@ -162,7 +162,14 @@ class Comparison {
 
   Iterable<Difference> _attributes(DeclarationFact m, DeclarationFact c) sync* {
     final inModel = {for (final a in m.attributes) a.name: a};
-    final inCode = {for (final a in c.attributes) a.name: a};
+    // The State of a screen may keep a field named like one of the screen:
+    // the one the model must have counts.
+    final inCode = {
+      for (final a in c.attributes)
+        if (!a.isRequired) a.name: a,
+      for (final a in c.attributes)
+        if (a.isRequired) a.name: a,
+    };
     for (final a in inModel.values) {
       final other = inCode[a.name];
       final subject = '${m.name}.${a.name}';

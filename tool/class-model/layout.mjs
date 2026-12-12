@@ -119,8 +119,20 @@ export function groupOf(e, sameBand) {
  * Lays out the classes and returns the scene every renderer draws: bands, scope containers,
  * classes (with their measures) and relations (with their points and labels).
  * `elk` is an ELK instance (elkjs); `options` as in drawnRelations.
+ *
+ * A block whose lines leave no free place for its title is laid out again with a free column
+ * for it on the left.
  */
 export async function layoutDiagram(classes, elk, options = {}) {
+  const scene = await layoutOnce(classes, elk, options, new Set());
+  const crowded = new Set(linesThroughTitles(scene).map((h) => h.container));
+  return crowded.size ? layoutOnce(classes, elk, options, crowded) : scene;
+}
+
+async function layoutOnce(classes, elk, options, crowded) {
+  const scopeMargin = (layer, scope) => (crowded.has(`scope:${layer}:${scope}`)
+    ? 40 + Math.ceil(textWidth(scopeTitle(scope), TITLE_SIZE.scope, true))
+    : 18);
   const byName = new Map(classes.map((c) => [c.name, c]));
   const layers = LAYER_ORDER.filter((l) => classes.some((c) => c.layer === l));
   const rowOf = (name) => layers.indexOf(byName.get(name).layer);
@@ -204,7 +216,7 @@ export async function layoutDiagram(classes, elk, options = {}) {
 
   // Two sweeps: from the top (each band's top ports follow the band above) and from the bottom
   // (each band's bottom ports follow the band below). The one with fewer crossings is kept.
-  const context = { classes, byName, measures, layers, relations, pieces, bandEdges, bandPorts, classPorts, crossing: [...crossing.values()], elk };
+  const context = { classes, byName, measures, layers, relations, pieces, bandEdges, bandPorts, classPorts, crossing: [...crossing.values()], elk, scopeMargin };
   let best = null;
   for (const sweep of ['down', 'up']) {
     const scene = await sweepBands(context, sweep);
@@ -214,7 +226,7 @@ export async function layoutDiagram(classes, elk, options = {}) {
   return best;
 }
 
-async function sweepBands({ classes, byName, measures, layers, relations, pieces, bandEdges, bandPorts, classPorts, crossing, elk }, sweep) {
+async function sweepBands({ classes, byName, measures, layers, relations, pieces, bandEdges, bandPorts, classPorts, crossing, elk, scopeMargin }, sweep) {
   const bands = new Array(layers.length);
   const portX = new Map();
   const portY = new Map();
@@ -254,7 +266,7 @@ async function sweepBands({ classes, byName, measures, layers, relations, pieces
       children: [
         ...scopes.map((scope) => ({
           id: `scope:${layer}:${scope}`,
-          layoutOptions: { ...SCOPE_OPTIONS, 'elk.padding': `[top=${TITLE_SIZE.scope + 30},left=18,bottom=18,right=18]` },
+          layoutOptions: { ...SCOPE_OPTIONS, 'elk.padding': `[top=${TITLE_SIZE.scope + 30},left=${scopeMargin(layer, scope)},bottom=18,right=18]` },
           children: cs.filter((c) => c.scope === scope).map((c) => {
             const m = measures.get(c.name);
             return { id: c.name, width: m.node.width, height: m.node.height, ports: [...classPorts.get(c.name).values()] };
@@ -681,5 +693,5 @@ function placeTitles(containers, edges) {
 
 /** Every line that runs over the title of a layer or of a block. */
 export function linesThroughTitles(scene) {
-  return scene.containers.flatMap((c) => scene.edges.filter((e) => crosses(e, titleRoom(c, c.titleX))).map((e) => ({ edge: e.id, title: c.title })));
+  return scene.containers.flatMap((c) => scene.edges.filter((e) => crosses(e, titleRoom(c, c.titleX))).map((e) => ({ edge: e.id, title: c.title, container: c.id })));
 }

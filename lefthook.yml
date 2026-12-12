@@ -18,3 +18,5 @@ pre-push:
       run: node tool/check-architecture.mjs
     test-names:
       run: node tool/check-test-names.mjs
+    model-code:
+      run: dart run tool/model_check/bin/check.dart

@@ -30,6 +30,7 @@ The team cites every source of code, algorithms, assets and tools that it did no
 | [amannn/action-semantic-pull-request](https://github.com/amannn/action-semantic-pull-request) | MIT | Checks pull request titles in CI |
 | [elkjs](https://github.com/kieler/elkjs) 0.12.2 (Eclipse Layout Kernel), Kiel University and contributors | EPL-2.0 (the file is kept unchanged in `tool/class-model/vendor/elk.bundled.js`) | Lays out the diagrams in `docs/diagrams/`; embedded in `class-explorer.html` so it opens offline |
 | [resvg-js](https://github.com/thx/resvg-js) 2.6 | MPL-2.0 | Renders the SVG diagrams to PNG (development dependency) |
+| [analyzer](https://pub.dev/packages/analyzer) 13, the Dart project authors | BSD-3-Clause | Reads the Dart code in `tool/model_check` (a tool, not part of the app) |
 | [draw.io](https://www.drawio.com) (diagrams.net), JGraph | Apache-2.0 (the tool only; the files are ours) | Opens and edits the `.drawio` sources in `docs/diagrams/` |
 
 ## Assets

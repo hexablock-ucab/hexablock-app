@@ -209,6 +209,18 @@ test('should_report_a_line_through_a_box_when_a_class_sits_on_its_way', async ()
   assert.ok(hits.some((h) => h.edge === 'Screen#9' && h.node === 'Tile'), JSON.stringify(hits));
 });
 
+test('should_leave_room_for_the_title_when_the_lines_of_a_narrow_block_fill_its_strip', async () => {
+  const ports = ['IOne', 'ITwo', 'IThree', 'IFour'].map((name) => cls(name, 'application', { kind: 'interface', stereotypes: ['interface'] }));
+  const adapter = cls('Adapter', 'adapters', { scope: 'hexa-test', folder: 'variants/test', relations: ports.map((p) => rel('realization', p.name)) });
+
+  const scene = await layoutDiagram([...ports, adapter], new ELK());
+
+  const block = scene.containers.find((c) => c.id === 'scope:adapters:hexa-test');
+  const box = scene.nodes.find((n) => n.id === 'Adapter');
+  assert.ok(box.x - block.x > 100, 'the block keeps a free column on the left');
+  assert.deepEqual(linesThroughTitles(scene).filter((h) => h.container === block.id), []);
+});
+
 test('should_report_a_line_over_a_title_when_it_crosses_the_strip_of_the_layer', async () => {
   const scene = await layoutDiagram(fixture(), new ELK());
   const band = scene.containers.find((c) => c.kind === 'band' && c.layer === 'frameworks');

@@ -569,6 +569,8 @@ node tool/run-tests.mjs              # flutter test --coverage in each package; 
 node tool/check-coverage.mjs         # 90% line coverage minimum in the engine and the use cases
 node tool/check-architecture.mjs     # Clean Architecture import rules
 node tool/check-test-names.mjs       # should_<result>_when_<condition>
+node tool/class-model/generate.mjs --check   # the diagrams match the class model, and the model follows the UML rules
+dart run tool/model_check/bin/check.dart     # the class model and the Dart code say the same, in both directions
 ```
 
 To test one package only, run `flutter test` inside its folder.

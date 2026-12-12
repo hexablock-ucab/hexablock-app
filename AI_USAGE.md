@@ -87,6 +87,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-08 | [Client API branch updated with `main`](#2026-12-08--client-api-branch-updated-with-main-oddtasks0023-api-client-syncmd) |
 | 2026-12-08 | [Review and merge of #47, #51, #52 and #46, and the diagram images](#2026-12-08--review-and-merge-of-47-51-52-and-46-and-the-diagram-images-oddtasks0029-render-diagramsmd) |
 | 2026-12-10 | [Hexa Sort offers three stacks in a generic tray](#2026-12-10--hexa-sort-offers-three-stacks-in-a-generic-tray-oddtasks0031-sort-three-stacksmd) |
+| 2026-12-11 | [Check that the class model and the code agree](#2026-12-11--check-that-the-class-model-and-the-code-agree-oddtasks0034-model-code-checkmd) |
 
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
@@ -861,6 +862,23 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
   - Two widget tests tapped the board without picking a stack first; the Testing API now picks the first slot when the tray asks for it.
 - **Verification:** `flutter analyze --fatal-infos`, `node tool/run-tests.mjs` (640 tests), `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, `node tool/generate-ui.mjs --check`, `node tool/check-coverage.mjs` (engine 98.1 %, application 97.1 %), `node tool/class-model/generate.mjs --check`, `node --test "tool/**/*.test.mjs"` (69). Each commit ran alone in a separate worktree. The diagram images were opened and read.
 - **Lessons:** Moving a type to the core first, with its own tests, let the Sort change touch only the variant, its mapper and its presenter.
+
+### 2026-12-11 — Check that the class model and the code agree ([odd/tasks/0034-model-code-check.md](odd/tasks/0034-model-code-check.md))
+
+- **Author:** Eduard Velasco
+- **Pull request:** `feat/model-code-check` (draft, targets `main`, contains #31)
+- **Tool / model:** Claude Code (desktop app), model Claude Opus 5.5.
+- **Task:** Write a check that compares `docs/diagrams/class-model.json` with the Dart code in both directions, correct every difference, and review the three diagram images again (C-11, C-12).
+- **Prompts (faithful paraphrase; original in Spanish in the task log):**
+  - "Read and run the instructions of prompts/2026-12-08-noche/I-diagramas-y-coherencia-app.md" (a check with the official analyzer, from the model to the code and from the code to the model, with actionable messages and tests over minimal projects; run it, correct the model where it is wrong, and say where the code breaks a rule without changing behavior; finish the diagrams of #31 and look at each image by zones).
+- **Result:** `tool/model_check` (package of its own, 32 tests), a step of the CI and of the `pre-push` hook. The first run found 207 differences; now there are none and the list of exceptions is empty. The root widget entered the model. In the code, without a change of behavior: five public fields nobody reads are private (`CompositionRoot`, `JsonFields`), `GameSession.outcome` is private, `LeaderboardViewModel.setScope` is `selectScope`, and the unused class `ListedGame` is gone.
+- **Team modifications:** Pending review in the pull request.
+- **Errors and corrections:**
+  - The first version reported 361 differences, and 154 of them came from the tool and not from the project: it asked for low-level widgets, read the named fields of a record in order although Dart gives them none, took a record alias for a `«bind»`, and did not see that a named constructor creates its class. Each one was corrected in the tool before touching the model.
+  - The check did not see a field of a screen when its private `State` had one with the same name. Looking at the image showed it (`GameScreen.levelNumber`); a test reproduces it.
+  - The corrected model made some boxes taller, and two lines crossed the titles of their blocks. The check of the generator caught it; a block without a free place for its title now keeps a column for it.
+- **Verification:** The tests of the check, `dart run tool/model_check/bin/check.dart`, `node tool/class-model/generate.mjs --check`, `node --test "tool/**/*.test.mjs"`, `flutter analyze --fatal-infos`, `node tool/run-tests.mjs`, and the rest of the checks of the CI. The images were opened at full size and read by zones.
+- **Lessons:** A diagram generated from a model can be consistent and still be wrong: only a comparison with the code shows it.
 
 ## Critical evaluation
 

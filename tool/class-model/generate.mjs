@@ -72,6 +72,8 @@ export const BOUNDARY_STEREOTYPES = ['DTO', 'Request Model', 'Response Model', '
 export const CORE_TYPES = ['int', 'double', 'num', 'bool', 'String', 'DateTime', 'Duration', 'List', 'Set', 'Map', 'Iterable', 'Future', 'Stream', 'Object', 'Uri', 'void', 'Function'];
 
 const LAYER_ORDER = { domain: 0, application: 1, adapters: 2, frameworks: 3 };
+/** One package per layer (ADR-0003). */
+const LAYER_OF_PACKAGE = { hexablock_engine: 'domain', hexablock_application: 'application', hexablock_adapters: 'adapters', app: 'frameworks' };
 const RELATION_TYPES = ['generalization', 'realization', 'association', 'aggregation', 'composition', 'bind'];
 const LINE_TYPES = ['association', 'aggregation', 'composition'];
 const isConstructor = (o) => o.kind === 'constructor' || o.kind === 'factory';
@@ -139,6 +141,10 @@ export function modelViolations(json) {
   };
   const signature = (o) => `${o.parameters.map((p) => p.type).join(', ')} → ${o.returns}`;
 
+  for (const c of [...classes, ...records]) {
+    const layer = LAYER_OF_PACKAGE[c.package];
+    if (layer && layer !== c.layer) add('layer-of-package', c.name, `is in the package ${c.package}, which is the layer ${layer}, not ${c.layer}`);
+  }
   for (const c of classes) {
     // Decisions 1, 2: every attribute private, no {readOnly}, no derived attribute.
     for (const a of c.attributes) {

@@ -578,5 +578,36 @@ class Box<TCell extends IMergeable<TCell>> {
 
       api.thenTheyAgree();
     });
+
+    test('should_report_the_field_of_a_screen_when_its_state_has_one_with_the_same_name', () async {
+      api.givenProjectWithWidgets();
+      api.givenCode(
+        'core/home_screen.dart',
+        '${flutter}class HomeScreen extends Widget { HomeScreen(this.level); final int level; }\nclass _HomeState extends State<HomeScreen> { int _level = 0; int build() => _level++; }',
+      );
+      api.givenModelClass(
+        'HomeScreen',
+        operations: [
+          constructor('HomeScreen', {'level': 'int'}),
+          operation('build', returns: 'int'),
+        ],
+        relations: [relation('generalization', 'Widget')],
+      );
+      api.givenModelClass('Widget', operations: [constructor('Widget')]);
+      api.givenModelClass(
+        'State',
+        typeParameters: [
+          {'name': 'T', 'bound': null},
+        ],
+        operations: [constructor('State')],
+      );
+
+      await api.whenCompared();
+
+      api.thenTheOnlyDifferenceIs(
+        'attribute-missing-in-model',
+        'HomeScreen.level',
+      );
+    });
   });
 }

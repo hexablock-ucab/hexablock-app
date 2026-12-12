@@ -200,7 +200,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
             ],
             selected: {vm.byLevel},
             onSelectionChanged: (picked) =>
-                unawaited(vm.setScope(byLevel: picked.first)),
+                unawaited(vm.selectScope(byLevel: picked.first)),
           ),
         ],
       );

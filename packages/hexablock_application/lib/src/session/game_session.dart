@@ -54,7 +54,7 @@ class GameSession<TCell, TMove, TState>
   String get levelId => _levelId;
 
   /// The outcome of the game, enriched with timer seconds when timed (FIT-3).
-  GameOutcome get outcome {
+  GameOutcome get _outcome {
     final base = _engine.outcome;
     return _capabilities.isTimed
         ? base.withSeconds(_capabilities.elapsedSeconds)
@@ -90,14 +90,14 @@ class GameSession<TCell, TMove, TState>
   bool get canBeSaved => _codec != null;
 
   @override
-  bool get earnsResult => _progressModel.earnsResult(outcome);
+  bool get earnsResult => _progressModel.earnsResult(_outcome);
 
   @override
-  GameResult resultAt(DateTime at) => _progressModel.resultOf(outcome, at);
+  GameResult resultAt(DateTime at) => _progressModel.resultOf(_outcome, at);
 
   @override
   bool beats(GameResult best) {
-    final candidate = _progressModel.resultOf(outcome, best.achievedAt);
+    final candidate = _progressModel.resultOf(_outcome, best.achievedAt);
     return _progressModel.isBetter(candidate, best);
   }
 

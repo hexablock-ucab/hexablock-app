@@ -113,7 +113,7 @@ Why these rules and no others: the scope has no invariant that spans several obj
 | `IProgressRepository` | Repository: the port lives in layer 2, where it is used (section 3); its adapter in layer 3 |
 | DTOs, mappers, view models | Boundary types of layers 3 and 4 |
 
-No class carries an `«Entity»` stereotype: in Clean Architecture every class of layer 1 is an entity (Martin, ch. 20), and the layer already says so. `docs/domain-model.md` §1 names the classes with identity. A class with data and no behavior shows why with its stereotype (`«DTO»`, `«Request Model»`, `«Response Model»`, `«Event»`, `«Memento»`, `«Error»`); any other group of values without behavior is a named record. Undo and redo are Memento, not Command: the states are immutable and a Command's `undo` would have to keep the whole state anyway (`docs/domain-model.md` §8). The behavioral patterns of the model are Strategy, Observer, State and Memento. `node tool/class-model/generate.mjs --check` enforces these rules on the class model (`docs/diagrams/README.md`).
+No class carries an `«Entity»` stereotype: in Clean Architecture every class of layer 1 is an entity (Martin, ch. 20), and the layer already says so. `docs/domain-model.md` §1 names the classes with identity. A class with data and no behavior shows why with its stereotype (`«DTO»`, `«Request Model»`, `«Response Model»`, `«Event»`, `«Memento»`, `«Error»`); any other group of values without behavior is a named record. Undo and redo are Memento, not Command: the states are immutable and a Command's `undo` would have to keep the whole state anyway (`docs/domain-model.md` §8). The behavioral patterns of the model are Strategy, Observer, State and Memento. `node tool/class-model/generate.mjs --check` enforces these rules on the class model, and `dart run tool/model_check/bin/check.dart` fails when the model and the code differ: a change to a class changes `class-model.json` in the same PR (`docs/diagrams/README.md`).
 
 ## 5. Tests
 
@@ -175,6 +175,7 @@ node tool/check-architecture.mjs            # Clean Architecture import rules
 node tool/check-test-names.mjs              # should_<result>_when_<condition>
 node tool/check-coverage.mjs                # 90% minimum in domain and use cases
 node tool/class-model/generate.mjs [--check] # the three diagrams (SVG, PNG, .drawio), D1 tables and explorer from class-model.json; --check also enforces the model rules
+dart run tool/model_check/bin/check.dart    # class-model.json and the Dart code say the same, both ways (after flutter pub get)
 node --test "tool/**/*.test.mjs"             # tests of the tools
 ```
 
