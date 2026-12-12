@@ -12704,7 +12704,7 @@
         "C-22"
       ],
       "invariant": null,
-      "summary": "The registered games in registration order; for each, the best result of the current player (CurrentPlayer.owner()), whether a saved game exists and whether it is the last one played, so the home screen can offer Continue (FR-19)."
+      "summary": "The registered games in registration order; for each, the best result of the current player (CurrentPlayer.owner()), whether that player has a saved game of it and whether it is the last one that player played (ADR-0009 §6), so the home screen can offer Continue (FR-19)."
     },
     {
       "name": "IListLevelsUseCase",
@@ -13251,6 +13251,12 @@
           "static": false
         },
         {
+          "name": "player",
+          "type": "CurrentPlayer",
+          "visibility": "private",
+          "static": false
+        },
+        {
           "name": "sessions",
           "type": "SessionManager",
           "visibility": "private",
@@ -13278,6 +13284,10 @@
             {
               "name": "registry",
               "type": "VariantRegistry"
+            },
+            {
+              "name": "player",
+              "type": "CurrentPlayer"
             },
             {
               "name": "sessions",
@@ -13353,6 +13363,15 @@
         },
         {
           "type": "association",
+          "target": "CurrentPlayer",
+          "targetType": "CurrentPlayer",
+          "label": null,
+          "multiplicity": "1",
+          "role": "player",
+          "bindings": null
+        },
+        {
+          "type": "association",
           "target": "SessionManager",
           "targetType": "SessionManager",
           "label": null,
@@ -13386,7 +13405,7 @@
         "C-22"
       ],
       "invariant": null,
-      "summary": "Continues the game it is given (gameId): resumes that game's saved game when its variant saves games and one is stored (IVariantModule.savesGames(), ISavedGameRepository.hasSaved, IVariantModule.resumeSession, FR-16) and remembers it as the last game played; otherwise starts again, through IStartGameUseCase, the last level played when that game is the last one played (ISavedGameRepository.lastPlayed()), a new game when it is endless, or its first level (LevelCatalog.inOrder(), always unlocked by LEVEL-1) when another game was played last. Its answer is a StartResult that names the game and the level that actually started, locked only when the last level is no longer unlocked for the current player. A save whose level left the catalog, or that its codec refuses (InvalidValueError), is discarded and its level starts again."
+      "summary": "Continues the game it is given (gameId) for the current player (CurrentPlayer.owner(), ADR-0009 §6): resumes that game's saved game when its variant saves games and one is stored (IVariantModule.savesGames(), ISavedGameRepository.hasSaved, IVariantModule.resumeSession, FR-16) and remembers it as the last game played; otherwise starts again, through IStartGameUseCase, the last level played when that game is the last one played (ISavedGameRepository.lastPlayed()), a new game when it is endless, or its first level (LevelCatalog.inOrder(), always unlocked by LEVEL-1) when another game was played last. Its answer is a StartResult that names the game and the level that actually started, locked only when the last level is no longer unlocked for the current player. A save whose level left the catalog, or that its codec refuses (InvalidValueError), is discarded and its level starts again."
     },
     {
       "name": "IRetryGameUseCase",
@@ -13836,7 +13855,7 @@
         "C-22"
       ],
       "invariant": null,
-      "summary": "Saves a game in progress when its variant can (IPlayableSession.canBeSaved(), FR-16), discards the saved game when the game is over, and closes the active session."
+      "summary": "Saves a game in progress when its variant can (IPlayableSession.canBeSaved(), FR-16), discards the saved game when the game is over, and closes the active session. The saved game belongs to whoever opened the game (SessionManager.owner(), ADR-0009 §6)."
     },
     {
       "name": "IApplyMoveUseCase",
@@ -14126,7 +14145,7 @@
         "LEVEL-1"
       ],
       "invariant": null,
-      "summary": "Submits the intent to the active session. When the move ends the game and the session earns a result (IPlayableSession.earnsResult(): a lost level earns none, SORT-7, LEVEL-1), it takes the result at the clock's time (resultAt), keeps it when it beats the current player's saved best (IProgressRepository.hasBest, IPlayableSession.beats, RANK-1), which marks the game pending sync (ADR-0009), discards the saved game, and answers a MoveResult with the next level when there is one (FR-06). While the game goes on, the MoveResult only says so (isOver() is false)."
+      "summary": "Submits the intent to the active session. When the move ends the game and the session earns a result (IPlayableSession.earnsResult(): a lost level earns none, SORT-7, LEVEL-1), it takes the result at the clock's time (resultAt), keeps it when it beats the current player's saved best (IProgressRepository.hasBest, IPlayableSession.beats, RANK-1), which marks the game pending sync (ADR-0009), discards the saved game of whoever opened the game (SessionManager.owner(), ADR-0009 §6), and answers a MoveResult with the next level when there is one (FR-06). While the game goes on, the MoveResult only says so (isOver() is false)."
     },
     {
       "name": "CanApplyMoveUseCase",
@@ -14564,7 +14583,7 @@
         "C-22"
       ],
       "invariant": null,
-      "summary": "Pauses the game and saves it when it is in progress and its variant can (IPlayableSession.canBeSaved()), so an app closed in the background loses nothing (FR-16). The view of a paused timed game hides the board when the variant asks (FIT-6)."
+      "summary": "Pauses the game and saves it when it is in progress and its variant can (IPlayableSession.canBeSaved()), so an app closed in the background loses nothing (FR-16); the saved game belongs to whoever opened the game (SessionManager.owner(), ADR-0009 §6). The view of a paused timed game hides the board when the variant asks (FIT-6)."
     },
     {
       "name": "IResumeGameUseCase",
@@ -15954,6 +15973,12 @@
           "type": "IPlayableSession",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "owner",
+          "type": "ProgressOwner",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -15979,6 +16004,10 @@
               "type": "IPlayableSession"
             },
             {
+              "name": "owner",
+              "type": "ProgressOwner"
+            },
+            {
               "name": "output",
               "type": "ISessionListener"
             }
@@ -16002,6 +16031,15 @@
           "name": "active",
           "parameters": [],
           "returns": "IPlayableSession",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "owner",
+          "parameters": [],
+          "returns": "ProgressOwner",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -16036,6 +16074,15 @@
           "multiplicity": null,
           "role": "active",
           "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ProgressOwner",
+          "targetType": "ProgressOwner",
+          "label": null,
+          "multiplicity": "1",
+          "role": "owner",
+          "bindings": null
         }
       ],
       "patterns": [
@@ -16051,11 +16098,12 @@
       "traces": [
         "C-06",
         "C-22",
+        "FR-16",
         "FR-03",
         "FR-09"
       ],
       "invariant": null,
-      "summary": "Holds the one active game (assignment §3.3: \"Singleton, or dependency injection with a single scope: SessionManager\"): the composition root creates one instance and injects it into the use cases of a game; there is no static accessor. activate attaches the caller's output boundary and the app-wide listeners injected in its constructor (audio) to a new session, keeps it as the active one and answers its first view. active() answers only while hasActive(). It decides no rule; the use cases do."
+      "summary": "Holds the one active game (assignment §3.3: \"Singleton, or dependency injection with a single scope: SessionManager\"): the composition root creates one instance and injects it into the use cases of a game; there is no static accessor. activate attaches the caller's output boundary and the app-wide listeners injected in its constructor (audio) to a new session, keeps it as the active one and answers its first view. active() and owner() answer only while hasActive(). owner() is who opened the game (the guest until one is opened): it stays the same when another account signs in during the game, so a saved game never changes hands (ADR-0009 §6). It decides no rule; the use cases do."
     },
     {
       "name": "CurrentPlayer",
@@ -16540,6 +16588,10 @@
           "name": "save",
           "parameters": [
             {
+              "name": "owner",
+              "type": "ProgressOwner"
+            },
+            {
               "name": "game",
               "type": "SavedGame"
             }
@@ -16553,6 +16605,10 @@
         {
           "name": "hasSaved",
           "parameters": [
+            {
+              "name": "owner",
+              "type": "ProgressOwner"
+            },
             {
               "name": "gameId",
               "type": "String"
@@ -16568,6 +16624,10 @@
           "name": "load",
           "parameters": [
             {
+              "name": "owner",
+              "type": "ProgressOwner"
+            },
+            {
               "name": "gameId",
               "type": "String"
             }
@@ -16581,6 +16641,10 @@
         {
           "name": "discard",
           "parameters": [
+            {
+              "name": "owner",
+              "type": "ProgressOwner"
+            },
             {
               "name": "gameId",
               "type": "String"
@@ -16596,6 +16660,10 @@
           "name": "rememberLastPlayed",
           "parameters": [
             {
+              "name": "owner",
+              "type": "ProgressOwner"
+            },
+            {
               "name": "game",
               "type": "LastPlayed"
             }
@@ -16608,7 +16676,12 @@
         },
         {
           "name": "hasLastPlayed",
-          "parameters": [],
+          "parameters": [
+            {
+              "name": "owner",
+              "type": "ProgressOwner"
+            }
+          ],
           "returns": "Future<bool>",
           "visibility": "public",
           "static": false,
@@ -16617,7 +16690,12 @@
         },
         {
           "name": "lastPlayed",
-          "parameters": [],
+          "parameters": [
+            {
+              "name": "owner",
+              "type": "ProgressOwner"
+            }
+          ],
           "returns": "Future<LastPlayed>",
           "visibility": "public",
           "static": false,
@@ -16629,12 +16707,13 @@
       "relations": [],
       "patterns": [],
       "traces": [
+        "FR-11",
         "FR-16",
         "FR-19",
         "NFR-02"
       ],
       "invariant": null,
-      "summary": "One saved game per variant, and the last game or level played (Continue, FR-19). load answers only where hasSaved, and lastPlayed only while hasLastPlayed."
+      "summary": "One saved game per owner and variant, and the last game or level each owner played (Continue, FR-19): the guest and every account read and change only their own (ADR-0009 §6). load answers only where hasSaved, and lastPlayed only while hasLastPlayed."
     },
     {
       "name": "IPreferencesRepository",
@@ -21597,6 +21676,10 @@
           "name": "save",
           "parameters": [
             {
+              "name": "owner",
+              "type": "ProgressOwner"
+            },
+            {
               "name": "game",
               "type": "SavedGame"
             }
@@ -21610,6 +21693,10 @@
         {
           "name": "hasSaved",
           "parameters": [
+            {
+              "name": "owner",
+              "type": "ProgressOwner"
+            },
             {
               "name": "gameId",
               "type": "String"
@@ -21625,6 +21712,10 @@
           "name": "load",
           "parameters": [
             {
+              "name": "owner",
+              "type": "ProgressOwner"
+            },
+            {
               "name": "gameId",
               "type": "String"
             }
@@ -21638,6 +21729,10 @@
         {
           "name": "discard",
           "parameters": [
+            {
+              "name": "owner",
+              "type": "ProgressOwner"
+            },
             {
               "name": "gameId",
               "type": "String"
@@ -21653,6 +21748,10 @@
           "name": "rememberLastPlayed",
           "parameters": [
             {
+              "name": "owner",
+              "type": "ProgressOwner"
+            },
+            {
               "name": "game",
               "type": "LastPlayed"
             }
@@ -21665,7 +21764,12 @@
         },
         {
           "name": "hasLastPlayed",
-          "parameters": [],
+          "parameters": [
+            {
+              "name": "owner",
+              "type": "ProgressOwner"
+            }
+          ],
           "returns": "Future<bool>",
           "visibility": "public",
           "static": false,
@@ -21674,7 +21778,12 @@
         },
         {
           "name": "lastPlayed",
-          "parameters": [],
+          "parameters": [
+            {
+              "name": "owner",
+              "type": "ProgressOwner"
+            }
+          ],
           "returns": "Future<LastPlayed>",
           "visibility": "public",
           "static": false,
@@ -21716,7 +21825,7 @@
         "ADR-0007"
       ],
       "invariant": null,
-      "summary": "Saved games and the last game played in the drift database. Adapter of AppDatabase to ISavedGameRepository."
+      "summary": "Saved games and the last game played in the drift database, keyed by owner like the progress rows (ADR-0009 §6). Adapter of AppDatabase to ISavedGameRepository."
     },
     {
       "name": "ProgressRowMapper",
@@ -21978,7 +22087,7 @@
         "C-24"
       ],
       "invariant": null,
-      "summary": "The drift database (ADR-0007), in plain Dart: it receives a QueryExecutor, so the integration tests pass NativeDatabase.memory() (C-24a) and the app the native opener of drift_flutter. Its tables are the progress (by owner, game and level), the pending-sync marks (by owner and game), the downloaded levels (by level id and version), the level sync cursor, the saved games and the last game played (ADR-0009 §1). schemaVersion is drift's migration number. The adaptee of the three drift repositories."
+      "summary": "The drift database (ADR-0007), in plain Dart: it receives a QueryExecutor, so the integration tests pass NativeDatabase.memory() (C-24a) and the app the native opener of drift_flutter. Its tables are the progress (by owner, game and level), the pending-sync marks (by owner and game), the downloaded levels (by level id and version), the level sync cursor, the saved games (by owner and game) and the last game played (by owner; ADR-0009 §1 and §6). schemaVersion is drift's migration number. The adaptee of the three drift repositories."
     },
     {
       "name": "IKeyValueStore",
