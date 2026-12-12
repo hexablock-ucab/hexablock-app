@@ -27,6 +27,9 @@ import 'fit_motion.dart';
 import 'game_hud.dart';
 import 'game_stage.dart';
 import 'held_figures.dart';
+import 'hint_plan.dart';
+import 'hud_clock.dart';
+import 'idle_hint.dart';
 import 'line_clear.dart';
 import 'merge_slide.dart';
 import 'motion_cue.dart';
@@ -244,6 +247,9 @@ class _GameScreenState extends State<GameScreen>
   };
   late final StageEffects _effects = StageEffects(this);
 
+  /// Shows a first move to a player who makes none (FR-70, spec §13).
+  late final IdleHint _hint = IdleHint(this, _planHint);
+
   /// What the HUD still shows from before the move that plays, and the
   /// number of that move.
   final HeldFigures _figures = HeldFigures();
@@ -400,11 +406,9 @@ class _GameScreenState extends State<GameScreen>
   ({String text, String? sub})? _label;
   String _hoverKey = '';
   Timer? _ticker;
-  final Stopwatch _displayClock = Stopwatch();
+  final HudClock _clock = HudClock();
   int? _selectedSlot;
   int? _levelNumber;
-  int _baseSeconds = 0;
-  int _shownSeconds = 0;
   bool _pauseMenuOpen = false;
   bool _backgroundPaused = false;
 
@@ -450,12 +454,14 @@ class _GameScreenState extends State<GameScreen>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _effects.reduced = MediaQuery.disableAnimationsOf(context);
+    _hint.reduced = _effects.reduced;
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final view = widget.viewModel.view;
     if (state == AppLifecycleState.paused) {
+      _hint.pause();
       if (view != null && view.phase == PhaseKind.playing) {
         _backgroundPaused = true;
         unawaited(widget.viewModel.pause());
@@ -464,6 +470,9 @@ class _GameScreenState extends State<GameScreen>
       if (_backgroundPaused && !_pauseMenuOpen) {
         _backgroundPaused = false;
         widget.viewModel.resume();
+      }
+      if (!_pauseMenuOpen) {
+        _hint.resume();
       }
     }
   }
@@ -480,11 +489,7 @@ class _GameScreenState extends State<GameScreen>
       return;
     }
     _syncLevelNumber();
-    _baseSeconds = widget.viewModel.view?.elapsedSeconds ?? 0;
-    _shownSeconds = _baseSeconds;
-    _displayClock
-      ..reset()
-      ..start();
+    _clock.open(widget.viewModel.view);
     _ticker ??= Timer.periodic(OnixMotion.clockTick, (_) => _tick());
     setState(() => _selectedSlot = null);
     unawaited(_stageController.forward());
@@ -492,6 +497,39 @@ class _GameScreenState extends State<GameScreen>
     if (widget.showHowToFirst && howTo != null) {
       await _showHowToFirst(howTo);
     }
+    // A game that continues had its moves before.
+    if (mounted && !widget.continueSaved) {
+      _hint.start();
+    }
+  }
+
+  /// The move the idle hint shows now, or null while a sheet is open or
+  /// something plays.
+  HintPlan? _planHint() {
+    final view = widget.viewModel.view;
+    final layout = _layout;
+    if (view == null ||
+        layout == null ||
+        view.phase != PhaseKind.playing ||
+        _pauseMenuOpen ||
+        _ending != null ||
+        _drag != null ||
+        _returning != null ||
+        _resolving ||
+        _mergeSlide != null ||
+        _turn != null ||
+        _entryController.isAnimating) {
+      return null;
+    }
+    return view.trayUse == TrayUse.none
+        ? HintPlan.ofSwipe(layout, view, moves: widget.viewModel.swipeMoves)
+        : HintPlan.ofPiece(
+            layout,
+            view,
+            widget.topology,
+            fits: widget.viewModel.pieceFitsAt,
+            framesRows: widget.framesRows,
+          );
   }
 
   Future<void> _showHowToFirst(HowToPlay howTo) async {
@@ -538,17 +576,8 @@ class _GameScreenState extends State<GameScreen>
   }
 
   void _tick() {
-    final view = widget.viewModel.view;
-    if (view == null || view.phase != PhaseKind.playing) {
-      _displayClock.stop();
-      return;
-    }
-    final seconds = math.max(
-      view.elapsedSeconds,
-      _baseSeconds + _displayClock.elapsed.inSeconds,
-    );
-    if (seconds != _shownSeconds) {
-      setState(() => _shownSeconds = seconds);
+    if (_clock.isRunning) {
+      setState(() {});
     }
   }
 
@@ -556,7 +585,6 @@ class _GameScreenState extends State<GameScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _ticker?.cancel();
-    _displayClock.stop();
     _returnController.dispose();
     _liftController.dispose();
     _hoverController.dispose();
@@ -575,6 +603,7 @@ class _GameScreenState extends State<GameScreen>
     _flyController.dispose();
     _stageController.dispose();
     _effects.dispose();
+    _hint.dispose();
     widget.viewModel.removeListener(_redraw);
     widget.syncChanges?.removeListener(_syncChanged);
     widget.settings.removeListener(_syncChanged);
@@ -591,25 +620,12 @@ class _GameScreenState extends State<GameScreen>
     if (!mounted) {
       return;
     }
+    if (widget.viewModel.lastEffects.any((e) => e.kind == 'move-applied')) {
+      _hint.stop();
+    }
     final view = widget.viewModel.view;
     if (view != null) {
-      if (view.phase == PhaseKind.playing) {
-        if (!_displayClock.isRunning) {
-          _displayClock.start();
-        }
-      } else {
-        _baseSeconds = math.max(
-          view.elapsedSeconds,
-          _baseSeconds + _displayClock.elapsed.inSeconds,
-        );
-        _displayClock
-          ..stop()
-          ..reset();
-      }
-      if (view.elapsedSeconds > _shownSeconds) {
-        _baseSeconds = math.max(_baseSeconds, view.elapsedSeconds);
-        _shownSeconds = view.elapsedSeconds;
-      }
+      _clock.follow(view);
     }
     setState(() {});
   }
@@ -622,6 +638,7 @@ class _GameScreenState extends State<GameScreen>
 
   Future<void> _pause() async {
     _cancelDrag();
+    _hint.pause();
     final vm = widget.viewModel;
     _pauseMenuOpen = true;
     _backgroundPaused = false;
@@ -661,6 +678,7 @@ class _GameScreenState extends State<GameScreen>
         await _leaveAndPop();
       default:
         vm.resume();
+        _hint.resume();
     }
   }
 
@@ -678,17 +696,16 @@ class _GameScreenState extends State<GameScreen>
       _feel(GameMoment.lost);
     }
     // Claimed now, so a second call while it dims does not open it twice.
-    _ending = (
-      summary: summary,
-      result: result,
-      seconds: math.max(_shownSeconds, view.elapsedSeconds),
-    );
+    _ending = (summary: summary, result: result, seconds: _clock.seconds);
     if (MediaQuery.disableAnimationsOf(context)) {
       _dimController.value = lost ? 1 : 0;
     } else if (lost) {
       await _dimController.forward(from: 0).orCancel.catchError((_) {});
     } else {
       await _wait(OnixMotion.winDelay);
+    }
+    if (!lost && mounted && _ending != null) {
+      _feel(GameMoment.won);
     }
     if (mounted && _ending != null) {
       setState(() {});
@@ -722,14 +739,8 @@ class _GameScreenState extends State<GameScreen>
     }
     _closeEnding();
     _clearMotion();
-    _baseSeconds = 0;
-    _displayClock
-      ..reset()
-      ..start();
-    setState(() {
-      _selectedSlot = null;
-      _shownSeconds = 0;
-    });
+    _clock.open(widget.viewModel.view);
+    setState(() => _selectedSlot = null);
   }
 
   Future<void> _playNextLevel() async {
@@ -741,14 +752,8 @@ class _GameScreenState extends State<GameScreen>
     _closeEnding();
     _clearMotion();
     _syncLevelNumber();
-    _baseSeconds = 0;
-    _displayClock
-      ..reset()
-      ..start();
-    setState(() {
-      _selectedSlot = null;
-      _shownSeconds = 0;
-    });
+    _clock.open(widget.viewModel.view);
+    setState(() => _selectedSlot = null);
   }
 
   Future<void> _leaveAndPop() async {
@@ -808,6 +813,7 @@ class _GameScreenState extends State<GameScreen>
     _sheen = null;
     _wave = null;
     _waved = Future.value();
+    _hint.start();
   }
 
   /// How far the held piece has risen, eased (specification §7.1).
@@ -965,7 +971,7 @@ class _GameScreenState extends State<GameScreen>
 
   void _hold(_ActiveDrag drag, Offset pointerGlobal, SessionView view) {
     _hoverKey = '';
-    _feel(GameMoment.lift);
+    _feel(drag.fromBoard ? GameMoment.take : GameMoment.lift);
     if (MediaQuery.disableAnimationsOf(context)) {
       _liftController.value = 1;
     } else {
@@ -1414,7 +1420,7 @@ class _GameScreenState extends State<GameScreen>
       case CueKind.tileLeaves:
         final at = board.stackTileCentre(cue.cells.single, cue.level);
         _effects.burst(_onLayer(at), color);
-        _feel(GameMoment.tileLeaves, step: cue.step);
+        _feel(GameMoment.tileLeaves, step: cue.step, note: cue.step);
       case CueKind.cellLeaves:
         final at = board.centreOf(cue.cells.single);
         _effects.burst(
@@ -1457,7 +1463,10 @@ class _GameScreenState extends State<GameScreen>
         );
       case CueKind.tileMerges:
         final great = cue.amount >= MergeSlide.great;
-        _feel(great ? GameMoment.greatMerge : GameMoment.merge);
+        _feel(
+          great ? GameMoment.greatMerge : GameMoment.merge,
+          note: cue.amount,
+        );
         if (great) {
           _effects.sparks(
             _onLayer(
@@ -1472,11 +1481,22 @@ class _GameScreenState extends State<GameScreen>
       case CueKind.tilesMerged:
         _giveMergedPoints(cue, color, move);
       case CueKind.pieceEnters:
+        if (cue.step == 0) {
+          _feel(GameMoment.refill);
+        }
         _feel(GameMoment.trayPiece, step: cue.step);
       case CueKind.tileLands:
-        _feel(GameMoment.tileLands, step: cue.step);
-      case CueKind.linesStruck || CueKind.tileSpawns:
-        break;
+        // The first tiles of a stack share the lowest note.
+        _feel(GameMoment.tileLands, step: cue.step, note: cue.level - 3);
+      case CueKind.linesStruck:
+        final combo = cue.amount >= 2 || _streak > 1;
+        _feel(combo ? GameMoment.combo : GameMoment.line, note: cue.amount);
+      case CueKind.ringLeaves:
+        _feel(GameMoment.ringLeaves, note: cue.step, streak: _streak);
+      case CueKind.columnRises:
+        _feel(GameMoment.columnRises, note: cue.step);
+      case CueKind.tileSpawns:
+        _feel(GameMoment.spawn);
     }
   }
 
@@ -1515,8 +1535,17 @@ class _GameScreenState extends State<GameScreen>
   /// The effect of a move that reaches the target of the game.
   static const String _goalKind = 'target-reached';
 
-  void _feel(GameMoment moment, {int step = 0}) =>
-      widget.feedback.give(moment, step: step);
+  void _feel(GameMoment moment, {int step = 0, int note = 0, int streak = 1}) =>
+      widget.feedback.give(moment, step: step, note: note, streak: streak);
+
+  /// The streak the HUD shows, or 1 without one.
+  int get _streak {
+    final shown = widget.viewModel.view?.stats
+        .where((stat) => stat.labelKey == 'hudStreak')
+        .map((stat) => stat.value)
+        .firstOrNull;
+    return int.tryParse(shown?.replaceAll('×', '') ?? '') ?? 1;
+  }
 
   /// Whether [game] was left or played again while one of its animations ran.
   bool _isOver(int game) => !mounted || game != _game;
@@ -1866,10 +1895,7 @@ class _GameScreenState extends State<GameScreen>
       reduced: reduced,
     );
     setState(() => _wave = wave);
-    _waveController.duration = wave.duration;
-    _waved = _waveController.forward(from: 0).orCancel.catchError((_) {}).then((
-      _,
-    ) {
+    _waved = _playMotion(_waveController, wave.duration, wave.cues).then((_) {
       if (mounted) {
         _feel(GameMoment.figureDone);
         setState(() => _wave = null);
@@ -2004,7 +2030,7 @@ class _GameScreenState extends State<GameScreen>
           figures: _figures.over(view.stats),
           rollTime: _rollTime,
           valueKeys: _figureKeys,
-          seconds: math.max(_shownSeconds, view.elapsedSeconds),
+          seconds: _clock.seconds,
           best: widget.best,
         ),
       ],
@@ -2086,7 +2112,6 @@ class _GameScreenState extends State<GameScreen>
         ? null
         : '${strings.text('hudStreak')} $streak';
     final combo = lines >= 2 || streakText != null;
-    _feel(combo ? GameMoment.combo : GameMoment.line);
     if (!combo) {
       return;
     }
@@ -2208,11 +2233,14 @@ class _GameScreenState extends State<GameScreen>
           unawaited(_leaveAndPop());
         }
       },
-      child: OnixScaffold(
-        key: ScreenKeys.gameEntry,
-        body: view == null
-            ? const SizedBox.shrink()
-            : _body(context, strings, view),
+      child: Listener(
+        onPointerDown: (_) => _hint.touched(),
+        child: OnixScaffold(
+          key: ScreenKeys.gameEntry,
+          body: view == null
+              ? const SizedBox.shrink()
+              : _body(context, strings, view),
+        ),
       ),
     );
   }
@@ -2285,6 +2313,7 @@ class _GameScreenState extends State<GameScreen>
               onStar: (star, {required last}) => _feel(
                 last ? GameMoment.lastStar : GameMoment.star,
                 step: star,
+                note: star,
               ),
               leaveKey: _levelNumber == null ? 'actionHome' : 'actionLevels',
               onNext: () => unawaited(_playNextLevel()),
@@ -2380,6 +2409,12 @@ class _GameScreenState extends State<GameScreen>
         ),
         ?_floatingPiece(layout, palette, symbols: symbols),
         if (label != null) _comboLabel(label, layout),
+        HintLayer(
+          _hint,
+          renderer: layout.board,
+          palette: palette,
+          symbols: symbols,
+        ),
         IgnorePointer(
           child: AnimatedBuilder(
             animation: _dimController,

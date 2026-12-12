@@ -90,6 +90,9 @@ class CapabilitySet {
   /// The time played in whole seconds; 0 when the game is not timed.
   int get elapsedSeconds => _timer?.elapsedSeconds ?? 0;
 
+  /// Whether the time counts now; false when the game is not timed.
+  bool get isTimeRunning => _timer?.isRunning ?? false;
+
   /// Whether the board is hidden while the game is paused (FIT-6).
   bool get hidesBoardWhilePaused => _hidesBoardWhilePaused;
 }

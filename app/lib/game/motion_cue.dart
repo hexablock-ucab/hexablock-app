@@ -17,6 +17,9 @@ enum CueKind {
   /// A cell of a completed line starts to leave.
   cellLeaves,
 
+  /// The cells at one distance of the placed piece start to leave.
+  ringLeaves,
+
   /// Every completed line has left.
   linesGone,
 
@@ -31,6 +34,9 @@ enum CueKind {
 
   /// A new piece starts to come into the tray.
   pieceEnters,
+
+  /// A column of a completed figure starts to rise.
+  columnRises,
 }
 
 /// A cue of a motion, [at] a time from its start, on the [cells] it is

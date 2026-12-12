@@ -172,8 +172,9 @@ class HexBoardRenderer implements IBoardRenderer {
     Canvas canvas,
     BoardView board,
     Map<String, Color> palette,
-    bool symbols,
-  ) {
+    bool symbols, {
+    void Function(List<int> position)? over,
+  }) {
     for (final cell in _ordered(board)) {
       _look.paintCell(
         canvas,
@@ -184,6 +185,7 @@ class HexBoardRenderer implements IBoardRenderer {
         palette,
         symbols,
       );
+      over?.call(cell.position);
     }
   }
 

@@ -62,7 +62,7 @@ The project follows Clean Architecture (Martin, 2017): four concentric layers wh
 | Entities | `hexablock_engine` | Generic `Board<TCell>`, `ITopology` / `HexTopology`, `GameEngine`, `GameAssembler`, `GamePhase`, `SnapshotHistory`, `GameStopwatch`, reusable rules (`LineClearRule`, `SlideMergeRule`), and the four variant domains (`hexa_lines`, `hexa_fit`, `hexa_sort`, `hexa_merge`). | Any other package; Flutter, `dart:io`, storage or network libraries. The random generator and the clock come in through ports (`IRandomSource`, `IClock`); the algorithm is an adapter ([ADR-0011](docs/adr/0011-seeded-generator-as-an-adapter.md)). |
 | Use cases | `hexablock_application` | `GameSession`, `SessionManager`, `CurrentPlayer`, `IPlayableSession`, `IVariantModule`, output ports (`IProgressRepository`, `ILevelRepository`, `ISavedGameRepository`, `ISessionStore`, `IPreferencesRepository`, `ISessionListener`, `IStateCodec`), and one-class-per-use-case operations (`StartGameUseCase`, `ContinueGameUseCase`, `RetryGameUseCase`, `PlayNextLevelUseCase`, `LeaveGameUseCase`, `ApplyMoveUseCase`, `UndoMoveUseCase`, `RedoMoveUseCase`, `PauseGameUseCase`, `ResumeGameUseCase`, `ListLevelsUseCase`, `ListGamesUseCase`, preferences). | `hexablock_adapters`, `app`; Flutter, `dart:io`, storage or network libraries |
 | Interface adapters | `hexablock_adapters` | Drift local database (`AppDatabase`, `DriftProgressRepository`, `DriftSavedGameRepository`, `DriftLevelRepository`), `KeyValuePreferencesRepository`, `SecureSessionStore`, `Mulberry32`, saved-state codecs (`LinesStateMapper`, `FitStateMapper`, `SortStateMapper`, `MergeStateMapper`), presenters and `IVariantModule` implementations for all 4 variants, level mappers, and plain-Dart view models (`HomeViewModel`, `LevelSelectViewModel`, `GameViewModel`, `SettingsViewModel`). | `app` |
-| Frameworks & drivers | `app` | `CompositionRoot`, unified 4-variant `GameScreen`, `HomeScreen` (with Continue card), `LevelSelectScreen`, `SettingsScreen`, `CreditsScreen`, how to play, `HexBoardRenderer`, `AudioManager`, and Flutter platform drivers (the `drift_flutter` database opener, `FlutterAssetReader`, `SharedPreferencesStore`, `FlutterSecureStore`, `SystemClock`, `AudioplayersSoundPlayer`). | — (outermost layer) |
+| Frameworks & drivers | `app` | `CompositionRoot`, unified 4-variant `GameScreen`, `HomeScreen` (with Continue card), `LevelSelectScreen`, `SettingsScreen`, `CreditsScreen`, how to play, `HexBoardRenderer`, `AudioManager`, and Flutter platform drivers (the `drift_flutter` database opener, `FlutterAssetReader`, `SharedPreferencesStore`, `FlutterSecureStore`, `SystemClock`, `AudioplayersEffectsPlayer`). | — (outermost layer) |
 
 Placements that are not obvious:
 
@@ -141,7 +141,7 @@ The participants of every pattern across all four layers are generated in [docs/
 | Adapter | Structural | [`GameSession`](packages/hexablock_application/lib/src/session/game_session.dart); the repositories, gateways and plugin drivers | `GameSession` adapts each typed engine to the untyped `IPlayableSession` the use cases call; the adapters wrap the database, HTTP and the Flutter plugins behind ports. |
 | Facade | Structural | [`AudioManager`](app/lib/platform/audio_manager.dart) behind [`IAudioOutput`](packages/hexablock_application/lib/src/ports/output/audio_output.dart) | The use cases trigger sound through one small interface and never see the audio players. |
 | State | Behavioral | [`GamePhase`](packages/hexablock_engine/lib/src/core/phases/game_phase.dart) and [`PlayingPhase`](packages/hexablock_engine/lib/src/core/phases/playing_phase.dart), [`PausedPhase`](packages/hexablock_engine/lib/src/core/phases/paused_phase.dart), [`WonPhase`](packages/hexablock_engine/lib/src/core/phases/won_phase.dart), [`LostPhase`](packages/hexablock_engine/lib/src/core/phases/lost_phase.dart) | Encodes whether moves are accepted and which phase follows a pause, resume, or end without conditionals in [`GameEngine`](packages/hexablock_engine/lib/src/core/engine/game_engine.dart). |
-| Observer | Behavioral | [`GameEngine`](packages/hexablock_engine/lib/src/core/engine/game_engine.dart) → [`IStateListener`](packages/hexablock_engine/lib/src/core/events/state_listener.dart) ([`SnapshotHistory`](packages/hexablock_engine/lib/src/core/memento/snapshot_history.dart), [`GameStopwatch`](packages/hexablock_engine/lib/src/core/time/game_stopwatch.dart)); `GameSession` → `ISessionListener`; `ViewModel` → screens | The engine, session and view models broadcast changes to their listeners without knowing who listens. |
+| Observer | Behavioral | [`GameEngine`](packages/hexablock_engine/lib/src/core/engine/game_engine.dart) → [`IStateListener`](packages/hexablock_engine/lib/src/core/events/state_listener.dart) ([`SnapshotHistory`](packages/hexablock_engine/lib/src/core/memento/snapshot_history.dart), [`GameStopwatch`](packages/hexablock_engine/lib/src/core/time/game_stopwatch.dart)); `GameSession` → `ISessionListener`; `ViewModel` → screens; [`GameFeedback`](app/lib/platform/game_feedback.dart) → `IMomentListener` ([`GameSounds`](app/lib/platform/game_sounds.dart), [`PhoneVibration`](app/lib/platform/phone_vibration.dart)) | The engine, session and view models broadcast changes to their listeners without knowing who listens. |
 | Memento | Behavioral | [`ISnapshotable`](packages/hexablock_engine/lib/src/core/memento/snapshotable.dart), [`SnapshotHistory`](packages/hexablock_engine/lib/src/core/memento/snapshot_history.dart), [`RedoableSnapshotHistory`](packages/hexablock_engine/lib/src/core/memento/redoable_snapshot_history.dart), [`IRestorable`](packages/hexablock_engine/lib/src/core/engine/restorable.dart); [`MergeState`](packages/hexablock_engine/lib/src/variants/hexa_merge/merge_state.dart) & [`MergeSnapshot`](packages/hexablock_engine/lib/src/variants/hexa_merge/merge_snapshot.dart) | Undo and redo capture and restore only what each variant specifies (FR-45, FR-66), keeping the snapshot opaque to the caretaker. |
 
 **Why Memento and not Command.** §3.3 offers Command for history, undo and redo. The game states are immutable, and undoing a Hexa Merge move must also bring back the random source, so the next tile is the same (MERGE-4). A Command's `undo` would therefore have to keep the whole state before the move, which is exactly what a Memento is. So undo and redo are a Memento kept by a history, and the moves are plain data (Lines, Sort, Merge) or classes that validate and apply themselves (Fit), with no `execute` or `undo` ([docs/domain-model.md §8](docs/domain-model.md#8-undo-snapshots-memento)). The behavioral patterns of the project are Strategy, Observer, State and Memento.
@@ -269,19 +269,16 @@ Excerpt from [`snapshot_history.dart#L63-L74`](packages/hexablock_engine/lib/src
 
 The app needs exactly one audio manager (one music player, one effects player) and one session manager, but a static `instance` would hide the dependency and make tests share state. So `CompositionRoot` creates each once and passes the same object to everyone who needs it; tests pass their own (assignment §3.3 accepts dependency injection with a single scope).
 
-Excerpt from [`composition_root.dart#L98-L103`](app/lib/composition_root.dart#L98-L103) and [`#L195-L197`](app/lib/composition_root.dart#L195-L197):
+Excerpt from [`composition_root.dart#L130-L134`](app/lib/composition_root.dart#L130-L134) and [`#L369`](app/lib/composition_root.dart#L369):
 
 ```dart
-  static AudioManager deviceAudio() => AudioManager(
-    cues,
-    AudioplayersSoundPlayer(AudioPlayer()),
-    AudioplayersSoundPlayer(AudioPlayer()),
-    'audio/music_loop.wav',
-  );
+    return AudioManager(
+      AudioplayersEffectsPlayer(),
+      AudioplayersMusicPlayer(AudioPlayer()),
+      'audio/music_loop.wav',
+    );
   // ...
-    final sessionManager = SessionManager([
-      if (_audio case final ISessionListener listener) listener,
-    ]);
+    final sessionManager = SessionManager(const []);
 ```
 
 ### Adapter — `GameSession`
@@ -303,22 +300,18 @@ Excerpt from [`game_session.dart#L120-L127`](packages/hexablock_application/lib/
 
 ### Facade — `AudioManager`
 
-Sound involves a map of cues, two players, the effects and music switches and whether the app is in the foreground. The use cases see none of it: they call one operation of `IAudioOutput`, and the session updates reach the manager as an `ISessionListener`, which picks the strongest cue of the update.
+Sound involves the loaded players of the effects, the player of the music, the effects and music switches and whether the app is in the foreground. The preferences use cases see one operation of `IAudioOutput`, and the sounds of the game two of `IGameAudio`.
 
-Excerpt from [`audio_manager.dart#L62-L74`](app/lib/platform/audio_manager.dart#L62-L74):
+Excerpt from [`audio_manager.dart#L52-L60`](app/lib/platform/audio_manager.dart#L52-L60):
 
 ```dart
   @override
-  void onSessionUpdated(SessionUpdate update) {
-    if (!_effectsOn) {
-      return;
-    }
-    final kinds = {for (final effect in update.effects) effect.kind};
-    for (final cue in _cues.entries) {
-      if (kinds.contains(cue.key)) {
-        _effects.play(cue.value);
-        return;
-      }
+  void prepare(Set<String> assets) => _effects.prepare(assets);
+
+  @override
+  void play(String asset) {
+    if (_effectsOn) {
+      _effects.play(asset);
     }
   }
 ```

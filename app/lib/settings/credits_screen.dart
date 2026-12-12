@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_info.dart';
 import '../common/onix/onix_background.dart';
+import '../common/touch_feedback.dart';
 import '../l10n/app_strings.dart';
 import '../screen_keys.dart';
 
@@ -80,14 +81,14 @@ class CreditsScreen extends StatelessWidget {
             title: Text(strings.text('creditsOpenSource')),
             subtitle: Text(strings.text('creditsOpenSourceBody')),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () {
+            onTap: context.tapped(() {
               registerAppLicenses();
               showLicensePage(
                 context: context,
                 applicationName: 'HexaBlock',
                 applicationVersion: appVersion,
               );
-            },
+            }),
           ),
           const SizedBox(height: 16),
           Text(

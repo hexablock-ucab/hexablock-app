@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../common/how_to_play.dart';
 import '../common/onix/onix_background.dart';
+import '../common/touch_feedback.dart';
 import '../l10n/app_strings.dart';
 import '../screen_keys.dart';
 
@@ -101,7 +102,8 @@ class _LevelSelectScreenState extends State<LevelSelectScreen> {
                   color: colors.primaryContainer,
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
-                    onTap: widget.onContinueSaved,
+                    enableFeedback: false,
+                    onTap: context.tapped(widget.onContinueSaved),
                     child: Padding(
                       padding: const EdgeInsets.all(16),
                       child: Row(
@@ -242,7 +244,8 @@ class _LevelHex extends StatelessWidget {
           ),
           child: InkWell(
             customBorder: const _HexBorder(BorderSide.none),
-            onTap: onTap,
+            enableFeedback: false,
+            onTap: context.tapped(onTap),
             child: Center(
               child: unlocked
                   ? Column(

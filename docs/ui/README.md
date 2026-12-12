@@ -126,7 +126,7 @@ The strings of every mockup are ready as ARB files for Flutter's `gen-l10n`: [`l
 
 ## Out of scope (follow-up)
 
-The account and leaderboard screens (20 to 22) are drafts: they are adjusted when the API contract (D5) fixes their fields and errors, and the global leaderboard of Hexa Fit and Hexa Sort is drawn when RANK-3 is written. The music and the win and lose jingles are chosen by the team (`audio/README.md`).
+The account and leaderboard screens (20 to 22) are drafts: they are adjusted when the API contract (D5) fixes their fields and errors, and the global leaderboard of Hexa Fit and Hexa Sort is drawn when RANK-3 is written. The sounds and the music are the team's own (`audio/README.md`).
 
 ## Credits
 

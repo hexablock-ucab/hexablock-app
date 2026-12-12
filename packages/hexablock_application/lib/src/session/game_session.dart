@@ -83,6 +83,7 @@ class GameSession<TCell, TMove, TState>
       offersRedo: _capabilities.offersRedo,
       summary: raw.summary,
       traySlots: raw.traySlots,
+      isTimeRunning: _capabilities.isTimeRunning,
     );
   }
 

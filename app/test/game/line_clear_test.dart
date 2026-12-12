@@ -46,6 +46,7 @@ void main() {
 
     final struck = clear.cues.firstWhere((c) => c.kind == CueKind.linesStruck);
     final leaving = clear.cues.where((c) => c.kind == CueKind.cellLeaves);
+    final rings = clear.cues.where((c) => c.kind == CueKind.ringLeaves);
     final gone = clear.cues.firstWhere((c) => c.kind == CueKind.linesGone);
 
     expect((struck.at.inMilliseconds, struck.amount), (180, 2));
@@ -53,6 +54,7 @@ void main() {
       [for (final c in leaving) (c.at.inMilliseconds, c.step)],
       [(260, 0), (260, 0), (290, 1), (290, 1), (320, 2)],
     );
+    expect([for (final c in rings) c.step], [0, 1, 2]);
     expect((gone.at.inMilliseconds, gone.cells.length), (500, 5));
   });
 
@@ -117,6 +119,14 @@ void main() {
       expect(scales[(2, 0)], lessThan(1.12));
     },
   );
+
+  test('should_cue_one_note_when_motion_is_reduced', () {
+    final clear = _clear(_combo, reduced: true);
+
+    final rings = clear.cues.where((c) => c.kind == CueKind.ringLeaves);
+
+    expect([for (final c in rings) (c.at, c.step)], [(Duration.zero, 0)]);
+  });
 
   test(
     'should_fade_the_lines_without_seat_or_shake_when_motion_is_reduced',

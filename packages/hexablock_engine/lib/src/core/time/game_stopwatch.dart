@@ -50,6 +50,9 @@ class GameStopwatch<TState> implements ITimed, IStateListener<TState> {
   int get elapsedSeconds => elapsed.inSeconds;
 
   @override
+  bool get isRunning => _startedAt != null;
+
+  @override
   void onStateChanged(StateChange<TState> change) {
     switch (change.cause) {
       case ChangeCause.moveApplied when !_started:

@@ -121,8 +121,9 @@ package "hexablock_application / session" {
     -offersRedo : bool
     -summary : ResultSummary
     -traySlots : int
+    -isTimeRunning : bool
     --
-    +SessionView(board : BoardView, tray : List<PieceView>, stats : List<StatLine>, phase : PhaseKind, boardHidden : bool, canUndo : bool, canRedo : bool, elapsedSeconds : int, trayUse : TrayUse, hintKeys : List<String>, offersUndo : bool, offersRedo : bool, summary : ResultSummary, traySlots : int)
+    +SessionView(board : BoardView, tray : List<PieceView>, stats : List<StatLine>, phase : PhaseKind, boardHidden : bool, canUndo : bool, canRedo : bool, elapsedSeconds : int, trayUse : TrayUse, hintKeys : List<String>, offersUndo : bool, offersRedo : bool, summary : ResultSummary, traySlots : int, isTimeRunning : bool)
     +board() : BoardView
     +tray() : List<PieceView>
     +traySlots() : int
@@ -134,6 +135,7 @@ package "hexablock_application / session" {
     +offersUndo() : bool
     +offersRedo() : bool
     +elapsedSeconds() : int
+    +isTimeRunning() : bool
     +trayUse() : TrayUse
     +hintKeys() : List<String>
     +summary() : ResultSummary

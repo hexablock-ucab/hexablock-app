@@ -758,13 +758,13 @@
   "@creditsOpenSource": {
     "description": "Row that opens Flutter's license page."
   },
-  "creditsSoundsBody": "Efectos de sonido · Kenney",
+  "creditsSoundsBody": "Botones, interruptores y giro · Kenney",
   "@creditsSoundsBody": {
     "description": "Row under Interface Sounds."
   },
-  "creditsMusic": "Música y jingles",
+  "creditsMusic": "Efectos y música",
   "@creditsMusic": {
-    "description": "Row title of the team's own music."
+    "description": "Row title of the team's own effects and music."
   },
   "creditsMusicBody": "Originales del equipo · hechos con código",
   "@creditsMusicBody": {

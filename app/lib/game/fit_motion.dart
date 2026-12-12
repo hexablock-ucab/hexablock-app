@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../theme/onix_motion.dart';
+import 'motion_cue.dart';
 
 /// One cell of the completed Fit figure at one moment: raised [lift] px and
 /// lit by [light] (0 to 1).
@@ -51,6 +52,19 @@ class FitWave {
         (reduced
             ? OnixMotion.fReducedWave
             : OnixMotion.fWaveStep * last + OnixMotion.fWaveCell);
+    cues = [
+      if (!reduced)
+        for (var i = 0; i < columns.length; i++)
+          (
+            at: OnixMotion.fWaitWin + OnixMotion.fWaveStep * i,
+            kind: CueKind.columnRises,
+            cells: const [],
+            level: 0,
+            fill: '',
+            step: i,
+            amount: 1,
+          ),
+    ];
   }
 
   /// Whether the player asked for reduced motion.
@@ -60,6 +74,9 @@ class FitWave {
 
   /// How long the wave plays, its first wait included.
   late final Duration duration;
+
+  /// The moment each column starts to rise; none with reduced motion.
+  late final List<MotionCue> cues;
 
   /// The [cell] [at] the wave's own time; still for a cell not in it.
   WaveCell cellAt(List<int> cell, Duration at) {
