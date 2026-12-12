@@ -3,6 +3,7 @@ import 'package:hexablock_application/hexablock_application.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../common/onix/onix_background.dart';
+import '../common/onix/onix_route.dart';
 import '../l10n/app_strings.dart';
 import '../screen_keys.dart';
 import 'credits_screen.dart';
@@ -175,9 +176,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             title: Text(strings.text('settingsCredits')),
             subtitle: Text(strings.text('settingsCreditsBody')),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const CreditsScreen()),
-            ),
+            onTap: () => Navigator.of(context)
+                .push(OnixRoute<void>(builder: (_) => const CreditsScreen())),
           ),
           const SizedBox(height: 24),
         ],

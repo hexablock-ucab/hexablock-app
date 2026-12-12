@@ -36,6 +36,7 @@ class _OnixToastState extends State<OnixToast>
 
   late final AnimationController _life = AnimationController(
     vsync: this,
+    animationBehavior: AnimationBehavior.preserve,
     duration: _length,
   );
 

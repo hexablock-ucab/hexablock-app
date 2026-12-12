@@ -63,7 +63,10 @@ class ResultSheet extends StatefulWidget {
 
 class _ResultSheetState extends State<ResultSheet>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _reveal = AnimationController(vsync: this);
+  late final AnimationController _reveal = AnimationController(
+    vsync: this,
+    animationBehavior: AnimationBehavior.preserve,
+  );
   ResultMotion? _motion;
 
   int get _stars => widget.result.stats['stars'] ?? 0;

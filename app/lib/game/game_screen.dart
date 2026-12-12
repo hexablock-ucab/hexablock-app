@@ -274,6 +274,7 @@ class _GameScreenState extends State<GameScreen>
   TrayEntry? _entry;
   late final AnimationController _entryController = AnimationController(
     vsync: this,
+    animationBehavior: AnimationBehavior.preserve,
   )..addListener(_repaint);
 
   /// The pieces an undo or a redo moves, by their slot (spec §7.4).
@@ -281,32 +282,38 @@ class _GameScreenState extends State<GameScreen>
   _flying = const {};
   late final AnimationController _flyController = AnimationController(
     vsync: this,
+    animationBehavior: AnimationBehavior.preserve,
     duration: OnixMotion.undo,
   )..addListener(_repaint);
 
   /// How far the stage has appeared since the game opened (spec §6.4).
   late final AnimationController _stageController = AnimationController(
     vsync: this,
+    animationBehavior: AnimationBehavior.preserve,
     duration: OnixMotion.screen,
   );
 
   late final AnimationController _returnController;
   late final AnimationController _liftController = AnimationController(
     vsync: this,
+    animationBehavior: AnimationBehavior.preserve,
     duration: OnixMotion.lift,
   )..addListener(_repaint);
   late final AnimationController _hoverController = AnimationController(
     vsync: this,
+    animationBehavior: AnimationBehavior.preserve,
     duration: OnixMotion.hover,
   )..addListener(_repaint);
   late final AnimationController _cascadeController = AnimationController(
     vsync: this,
+    animationBehavior: AnimationBehavior.preserve,
   )..addListener(_repaint);
 
   /// The Sort cascade being played after a drop (spec §7.2); null otherwise.
   StackCascade? _cascade;
   late final AnimationController _lineController = AnimationController(
     vsync: this,
+    animationBehavior: AnimationBehavior.preserve,
   )..addListener(_repaint);
 
   /// The Lines placement being played after a drop (spec §7.3); null
@@ -314,19 +321,23 @@ class _GameScreenState extends State<GameScreen>
   LineClear? _lineClear;
   late final AnimationController _labelController = AnimationController(
     vsync: this,
+    animationBehavior: AnimationBehavior.preserve,
   )..addListener(_repaint);
 
   late final AnimationController _mergeController = AnimationController(
     vsync: this,
+    animationBehavior: AnimationBehavior.preserve,
   )..addListener(_repaint);
 
   // How far the board has faded out for an undo (spec §7.5).
   late final AnimationController _fadeController = AnimationController(
     vsync: this,
+    animationBehavior: AnimationBehavior.preserve,
   )..addListener(_repaint);
 
   late final AnimationController _turnController = AnimationController(
     vsync: this,
+    animationBehavior: AnimationBehavior.preserve,
     duration: FitMotion.turnLength,
   )..addListener(_repaint);
 
@@ -334,6 +345,7 @@ class _GameScreenState extends State<GameScreen>
   ({int slot, bool clockwise})? _turn;
   late final AnimationController _sheenController = AnimationController(
     vsync: this,
+    animationBehavior: AnimationBehavior.preserve,
     duration: FitMotion.sheenLength,
   )..addListener(_repaint);
 
@@ -341,6 +353,7 @@ class _GameScreenState extends State<GameScreen>
   ({List<List<int>> cells, String fill})? _sheen;
   late final AnimationController _waveController = AnimationController(
     vsync: this,
+    animationBehavior: AnimationBehavior.preserve,
   )..addListener(_repaint);
 
   /// The wave of a completed Fit figure (spec §7.4), or null.
@@ -352,13 +365,16 @@ class _GameScreenState extends State<GameScreen>
   /// The veil that dims the stage when a game is lost (spec §7.6).
   late final AnimationController _dimController = AnimationController(
     vsync: this,
+    animationBehavior: AnimationBehavior.preserve,
     duration: OnixMotion.loseDim,
   );
   late final AnimationController _waitController = AnimationController(
     vsync: this,
+    animationBehavior: AnimationBehavior.preserve,
   );
   late final AnimationController _endingController = AnimationController(
     vsync: this,
+    animationBehavior: AnimationBehavior.preserve,
     duration: OnixMotion.sheetIn,
     reverseDuration: OnixMotion.sheetOut,
   );
@@ -390,13 +406,20 @@ class _GameScreenState extends State<GameScreen>
   _ActiveDrag? _drag;
   _ReturningPiece? _returning;
 
+  /// The slot where a returned piece fades in with reduced motion, or null.
+  int? _fadingSlot;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _levelNumber = widget.levelNumber;
     _returnController =
-        AnimationController(vsync: this, duration: OnixMotion.back)
+        AnimationController(
+            vsync: this,
+            animationBehavior: AnimationBehavior.preserve,
+            duration: OnixMotion.back,
+          )
           ..addListener(() {
             if (mounted) {
               setState(() {});
@@ -406,7 +429,10 @@ class _GameScreenState extends State<GameScreen>
             if (status == AnimationStatus.completed &&
                 mounted &&
                 !(_returning?.placing ?? false)) {
-              setState(() => _returning = null);
+              setState(() {
+                _returning = null;
+                _fadingSlot = null;
+              });
             }
           });
     widget.viewModel.addListener(_redraw);
@@ -736,6 +762,7 @@ class _GameScreenState extends State<GameScreen>
     _pointer = null;
     _drag = null;
     _returning = null;
+    _fadingSlot = null;
     _hoverKey = '';
   }
 
@@ -913,6 +940,7 @@ class _GameScreenState extends State<GameScreen>
     }
     _returnController.stop();
     _returning = null;
+    _fadingSlot = null;
     final origin = layout.slots[piece.slot].centre;
     _hold(
       _ActiveDrag(
@@ -929,7 +957,11 @@ class _GameScreenState extends State<GameScreen>
 
   void _hold(_ActiveDrag drag, Offset pointerGlobal, SessionView view) {
     _hoverKey = '';
-    unawaited(_liftController.forward(from: 0));
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _liftController.value = 1;
+    } else {
+      unawaited(_liftController.forward(from: 0));
+    }
     _updateHover(drag, pointerGlobal, view);
     setState(() => _drag = drag);
   }
@@ -960,6 +992,7 @@ class _GameScreenState extends State<GameScreen>
     final origin = layout.board.boundsOf(own).center;
     _returnController.stop();
     _returning = null;
+    _fadingSlot = null;
     _hold(
       _ActiveDrag(
         piece: matched,
@@ -1156,6 +1189,7 @@ class _GameScreenState extends State<GameScreen>
       to: drag.origin,
       fromScale: scale,
       hiddenBoardCells: drag.ownBoardCells,
+      toBoard: true,
     );
   }
 
@@ -1483,6 +1517,9 @@ class _GameScreenState extends State<GameScreen>
 
   /// How the piece in [slot] has come into the tray by now.
   EntryLook _entryLookOf(int slot) {
+    if (slot == _fadingSlot) {
+      return (scale: 1, opacity: _returnController.value);
+    }
     final entry = _entry;
     final order = _entering.indexOf(slot);
     if (entry != null && order >= 0) {
@@ -1543,6 +1580,7 @@ class _GameScreenState extends State<GameScreen>
     }
     final middle = dropMiddleCell(widget.topology, drag.piece.cells);
     setState(() {
+      _fadingSlot = null;
       _returning = _ReturningPiece(
         piece: drag.piece,
         from: from,
@@ -1555,6 +1593,10 @@ class _GameScreenState extends State<GameScreen>
         squashes: renderer.stacks,
       );
     });
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _returnController.value = 1;
+      return true;
+    }
     _returnController.duration = renderer.stacks
         ? OnixMotion.drop
         : view.trayUse == TrayUse.pickAndRotate
@@ -1576,8 +1618,19 @@ class _GameScreenState extends State<GameScreen>
     double fromScale = 1,
     double toScale = 1,
     Set<String> hiddenBoardCells = const {},
+    bool toBoard = false,
   }) {
     if (!mounted) {
+      return;
+    }
+    if (MediaQuery.disableAnimationsOf(context)) {
+      // It is back at once: in its slot, where it fades in, or on the board.
+      setState(() {
+        _returning = null;
+        _fadingSlot = toBoard ? null : piece.slot;
+      });
+      _returnController.duration = OnixMotion.reducedBack;
+      unawaited(_returnController.forward(from: 0));
       return;
     }
     if ((from - to).distance < 1) {
@@ -1820,6 +1873,7 @@ class _GameScreenState extends State<GameScreen>
     }
     _returnController.stop();
     _returning = null;
+    _fadingSlot = null;
     final before = _placesOf(widget.viewModel.view);
     change();
     final after = _placesOf(widget.viewModel.view);

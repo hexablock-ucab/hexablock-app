@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'account/account_screen.dart';
 import 'common/how_to_play.dart';
+import 'common/onix/onix_route.dart';
 import 'common/onix/sync_icon.dart';
 import 'common/pause_menu.dart';
 import 'game/game_screen.dart';
@@ -109,7 +110,7 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
 
   Future<void> _push(Widget screen) async {
     await _navigator.currentState?.push(
-      MaterialPageRoute<void>(builder: (_) => screen),
+      OnixRoute<void>(builder: (_) => screen),
     );
   }
 

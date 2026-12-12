@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../theme/hexablock_theme.dart';
 import '../../theme/onix_motion.dart';
 import '../../theme/onix_type.dart';
+import 'onix_route.dart';
 
 /// The box of an Ónix sheet (spec §2.4): 8 from the sides and the bottom,
 /// radius 28, padding 22/18/16, a vertical gradient `surface-2` →
@@ -124,7 +125,7 @@ Future<T?> showOnixSheet<T>(
   ),
 );
 
-class _OnixSheetRoute<T> extends PopupRoute<T> {
+class _OnixSheetRoute<T> extends PopupRoute<T> with OwnTimes<T> {
   _OnixSheetRoute({
     required this.builder,
     required this.opaqueVeil,

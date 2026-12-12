@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'design_tokens.g.dart';
+import 'onix_page_transitions.dart';
 import 'onix_type.dart';
 
 /// The dark and light themes of the Ónix direction (FR-18), built from the
@@ -75,6 +76,12 @@ abstract final class HexaBlockTheme {
       textTheme: textTheme,
       colorScheme: scheme,
       scaffoldBackgroundColor: tokens.color('bg'),
+      pageTransitionsTheme: PageTransitionsTheme(
+        builders: {
+          for (final platform in TargetPlatform.values)
+            platform: const OnixPageTransitions(),
+        },
+      ),
       appBarTheme: AppBarTheme(
         // Transparent over the Ónix background (spec §6.1), with the bar
         // title of the HUD and icons in `primary-deep` (§2.4).
