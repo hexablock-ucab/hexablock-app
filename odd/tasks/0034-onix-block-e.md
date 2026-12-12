@@ -23,12 +23,17 @@ The app sounds like the approved prototype `ronda-2.html`, and a player who make
 - **S16c** (§13; FR-70): a touch takes the hint away at once; once it has shown in a game it waits 20 seconds without a touch to come back, also after its last cycle or the pause; after the first accepted move of that game it does not come back. A restarted game starts over.
 - **S16d** (§8, NFR-07): with reduced motion the hand stays on the piece, with a dashed way to the target, and everything fades in 300 ms.
 
+- **S21** (FIT-5, FR-44): the clock of the HUD counts only while the time of the game runs: not before the first accepted action, not while paused, and from the saved time in a game that continues.
+- **S22** (§7.2; FR-52, FR-53): a Sort tile in motion is hidden by the stacks in front of the cell it is over.
+
 ## Allowed edit surfaces
 
 - `app/lib/**`, `app/test/**`, `app/assets/audio/**`
 - `docs/ui/audio/**`, `docs/ui/l10n/**`, `docs/ui/compare/onix-e/**`, `docs/requirements.md`, `docs/domain-model.md`, `docs/diagrams/**`, `docs/EXTENSIBILITY.md`, `README.md`, `THIRD_PARTY_NOTICES.md`, `AI_USAGE.md`, this document
 - `packages/hexablock_adapters/**`: only `GameViewModel.swipeMoves` and its test
 - `tool/serve-web.mjs` and its test (the preview did not play the sounds)
+- `packages/hexablock_engine/lib/src/core/**` and `packages/hexablock_application/lib/src/session/**`: only whether the time runs (S21)
+- `.github/workflows/ios-unsigned.yml`, `docs/ios-sideload.md`: the address of the API
 - hexablock-api: `docs/requirements.md` and `AI_USAGE.md`
 
 ## Tasks
@@ -37,6 +42,7 @@ The app sounds like the approved prototype `ronda-2.html`, and a player who make
 - [x] **T2** (S16a) FR-70 in the two catalogs.
 - [x] **T3** (S16b to S16d) Idle hint.
 - [x] **T4** README, `docs/EXTENSIBILITY.md`, class model.
+- [x] **T6** (S21, S22) Fixes from the play test on a phone; the address of the API in the unsigned IPA.
 - [x] **T5** `AI_USAGE.md` entry, captures and draft PR.
 
 ## Verification
@@ -57,6 +63,8 @@ node --test "tool/**/*.test.mjs"
 | S18 | `sounds_test.dart`, `game_sounds_test.dart`, `audio_manager_test.dart`, `sound_player_test.dart`. 26 sounds rendered with the prototype's own code and compared with ours: same level within 0.4 dB, same pitch, envelope correlation of 0.996 or more. In a browser, the release build played the button, the lift and the drop | Pass; not heard on a phone |
 | S16a | `diff` of the two files: equal | Pass |
 | S16b, S16c | `idle_hint_test.dart`, `hint_motion_test.dart`; `docs/ui/compare/onix-e/hint-390.png` and `hint-360.png` | Pass |
+| S21 | `game_stopwatch_test.dart`, `hud_clock_test.dart`, `fit_clock_test.dart` | Pass |
+| S22 | `stage_painter_test.dart`, on the painted pixels | Pass |
 | S16d | `hint_motion_test.dart` | Pass for its times; not captured |
 
 ## Remaining differences
@@ -67,7 +75,13 @@ node --test "tool/**/*.test.mjs"
 - The hint with reduced motion next to the prototype.
 - The sound on a phone: its latency, the silent switch of the iPhone and the mix with other apps.
 
+**Open**
+
+- On the web from an iPhone, the sound of the spark of Merge (`orb`) is heard about one time in two. Not reproduced, so nothing changed; see the log of 2026-12-12.
+
 **On purpose**
+
+- A flying tile of Sort goes behind a stack in front of it; the prototype draws the flying tiles over everything.
 
 - The prototype's compressor raises everything about 5 dB. The app uses the levels of the spec's table (§10), without a compressor.
 - The switches use Kenney's toggle sound, as §10.4 says; the prototype uses the button sound.
@@ -114,3 +128,8 @@ Play the four games on a phone with sound and wait 6 seconds before the first mo
   4. The effects switch was silent when it went on: 8c7b084, 02da2ff.
   5. The loads that waited for the game before still ran when another opened: e02127a, 99d8fd3.
   6. Not true, no change: «the hint keeps moving if the game ends without a move (Fit by time)». No game ends without a move: a Fit level is never lost (`hexa_fit_rules.dart`), its time only counts for the stars (FIT-3, FIT-5), and `GameEngine.submit` is the only place that ends a game. That move already takes the hint away, and the pause hides it.
+- 2026-12-12 — Play test of Eduard Velasco on a phone, sent by the orchestrating session: four points.
+  1. The unsigned IPA looked for the API on localhost: c594bc3 builds it with the address of the deployed API.
+  2. The clock of Fit ran from the opening of the level, while the game counts from the first action (FIT-5). Red 50b2a04, 27a8e37. `HudClock` follows the time of the game, which now says whether it runs (`ITimed.isRunning`, generic). It also ends a double count: when the game was ahead, its seconds were added to the ones already counted. No other game shows a clock.
+  3. The moving tiles of Sort were drawn over every stack. Red e1e5879, 2f12e23. `IBoardRenderer.paintCells` calls back after each cell, so each tile is drawn at its depth. The tiles of a Lines placement follow the same order, as in the prototype.
+  4. The `orb` of Merge on the web from an iPhone: investigated, not changed. In Chromium, with the release build, 21 of 21 swipes with a merge asked for the sound once and all of them played; the three players took their turns in order, so the rotation is right. What differs on that phone: the web player of the package makes one `AudioContext` per player (about 50 here), and it waits for `resume()` when one is suspended. Safari may keep a context made outside a touch suspended, and two of the three players are made when the sound plays, not in a touch. This is a hypothesis: there is no Safari here to confirm it. The installed app does not use that player.
