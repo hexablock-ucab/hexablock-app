@@ -61,10 +61,6 @@ class StartGameUseCase implements IStartGameUseCase {
     final session = module.startSession(levelDocument, seed);
     final view = _sessions.activate(session, owner, output);
     await _savedGames.discard(owner, gameId);
-    await _savedGames.rememberLastPlayed(owner, (
-      gameId: gameId,
-      levelId: levelId,
-    ));
     return StartResult.started(gameId, levelId, view);
   }
 }

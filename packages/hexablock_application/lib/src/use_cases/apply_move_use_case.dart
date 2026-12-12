@@ -42,7 +42,12 @@ class ApplyMoveUseCase implements IApplyMoveUseCase {
       return MoveResult.ongoing();
     }
 
-    await _savedGames.discard(_sessions.owner, session.gameId);
+    final player = _sessions.owner;
+    await _savedGames.discard(player, session.gameId);
+    await _savedGames.rememberLastPlayed(player, (
+      gameId: session.gameId,
+      levelId: session.levelId,
+    ));
 
     final end = session.view.phase == PhaseKind.won
         ? GameEnd.won
