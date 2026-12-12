@@ -18,10 +18,13 @@ typedef SlotTouch = void Function(int slot, PointerDownEvent event);
 /// it happens, so a piece lifts when the finger lands and a swipe slides
 /// before it leaves.
 class GameStage extends StatelessWidget {
-  /// The stage of [painter], whose board has the cells of [board].
+  /// The stage whose moving layer [painter] draws again on every [motion].
   const GameStage({
     required this.layout,
     required this.painter,
+    required this.motion,
+    required this.palette,
+    required this.inSlot,
     required this.board,
     required this.tray,
     required this.use,
@@ -40,8 +43,18 @@ class GameStage extends StatelessWidget {
   /// Where everything goes.
   final StageLayout layout;
 
-  /// The moving layer.
-  final StagePainter painter;
+  /// The moving layer as it is now.
+  final StagePainter Function() painter;
+
+  /// Tells when something on the moving layer moved: only that layer is
+  /// built and painted again.
+  final Listenable motion;
+
+  /// The colors of the theme.
+  final Map<String, Color> palette;
+
+  /// The slots whose piece is there, not held, placed or on its way.
+  final Set<int> inSlot;
 
   /// The board of the view.
   final BoardView board;
@@ -103,11 +116,18 @@ class GameStage extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         RepaintBoundary(
-          child: CustomPaint(
-            painter: StageGround(layout, board, painter.palette, use),
+          child: CustomPaint(painter: StageGround(layout, board, palette, use)),
+        ),
+        RepaintBoundary(
+          child: ListenableBuilder(
+            listenable: motion,
+            builder: (context, _) => CustomPaint(
+              key: ScreenKeys.movingLayer,
+              painter: painter(),
+              size: Size.infinite,
+            ),
           ),
         ),
-        CustomPaint(painter: painter),
         Positioned(
           top: 0,
           left: 0,
@@ -166,15 +186,12 @@ class GameStage extends StatelessWidget {
           : ScreenKeys.trayRotateLeft(piece.slot),
       clockwise: clockwise,
       label: strings.text(clockwise ? 'actionRotateRight' : 'actionRotateLeft'),
-      onPressed: piece.canRotate && _isInItsSlot(piece)
+      // A held or flying piece turns nowhere: its arrows go with it.
+      onPressed: piece.canRotate && inSlot.contains(piece.slot)
           ? () => onTurn(piece.slot, clockwise: clockwise)
           : null,
     ),
   );
-
-  // A held or flying piece turns nowhere: its arrows go with it.
-  bool _isInItsSlot(PieceView piece) =>
-      painter.tray.any((look) => look.piece.slot == piece.slot && look.drawn);
 
   Widget _hintText(BuildContext context) {
     final box = layout.trayBox;

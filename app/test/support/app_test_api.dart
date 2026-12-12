@@ -14,6 +14,7 @@ import 'package:hexablock_app/game/dragged_piece.dart';
 import 'package:hexablock_app/game/game_screen.dart';
 import 'package:hexablock_app/game/game_stage.dart';
 import 'package:hexablock_app/game/stage_effects.dart';
+import 'package:hexablock_app/game/stage_painter.dart';
 import 'package:hexablock_app/l10n/app_strings.dart';
 import 'package:hexablock_app/screen_keys.dart';
 import 'package:hexablock_app/theme/onix_motion.dart';
@@ -840,17 +841,24 @@ class AppTestApi {
   );
 
   /// The board is out of its place, shaking.
-  void thenTheBoardShakes() => expect(_stage.painter.shake, isNot(Offset.zero));
+  void thenTheBoardShakes() => expect(_moving.shake, isNot(Offset.zero));
 
   /// The board is in its place.
-  void thenTheBoardIsStill() => expect(_stage.painter.shake, Offset.zero);
+  void thenTheBoardIsStill() => expect(_moving.shake, Offset.zero);
 
   /// How many tiles each frame drew on the board since the last drop.
   final List<int> _tilesPerFrame = [];
 
+  /// The builds of the screen while tiles flew, one per stage it made.
+  final Set<GameStage> _stagesInFlight = Set.identity();
+
+  /// The flying tiles moved over a screen that stayed as it was.
+  void thenOnlyTheTilesWereDrawnInFlight() =>
+      expect(_stagesInFlight, hasLength(1));
+
   int get _tilesDrawn {
-    final frame = _stage.painter.cascade;
-    return _stage.painter.board.cells.fold(
+    final frame = _moving.cascade;
+    return _moving.board.cells.fold(
       (frame?.flights.length ?? 0) + (frame?.loose.length ?? 0),
       (sum, cell) => sum + cell.fills.length,
     );
@@ -868,6 +876,9 @@ class AppTestApi {
     for (var i = 0; i < 80; i++) {
       await _tester.pump(const Duration(milliseconds: 16));
       _tilesPerFrame.add(_tilesDrawn);
+      if (_moving.cascade?.flights.isNotEmpty ?? false) {
+        _stagesInFlight.add(_stage);
+      }
     }
     await _tester.pumpAndSettle();
   }
@@ -984,7 +995,7 @@ class AppTestApi {
 
   /// Tray piece [slot] is in its slot, not yet opaque.
   void thenTrayPieceIsFadingIn(int slot) {
-    final look = _stage.painter.tray.firstWhere((l) => l.piece.slot == slot);
+    final look = _moving.tray.firstWhere((l) => l.piece.slot == slot);
     expect(look.drawn, isTrue);
     expect(look.entry.scale, 1);
     expect(look.entry.opacity, inExclusiveRange(0, 1));
@@ -1090,6 +1101,11 @@ class AppTestApi {
 
   /// Where the finger of the last held drag is.
   Offset get finger => _finger;
+
+  /// The moving layer of the stage, as it is on screen.
+  StagePainter get _moving =>
+      _tester.widget<CustomPaint>(find.byKey(ScreenKeys.movingLayer)).painter!
+          as StagePainter;
 
   /// The stage of the game screen on top.
   GameStage get _stage => _tester.widget<GameStage>(find.byType(GameStage));
@@ -1371,7 +1387,7 @@ class AppTestApi {
   /// scale yet (spec §7.4).
   void thenOnePieceFliesBetweenTheBoardAndItsSlot() {
     final layout = _stage.layout;
-    final flight = _stage.painter.flights.single;
+    final flight = _moving.flights.single;
     expect(
       flight.scale,
       allOf(lessThan(1), greaterThan(layout.trayCell / layout.board.cellSize)),
@@ -1380,7 +1396,7 @@ class AppTestApi {
 
   /// No piece is in flight.
   void thenNoPieceFlies() {
-    expect(_stage.painter.flights, isEmpty);
+    expect(_moving.flights, isEmpty);
   }
 
   /// Tray piece [slot] is no longer in the tray.

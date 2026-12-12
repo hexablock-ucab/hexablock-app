@@ -298,7 +298,7 @@ class _GameScreenState extends State<GameScreen>
   late final AnimationController _entryController = AnimationController(
     vsync: this,
     animationBehavior: AnimationBehavior.preserve,
-  )..addListener(_repaint);
+  );
 
   /// The pieces an undo or a redo moves, by their slot (spec §7.4).
   Map<int, ({Offset from, Offset to, double fromScale, double toScale})>
@@ -307,7 +307,7 @@ class _GameScreenState extends State<GameScreen>
     vsync: this,
     animationBehavior: AnimationBehavior.preserve,
     duration: OnixMotion.undo,
-  )..addListener(_repaint);
+  );
 
   /// How far the stage has appeared since the game opened (spec §6.4).
   late final AnimationController _stageController = AnimationController(
@@ -321,23 +321,23 @@ class _GameScreenState extends State<GameScreen>
     vsync: this,
     animationBehavior: AnimationBehavior.preserve,
     duration: OnixMotion.lift,
-  )..addListener(_repaint);
+  );
   late final AnimationController _hoverController = AnimationController(
     vsync: this,
     animationBehavior: AnimationBehavior.preserve,
     duration: OnixMotion.hover,
-  )..addListener(_repaint);
+  );
   late final AnimationController _cascadeController = AnimationController(
     vsync: this,
     animationBehavior: AnimationBehavior.preserve,
-  )..addListener(_repaint);
+  );
 
   /// The Sort cascade being played after a drop (spec §7.2); null otherwise.
   StackCascade? _cascade;
   late final AnimationController _lineController = AnimationController(
     vsync: this,
     animationBehavior: AnimationBehavior.preserve,
-  )..addListener(_repaint);
+  );
 
   /// The Lines placement being played after a drop (spec §7.3); null
   /// otherwise.
@@ -345,12 +345,12 @@ class _GameScreenState extends State<GameScreen>
   late final AnimationController _labelController = AnimationController(
     vsync: this,
     animationBehavior: AnimationBehavior.preserve,
-  )..addListener(_repaint);
+  );
 
   late final AnimationController _mergeController = AnimationController(
     vsync: this,
     animationBehavior: AnimationBehavior.preserve,
-  )..addListener(_repaint);
+  );
 
   /// How far the board is into the shake of a swipe that moves nothing.
   late final AnimationController _shakeController = AnimationController(
@@ -358,19 +358,19 @@ class _GameScreenState extends State<GameScreen>
     animationBehavior: AnimationBehavior.preserve,
     duration: OnixMotion.shake,
     value: 1,
-  )..addListener(_repaint);
+  );
 
   // How far the board has faded out for an undo (spec §7.5).
   late final AnimationController _fadeController = AnimationController(
     vsync: this,
     animationBehavior: AnimationBehavior.preserve,
-  )..addListener(_repaint);
+  );
 
   late final AnimationController _turnController = AnimationController(
     vsync: this,
     animationBehavior: AnimationBehavior.preserve,
     duration: FitMotion.turnLength,
-  )..addListener(_repaint);
+  );
 
   /// The tray piece turning (spec §7.4), or null.
   ({int slot, bool clockwise})? _turn;
@@ -378,14 +378,14 @@ class _GameScreenState extends State<GameScreen>
     vsync: this,
     animationBehavior: AnimationBehavior.preserve,
     duration: FitMotion.sheenLength,
-  )..addListener(_repaint);
+  );
 
   /// The placed Fit piece the sheen crosses (spec §7.4), or null.
   ({List<List<int>> cells, String fill})? _sheen;
   late final AnimationController _waveController = AnimationController(
     vsync: this,
     animationBehavior: AnimationBehavior.preserve,
-  )..addListener(_repaint);
+  );
 
   /// The wave of a completed Fit figure (spec §7.4), or null.
   FitWave? _wave;
@@ -432,6 +432,29 @@ class _GameScreenState extends State<GameScreen>
   bool _pauseMenuOpen = false;
   bool _backgroundPaused = false;
 
+  /// Where the held piece is, so a drag moves only the layers that show it.
+  final ValueNotifier<Offset> _heldAt = ValueNotifier(Offset.zero);
+
+  /// Everything that changes the moving layer of the stage between two
+  /// builds of the screen: a tick paints that layer, and the rest of the
+  /// screen stays as it is.
+  late final Listenable _motion = Listenable.merge([
+    _entryController,
+    _flyController,
+    _returnController,
+    _liftController,
+    _hoverController,
+    _cascadeController,
+    _lineController,
+    _mergeController,
+    _shakeController,
+    _fadeController,
+    _turnController,
+    _sheenController,
+    _waveController,
+    _heldAt,
+  ]);
+
   /// Whether the player is leaving the game, and what it showed last: the
   /// session is over before the screen has gone.
   bool _leaving = false;
@@ -450,25 +473,19 @@ class _GameScreenState extends State<GameScreen>
     _levelNumber = widget.levelNumber;
     _returnController =
         AnimationController(
-            vsync: this,
-            animationBehavior: AnimationBehavior.preserve,
-            duration: OnixMotion.back,
-          )
-          ..addListener(() {
-            if (mounted) {
-              setState(() {});
-            }
-          })
-          ..addStatusListener((status) {
-            if (status == AnimationStatus.completed &&
-                mounted &&
-                !(_returning?.placing ?? false)) {
-              setState(() {
-                _returning = null;
-                _fadingSlot = null;
-              });
-            }
-          });
+          vsync: this,
+          animationBehavior: AnimationBehavior.preserve,
+          duration: OnixMotion.back,
+        )..addStatusListener((status) {
+          if (status == AnimationStatus.completed &&
+              mounted &&
+              !(_returning?.placing ?? false)) {
+            setState(() {
+              _returning = null;
+              _fadingSlot = null;
+            });
+          }
+        });
     widget.viewModel.addListener(_redraw);
     widget.syncChanges?.addListener(_syncChanged);
     widget.settings.addListener(_syncChanged);
@@ -635,6 +652,7 @@ class _GameScreenState extends State<GameScreen>
     _stageController.dispose();
     _effects.dispose();
     _hint.dispose();
+    _heldAt.dispose();
     widget.viewModel.removeListener(_redraw);
     widget.syncChanges?.removeListener(_syncChanged);
     widget.settings.removeListener(_syncChanged);
@@ -800,12 +818,6 @@ class _GameScreenState extends State<GameScreen>
     await widget.viewModel.leave();
     if (mounted) {
       Navigator.of(context).pop();
-    }
-  }
-
-  void _repaint() {
-    if (mounted) {
-      setState(() {});
     }
   }
 
@@ -1074,7 +1086,7 @@ class _GameScreenState extends State<GameScreen>
       return;
     }
     _updateHover(drag, pointerGlobal, view);
-    setState(() {});
+    _heldAt.value = drag.held;
   }
 
   void _updateHover(_ActiveDrag drag, Offset pointerGlobal, SessionView view) {
@@ -1563,7 +1575,7 @@ class _GameScreenState extends State<GameScreen>
         size: 15,
       );
     }
-    _noticeWaits = false;
+    setState(() => _noticeWaits = false);
     if (_effectsOfMove.any((e) => e.kind == _goalKind)) {
       _feel(GameMoment.goal);
     }
@@ -2239,14 +2251,9 @@ class _GameScreenState extends State<GameScreen>
     return clear?.frameAt(clear.duration * _lineController.value);
   }
 
-  /// The tiles a Sort cascade or a Lines placement draws apart from the
-  /// board, as one frame.
-  StackFrame? get _looseFrame {
-    final cascade = _cascadeFrame;
-    if (cascade != null) {
-      return cascade;
-    }
-    final line = _lineFrame;
+  /// The tiles a Lines placement draws apart from the board, as a frame of
+  /// the stage.
+  static StackFrame? _looseFrameOf(LineFrame? line) {
     if (line == null) {
       return null;
     }
@@ -2268,15 +2275,9 @@ class _GameScreenState extends State<GameScreen>
     );
   }
 
-  BoardView _presentedBoard(BoardView board) {
-    final frame = _looseFrame;
-    if (frame != null) {
-      return frame.board;
-    }
-    final merge = _mergeFrame;
-    if (merge != null) {
-      return merge.board;
-    }
+  /// [board] without the pieces drawn apart from it, or the board a move
+  /// keeps on screen until it starts to play.
+  BoardView _boardAtRest(BoardView board) {
     if (_kept case final kept?) {
       return kept;
     }
@@ -2436,8 +2437,6 @@ class _GameScreenState extends State<GameScreen>
     );
     final palette = BoardPalette.of(context);
     final symbols = widget.settings.current.tileSymbols;
-    final sheen = _sheen;
-    final wave = _wave;
     final label = _label;
     return Stack(
       key: _stageKey,
@@ -2462,32 +2461,21 @@ class _GameScreenState extends State<GameScreen>
           ),
           onTurn: (slot, {required clockwise}) =>
               unawaited(_turnPiece(slot, clockwise: clockwise)),
-          painter: StagePainter(
-            layout: layout,
-            board: _presentedBoard(view.board),
-            palette: palette,
-            symbols: symbols,
-            tray: [for (final piece in view.tray) _lookOf(piece, view)],
-            flights: _flights(view),
-            preview: _preview,
-            cascade: _looseFrame,
-            merge: _mergeFrame,
-            sheen: sheen == null
-                ? null
-                : (
-                    cells: sheen.cells,
-                    fill: sheen.fill,
-                    progress: FitMotion.sheenAt(
-                      FitMotion.sheenLength * _sheenController.value,
-                    ),
-                  ),
-            wave: wave,
-            waveAt: (wave?.duration ?? Duration.zero) * _waveController.value,
-            shake: _lineFrame?.shake ?? stageShakeAt(_shakeController.value),
-            boardOpacity: 1 - _fadeController.value,
-          ),
+          motion: _motion,
+          palette: palette,
+          inSlot: {
+            for (final piece in view.tray)
+              if (_lookOf(piece, view).drawn) piece.slot,
+          },
+          painter: () => _movingLayer(layout, view, palette, symbols: symbols),
         ),
-        ?_floatingPiece(layout, palette, symbols: symbols),
+        if (_drag != null || _returning != null)
+          ListenableBuilder(
+            listenable: _motion,
+            builder: (context, _) =>
+                _floatingPiece(layout, palette, symbols: symbols) ??
+                const SizedBox.shrink(),
+          ),
         if (label != null) _comboLabel(label, layout),
         HintLayer(
           _hint,
@@ -2508,6 +2496,44 @@ class _GameScreenState extends State<GameScreen>
           ),
         ),
       ],
+    );
+  }
+
+  /// The moving layer of the stage at this moment.
+  StagePainter _movingLayer(
+    StageLayout layout,
+    SessionView view,
+    Map<String, Color> palette, {
+    required bool symbols,
+  }) {
+    final line = _lineFrame;
+    final loose = _cascadeFrame ?? _looseFrameOf(line);
+    final merge = _mergeFrame;
+    final sheen = _sheen;
+    final wave = _wave;
+    return StagePainter(
+      layout: layout,
+      board: loose?.board ?? merge?.board ?? _boardAtRest(view.board),
+      palette: palette,
+      symbols: symbols,
+      tray: [for (final piece in view.tray) _lookOf(piece, view)],
+      flights: _flights(view),
+      preview: _preview,
+      cascade: loose,
+      merge: merge,
+      sheen: sheen == null
+          ? null
+          : (
+              cells: sheen.cells,
+              fill: sheen.fill,
+              progress: FitMotion.sheenAt(
+                FitMotion.sheenLength * _sheenController.value,
+              ),
+            ),
+      wave: wave,
+      waveAt: (wave?.duration ?? Duration.zero) * _waveController.value,
+      shake: line?.shake ?? stageShakeAt(_shakeController.value),
+      boardOpacity: 1 - _fadeController.value,
     );
   }
 
@@ -2598,62 +2624,65 @@ class _GameScreenState extends State<GameScreen>
   /// The combo label with its first line on the label height of the stage
   /// (spec §7.3, the prototype's `label`).
   Widget _comboLabel(({String text, String? sub}) label, StageLayout layout) {
-    final frame = LineClear.labelAt(
-      LineClear.labelLength * _labelController.value,
-      reduced: MediaQuery.disableAnimationsOf(context),
-    );
-    return Positioned(
-      left: 0,
-      right: 0,
-      top: layout.labelY - _labelRoom - frame.rise,
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    return AnimatedBuilder(
+      animation: _labelController,
+      builder: (context, text) {
+        final frame = LineClear.labelAt(
+          LineClear.labelLength * _labelController.value,
+          reduced: reduced,
+        );
+        return Positioned(
+          left: 0,
+          right: 0,
+          top: layout.labelY - _labelRoom - frame.rise,
+          child: RepaintBoundary(
+            child: Opacity(
+              opacity: frame.opacity.clamp(0, 1),
+              child: Transform.scale(scale: frame.scale, child: text),
+            ),
+          ),
+        );
+      },
       child: IgnorePointer(
-        child: Opacity(
-          opacity: frame.opacity.clamp(0, 1),
-          child: Transform.scale(
-            scale: frame.scale,
-            child: Baseline(
-              baseline: _labelRoom,
-              baselineType: TextBaseline.alphabetic,
-              child: SizedBox(
-                width: double.infinity,
-                child: Column(
-                  key: ScreenKeys.comboLabel,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      label.text,
+        child: Baseline(
+          baseline: _labelRoom,
+          baselineType: TextBaseline.alphabetic,
+          child: SizedBox(
+            width: double.infinity,
+            child: Column(
+              key: ScreenKeys.comboLabel,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  label.text,
+                  style: const TextStyle(
+                    fontFamily: OnixType.family,
+                    fontSize: 34,
+                    fontWeight: FontWeight.w600,
+                    height: 1,
+                    letterSpacing: 0,
+                    color: OnixColors.ivory,
+                    shadows: [
+                      Shadow(color: Color(0x80000000), offset: Offset(0, 2)),
+                    ],
+                  ),
+                ),
+                if (label.sub != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      label.sub!,
                       style: const TextStyle(
                         fontFamily: OnixType.family,
-                        fontSize: 34,
-                        fontWeight: FontWeight.w600,
+                        fontSize: 16,
                         height: 1,
                         letterSpacing: 0,
-                        color: OnixColors.ivory,
-                        shadows: [
-                          Shadow(
-                            color: Color(0x80000000),
-                            offset: Offset(0, 2),
-                          ),
-                        ],
+                        color: OnixColors.gold,
                       ),
                     ),
-                    if (label.sub != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Text(
-                          label.sub!,
-                          style: const TextStyle(
-                            fontFamily: OnixType.family,
-                            fontSize: 16,
-                            height: 1,
-                            letterSpacing: 0,
-                            color: OnixColors.gold,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
+                  ),
+              ],
             ),
           ),
         ),

@@ -26,6 +26,19 @@ void main() {
       ..thenTheTraySlotsAre(slots);
   });
 
+  testWidgets('should_draw_only_the_moving_layer_when_tiles_fly', (
+    tester,
+  ) async {
+    final app = await AppTestApi(tester)
+        .givenAFreshInstallation()
+        .givenASortLevelOfTwoStacks()
+        .givenTheLevelIsOpen('hexa-sort', 1);
+
+    await app.whenTwoStacksMeet();
+
+    app.thenOnlyTheTilesWereDrawnInFlight();
+  });
+
   testWidgets('should_lift_the_piece_when_the_finger_lands_on_it', (
     tester,
   ) async {

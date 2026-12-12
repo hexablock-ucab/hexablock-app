@@ -26,8 +26,8 @@ class TileSpriteCache {
       1.25;
 
   /// Draws the sprite [key] with its anchor at [at], scaled by [scale] and
-  /// faded to [opacity]. The first time, [record] paints it inside [box]
-  /// (relative to its anchor).
+  /// faded to [opacity], composed with [blend]. The first time, [record]
+  /// paints it inside [box] (relative to its anchor).
   void draw(
     Canvas canvas,
     String key,
@@ -36,6 +36,7 @@ class TileSpriteCache {
     void Function(Canvas canvas) record, {
     double scale = 1,
     double opacity = 1,
+    BlendMode blend = BlendMode.srcOver,
   }) {
     final sprite = _sprites[key] ??= _record(box, record);
     final b = sprite.box;
@@ -55,6 +56,7 @@ class TileSpriteCache {
       ),
       Paint()
         ..filterQuality = FilterQuality.medium
+        ..blendMode = blend
         ..color = Color.fromRGBO(0, 0, 0, opacity),
     );
   }

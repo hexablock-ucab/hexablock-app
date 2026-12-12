@@ -183,6 +183,9 @@ abstract final class ScreenKeys {
   /// The hand that shows a first move to an idle player (FR-70).
   static const hint = ValueKey<String>('game.hint');
 
+  /// The layer of the stage with everything that moves.
+  static const movingLayer = ValueKey<String>('game.moving-layer');
+
   /// The floating piece rendered above the finger during a drag (FR-32).
   static const draggedPiece = ValueKey<String>('game.dragged-piece');
 
