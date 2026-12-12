@@ -38,6 +38,7 @@ import 'stack_cascade.dart';
 import 'stage_effects.dart';
 import 'stage_layout.dart';
 import 'stage_painter.dart';
+import 'stage_shake.dart';
 import 'tray_entry.dart';
 
 /// The unified game screen for every registered variant (FR-03 to FR-08,
@@ -341,6 +342,14 @@ class _GameScreenState extends State<GameScreen>
     animationBehavior: AnimationBehavior.preserve,
   )..addListener(_repaint);
 
+  /// How far the board is into the shake of a swipe that moves nothing.
+  late final AnimationController _shakeController = AnimationController(
+    vsync: this,
+    animationBehavior: AnimationBehavior.preserve,
+    duration: OnixMotion.shake,
+    value: 1,
+  )..addListener(_repaint);
+
   // How far the board has faded out for an undo (spec §7.5).
   late final AnimationController _fadeController = AnimationController(
     vsync: this,
@@ -593,6 +602,7 @@ class _GameScreenState extends State<GameScreen>
     _lineController.dispose();
     _mergeController.dispose();
     _fadeController.dispose();
+    _shakeController.dispose();
     _turnController.dispose();
     _sheenController.dispose();
     _waveController.dispose();
@@ -1777,10 +1787,10 @@ class _GameScreenState extends State<GameScreen>
   }
 
   Future<void> _onSwipe(int direction, SessionView view) async {
-    // One swipe is one move; swipes are ignored while one plays (§7.5).
-    if (view.phase != PhaseKind.playing || _mergeSlide != null) {
+    if (view.phase != PhaseKind.playing) {
       return;
     }
+    _finishSlide();
     final before = view.board;
     _holdFigures(view);
     _noticeWaits = true;
@@ -1799,6 +1809,9 @@ class _GameScreenState extends State<GameScreen>
       });
     }
     if (!plays) {
+      if (effects.any((effect) => effect.kind == _refusedKind)) {
+        _shakeBoard();
+      }
       await _concludeOnceShown();
       return;
     }
@@ -1819,6 +1832,27 @@ class _GameScreenState extends State<GameScreen>
       await _wait(OnixMotion.mLoseWait);
     }
     await _concludeOnceShown();
+  }
+
+  /// The effect of a move the rules refuse.
+  static const String _refusedKind = 'move-rejected';
+
+  /// Ends the swipe that plays, if any, as if its time had passed: the next
+  /// one starts at once and no gesture is lost.
+  void _finishSlide() {
+    if (_mergeSlide == null) {
+      return;
+    }
+    _mergeController.value = 1;
+    _mergeSlide = null;
+  }
+
+  /// Answers a swipe that moves nothing; with reduced motion, only the
+  /// notice does.
+  void _shakeBoard() {
+    if (!_effects.reduced) {
+      unawaited(_shakeController.forward(from: 0));
+    }
   }
 
   /// Opens the result once the wave of a completed figure, if any, has
@@ -1908,9 +1942,10 @@ class _GameScreenState extends State<GameScreen>
   /// out in 100 ms and back with the state before (spec §7.5); with one, the
   /// pieces that moved fly back to where they were (§7.4).
   Future<void> _undo(SessionView view) async {
-    if (_resolving || _mergeSlide != null) {
+    if (_resolving) {
       return;
     }
+    _finishSlide();
     if (view.trayUse != TrayUse.none) {
       await _fly(widget.viewModel.undo);
       return;
@@ -2404,7 +2439,7 @@ class _GameScreenState extends State<GameScreen>
                   ),
             wave: wave,
             waveAt: (wave?.duration ?? Duration.zero) * _waveController.value,
-            shake: _lineFrame?.shake ?? Offset.zero,
+            shake: _lineFrame?.shake ?? stageShakeAt(_shakeController.value),
             boardOpacity: 1 - _fadeController.value,
           ),
         ),

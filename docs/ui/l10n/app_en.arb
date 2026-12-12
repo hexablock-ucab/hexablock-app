@@ -254,5 +254,12 @@
   "resultHighest": "Top tile",
   "winSortLeadOne": "Goal of 1 block reached.",
   "howToSortGoalOfLevel": "Gather 10 tiles of the same color in one stack to clear them. Blocks to clear to win the level: {goal}.",
-  "resultStars": "{n} of 3 stars"
+  "resultStars": "{n} of 3 stars",
+  "hexa-merge-nothing-moves": "Nothing moves that way",
+  "hexa-lines-does-not-fit": "The piece does not fit there",
+  "hexa-fit-cannot-place": "The piece does not fit there",
+  "hexa-fit-not-placed": "That piece is not on the board",
+  "hexa-fit-rotate-off-board": "A piece only turns in the tray",
+  "hexa-sort-cell-taken": "That cell already holds a stack",
+  "hexa-sort-slot-empty": "That tray slot is empty"
 }
