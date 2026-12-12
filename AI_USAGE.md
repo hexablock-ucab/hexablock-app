@@ -866,7 +866,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 ### 2026-12-11 — Check that the class model and the code agree ([odd/tasks/0034-model-code-check.md](odd/tasks/0034-model-code-check.md))
 
 - **Author:** Eduard Velasco
-- **Pull request:** `feat/model-code-check` (draft, targets `main`, contains #31)
+- **Pull request:** `feat/model-code-check` (#60, draft, targets `main`, contains #31)
 - **Tool / model:** Claude Code (desktop app), model Claude Opus 5.5.
 - **Task:** Write a check that compares `docs/diagrams/class-model.json` with the Dart code in both directions, correct every difference, and review the three diagram images again (C-11, C-12).
 - **Prompts (faithful paraphrase; original in Spanish in the task log):**

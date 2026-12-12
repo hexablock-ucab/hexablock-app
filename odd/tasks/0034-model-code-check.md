@@ -2,7 +2,7 @@
 
 - **Status:** Verifying
 - **Owner:** Eduard
-- **Branch / PR:** `feat/model-code-check`
+- **Branch / PR:** `feat/model-code-check` · PR #60
 - **Requirements:** C-11 (a, b, c), C-12, C-05, NFR-02, NFR-05
 - **ADRs:** ADR-0003 (one package per layer), ADR-0007 (view models in plain Dart), ADR-0010 (no value objects), ADR-0012 (repositories in the adapters)
 
