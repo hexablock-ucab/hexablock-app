@@ -68,9 +68,10 @@ class AppTestApi {
 }
 ''';
 
-  /// A Hexa Sort level won with the second stack: with its seed, the first
-  /// two have five red tiles each, and the goal is one block.
-  static const String _shortSortLevel = '''
+  /// A Hexa Sort level won with [goal] blocks; with its seed, the first two
+  /// stacks have five red tiles each.
+  static String _sortLevelOfTwoStacks(int goal) =>
+      '''
 {
   "formatVersion": 1,
   "gameId": "hexa-sort",
@@ -80,7 +81,7 @@ class AppTestApi {
   "difficulty": 1,
   "board": {"topology": "hex", "shape": {"kind": "regular", "radius": 1}},
   "payload": {
-    "goal": 1,
+    "goal": $goal,
     "tray": {
       "seed": 342,
       "colors": ["red", "cyan"],
@@ -170,10 +171,11 @@ class AppTestApi {
     return this;
   }
 
-  /// A Hexa Sort level that the second stack wins.
-  AppTestApi givenASortLevelOfTwoStacks() {
-    _testLevels = const {
-      'assets/levels/hexa-sort/hexa-sort-001.json': _shortSortLevel,
+  /// A Hexa Sort level whose two first stacks complete a block; it is won
+  /// with [goal] of them.
+  AppTestApi givenASortLevelOfTwoStacks({int goal = 1}) {
+    _testLevels = {
+      'assets/levels/hexa-sort/hexa-sort-001.json': _sortLevelOfTwoStacks(goal),
     };
     return this;
   }
@@ -467,6 +469,16 @@ class AppTestApi {
 
   /// The player pauses the game.
   Future<void> whenThePlayerPauses() => _tap(ScreenKeys.pauseButton);
+
+  /// The player leaves the game and [after] passes.
+  Future<void> whenThePlayerLeavesTheGameAnd(Duration after) async {
+    await _tester.tap(find.byKey(ScreenKeys.backHome).last);
+    await _tester.pump();
+    await _pumpFor(after);
+  }
+
+  /// The board is still drawn.
+  void thenTheBoardIsShown() => expect(find.byType(GameStage), findsOneWidget);
 
   /// The player opens the settings from the pause.
   Future<void> whenThePlayerOpensTheSettingsOfThePause() =>
@@ -803,6 +815,26 @@ class AppTestApi {
     }
     await _tester.pumpAndSettle();
   }
+
+  /// The player places the stack that completes a block and leaves the app
+  /// for a minute while its tiles still fly.
+  Future<void> whenThePlayerLeavesTheAppDuringACascade() async {
+    await whenThePlayerPicksTrayPiece(0);
+    await _tapCell(const [0, 0]);
+    await _tester.tap(find.byKey(ScreenKeys.traySlot(1)));
+    await _tester.pump();
+    await _tester.tapAt(_centreOfBoardCell(const [1, 0]));
+    await _pumpFor(const Duration(milliseconds: 320));
+    givenThePhoneIsStill();
+    _tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    await _tester.pump(const Duration(minutes: 1));
+    _tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await _tester.pump(const Duration(milliseconds: 16));
+  }
+
+  /// The player hears at most [count] sounds at once.
+  void thenThePlayerHearsAtMost(int count) =>
+      expect(_audio.played.length, lessThanOrEqualTo(count));
 
   /// No tile left the board until the ten of the full block did.
   void thenTheStacksStayUntilTheBlockIsFull() {
