@@ -684,6 +684,21 @@ void main() {
       },
     );
 
+    test('should_discard_the_save_and_start_its_level_again_when_the_saved_game_cannot_be_read', () async {
+      final api = ApplyMoveTestApi();
+      await api.savedGames.save((
+        gameId: 'hexa-sort',
+        levelId: 'hexa-sort-001',
+        payload: 'saved-before-the-tray-of-three',
+      ));
+
+      final started = await api.whenPlayerContinues('hexa-sort');
+
+      expect(started.isLocked, isFalse);
+      expect(started.levelId, 'hexa-sort-001');
+      expect(await api.savedGames.hasSaved('hexa-sort'), isFalse);
+    });
+
     test(
       'should_open_the_first_level_when_the_saved_last_level_left_the_catalog',
       () async {

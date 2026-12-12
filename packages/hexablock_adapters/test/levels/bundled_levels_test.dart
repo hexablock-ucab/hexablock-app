@@ -44,9 +44,11 @@ void main() {
   test(
     'should_draw_the_shared_test_vector_when_the_first_sort_level_is_played',
     () {
-      final document = LevelFileMother.bundled(
-        'hexa-sort',
-      )['hexa-sort-001.json']!;
+      // The API schema example is the first level with seed 1001; the
+      // bundled level took another seed with the tray of three (task 0031).
+      final document =
+          LevelFileMother.bundled('hexa-sort')['hexa-sort-001.json']!
+              .replaceFirst(RegExp(r'"seed": \d+'), '"seed": 1001');
       final level = LevelFileMother.sortMapper().toLevel(document);
 
       var tray = level.trayFrom(RandomMother.seeded());

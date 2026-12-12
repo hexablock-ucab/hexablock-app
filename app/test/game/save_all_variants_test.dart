@@ -13,6 +13,7 @@ void main() {
       await app.whenThePlayerStartsTheApp();
       await app.whenThePlayerOpensTheGame('hexa-sort');
       await app.whenThePlayerPicksTheLevel(1);
+      await app.whenThePlayerPicksTrayPiece(0);
       await app.whenThePlayerTapsTheMiddleOfTheBoard();
       await app.whenThePlayerPausesAndQuits();
       await app.whenThePlayerGoesBack();

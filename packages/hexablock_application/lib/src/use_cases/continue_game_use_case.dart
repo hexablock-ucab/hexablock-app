@@ -1,3 +1,5 @@
+import 'package:hexablock_engine/hexablock_engine.dart';
+
 import '../ports/input/continue_game_use_case.dart';
 import '../ports/input/start_game_use_case.dart';
 import '../ports/output/level_repository.dart';
@@ -5,10 +7,13 @@ import '../ports/output/saved_game_repository.dart';
 import '../ports/output/session_listener.dart';
 import '../services/session_manager.dart';
 import '../session/start_result.dart';
+import '../variants/playable_session.dart';
 import '../variants/variant_registry.dart';
 
 /// Continues one game: resumes its saved game when its variant saves games
 /// and one is stored, or starts again its last level played (FR-16, FR-19).
+/// A save whose level left the catalog, or that its codec refuses, is
+/// discarded.
 ///
 /// When the game is not the last one played and has nothing saved, an
 /// endless game starts anew and a level game starts at its first level,
@@ -54,7 +59,19 @@ class ContinueGameUseCase implements IContinueGameUseCase {
           catalog.headerOf(saved.levelId),
         );
       }
-      final session = module.resumeSession(saved, levelDocument);
+      final IPlayableSession session;
+      try {
+        session = module.resumeSession(saved, levelDocument);
+      } on InvalidValueError {
+        // A save its codec refuses, such as one written before its format
+        // changed, starts its level again instead of failing (FR-16).
+        await _savedGames.discard(gameId);
+        return _startGame.execute(
+          gameId,
+          module.hasLevels ? saved.levelId : '',
+          output,
+        );
+      }
       final view = _sessions.activate(session, output);
       await _savedGames.rememberLastPlayed((
         gameId: session.gameId,

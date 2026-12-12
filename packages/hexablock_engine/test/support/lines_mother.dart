@@ -64,7 +64,7 @@ abstract final class LinesMother {
       CatalogRecipe(entries ?? catalog());
 
   /// A [Tray] with [slots].
-  static Tray tray(List<LinesPiece?> slots) => Tray(slots);
+  static Tray<LinesPiece> tray(List<LinesPiece?> slots) => Tray(slots);
 
   /// A seeded piece source from [seed] over [entries].
   static IPieceSource<LinesPiece> seededSource({
@@ -92,7 +92,7 @@ abstract final class LinesMother {
   /// and saved-game restoration.
   static LinesState rawState({
     Board<TileColor>? onBoard,
-    Tray? withTray,
+    Tray<LinesPiece>? withTray,
     int score = 0,
     int streak = 0,
     IPieceSource<LinesPiece>? source,

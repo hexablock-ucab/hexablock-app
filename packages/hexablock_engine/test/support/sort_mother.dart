@@ -97,17 +97,33 @@ abstract final class SortMother {
   static HexaSortFactory factory(SortLevel level) =>
       HexaSortFactory(level, FakeRandomSource());
 
-  /// A game on a board of [radius] holding [stacks], offering [offered]
-  /// first and then each stack of [next], in order.
+  /// A game on a board of [radius] holding [stacks]. The tray of three
+  /// stacks offers [offered] in slot 0 and [alsoOffered] in slots 1 and 2;
+  /// once the three are used, it offers the stacks of [next], in order.
   static SortState state(
     Map<(int, int), String> stacks, {
     String offered = 'v',
-    List<String> next = const ['v'],
+    List<String> alsoOffered = const ['v', 'v'],
+    List<String> next = const ['v', 'v', 'v'],
     int radius = 2,
   }) => SortState.start(
     board(stacks, radius: radius),
-    FixedPieceSource([stack(offered), for (final s in next) stack(s)]),
+    FixedPieceSource([
+      stack(offered),
+      for (final s in alsoOffered) stack(s),
+      for (final s in next) stack(s),
+    ]),
   );
+
+  /// A tray whose slots hold the stacks of [letters]; null is an empty slot.
+  static Tray<ColorStack> tray(List<String?> letters) =>
+      Tray([for (final s in letters) s == null ? null : stack(s)]);
+
+  /// What [tray] offers, as letters keyed by slot.
+  static Map<int, String> offeredIn(Map<int, ColorStack> offered) => {
+    for (final MapEntry(key: slot, value: stack) in offered.entries)
+      slot: lettersOf(stack),
+  };
 
   /// What a finished game measured: its [end], [score] and [moves].
   static GameOutcome outcome(GameEnd end, {int score = 0, int moves = 1}) =>
