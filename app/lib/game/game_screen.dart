@@ -34,6 +34,7 @@ import 'line_clear.dart';
 import 'merge_slide.dart';
 import 'motion_cue.dart';
 import 'result_sheet.dart';
+import 'seen_time.dart';
 import 'stack_cascade.dart';
 import 'stage_effects.dart';
 import 'stage_layout.dart';
@@ -220,7 +221,7 @@ class _ReturningPiece {
 typedef _Ending = ({ResultSummary summary, MoveResult result, int seconds});
 
 class _GameScreenState extends State<GameScreen>
-    with TickerProviderStateMixin, WidgetsBindingObserver {
+    with TickerProviderStateMixin, SeenTimeTickers, WidgetsBindingObserver {
   /// Short magnet radius (in board hex radii) to snap to the nearest valid
   /// neighboring cell when slightly off-center.
   static const double _magnetRadiusFactor = 1.45;
@@ -256,6 +257,10 @@ class _GameScreenState extends State<GameScreen>
   /// number of that move.
   final HeldFigures _figures = HeldFigures();
   int _move = 0;
+
+  /// The effects of the move that plays. The session forgets them when
+  /// something else happens, such as a pause.
+  List<Effect> _effectsOfMove = const [];
 
   /// The points of the move that plays and how many tiles of it count.
   int _gained = 0;
@@ -427,6 +432,11 @@ class _GameScreenState extends State<GameScreen>
   bool _pauseMenuOpen = false;
   bool _backgroundPaused = false;
 
+  /// Whether the player is leaving the game, and what it showed last: the
+  /// session is over before the screen has gone.
+  bool _leaving = false;
+  SessionView? _lastView;
+
   _ActiveDrag? _drag;
   _ReturningPiece? _returning;
 
@@ -475,8 +485,13 @@ class _GameScreenState extends State<GameScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final view = widget.viewModel.view;
-    if (state == AppLifecycleState.paused) {
+    // A browser only hides the app; a phone hides it and then pauses it.
+    if (state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused) {
       _hint.pause();
+      if (_drag != null) {
+        setState(_cancelDrag);
+      }
       if (view != null && view.phase == PhaseKind.playing) {
         _backgroundPaused = true;
         unawaited(widget.viewModel.pause());
@@ -773,7 +788,11 @@ class _GameScreenState extends State<GameScreen>
   }
 
   Future<void> _leaveAndPop() async {
+    if (_leaving) {
+      return;
+    }
     _cancelDrag();
+    setState(() => _leaving = true);
     await widget.viewModel.leave();
     if (mounted) {
       Navigator.of(context).pop();
@@ -1315,11 +1334,14 @@ class _GameScreenState extends State<GameScreen>
       ) ??
       0;
 
-  /// Reads the points the move just applied gave over [before].
-  void _countGained(SessionView before) =>
-      _gained = _scoreOf(widget.viewModel.view) - _scoreOf(before);
+  /// Reads the effects of the move just applied and the points it gave over
+  /// [before].
+  void _countGained(SessionView before) {
+    _effectsOfMove = widget.viewModel.lastEffects;
+    _gained = _scoreOf(widget.viewModel.view) - _scoreOf(before);
+  }
 
-  int _amountOf(String kind) => widget.viewModel.lastEffects
+  int _amountOf(String kind) => _effectsOfMove
       .where((effect) => effect.kind == kind)
       .fold(0, (sum, effect) => sum + effect.amount);
 
@@ -1538,7 +1560,7 @@ class _GameScreenState extends State<GameScreen>
       );
     }
     _noticeWaits = false;
-    if (widget.viewModel.lastEffects.any((e) => e.kind == _goalKind)) {
+    if (_effectsOfMove.any((e) => e.kind == _goalKind)) {
       _feel(GameMoment.goal);
     }
     unawaited(
@@ -1805,13 +1827,13 @@ class _GameScreenState extends State<GameScreen>
     final game = _game;
     _kept = before;
     await widget.viewModel.apply(PlayerIntent.swipe(direction));
-    if (_isOver(game)) {
+    if (!mounted || _isOver(game)) {
       return;
     }
     _kept = null;
     _countGained(view);
     final after = widget.viewModel.view?.board;
-    final effects = widget.viewModel.lastEffects;
+    final effects = _effectsOfMove;
     final plays = after != null && MergeSlide.plays(effects);
     if (!plays || _gained == 0) {
       setState(() {
@@ -2128,7 +2150,7 @@ class _GameScreenState extends State<GameScreen>
     final clear = LineClear(
       before,
       placed,
-      widget.viewModel.lastEffects,
+      _effectsOfMove,
       widget.topology,
       reduced: reduced,
     );
@@ -2185,7 +2207,7 @@ class _GameScreenState extends State<GameScreen>
 
   /// Plays the stack cascade of the last move, if it had one (spec §7.2).
   Future<void> _playCascade(BoardView? before) async {
-    final effects = widget.viewModel.lastEffects;
+    final effects = _effectsOfMove;
     if (before == null || !mounted || !StackCascade.plays(effects)) {
       return;
     }
@@ -2275,7 +2297,8 @@ class _GameScreenState extends State<GameScreen>
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
-    final view = widget.viewModel.view;
+    final view = _lastView =
+        widget.viewModel.view ?? (_leaving ? _lastView : null);
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -2289,7 +2312,10 @@ class _GameScreenState extends State<GameScreen>
           key: ScreenKeys.gameEntry,
           body: view == null
               ? const SizedBox.shrink()
-              : _body(context, strings, view),
+              : IgnorePointer(
+                  ignoring: _leaving,
+                  child: _body(context, strings, view),
+                ),
         ),
       ),
     );
