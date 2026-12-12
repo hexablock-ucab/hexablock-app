@@ -22,6 +22,9 @@ abstract final class OnixIcons {
   /// Back to home: a chevron to the left.
   static const List<String> back = ['M14.5 6 8.5 12l6 6'];
 
+  /// Opens another screen (the back arrow, mirrored).
+  static const List<String> forward = ['M9.5 6 15.5 12l-6 6'];
+
   /// Undo: a hook arrow to the left.
   static const List<String> undo = [
     'M9 7 4.5 11.5 9 16',

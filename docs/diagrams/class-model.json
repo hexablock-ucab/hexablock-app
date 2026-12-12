@@ -18367,6 +18367,12 @@
           "type": "bool",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "summary",
+          "type": "ResultSummary",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -18420,6 +18426,10 @@
             {
               "name": "offersRedo",
               "type": "bool"
+            },
+            {
+              "name": "summary",
+              "type": "ResultSummary"
             }
           ],
           "returns": null,
@@ -18531,6 +18541,15 @@
           "name": "hintKeys",
           "parameters": [],
           "returns": "List<String>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "summary",
+          "parameters": [],
+          "returns": "ResultSummary",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -20407,6 +20426,12 @@
           "type": "Set<String>",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "hapticsOn",
+          "type": "bool",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -20436,6 +20461,10 @@
             {
               "name": "howToSeen",
               "type": "Set<String>"
+            },
+            {
+              "name": "hapticsOn",
+              "type": "bool"
             }
           ],
           "returns": null,
@@ -20469,6 +20498,15 @@
         },
         {
           "name": "effectsOn",
+          "parameters": [],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "hapticsOn",
           "parameters": [],
           "returns": "bool",
           "visibility": "public",
@@ -20556,6 +20594,20 @@
         },
         {
           "name": "withEffects",
+          "parameters": [
+            {
+              "name": "on",
+              "type": "bool"
+            }
+          ],
+          "returns": "Preferences",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "withHaptics",
           "parameters": [
             {
               "name": "on",
@@ -23987,6 +24039,20 @@
         },
         {
           "name": "changeEffects",
+          "parameters": [
+            {
+              "name": "on",
+              "type": "bool"
+            }
+          ],
+          "returns": "Future<void>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "changeHaptics",
           "parameters": [
             {
               "name": "on",
@@ -30830,6 +30896,22 @@
       "checkedBy": "the presenter that builds the view, through HudFigure",
       "summary": "One figure of the HUD (spec 6.3): the translation key of its label, its value as text, its shape, the total of a goal, the clock seconds after which a stars figure loses one star (0 for none) and the note under it (a translation key and its values; an empty key for none).",
       "traces": [
+        "C-20"
+      ]
+    },
+    {
+      "name": "ResultSummary",
+      "fields": "({String titleKey, String leadKey, Map<String, Object> leadArgs, String retryKey, int score, List<StatLine> lines})",
+      "layer": "application",
+      "package": "hexablock_application",
+      "folder": "session",
+      "scope": "generic",
+      "checkedBy": "the presenter that builds the view once the game is won or lost; `score` is null for a game without points",
+      "summary": "What the result sheet of a finished game says: its title, its lead, the button that plays again, the score to count up and its rows, read like the figures of the HUD.",
+      "traces": [
+        "FR-06",
+        "FR-07",
+        "FR-08",
         "C-20"
       ]
     },

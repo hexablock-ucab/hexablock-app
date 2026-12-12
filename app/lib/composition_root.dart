@@ -208,29 +208,101 @@ class CompositionRoot {
     'hexa-lines': (
       gameId: 'hexa-lines',
       nameKey: 'gameLines',
-      stepKeys: ['howToLinesStep1', 'howToLinesStep2', 'howToLinesStep3'],
-      starsKey: '',
+      sections: [
+        (
+          headingKey: 'howToGoal',
+          textKey: 'howToLinesStep1',
+          levelTextKey: '',
+          levelFigures: {},
+        ),
+        (
+          headingKey: 'howToControls',
+          textKey: 'howToLinesStep2',
+          levelTextKey: '',
+          levelFigures: {},
+        ),
+        (
+          headingKey: 'howToEnd',
+          textKey: 'howToLinesStep3',
+          levelTextKey: '',
+          levelFigures: {},
+        ),
+      ],
       stopsClock: false,
     ),
     'hexa-fit': (
       gameId: 'hexa-fit',
       nameKey: 'gameFit',
-      stepKeys: ['howToFitStep1', 'howToFitStep2', 'howToFitStep3'],
-      starsKey: 'howToFitStars',
+      sections: [
+        (
+          headingKey: 'howToGoal',
+          textKey: 'howToFitStep1',
+          levelTextKey: '',
+          levelFigures: {},
+        ),
+        (
+          headingKey: 'howToControls',
+          textKey: 'howToFitStep2',
+          levelTextKey: '',
+          levelFigures: {},
+        ),
+        (
+          headingKey: 'howToStarsHeading',
+          textKey: 'howToFitStars',
+          levelTextKey: 'howToFitStarsOfLevel',
+          levelFigures: {'moves': 'hudMoves', 'time': 'hudTime'},
+        ),
+      ],
       stopsClock: true,
     ),
     'hexa-sort': (
       gameId: 'hexa-sort',
       nameKey: 'gameSort',
-      stepKeys: ['howToSortStep1', 'howToSortStep2', 'howToSortStep3'],
-      starsKey: '',
+      sections: [
+        (
+          headingKey: 'howToGoal',
+          textKey: 'howToSortStep1',
+          levelTextKey: 'howToSortGoalOfLevel',
+          levelFigures: {'goal': 'hudBlocks'},
+        ),
+        (
+          headingKey: 'howToControls',
+          textKey: 'howToSortStep2',
+          levelTextKey: '',
+          levelFigures: {},
+        ),
+        (
+          headingKey: 'howToEnd',
+          textKey: 'howToSortStep3',
+          levelTextKey: '',
+          levelFigures: {},
+        ),
+      ],
       stopsClock: false,
     ),
     'hexa-merge': (
       gameId: 'hexa-merge',
       nameKey: 'gameMerge',
-      stepKeys: ['howToMergeStep1', 'howToMergeStep2', 'howToMergeStep3'],
-      starsKey: '',
+      sections: [
+        (
+          headingKey: 'howToGoal',
+          textKey: 'howToMergeStep1',
+          levelTextKey: '',
+          levelFigures: {},
+        ),
+        (
+          headingKey: 'howToControls',
+          textKey: 'howToMergeStep2',
+          levelTextKey: '',
+          levelFigures: {},
+        ),
+        (
+          headingKey: 'howToEnd',
+          textKey: 'howToMergeStep3',
+          levelTextKey: '',
+          levelFigures: {},
+        ),
+      ],
       stopsClock: false,
     ),
   };

@@ -49,6 +49,16 @@ abstract final class ScreenKeys {
   /// The panel at the end of a level.
   static const resultPanel = ValueKey<String>('game.result');
 
+  /// The star [index] of the result sheet.
+  static ValueKey<String> resultStar(int index) =>
+      ValueKey<String>('game.result.star.$index');
+
+  /// The score of the result sheet.
+  static const resultScore = ValueKey<String>('game.result.score');
+
+  /// The button of the result sheet that leaves the game.
+  static const resultLeave = ValueKey<String>('game.result.leave');
+
   /// The button that opens the next level.
   static const nextLevel = ValueKey<String>('game.result.next');
 
@@ -118,6 +128,9 @@ abstract final class ScreenKeys {
   /// The effects switch.
   static const effectsSwitch = ValueKey<String>('settings.effects');
 
+  /// The vibration switch.
+  static const hapticsSwitch = ValueKey<String>('settings.haptics');
+
   /// The tile-symbols switch.
   static const symbolsSwitch = ValueKey<String>('settings.symbols');
 
@@ -153,6 +166,9 @@ abstract final class ScreenKeys {
   /// The restart option of the pause menu.
   static const pauseRestart = ValueKey<String>('dialog.pause.restart');
 
+  /// The line of the pause menu that opens the settings.
+  static const pauseSettings = ValueKey<String>('dialog.pause.settings');
+
   /// The quit option of the pause menu.
   static const pauseQuit = ValueKey<String>('dialog.pause.quit');
 
@@ -178,6 +194,10 @@ abstract final class ScreenKeys {
 
   /// The button that opens how to play.
   static const howToPlayButton = ValueKey<String>('how-to-play.open');
+
+  /// The option of [languageCode] in the language picker of how to play.
+  static ValueKey<String> howToLanguage(String languageCode) =>
+      ValueKey<String>('dialog.how-to-play.language.$languageCode');
 
   /// The how-to-play modal.
   static const howToPlay = ValueKey<String>('dialog.how-to-play');

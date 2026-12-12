@@ -63,6 +63,16 @@ class LinesPresenter implements IVariantPresenter<LinesMove, LinesState> {
       0,
       TrayUse.pick,
       const [],
+      summary: phase == PhaseKind.lost
+          ? (
+              titleKey: 'overTitle',
+              leadKey: 'linesOverLead',
+              leadArgs: const {},
+              retryKey: 'overNewGame',
+              score: state.score,
+              lines: [HudFigure.best('resultBest', state.score)],
+            )
+          : null,
     );
   }
 

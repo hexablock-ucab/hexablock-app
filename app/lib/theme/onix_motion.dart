@@ -242,11 +242,21 @@ abstract final class OnixMotion {
   /// Single result star entrance (320 ms).
   static const Duration starIn = Duration(milliseconds: 320);
 
+  /// Life of the sparks of a result star (420 ms).
+  static const Duration starSpark = Duration(milliseconds: 420);
+
   /// Stagger between result stars (260 ms).
   static const Duration starStagger = Duration(milliseconds: 260);
 
   /// Score count-up duration in the result sheet (900 ms).
   static const Duration scoreCount = Duration(milliseconds: 900);
+
+  /// Pause before a lost Merge game ends (400 ms).
+  static const Duration mLoseWait = Duration(milliseconds: 400);
+
+  /// Pull of the particles and sparks, in px/s² halved as in the
+  /// prototype's `260·t²`.
+  static const double gravity = 260;
 
   /// Defeat dim veil fade-in over stage (500 ms).
   static const Duration loseDim = Duration(milliseconds: 500);

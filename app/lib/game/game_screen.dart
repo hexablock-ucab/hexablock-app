@@ -9,6 +9,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../common/how_to_play.dart';
 import '../common/onix/onix_background.dart';
+import '../common/onix/onix_sheet.dart';
+import '../common/onix/onix_toast.dart';
 import '../common/onix/sync_icon.dart';
 import '../common/pause_menu.dart';
 import '../l10n/app_strings.dart';
@@ -23,6 +25,7 @@ import 'fit_motion.dart';
 import 'game_hud.dart';
 import 'line_clear.dart';
 import 'merge_slide.dart';
+import 'result_sheet.dart';
 import 'stack_cascade.dart';
 
 /// The unified game screen for every registered variant (FR-03 to FR-08,
@@ -40,7 +43,7 @@ class GameScreen extends StatefulWidget {
     required this.topology,
     required this.gameId,
     required this.nameKey,
-    required this.symbols,
+    required this.settings,
     this.levelId = '',
     this.levelNumber,
     this.continueSaved = false,
@@ -72,8 +75,9 @@ class GameScreen extends StatefulWidget {
   /// Whether to continue the last played/saved game instead of starting fresh.
   final bool continueSaved;
 
-  /// Whether tiles show a symbol besides their color (FR-18).
-  final bool symbols;
+  /// The preferences: the symbols on the tiles (FR-18), the switches of the
+  /// pause and the language of how to play.
+  final SettingsViewModel settings;
 
   /// Draws cells of the board's shape; the composition root picks it (C-31).
   final IBoardRenderer renderer;
@@ -161,6 +165,9 @@ class _ReturningPiece {
   final bool placing;
 }
 
+/// The end of a game, kept while its sheet closes over the next one.
+typedef _Ending = ({ResultSummary summary, MoveResult result, int seconds});
+
 class _GameScreenState extends State<GameScreen>
     with TickerProviderStateMixin, WidgetsBindingObserver {
   /// Short magnet radius (in board hex radii) to snap to the nearest valid
@@ -229,6 +236,32 @@ class _GameScreenState extends State<GameScreen>
   /// The wave of a completed Fit figure (spec §7.4), or null.
   FitWave? _wave;
 
+  /// Ends with the wave being played.
+  Future<void> _waved = Future.value();
+
+  /// The veil that dims the stage when a game is lost (spec §7.6).
+  late final AnimationController _dimController = AnimationController(
+    vsync: this,
+    duration: OnixMotion.loseDim,
+  );
+  late final AnimationController _waitController = AnimationController(
+    vsync: this,
+  );
+  late final AnimationController _endingController = AnimationController(
+    vsync: this,
+    duration: OnixMotion.sheetIn,
+    reverseDuration: OnixMotion.sheetOut,
+  );
+  late final Animation<double> _endingOpen = CurvedAnimation(
+    parent: _endingController,
+    curve: OnixMotion.easeOutCubic,
+    reverseCurve: OnixMotion.easeInCubic,
+  );
+
+  /// The end of the game on its sheet (spec §6.5), or null while it plays
+  /// or its last move is still on screen.
+  _Ending? _ending;
+
   /// The Merge swipe being played (spec §7.5); null otherwise.
   MergeSlide? _mergeSlide;
 
@@ -268,6 +301,7 @@ class _GameScreenState extends State<GameScreen>
           });
     widget.viewModel.addListener(_redraw);
     widget.syncChanges?.addListener(_syncChanged);
+    widget.settings.addListener(_syncChanged);
     unawaited(_open());
   }
 
@@ -320,7 +354,7 @@ class _GameScreenState extends State<GameScreen>
       _pauseMenuOpen = false;
       return;
     }
-    await showHowToPlay(context, howTo);
+    await _openHowTo(howTo);
     _pauseMenuOpen = false;
     widget.onHowToShown?.call();
     if (!mounted) {
@@ -328,6 +362,21 @@ class _GameScreenState extends State<GameScreen>
     }
     vm.resume();
   }
+
+  Future<void> _openHowTo(HowToPlay howTo) => showHowToPlay(
+    context,
+    howTo,
+    settings: widget.settings,
+    figures: widget.viewModel.view?.stats ?? const [],
+  );
+
+  Future<PauseChoice> _openPause() => showPauseMenu(
+    context,
+    subtitle: _pauseSubtitle(),
+    opaque: widget.howTo?.stopsClock ?? false,
+    quitKey: _levelNumber == null ? 'pauseQuit' : 'actionSeeLevels',
+    settings: widget.settings,
+  );
 
   void _syncLevelNumber() {
     final id = widget.viewModel.levelId;
@@ -371,9 +420,13 @@ class _GameScreenState extends State<GameScreen>
     _sheenController.dispose();
     _waveController.dispose();
     _labelController.dispose();
+    _dimController.dispose();
+    _waitController.dispose();
+    _endingController.dispose();
     _trayScroll.dispose();
     widget.viewModel.removeListener(_redraw);
     widget.syncChanges?.removeListener(_syncChanged);
+    widget.settings.removeListener(_syncChanged);
     super.dispose();
   }
 
@@ -426,11 +479,7 @@ class _GameScreenState extends State<GameScreen>
       _pauseMenuOpen = false;
       return;
     }
-    var choice = await showPauseMenu(
-      context,
-      subtitle: _pauseSubtitle(),
-      opaque: widget.howTo?.stopsClock ?? false,
-    );
+    var choice = await _openPause();
     while (choice == PauseChoice.howToPlay || choice == PauseChoice.settings) {
       if (!mounted) {
         _pauseMenuOpen = false;
@@ -439,7 +488,7 @@ class _GameScreenState extends State<GameScreen>
       if (choice == PauseChoice.howToPlay) {
         final howTo = widget.howTo;
         if (howTo != null) {
-          await showHowToPlay(context, howTo);
+          await _openHowTo(howTo);
         }
       } else {
         widget.onOpenSettings?.call();
@@ -448,11 +497,7 @@ class _GameScreenState extends State<GameScreen>
         _pauseMenuOpen = false;
         return;
       }
-      choice = await showPauseMenu(
-        context,
-        subtitle: _pauseSubtitle(),
-        opaque: widget.howTo?.stopsClock ?? false,
-      );
+      choice = await _openPause();
     }
     _pauseMenuOpen = false;
     if (!mounted) {
@@ -468,12 +513,60 @@ class _GameScreenState extends State<GameScreen>
     }
   }
 
+  /// Once the last move has been seen: the end of the game on its sheet. A
+  /// lost game dims the stage first (spec §7.6).
+  Future<void> _conclude() async {
+    final view = widget.viewModel.view;
+    final summary = view?.summary;
+    final result = widget.viewModel.lastResult;
+    if (view == null || summary == null || result == null || _ending != null) {
+      return;
+    }
+    final lost = view.phase == PhaseKind.lost;
+    // Claimed now, so a second call while it dims does not open it twice.
+    _ending = (
+      summary: summary,
+      result: result,
+      seconds: math.max(_shownSeconds, view.elapsedSeconds),
+    );
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _dimController.value = lost ? 1 : 0;
+    } else if (lost) {
+      await _dimController.forward(from: 0).orCancel.catchError((_) {});
+    } else {
+      await _wait(OnixMotion.winDelay);
+    }
+    if (mounted && _ending != null) {
+      setState(() {});
+      unawaited(_endingController.forward(from: 0));
+    }
+  }
+
+  /// Waits [time] on the ticker, so it stops with the screen.
+  Future<void> _wait(Duration time) async {
+    _waitController.duration = time;
+    await _waitController.forward(from: 0).orCancel.catchError((_) {});
+  }
+
+  void _closeEnding() {
+    _dimController.value = 0;
+    if (_ending == null) {
+      return;
+    }
+    _endingController.reverse().whenCompleteOrCancel(() {
+      if (mounted) {
+        setState(() => _ending = null);
+      }
+    });
+  }
+
   Future<void> _retry() async {
     _cancelDrag();
     await widget.viewModel.retry();
     if (!mounted) {
       return;
     }
+    _closeEnding();
     _baseSeconds = 0;
     _displayClock
       ..reset()
@@ -490,6 +583,7 @@ class _GameScreenState extends State<GameScreen>
     if (!mounted || !started) {
       return;
     }
+    _closeEnding();
     _syncLevelNumber();
     _baseSeconds = 0;
     _displayClock
@@ -510,7 +604,7 @@ class _GameScreenState extends State<GameScreen>
   }
 
   void _repaint() {
-    if (mounted && _drag != null) {
+    if (mounted) {
       setState(() {});
     }
   }
@@ -572,12 +666,16 @@ class _GameScreenState extends State<GameScreen>
 
   static String _cellKey(List<int> cell) => '${cell[0]},${cell[1]}';
 
+  /// Whether the last drop is still settling or playing: no other piece is
+  /// taken meanwhile (spec §7.1).
+  bool get _resolving =>
+      _cascade != null || _lineClear != null || (_returning?.placing ?? false);
+
   void _startTrayDrag(PieceView piece, Offset pointerGlobal, SessionView view) {
     if (view.phase != PhaseKind.playing ||
         !_picksPieces(view) ||
         piece.isPlaced ||
-        _cascade != null ||
-        _lineClear != null) {
+        _resolving) {
       return;
     }
     _returnController.stop();
@@ -606,7 +704,7 @@ class _GameScreenState extends State<GameScreen>
     Offset pointerGlobal,
     SessionView view,
   ) {
-    if (view.phase != PhaseKind.playing) {
+    if (view.phase != PhaseKind.playing || _resolving) {
       return false;
     }
     final hit = view.board.cells.where(
@@ -826,20 +924,7 @@ class _GameScreenState extends State<GameScreen>
 
     if (!drag.fromBoard) {
       if (drag.fits && drag.snappedTarget != null) {
-        final slot = drag.piece.slot;
-        final before = _boardWithStack(drag.snappedTarget!, drag.piece);
-        final placed = [...drag.previewCells];
-        final withPiece = _boardWithPiece(placed, drag.piece);
-        await _settle(drag, heldCenter, heldScale);
-        await widget.viewModel.apply(
-          PlayerIntent.drop(slot, drag.snappedTarget!),
-        );
-        await _playCascade(before);
-        await _playLineClear(withPiece, placed);
-        _playFitSnap(placed, drag.piece.fill);
-        if (mounted) {
-          setState(() => _selectedSlot = null);
-        }
+        await _place(drag, heldCenter, heldScale);
         return;
       }
       _animateReturn(
@@ -864,12 +949,7 @@ class _GameScreenState extends State<GameScreen>
       return;
     }
     if (drag.fits && drag.snappedTarget != null) {
-      final placed = [...drag.previewCells];
-      await _settle(drag, heldCenter, heldScale);
-      await widget.viewModel.apply(
-        PlayerIntent.drop(drag.piece.slot, drag.snappedTarget!),
-      );
-      _playFitSnap(placed, drag.piece.fill);
+      await _place(drag, heldCenter, heldScale);
       return;
     }
     _animateReturn(
@@ -879,6 +959,53 @@ class _GameScreenState extends State<GameScreen>
       fromScale: heldScale,
       hiddenBoardCells: drag.ownBoardCells,
     );
+  }
+
+  /// Drops the piece of [drag] on its target, from [center] at [scale]: it
+  /// settles, the move is applied and all it starts plays in turn, up to the
+  /// result when it ends the game.
+  Future<void> _place(_ActiveDrag drag, Offset center, double scale) async {
+    final target = drag.snappedTarget!;
+    final before = _boardWithStack(target, drag.piece);
+    final placed = [...drag.previewCells];
+    final withPiece = _boardWithPiece(placed, drag.piece);
+    await _settle(drag, center, scale);
+    await widget.viewModel.apply(PlayerIntent.drop(drag.piece.slot, target));
+    await _playCascade(before);
+    await _playLineClear(withPiece, placed);
+    _playFitSnap(placed, drag.piece.fill);
+    if (mounted) {
+      setState(() => _selectedSlot = null);
+    }
+    await _concludeOnceShown();
+  }
+
+  /// Drops tray [piece] with its middle on [cell] without a drag (a tap): it
+  /// flies from its slot and plays like a drop.
+  Future<void> _placeFromTray(
+    PieceView piece,
+    List<int> cell,
+    SessionView view,
+  ) async {
+    final from = _slotCenterInStack(piece.slot);
+    if (from == null || !widget.viewModel.pieceFitsAt(piece.slot, cell)) {
+      await widget.viewModel.apply(PlayerIntent.drop(piece.slot, cell));
+      return;
+    }
+    final scale = _trayCellSize(piece) / _currentBoardCellSize(view);
+    final drag =
+        _ActiveDrag(
+            piece: piece,
+            fromBoard: false,
+            startPointerGlobal: Offset.zero,
+            originStackCenter: from,
+            currentStackCenter: from,
+            originScale: scale,
+          )
+          ..snappedTarget = cell
+          ..previewCells = dropFootprint(widget.topology, piece.cells, cell)
+          ..fits = true;
+    await _place(drag, from, scale);
   }
 
   /// The centre of the held piece, [lift] of the way from its slot to above
@@ -975,11 +1102,12 @@ class _GameScreenState extends State<GameScreen>
   }
 
   Future<void> _onCell(List<int> cell, SessionView view) async {
-    if (view.phase != PhaseKind.playing) {
+    if (view.phase != PhaseKind.playing || _resolving) {
       return;
     }
     if (view.trayUse == TrayUse.given) {
       await widget.viewModel.apply(PlayerIntent.tap(cell));
+      await _concludeOnceShown();
       return;
     }
     if (!_picksPieces(view) || view.tray.isEmpty) {
@@ -997,16 +1125,11 @@ class _GameScreenState extends State<GameScreen>
     }
     final slot = _pickedSlot(view.tray);
     if (slot != null) {
-      final beforeFree = view.tray.where((p) => !p.isPlaced).length;
-      await widget.viewModel.apply(PlayerIntent.drop(slot, cell));
-      final after = widget.viewModel.view;
-      if (mounted && after != null) {
-        final afterFree = after.tray.where((p) => !p.isPlaced).length;
-        final stillFree = after.tray.any((p) => p.slot == slot && !p.isPlaced);
-        if (afterFree != beforeFree || !stillFree) {
-          setState(() => _selectedSlot = null);
-        }
-      }
+      await _placeFromTray(
+        view.tray.firstWhere((p) => p.slot == slot),
+        cell,
+        view,
+      );
     }
   }
 
@@ -1048,6 +1171,7 @@ class _GameScreenState extends State<GameScreen>
     final after = widget.viewModel.view?.board;
     final effects = widget.viewModel.lastEffects;
     if (after == null || !mounted || !MergeSlide.plays(effects)) {
+      await _concludeOnceShown();
       return;
     }
     final slide = MergeSlide(
@@ -1061,8 +1185,22 @@ class _GameScreenState extends State<GameScreen>
       ..duration = slide.duration
       ..value = 0;
     await _mergeController.forward().orCancel.catchError((_) {});
+    if (!mounted) {
+      return;
+    }
+    setState(() => _mergeSlide = null);
+    if (widget.viewModel.view?.phase == PhaseKind.lost && !slide.reduced) {
+      await _wait(OnixMotion.mLoseWait);
+    }
+    await _concludeOnceShown();
+  }
+
+  /// Opens the result once the wave of a completed figure, if any, has
+  /// passed.
+  Future<void> _concludeOnceShown() async {
+    await _waved;
     if (mounted) {
-      setState(() => _mergeSlide = null);
+      await _conclude();
     }
   }
 
@@ -1129,13 +1267,14 @@ class _GameScreenState extends State<GameScreen>
       reduced: reduced,
     );
     setState(() => _wave = wave);
-    _waveController
-      ..duration = wave.duration
-      ..forward(from: 0).whenCompleteOrCancel(() {
-        if (mounted) {
-          setState(() => _wave = null);
-        }
-      });
+    _waveController.duration = wave.duration;
+    _waved = _waveController.forward(from: 0).orCancel.catchError((_) {}).then((
+      _,
+    ) {
+      if (mounted) {
+        setState(() => _wave = null);
+      }
+    });
   }
 
   /// Undoes the last move; on a board without a tray (Merge) the board
@@ -1456,7 +1595,7 @@ class _GameScreenState extends State<GameScreen>
             ? returning.piece.slot
             : null);
 
-    return SafeArea(
+    final stage = SafeArea(
       // A touch the system cancels (a call, a system gesture) ends an accepted
       // pan with `onPanEnd`, which would drop or remove the piece. The drag is
       // discarded first, so it applies nothing.
@@ -1481,36 +1620,6 @@ class _GameScreenState extends State<GameScreen>
                         icon: const Icon(Icons.rotate_right),
                       ),
                     ],
-                  ),
-                if (noticeKey.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 4,
-                    ),
-                    child: Material(
-                      key: ScreenKeys.noticeBanner,
-                      color: colors.surfaceContainerHigh,
-                      borderRadius: BorderRadius.circular(12),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(12),
-                        onTap: widget.viewModel.clearNotice,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
-                          ),
-                          child: Text(
-                            strings.text(
-                              noticeKey,
-                              widget.viewModel.noticeArgs,
-                            ),
-                            style: theme.textTheme.bodyMedium,
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                      ),
-                    ),
                   ),
                 Expanded(
                   child: view.boardHidden
@@ -1569,7 +1678,7 @@ class _GameScreenState extends State<GameScreen>
                                 (_wave?.duration ?? Duration.zero) *
                                 _waveController.value,
                             palette: palette,
-                            symbols: widget.symbols,
+                            symbols: widget.settings.current.tileSymbols,
                             onCell: (cell) => unawaited(_onCell(cell, view)),
                             onSwipe: (dir) => unawaited(_onSwipe(dir, view)),
                             onTryStartPieceDrag: (cell, global) =>
@@ -1581,16 +1690,7 @@ class _GameScreenState extends State<GameScreen>
                           ),
                         ),
                 ),
-                if (view.phase == PhaseKind.won || view.phase == PhaseKind.lost)
-                  _ResultPanel(
-                    won: view.phase == PhaseKind.won,
-                    result: widget.viewModel.lastResult,
-                    isLevelGame: _levelNumber != null,
-                    onNext: () => unawaited(_playNextLevel()),
-                    onRetry: () => unawaited(_retry()),
-                    onLeave: () => unawaited(_leaveAndPop()),
-                  )
-                else if (view.trayUse == TrayUse.given && tray.isNotEmpty)
+                if (view.trayUse == TrayUse.given && tray.isNotEmpty)
                   CustomPaint(
                     painter: _TrayBoxPainter(palette, 26),
                     child: Padding(
@@ -1741,125 +1841,78 @@ class _GameScreenState extends State<GameScreen>
                 center: floatingCenter,
                 renderer: widget.renderer.sized(_currentBoardCellSize(view)),
                 palette: palette,
-                symbols: widget.symbols,
+                symbols: widget.settings.current.tileSymbols,
                 scale: floatingScale,
                 lift: floatingLift,
                 shadow: floatingShadow,
               ),
+            if (noticeKey.isNotEmpty)
+              Positioned(
+                top: _noticeTop,
+                left: 8,
+                right: 8,
+                child: Center(
+                  child: OnixToast(
+                    key: ScreenKeys.noticeBanner,
+                    text: strings.text(noticeKey, widget.viewModel.noticeArgs),
+                    strong: [
+                      for (final value in widget.viewModel.noticeArgs.values)
+                        '$value',
+                    ],
+                    onGone: widget.viewModel.clearNotice,
+                  ),
+                ),
+              ),
           ],
         ),
       ),
     );
-  }
-}
-
-/// The end-of-game panel: title, stars or new-record badge, and next actions
-/// (mockups 09, 10, 12, 13, FR-06, FR-07, FR-08).
-class _ResultPanel extends StatelessWidget {
-  const _ResultPanel({
-    required this.won,
-    required this.result,
-    required this.isLevelGame,
-    required this.onNext,
-    required this.onRetry,
-    required this.onLeave,
-  });
-
-  final bool won;
-  final MoveResult? result;
-  final bool isLevelGame;
-  final VoidCallback onNext;
-  final VoidCallback onRetry;
-  final VoidCallback onLeave;
-
-  @override
-  Widget build(BuildContext context) {
-    final strings = AppStrings.of(context);
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final stars = result?.stats['stars'] ?? 0;
-    final hasNext = won && (result?.hasNextLevel ?? false);
-    final isNewBest = result?.isNewBest ?? false;
-
-    return Card(
-      key: ScreenKeys.resultPanel,
-      margin: const EdgeInsets.all(16),
-      color: colors.surfaceContainerHigh,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              strings.text(
-                won
-                    ? 'victoryLevel'
-                    : (isLevelGame ? 'defeatBoardFull' : 'stampGameOver'),
+    final ending = _ending;
+    if (ending == null) {
+      return stage;
+    }
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        stage,
+        IgnorePointer(
+          child: AnimatedBuilder(
+            animation: _dimController,
+            builder: (context, _) => ColoredBox(
+              color: _dim.withValues(
+                alpha:
+                    .55 *
+                    OnixMotion.easeInOutCubic.transform(_dimController.value),
               ),
-              style: theme.textTheme.headlineSmall,
-              textAlign: TextAlign.center,
             ),
-            if (isNewBest)
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Chip(label: Text(strings.text('newRecord'))),
-              ),
-            if (won && stars > 0)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    for (var i = 1; i <= 3; i++)
-                      Icon(
-                        i <= stars ? Icons.star : Icons.star_border,
-                        size: 40,
-                        color: i <= stars ? colors.primary : colors.outline,
-                      ),
-                  ],
-                ),
-              ),
-            const SizedBox(height: 8),
-            if (hasNext)
-              FilledButton(
-                key: ScreenKeys.nextLevel,
-                onPressed: onNext,
-                child: Text(strings.text('actionNextLevel')),
-              ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                OutlinedButton(
-                  key: ScreenKeys.retryLevel,
-                  onPressed: onRetry,
-                  child: Text(
-                    strings.text(
-                      isLevelGame
-                          ? (won ? 'actionRetry' : 'actionRetryLevel')
-                          : 'actionPlayAgain',
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                TextButton(
-                  onPressed: onLeave,
-                  child: Text(
-                    strings.text(
-                      isLevelGame
-                          ? (won && !hasNext
-                                ? 'actionSeeLevels'
-                                : 'actionLevels')
-                          : 'actionHome',
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
+          ),
         ),
-      ),
+        AnimatedBuilder(
+          animation: _endingOpen,
+          builder: (context, sheet) => _endingController.isDismissed
+              ? const SizedBox.shrink()
+              : OnixSheetFrame(open: _endingOpen.value, sheet: sheet!),
+          child: OnixSheetBox(
+            child: ResultSheet(
+              summary: ending.summary,
+              result: ending.result,
+              seconds: ending.seconds,
+              best: widget.best,
+              leaveKey: _levelNumber == null ? 'actionHome' : 'actionLevels',
+              onNext: () => unawaited(_playNextLevel()),
+              onRetry: () => unawaited(_retry()),
+              onLeave: () => unawaited(_leaveAndPop()),
+            ),
+          ),
+        ),
+      ],
     );
   }
+
+  /// Where the notice goes: 124 under the safe area (spec §2.4).
+  static const double _noticeTop = 124;
+
+  static const Color _dim = Color(0xFF08090A);
 }
 
 /// The board, scaled to the space it gets, handling cell taps, placed-piece

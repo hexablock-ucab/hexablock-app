@@ -81,6 +81,7 @@ class GameSession<TCell, TMove, TState>
       raw.hintKeys,
       offersUndo: _capabilities.offersUndo,
       offersRedo: _capabilities.offersRedo,
+      summary: raw.summary,
     );
   }
 

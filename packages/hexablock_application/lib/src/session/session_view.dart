@@ -3,6 +3,7 @@ import 'package:hexablock_engine/hexablock_engine.dart';
 import 'board_view.dart';
 import 'figure_shape.dart';
 import 'piece_view.dart';
+import 'result_summary.dart';
 import 'tray_use.dart';
 
 /// One figure of the HUD (spec §6.3): the translation key of its label, its
@@ -37,6 +38,7 @@ class SessionView {
     List<String> hintKeys, {
     this._offersUndo = false,
     this._offersRedo = false,
+    this._summary,
   }) : _board = board,
        _tray = List.unmodifiable(tray),
        _stats = List.unmodifiable(stats),
@@ -60,6 +62,7 @@ class SessionView {
   final List<String> _hintKeys;
   final bool _offersUndo;
   final bool _offersRedo;
+  final ResultSummary? _summary;
 
   /// The board.
   BoardView get board => _board;
@@ -88,6 +91,9 @@ class SessionView {
 
   /// Whether the game offers redo at all.
   bool get offersRedo => _offersRedo;
+
+  /// What the result sheet says; null until the game is won or lost.
+  ResultSummary? get summary => _summary;
 
   /// The seconds of a timed game.
   int get elapsedSeconds => _elapsedSeconds;

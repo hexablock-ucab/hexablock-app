@@ -296,6 +296,7 @@ package "hexablock_adapters / presentation" {
     +load() : Future<void>
     +changeMusic(on : bool) : Future<void>
     +changeEffects(on : bool) : Future<void>
+    +changeHaptics(on : bool) : Future<void>
     +changeLanguage(language : Language) : Future<void>
     +changeTheme(theme : ThemeChoice) : Future<void>
     +changeTileSymbols(on : bool) : Future<void>

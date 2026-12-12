@@ -164,7 +164,7 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
         levelId: levelId,
         levelNumber: levelNumber,
         continueSaved: continueSaved,
-        symbols: widget.settings.current.tileSymbols,
+        settings: widget.settings,
         howTo: widget.howTo[gameId],
         showHowToFirst: !widget.settings.current.hasSeenHowTo(gameId),
         onHowToShown: () => unawaited(widget.settings.markHowToSeen(gameId)),
@@ -223,6 +223,7 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
         hintKey: widget.levelSelectHints[game.gameId] ?? '',
         viewModel: widget.levelSelect,
         howTo: widget.howTo[game.gameId],
+        settings: widget.settings,
         onContinueSaved: () async {
           await _openGameSession(
             gameId: game.gameId,

@@ -8,7 +8,7 @@ import '../screen_keys.dart';
 import 'credits_screen.dart';
 
 /// The settings screen (FR-09, FR-10, FR-18, mockup 11): music, effects,
-/// language, theme and symbols on the tiles. Every change applies at once.
+/// vibration, language, theme and symbols on the tiles. Every change applies at once.
 /// The credits open from the last row (S20).
 class SettingsScreen extends StatefulWidget {
   /// Creates the screen.
@@ -113,6 +113,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
             subtitle: Text(strings.text('settingsEffectsBody')),
             value: current.effectsOn,
             onChanged: vm.changeEffects,
+          ),
+          SwitchListTile(
+            key: ScreenKeys.hapticsSwitch,
+            title: Text(strings.text('settingsHaptics')),
+            subtitle: Text(strings.text('settingsHapticsBody')),
+            value: current.hapticsOn,
+            onChanged: vm.changeHaptics,
           ),
           header('settingsDisplay'),
           ListTile(title: Text(strings.text('settingsLanguage'))),

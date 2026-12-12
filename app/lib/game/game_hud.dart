@@ -282,15 +282,7 @@ class _Figure extends StatelessWidget {
           _Segments(done: done, goal: figure.total),
         ];
       case FigureShape.clock:
-        return [
-          _Value(
-            TextSpan(
-              text:
-                  '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}',
-            ),
-            value,
-          ),
-        ];
+        return [_Value(TextSpan(text: onixTime(seconds)), value)];
       case FigureShape.best:
         final score = int.tryParse(figure.value) ?? 0;
         return [

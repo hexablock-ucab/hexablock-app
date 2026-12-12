@@ -22,6 +22,7 @@ class LevelSelectScreen extends StatefulWidget {
     required this.howTo,
     required this.onPlay,
     this.onContinueSaved,
+    this.settings,
     super.key,
   });
 
@@ -45,6 +46,9 @@ class LevelSelectScreen extends StatefulWidget {
 
   /// Resumes the saved level in progress (FR-16).
   final VoidCallback? onContinueSaved;
+
+  /// The preferences, for the language picker of how to play.
+  final SettingsViewModel? settings;
 
   @override
   State<LevelSelectScreen> createState() => _LevelSelectScreenState();
@@ -81,7 +85,10 @@ class _LevelSelectScreenState extends State<LevelSelectScreen> {
       key: ScreenKeys.levelSelect,
       appBar: AppBar(
         title: Text(strings.text(widget.nameKey)),
-        actions: [if (widget.howTo case final howTo?) HowToPlayButton(howTo)],
+        actions: [
+          if (widget.howTo case final howTo?)
+            HowToPlayButton(howTo, settings: widget.settings),
+        ],
       ),
       body: SafeArea(
         child: Column(

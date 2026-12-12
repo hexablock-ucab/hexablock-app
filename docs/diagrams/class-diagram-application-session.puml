@@ -119,8 +119,9 @@ package "hexablock_application / session" {
     -hintKeys : List<String>
     -offersUndo : bool
     -offersRedo : bool
+    -summary : ResultSummary
     --
-    +SessionView(board : BoardView, tray : List<PieceView>, stats : List<StatLine>, phase : PhaseKind, boardHidden : bool, canUndo : bool, canRedo : bool, elapsedSeconds : int, trayUse : TrayUse, hintKeys : List<String>, offersUndo : bool, offersRedo : bool)
+    +SessionView(board : BoardView, tray : List<PieceView>, stats : List<StatLine>, phase : PhaseKind, boardHidden : bool, canUndo : bool, canRedo : bool, elapsedSeconds : int, trayUse : TrayUse, hintKeys : List<String>, offersUndo : bool, offersRedo : bool, summary : ResultSummary)
     +board() : BoardView
     +tray() : List<PieceView>
     +stats() : List<StatLine>
@@ -133,6 +134,7 @@ package "hexablock_application / session" {
     +elapsedSeconds() : int
     +trayUse() : TrayUse
     +hintKeys() : List<String>
+    +summary() : ResultSummary
   }
   class BoardView << (■,#7E57C2) Response Model >> #ECE2F7 {
     --
@@ -326,11 +328,13 @@ package "hexablock_application / session" {
     -theme : ThemeChoice
     -tileSymbols : bool
     -howToSeen : Set<String>
+    -hapticsOn : bool
     --
-    +Preferences(musicOn : bool, effectsOn : bool, language : Language, theme : ThemeChoice, tileSymbols : bool, howToSeen : Set<String>)
+    +Preferences(musicOn : bool, effectsOn : bool, language : Language, theme : ThemeChoice, tileSymbols : bool, howToSeen : Set<String>, hapticsOn : bool)
     {static} +firstLaunch(deviceLanguage : String) : Preferences
     +musicOn() : bool
     +effectsOn() : bool
+    +hapticsOn() : bool
     +language() : Language
     +theme() : ThemeChoice
     +tileSymbols() : bool
@@ -339,6 +343,7 @@ package "hexablock_application / session" {
     +withHowToSeen(gameId : String) : Preferences
     +withMusic(on : bool) : Preferences
     +withEffects(on : bool) : Preferences
+    +withHaptics(on : bool) : Preferences
     +withLanguage(language : Language) : Preferences
     +withTheme(theme : ThemeChoice) : Preferences
     +withTileSymbols(on : bool) : Preferences
