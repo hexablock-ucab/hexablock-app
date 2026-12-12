@@ -1,6 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_strings.dart';
+import '../theme/hexablock_theme.dart';
+import '../theme/onix_type.dart';
+import 'onix/onix_buttons.dart';
+import 'onix/onix_sheet.dart';
 import '../screen_keys.dart';
 
 /// What the player picks in the pause menu (CU-03, mockup 16).
@@ -47,38 +51,67 @@ Future<ResumeChoice?> showResumeOrNewDialog(
   );
 }
 
-/// Shows the pause menu; it knows no game, so every game screen uses it.
-Future<PauseChoice> showPauseMenu(BuildContext context) async {
+/// Shows the pause menu in an Ónix sheet (spec §6.5); it knows no game, so
+/// every game screen uses it. [subtitle] goes under «Pausa»; an [opaque]
+/// veil hides the board (Fit, FIT-6).
+Future<PauseChoice> showPauseMenu(
+  BuildContext context, {
+  String subtitle = '',
+  bool opaque = false,
+}) async {
   final strings = AppStrings.of(context);
-  final picked = await showDialog<PauseChoice>(
-    context: context,
-    builder: (context) => SimpleDialog(
-      key: ScreenKeys.pauseMenu,
-      title: Text(strings.text('pauseTitle')),
-      children: [
-        for (final (choice, key) in const [
-          (PauseChoice.resume, 'pauseResume'),
-          (PauseChoice.restart, 'pauseRestart'),
-          (PauseChoice.howToPlay, 'pauseHowToPlay'),
-          (PauseChoice.settings, 'actionSettings'),
-          (PauseChoice.quit, 'pauseQuit'),
-        ])
-          SimpleDialogOption(
-            key: switch (choice) {
-              PauseChoice.resume => ScreenKeys.pauseResume,
-              PauseChoice.restart => ScreenKeys.pauseRestart,
-              PauseChoice.quit => ScreenKeys.pauseQuit,
-              PauseChoice.howToPlay => ScreenKeys.pauseHowToPlay,
-              _ => null,
-            },
-            onPressed: () => Navigator.of(context).pop(choice),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text(strings.text(key)),
+  final picked = await showOnixSheet<PauseChoice>(
+    context,
+    opaque: opaque,
+    builder: (context) {
+      final colors = DesignColors.of(context);
+      final pop = Navigator.of(context).pop;
+      OnixButton option(PauseChoice choice, String key, {Key? id}) =>
+          OnixButton(
+            key: id,
+            label: strings.text(key),
+            kind: choice == PauseChoice.resume
+                ? OnixButtonKind.primary
+                : OnixButtonKind.secondary,
+            onPressed: () => pop(choice),
+          );
+      return Column(
+        key: ScreenKeys.pauseMenu,
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(strings.text('pauseTitle'), style: OnixType.sheetTitle),
+          if (subtitle.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                subtitle,
+                style: OnixType.body.copyWith(
+                  color: colors.color('text-muted'),
+                ),
+              ),
             ),
+          const SizedBox(height: 16),
+          option(PauseChoice.resume, 'pauseResume', id: ScreenKeys.pauseResume),
+          const SizedBox(height: 8),
+          option(
+            PauseChoice.howToPlay,
+            'pauseHowToPlay',
+            id: ScreenKeys.pauseHowToPlay,
           ),
-      ],
-    ),
+          const SizedBox(height: 8),
+          option(
+            PauseChoice.restart,
+            'pauseRestart',
+            id: ScreenKeys.pauseRestart,
+          ),
+          const SizedBox(height: 8),
+          option(PauseChoice.settings, 'actionSettings'),
+          const SizedBox(height: 8),
+          option(PauseChoice.quit, 'pauseQuit', id: ScreenKeys.pauseQuit),
+        ],
+      );
+    },
   );
   return picked ?? PauseChoice.resume;
 }

@@ -3,6 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/app_strings.dart';
 import '../screen_keys.dart';
 import '../theme/hexablock_theme.dart';
+import '../theme/onix_type.dart';
+import 'onix/onix_buttons.dart';
+import 'onix/onix_sheet.dart';
 
 /// What the how-to-play modal of one game says (FR-17, mockups 19 to 19d):
 /// its name, its steps, the stars rule when the game shows one (an empty
@@ -17,8 +20,9 @@ typedef HowToPlay = ({
 
 /// Shows how to play [howTo]; it knows no game, so every screen uses it.
 Future<void> showHowToPlay(BuildContext context, HowToPlay howTo) =>
-    showDialog<void>(
-      context: context,
+    showOnixSheet<void>(
+      context,
+      opaque: howTo.stopsClock,
       builder: (context) => _HowToPlayDialog(howTo),
     );
 
@@ -30,92 +34,64 @@ class _HowToPlayDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final accent = DesignColors.of(context).gameColor(howTo.gameId);
-    return Dialog(
+    final colors = DesignColors.of(context);
+    final accent = colors.gameColor(howTo.gameId);
+    final heading = OnixType.label.copyWith(
+      fontSize: 13,
+      fontWeight: FontWeight.w600,
+      color: colors.color('text-muted'),
+    );
+    final text = OnixType.body.copyWith(
+      fontSize: 15,
+      color: colors.color('primary-deep'),
+    );
+    // The content of the how-to-play sheet (spec §6.5): title, the game,
+    // one section per step (13/600 `text-muted` heading, 15 `primary-deep`
+    // text) and «Entendido».
+    return Column(
       key: ScreenKeys.howToPlay,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          runSpacing: 8,
           children: [
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                Text(
-                  strings.text('howToPlayTitle'),
-                  style: theme.textTheme.headlineSmall,
-                ),
-                if (howTo.stopsClock)
-                  Chip(
-                    key: ScreenKeys.howToPlayClock,
-                    avatar: const Icon(Icons.pause, size: 18),
-                    label: Text(strings.text('howToPlayClockPaused')),
-                  ),
-              ],
-            ),
-            Text(
-              strings.text(howTo.nameKey),
-              style: theme.textTheme.titleLarge?.copyWith(color: accent),
-            ),
-            const SizedBox(height: 16),
-            for (var i = 0; i < howTo.stepKeys.length; i++)
-              Card(
-                color: colors.surfaceContainerHigh,
-                margin: const EdgeInsets.only(bottom: 12),
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      CircleAvatar(
-                        radius: 16,
-                        backgroundColor: accent,
-                        foregroundColor: colors.surface,
-                        child: Text('${i + 1}'),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Text(
-                          strings.text(howTo.stepKeys[i]),
-                          style: theme.textTheme.bodyLarge,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+            Text(strings.text('howToPlayTitle'), style: OnixType.sheetTitle),
+            if (howTo.stopsClock)
+              OnixChip(
+                strings.text('howToPlayClockPaused'),
+                key: ScreenKeys.howToPlayClock,
               ),
-            if (howTo.starsKey.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Row(
-                  children: [
-                    for (var i = 0; i < 3; i++)
-                      Icon(Icons.star, color: colors.tertiary),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        strings.text(howTo.starsKey),
-                        style: theme.textTheme.bodyMedium,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            const SizedBox(height: 4),
-            FilledButton(
-              key: ScreenKeys.howToPlayGotIt,
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(strings.text('howToPlayGotIt')),
-            ),
           ],
         ),
-      ),
+        const SizedBox(height: 4),
+        Text(strings.text(howTo.nameKey), style: text.copyWith(color: accent)),
+        for (var i = 0; i < howTo.stepKeys.length; i++) ...[
+          const SizedBox(height: 14),
+          Text('${i + 1}', style: heading),
+          const SizedBox(height: 4),
+          Text(strings.text(howTo.stepKeys[i]), style: text),
+        ],
+        if (howTo.starsKey.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              const OnixStars(3),
+              const SizedBox(width: 12),
+              Expanded(child: Text(strings.text(howTo.starsKey), style: text)),
+            ],
+          ),
+        ],
+        const SizedBox(height: 16),
+        OnixButton(
+          key: ScreenKeys.howToPlayGotIt,
+          label: strings.text('howToPlayGotIt'),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ],
     );
   }
 }

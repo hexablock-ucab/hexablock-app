@@ -410,6 +410,12 @@ class _GameScreenState extends State<GameScreen>
     setState(() {});
   }
 
+  // «‹Game› · ‹subtitle›» under «Pausa» (spec §6.5).
+  String _pauseSubtitle() {
+    final strings = AppStrings.of(context);
+    return '${strings.text(widget.nameKey)} · ${_subtitle(strings)}';
+  }
+
   Future<void> _pause() async {
     _cancelDrag();
     final vm = widget.viewModel;
@@ -420,7 +426,11 @@ class _GameScreenState extends State<GameScreen>
       _pauseMenuOpen = false;
       return;
     }
-    var choice = await showPauseMenu(context);
+    var choice = await showPauseMenu(
+      context,
+      subtitle: _pauseSubtitle(),
+      opaque: widget.howTo?.stopsClock ?? false,
+    );
     while (choice == PauseChoice.howToPlay || choice == PauseChoice.settings) {
       if (!mounted) {
         _pauseMenuOpen = false;
@@ -438,7 +448,11 @@ class _GameScreenState extends State<GameScreen>
         _pauseMenuOpen = false;
         return;
       }
-      choice = await showPauseMenu(context);
+      choice = await showPauseMenu(
+        context,
+        subtitle: _pauseSubtitle(),
+        opaque: widget.howTo?.stopsClock ?? false,
+      );
     }
     _pauseMenuOpen = false;
     if (!mounted) {
