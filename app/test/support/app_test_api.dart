@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:drift/drift.dart' show ApplyInterceptor;
 import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,6 +25,7 @@ import 'fixed_clock.dart';
 import 'in_memory_key_value_store.dart';
 import 'in_memory_secure_storage.dart';
 import 'recording_game_audio.dart';
+import 'slow_storage.dart';
 import 'test_level_asset_reader.dart';
 
 /// Testing API of the app (AGENTS.md §5): the only place in the widget and
@@ -37,6 +39,7 @@ class AppTestApi {
   final InMemorySecureStorage _secureStorage = InMemorySecureStorage();
   IHttpClient _httpClient = _OfflineHttpClient();
   IConnectivity _connectivity = _StaticConnectivity(online: false);
+  final SlowStorage _storage = SlowStorage();
   Preferences? _saved;
   bool _newToTheGames = false;
   Map<String, String> _testLevels = const {};
@@ -61,6 +64,29 @@ class AppTestApi {
       "stackSize": {"min": 1, "max": 1}
     },
     "moveThresholds": [16, 11]
+  }
+}
+''';
+
+  /// A Hexa Sort level won with the second stack: with its seed, the first
+  /// two have five red tiles each, and the goal is one block.
+  static const String _shortSortLevel = '''
+{
+  "formatVersion": 1,
+  "gameId": "hexa-sort",
+  "levelId": "hexa-sort-001",
+  "number": 1,
+  "version": 1,
+  "difficulty": 1,
+  "board": {"topology": "hex", "shape": {"kind": "regular", "radius": 1}},
+  "payload": {
+    "goal": 1,
+    "tray": {
+      "seed": 342,
+      "colors": ["red", "cyan"],
+      "stackSize": {"min": 5, "max": 5}
+    },
+    "moveThresholds": [4, 2]
   }
 }
 ''';
@@ -143,6 +169,17 @@ class AppTestApi {
     };
     return this;
   }
+
+  /// A Hexa Sort level that the second stack wins.
+  AppTestApi givenASortLevelOfTwoStacks() {
+    _testLevels = const {
+      'assets/levels/hexa-sort/hexa-sort-001.json': _shortSortLevel,
+    };
+    return this;
+  }
+
+  /// The storage of the phone answers late from now on.
+  void givenASlowStorage() => _storage.isSlow = true;
 
   /// A phone of [width] × [height] dp at density 1.
   AppTestApi givenAPhoneOf(double width, double height) {
@@ -237,7 +274,7 @@ class AppTestApi {
     if (saved != null) {
       await _preferences.save(saved);
     }
-    final db = AppDatabase(NativeDatabase.memory());
+    final db = AppDatabase(NativeDatabase.memory().interceptWith(_storage));
     _database = db;
     addTearDown(db.close);
     final app = await _tester.runAsync(
@@ -739,6 +776,41 @@ class AppTestApi {
 
   /// The board is in its place.
   void thenTheBoardIsStill() => expect(_stage.painter.shake, Offset.zero);
+
+  /// How many tiles each frame drew on the board since the last drop.
+  final List<int> _tilesPerFrame = [];
+
+  int get _tilesDrawn {
+    final frame = _stage.painter.cascade;
+    return _stage.painter.board.cells.fold(
+      (frame?.flights.length ?? 0) + (frame?.loose.length ?? 0),
+      (sum, cell) => sum + cell.fills.length,
+    );
+  }
+
+  /// The player places two stacks side by side and the frames after the
+  /// second one go by.
+  Future<void> whenTwoStacksMeet() async {
+    await whenThePlayerPicksTrayPiece(0);
+    await _tapCell(const [0, 0]);
+    givenASlowStorage();
+    await _tester.tap(find.byKey(ScreenKeys.traySlot(1)));
+    await _tester.pump();
+    await _tester.tapAt(_centreOfBoardCell(const [1, 0]));
+    for (var i = 0; i < 80; i++) {
+      await _tester.pump(const Duration(milliseconds: 16));
+      _tilesPerFrame.add(_tilesDrawn);
+    }
+    await _tester.pumpAndSettle();
+  }
+
+  /// No tile left the board until the ten of the full block did.
+  void thenTheStacksStayUntilTheBlockIsFull() {
+    final full = _tilesPerFrame.indexOf(10);
+
+    expect(full, isNonNegative);
+    expect(_tilesPerFrame.take(full), everyElement(5));
+  }
 
   /// How many cells tray piece [slot] has.
   int howManyCellsHasTrayPiece(int slot) =>
