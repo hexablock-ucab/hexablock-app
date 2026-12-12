@@ -20,7 +20,7 @@ The app sounds like the approved prototype `ronda-2.html`, and a player who make
 - **S18** (§10; FR-09, C-06, NFR-02): each `GameMoment` sounds like the prototype. `docs/ui/audio/synth/generate.py` writes every file from the prototype's recipes; Kenney's button, switch and turn sounds keep their files, levelled to the table. Effects play in low latency, up to three voices; the music is one loop that stops while the app is hidden; «Efectos» and «Música» turn each one off.
 - **S16a** (§13; FR-70): FR-70 is in `docs/requirements.md` of both repositories, with the same text.
 - **S16b** (§13; FR-70): given a new game and no first move, when 6 seconds pass with no sheet open and nothing playing, a hand shows a valid move in up to three cycles of 2400 ms, 1600 ms apart, in silence.
-- **S16c** (§13; FR-70): a touch takes the hint away at once and it comes back after 20 seconds; after the first accepted move of that game it does not come back. A restarted game starts over.
+- **S16c** (§13; FR-70): a touch takes the hint away at once; once it has shown in a game it waits 20 seconds without a touch to come back, also after its last cycle or the pause; after the first accepted move of that game it does not come back. A restarted game starts over.
 - **S16d** (§8, NFR-07): with reduced motion the hand stays on the piece, with a dashed way to the target, and everything fades in 300 ms.
 
 ## Allowed edit surfaces
@@ -54,7 +54,7 @@ node --test "tool/**/*.test.mjs"
 
 | Spec | Evidence | Verdict |
 |---|---|---|
-| S18 | `sounds_test.dart`, `game_sounds_test.dart`, `audio_manager_test.dart`. 26 sounds rendered with the prototype's own code and compared with ours: same level within 0.4 dB, same pitch, envelope correlation of 0.996 or more. In a browser, the release build played the button, the lift and the drop | Pass; not heard on a phone |
+| S18 | `sounds_test.dart`, `game_sounds_test.dart`, `audio_manager_test.dart`, `sound_player_test.dart`. 26 sounds rendered with the prototype's own code and compared with ours: same level within 0.4 dB, same pitch, envelope correlation of 0.996 or more. In a browser, the release build played the button, the lift and the drop | Pass; not heard on a phone |
 | S16a | `diff` of the two files: equal | Pass |
 | S16b, S16c | `idle_hint_test.dart`, `hint_motion_test.dart`; `docs/ui/compare/onix-e/hint-390.png` and `hint-360.png` | Pass |
 | S16d | `hint_motion_test.dart` | Pass for its times; not captured |
@@ -72,6 +72,9 @@ node --test "tool/**/*.test.mjs"
 - The prototype's compressor raises everything about 5 dB. The app uses the levels of the spec's table (§10), without a compressor.
 - The switches use Kenney's toggle sound, as §10.4 says; the prototype uses the button sound.
 - The hint of Merge swipes to the right, as in the prototype, unless no tile moves that way: then it shows the next direction that moves one, because FR-70 asks for a valid move.
+- Once the hint has shown, every wait is of 20 seconds, as §13 says; the prototype goes back to 6 seconds with a second touch or after a sheet closes.
+- With reduced motion a cleared line plays one note of the wave; the prototype is silent there for a single line.
+- The effects switch is heard when it goes on and when it goes off; the prototype is silent when it goes on.
 - A game that continues shows no hint, since it had its moves before. The prototype has no saved games.
 - The captures show different boards: the prototype starts from samples, the app from a new game.
 
@@ -104,3 +107,10 @@ Play the four games on a phone with sound and wait 6 seconds before the first mo
 - 2026-12-12 — Found while checking the sounds in a browser: the preview server answered no range requests, so the browser failed to load most effects (`PIPELINE_ERROR_READ`). Red b11658f, 9c9a982. The phone apps were not affected, since they read the files from the bundle.
 - 2026-12-12 — Step 16, catalog: a4a94a3 in hexablock-api (#54, CI green) and the same row here.
 - 2026-12-12 — Step 16, hint: red 5292a7e, 8cc2117. `HintMotion` is the timeline, `HintPlan` picks the move from the neutral view (the tray use, the rows the game clears, whether cells hold stacks), and `IdleHint` waits, shows and rearms. No condition on the variant; a fifth variant with a tray or a swipe has the hint with no code.
+- 2026-12-12 — Code review of #62, sent by the orchestrating session for Eduard Velasco: six findings, each checked in the code first. Five were true and are fixed after a red test:
+  1. A second touch, a touch after the last cycle or the pause brought the hint back in 6 seconds: 1310d90, ced5f54.
+  2. A sound that failed to load stopped every later load and left its broken player: e02127a, 99d8fd3. Found on the way: `catchError` on a future with a value throws instead of catching.
+  3. With reduced motion a single line was silent: 8c7b084, 15e51c2.
+  4. The effects switch was silent when it went on: 8c7b084, 02da2ff.
+  5. The loads that waited for the game before still ran when another opened: e02127a, 99d8fd3.
+  6. Not true, no change: «the hint keeps moving if the game ends without a move (Fit by time)». No game ends without a move: a Fit level is never lost (`hexa_fit_rules.dart`), its time only counts for the stars (FIT-3, FIT-5), and `GameEngine.submit` is the only place that ends a game. That move already takes the hint away, and the pause hides it.

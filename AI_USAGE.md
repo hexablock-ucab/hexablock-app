@@ -989,12 +989,12 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
   - Step 18: a script writes 91 files from the prototype's recipes; `GameSounds` and the vibration listen to the same moments (Observer); effects in low latency with up to three voices; one music loop that stops while the app is hidden.
   - Step 16: FR-70 in the two catalogs; `HintMotion`, `HintPlan` and `IdleHint` show a valid first move after 6 seconds in the four games, with no condition on the variant.
   - The web preview serves parts of a file, without which a browser did not play most sounds.
-- **What the team changed:** pending the review of the PR and the play test on a phone.
+- **What the team changed:** Eduard Velasco's code review found that the hint came back too soon after a second touch, that one sound that fails to load stopped the rest, that loads of the game before went on, and that a line with reduced motion and the effects switch were silent. All five are fixed, each after a red test; a sixth finding was not reproducible. The play test on a phone is pending.
 - **Errors and corrections:**
   - The first design stopped the audio from listening to the session and would have lost the Observer of the assignment; `IMomentListener` keeps it.
   - The first full run of the tests was of another worktree; it was repeated in the right one before the commit.
   - A duration literal and three test names broke the repository's rules; the checks of `tool/` found them before the commit.
-- **Verification:** format, analyze and the checks of `tool/` clean; engine 337, application 113, adapters 132 and app 215 tests green, with 3 golden tests that differ only on Windows; fixed captures against the prototype at 390 and 360.
+- **Verification:** format, analyze and the checks of `tool/` clean; engine 337, application 113, adapters 132 and app 226 tests green, with 3 golden tests that differ only on Windows; fixed captures against the prototype at 390 and 360.
 - **Lessons:** Playing the real build found what no unit test could: the files were right, and the server that delivers them was not.
 
 ### 2026-12-10 — Hexa Sort offers three stacks in a generic tray ([odd/tasks/0031-sort-three-stacks.md](odd/tasks/0031-sort-three-stacks.md))
