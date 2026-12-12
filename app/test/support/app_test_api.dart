@@ -21,6 +21,7 @@ import 'package:material_ui/material_ui.dart';
 import 'fixed_clock.dart';
 import 'in_memory_key_value_store.dart';
 import 'in_memory_secure_storage.dart';
+import 'recording_game_audio.dart';
 import 'test_level_asset_reader.dart';
 
 /// Testing API of the app (AGENTS.md §5): the only place in the widget and
@@ -247,6 +248,7 @@ class AppTestApi {
         assets: _testLevels.isEmpty ? null : TestLevelAssetReader(_testLevels),
         clock: FixedClock(DateTime.utc(2026, 12, 8, 12)),
         deviceLanguage: 'es',
+        audio: _audio,
       ).buildApp(),
     );
     await _tester.pumpWidget(app!);
@@ -660,8 +662,20 @@ class AppTestApi {
     );
   }
 
-  /// What the player felt until now is forgotten.
-  void givenThePhoneIsStill() => _felt.clear();
+  final RecordingGameAudio _audio = RecordingGameAudio();
+
+  /// What the player felt and heard until now is forgotten.
+  void givenThePhoneIsStill() {
+    _felt.clear();
+    _audio.played.clear();
+  }
+
+  /// The player heard exactly [sounds], in order.
+  void thenThePlayerHears(List<String> sounds) => expect(_audio.played, sounds);
+
+  /// The player heard [sounds] in this order, maybe with others in between.
+  void thenThePlayerHearsInOrder(List<Object> sounds) =>
+      expect(_audio.played, containsAllInOrder(sounds));
 
   /// The player felt exactly [touches], in order.
   void thenThePlayerFeels(List<String> touches) => expect(_felt, touches);

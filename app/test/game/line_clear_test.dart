@@ -46,6 +46,7 @@ void main() {
 
     final struck = clear.cues.firstWhere((c) => c.kind == CueKind.linesStruck);
     final leaving = clear.cues.where((c) => c.kind == CueKind.cellLeaves);
+    final rings = clear.cues.where((c) => c.kind == CueKind.ringLeaves);
     final gone = clear.cues.firstWhere((c) => c.kind == CueKind.linesGone);
 
     expect((struck.at.inMilliseconds, struck.amount), (180, 2));
@@ -53,6 +54,7 @@ void main() {
       [for (final c in leaving) (c.at.inMilliseconds, c.step)],
       [(260, 0), (260, 0), (290, 1), (290, 1), (320, 2)],
     );
+    expect([for (final c in rings) c.step], [0, 1, 2]);
     expect((gone.at.inMilliseconds, gone.cells.length), (500, 5));
   });
 
