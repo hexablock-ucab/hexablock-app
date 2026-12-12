@@ -391,6 +391,27 @@ class AppTestApi {
   Future<void> whenThePlayerContinuesTheLastGame() =>
       _tap(ScreenKeys.continueCard);
 
+  /// The player does nothing for [time].
+  Future<void> whenThePlayerWaits(Duration time) async {
+    const frame = Duration(milliseconds: 100);
+    for (var waited = Duration.zero; waited < time; waited += frame) {
+      await _tester.pump(frame);
+    }
+  }
+
+  /// The player touches the board, without a move.
+  Future<void> whenThePlayerTouchesTheBoard() async {
+    await _tester.tapAt(_tester.getCenter(find.byKey(ScreenKeys.board)));
+    await _tester.pump();
+  }
+
+  /// A hand shows a first move (FR-70).
+  void thenTheHintIsShown() =>
+      expect(find.byKey(ScreenKeys.hint), findsOneWidget);
+
+  /// No hand shows a move.
+  void thenTheHintIsGone() => expect(find.byKey(ScreenKeys.hint), findsNothing);
+
   /// The player pauses the game.
   Future<void> whenThePlayerPauses() => _tap(ScreenKeys.pauseButton);
 

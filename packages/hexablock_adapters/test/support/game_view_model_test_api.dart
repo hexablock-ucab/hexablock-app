@@ -137,6 +137,9 @@ class GameViewModelTestApi {
   bool whenCheckingPieceFitsAt(int slot, List<int> cell) =>
       _game.pieceFitsAt(slot, cell);
 
+  /// Queries whether a swipe in [direction] changes the board.
+  bool whenCheckingSwipeMoves(int direction) => _game.swipeMoves(direction);
+
   /// Queries whether a placed piece can be lifted from [cell].
   bool whenCheckingCanLiftAt(List<int> cell) => _game.canLiftPieceAt(cell);
 }
