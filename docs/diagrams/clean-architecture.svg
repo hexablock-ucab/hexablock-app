@@ -1,439 +1,551 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="2472" height="2618" viewBox="0 0 2472 2618" font-family="Arial, 'Liberation Sans', Helvetica, sans-serif" font-size="12">
-<rect width="2472" height="2618" fill="#FFFFFF"/>
-<circle cx="1236" cy="1236" r="1212" fill="#E3F4E6" stroke="#3C8D50" stroke-width="3"/>
-<circle cx="1236" cy="1236" r="1145" fill="#F4F5F7" stroke="#5F6B7A" stroke-width="3"/>
-<circle cx="1236" cy="1236" r="950" fill="#F1F6FD" stroke="#2F6DB5" stroke-width="3"/>
-<circle cx="1236" cy="1236" r="645" fill="#F7F2FD" stroke="#6A44B0" stroke-width="3"/>
-<circle cx="1236" cy="1236" r="395" fill="#FFFAE6" stroke="#A67C00" stroke-width="3"/>
-<rect x="221.06" y="747" width="152" height="38" rx="5" fill="#E1E5EA" stroke="#5F6B7A" stroke-width="1.6"/>
-<text x="297.06" y="772.82" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">HomeScreen</text>
-<rect x="451.76" y="725" width="152" height="82" rx="5" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>
-<text x="527.76" y="744.69" font-size="15" text-anchor="middle" fill="#163D6B">«ViewModel»</text>
-<text x="527.76" y="768.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Home</text>
-<text x="527.76" y="794.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">ViewModel</text>
-<path d="M373.06,766 L451.76,766" fill="none" stroke="#333333" stroke-width="2"/>
-<path d="M439.76,760 L451.76,766 L439.76,772" fill="none" stroke="#333333" stroke-width="2"/>
-<rect x="718.27" y="725" width="152" height="82" rx="20" fill="#D3BDF0" stroke="#6A44B0" stroke-width="3"/>
-<text x="794.27" y="744.69" font-size="15" text-anchor="middle" fill="#3E2370">◄ «interface»</text>
-<text x="794.27" y="768.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IListGames</text>
-<text x="794.27" y="794.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
-<path d="M603.76,766 L718.27,766" fill="none" stroke="#333333" stroke-width="2"/>
-<path d="M706.27,760 L718.27,766 L706.27,772" fill="none" stroke="#333333" stroke-width="2"/>
-<rect x="175.85" y="838" width="152" height="64" rx="5" fill="#E1E5EA" stroke="#5F6B7A" stroke-width="1.6"/>
-<text x="251.85" y="863.84" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">LevelSelect</text>
-<text x="251.85" y="889.8" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Screen</text>
-<rect x="392.83" y="829" width="152" height="82" rx="5" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>
-<text x="468.83" y="848.69" font-size="15" text-anchor="middle" fill="#163D6B">«ViewModel»</text>
-<text x="468.83" y="872.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">LevelSelect</text>
-<text x="468.83" y="898.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">ViewModel</text>
-<path d="M327.85,870 L392.83,870" fill="none" stroke="#333333" stroke-width="2"/>
-<path d="M380.83,864 L392.83,870 L380.83,876" fill="none" stroke="#333333" stroke-width="2"/>
-<rect x="628.9" y="829" width="152" height="82" rx="20" fill="#D3BDF0" stroke="#6A44B0" stroke-width="3"/>
-<text x="704.9" y="848.69" font-size="15" text-anchor="middle" fill="#3E2370">◄ «interface»</text>
-<text x="704.9" y="872.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IListLevels</text>
-<text x="704.9" y="898.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
-<path d="M544.83,870 L628.9,870" fill="none" stroke="#333333" stroke-width="2"/>
-<path d="M616.9,864 L628.9,870 L616.9,876" fill="none" stroke="#333333" stroke-width="2"/>
-<rect x="115.36" y="1111" width="152" height="38" rx="5" fill="#E1E5EA" stroke="#5F6B7A" stroke-width="1.6"/>
-<text x="191.36" y="1136.82" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">GameScreen</text>
-<rect x="316.64" y="1089" width="152" height="82" rx="5" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>
-<text x="392.64" y="1108.69" font-size="15" text-anchor="middle" fill="#163D6B">«ViewModel»</text>
-<text x="392.64" y="1132.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Game</text>
-<text x="392.64" y="1158.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">ViewModel</text>
-<path d="M267.36,1130 L316.64,1130" fill="none" stroke="#333333" stroke-width="2"/>
-<path d="M304.64,1124 L316.64,1130 L304.64,1136" fill="none" stroke="#333333" stroke-width="2"/>
-<rect x="570.61" y="933" width="152" height="82" rx="20" fill="#D3BDF0" stroke="#6A44B0" stroke-width="3"/>
-<text x="646.61" y="952.69" font-size="15" text-anchor="middle" fill="#3E2370">◄ «interface»</text>
-<text x="646.61" y="976.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IStartGame</text>
-<text x="646.61" y="1002.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
-<path d="M468.64,1100 L570.61,974" fill="none" stroke="#333333" stroke-width="2"/>
-<path d="M558.4,979.55 L570.61,974 L567.72,987.1" fill="none" stroke="#333333" stroke-width="2"/>
-<rect x="534.65" y="1037" width="152" height="82" rx="20" fill="#D3BDF0" stroke="#6A44B0" stroke-width="3"/>
-<text x="610.65" y="1056.69" font-size="15" text-anchor="middle" fill="#3E2370">◄ «interface»</text>
-<text x="610.65" y="1080.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IApplyMove</text>
-<text x="610.65" y="1106.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
-<path d="M468.64,1120 L534.65,1078" fill="none" stroke="#333333" stroke-width="2"/>
-<path d="M521.31,1079.38 L534.65,1078 L527.75,1089.5" fill="none" stroke="#333333" stroke-width="2"/>
-<rect x="517.26" y="1141" width="152" height="82" rx="20" fill="#D3BDF0" stroke="#6A44B0" stroke-width="3"/>
-<text x="593.26" y="1160.69" font-size="15" text-anchor="middle" fill="#3E2370">◄ «interface»</text>
-<text x="593.26" y="1184.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IUndoMove</text>
-<text x="593.26" y="1210.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
-<path d="M468.64,1140 L517.26,1182" fill="none" stroke="#333333" stroke-width="2"/>
-<path d="M512.1,1169.62 L517.26,1182 L504.26,1178.7" fill="none" stroke="#333333" stroke-width="2"/>
-<rect x="516.94" y="1245" width="152" height="82" rx="20" fill="#D3BDF0" stroke="#6A44B0" stroke-width="3"/>
-<text x="592.94" y="1264.69" font-size="15" text-anchor="middle" fill="#3E2370">◄ «interface»</text>
-<text x="592.94" y="1288.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IPauseGame</text>
-<text x="592.94" y="1314.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
-<path d="M468.64,1160 L516.94,1286" fill="none" stroke="#333333" stroke-width="2"/>
-<path d="M518.25,1272.65 L516.94,1286 L507.04,1276.94" fill="none" stroke="#333333" stroke-width="2"/>
-<rect x="121.21" y="1357" width="152" height="64" rx="5" fill="#E1E5EA" stroke="#5F6B7A" stroke-width="1.6"/>
-<text x="197.21" y="1382.84" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Leaderboard</text>
-<text x="197.21" y="1408.8" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Screen</text>
-<rect x="323.88" y="1348" width="152" height="82" rx="5" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>
-<text x="399.88" y="1367.69" font-size="15" text-anchor="middle" fill="#163D6B">«ViewModel»</text>
-<text x="399.88" y="1391.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Leaderboard</text>
-<text x="399.88" y="1417.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">ViewModel</text>
-<path d="M273.21,1389 L323.88,1389" fill="none" stroke="#333333" stroke-width="2"/>
-<path d="M311.88,1383 L323.88,1389 L311.88,1395" fill="none" stroke="#333333" stroke-width="2"/>
-<rect x="533.41" y="1335" width="152" height="108" rx="20" fill="#D3BDF0" stroke="#6A44B0" stroke-width="3"/>
-<text x="609.41" y="1354.71" font-size="15" text-anchor="middle" fill="#3E2370">◄ «interface»</text>
-<text x="609.41" y="1378.71" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IGet</text>
-<text x="609.41" y="1404.67" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Leaderboard</text>
-<text x="609.41" y="1430.63" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
-<path d="M475.88,1389 L533.41,1389" fill="none" stroke="#333333" stroke-width="2"/>
-<path d="M521.41,1383 L533.41,1389 L521.41,1395" fill="none" stroke="#333333" stroke-width="2"/>
-<rect x="145.04" y="1473" width="152" height="64" rx="5" fill="#E1E5EA" stroke="#5F6B7A" stroke-width="1.6"/>
-<text x="221.04" y="1498.84" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Settings</text>
-<text x="221.04" y="1524.8" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Screen</text>
-<rect x="353.69" y="1464" width="152" height="82" rx="5" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>
-<text x="429.69" y="1483.69" font-size="15" text-anchor="middle" fill="#163D6B">«ViewModel»</text>
-<text x="429.69" y="1507.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Settings</text>
-<text x="429.69" y="1533.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">ViewModel</text>
-<path d="M297.04,1505 L353.69,1505" fill="none" stroke="#333333" stroke-width="2"/>
-<path d="M341.69,1499 L353.69,1505 L341.69,1511" fill="none" stroke="#333333" stroke-width="2"/>
-<rect x="573.77" y="1451" width="152" height="108" rx="20" fill="#D3BDF0" stroke="#6A44B0" stroke-width="3"/>
-<text x="649.77" y="1470.71" font-size="15" text-anchor="middle" fill="#3E2370">◄ «interface»</text>
-<text x="649.77" y="1494.71" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IChange</text>
-<text x="649.77" y="1520.67" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Preferences</text>
-<text x="649.77" y="1546.63" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
-<path d="M505.69,1505 L573.77,1505" fill="none" stroke="#333333" stroke-width="2"/>
-<path d="M561.77,1499 L573.77,1505 L561.77,1511" fill="none" stroke="#333333" stroke-width="2"/>
-<rect x="178.11" y="1576" width="152" height="64" rx="5" fill="#E1E5EA" stroke="#5F6B7A" stroke-width="1.6"/>
-<text x="254.11" y="1601.84" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Account</text>
-<text x="254.11" y="1627.8" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Screen</text>
-<rect x="395.73" y="1567" width="152" height="82" rx="5" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>
-<text x="471.73" y="1586.69" font-size="15" text-anchor="middle" fill="#163D6B">«ViewModel»</text>
-<text x="471.73" y="1610.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Account</text>
-<text x="471.73" y="1636.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">ViewModel</text>
-<path d="M330.11,1608 L395.73,1608" fill="none" stroke="#333333" stroke-width="2"/>
-<path d="M383.73,1602 L395.73,1608 L383.73,1614" fill="none" stroke="#333333" stroke-width="2"/>
-<rect x="633.08" y="1567" width="152" height="82" rx="20" fill="#D3BDF0" stroke="#6A44B0" stroke-width="3"/>
-<text x="709.08" y="1586.69" font-size="15" text-anchor="middle" fill="#3E2370">◄ «interface»</text>
-<text x="709.08" y="1610.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">ISignIn</text>
-<text x="709.08" y="1636.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
-<path d="M547.73,1608 L633.08,1608" fill="none" stroke="#333333" stroke-width="2"/>
-<path d="M621.08,1602 L633.08,1608 L621.08,1614" fill="none" stroke="#333333" stroke-width="2"/>
-<rect x="455.11" y="1679" width="152" height="64" rx="5" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>
-<text x="531.11" y="1704.84" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Sync</text>
-<text x="531.11" y="1730.8" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Controller</text>
-<rect x="723.65" y="1657" width="152" height="108" rx="20" fill="#D3BDF0" stroke="#6A44B0" stroke-width="3"/>
-<text x="799.65" y="1676.71" font-size="15" text-anchor="middle" fill="#3E2370">◄ «interface»</text>
-<text x="799.65" y="1700.71" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">ISyncWith</text>
-<text x="799.65" y="1726.67" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Server</text>
-<text x="799.65" y="1752.63" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
-<path d="M607.11,1711 L723.65,1711" fill="none" stroke="#333333" stroke-width="2"/>
-<path d="M711.65,1705 L723.65,1711 L711.65,1717" fill="none" stroke="#333333" stroke-width="2"/>
-<rect x="2039.22" y="630" width="152" height="64" rx="5" fill="#E1E5EA" stroke="#5F6B7A" stroke-width="1.6"/>
-<text x="2115.22" y="655.84" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">FlutterAsset</text>
-<text x="2115.22" y="681.8" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Reader</text>
-<rect x="1786.92" y="621" width="152" height="82" rx="20" fill="#B4D2F4" stroke="#2F6DB5" stroke-width="3"/>
-<text x="1862.92" y="640.69" font-size="15" text-anchor="middle" fill="#163D6B">► «interface»</text>
-<text x="1862.92" y="664.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IAsset</text>
-<text x="1862.92" y="690.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Reader</text>
-<path d="M2039.22,662 L1938.92,662" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
-<path d="M1938.92,662 L1954.92,670 L1954.92,654 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
-<rect x="2098.94" y="734" width="152" height="64" rx="5" fill="#E1E5EA" stroke="#5F6B7A" stroke-width="1.6"/>
-<text x="2174.94" y="759.84" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Audio</text>
-<text x="2174.94" y="785.8" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Manager</text>
-<rect x="1601.73" y="725" width="152" height="82" rx="20" fill="#D3BDF0" stroke="#6A44B0" stroke-width="3"/>
-<text x="1677.73" y="744.69" font-size="15" text-anchor="middle" fill="#3E2370">► «interface»</text>
-<text x="1677.73" y="768.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IAudio</text>
-<text x="1677.73" y="794.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Output</text>
-<path d="M2098.94,766 L1753.73,766" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
-<path d="M1753.73,766 L1769.73,774 L1769.73,758 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
-<rect x="2144.15" y="838" width="152" height="64" rx="5" fill="#E1E5EA" stroke="#5F6B7A" stroke-width="1.6"/>
-<text x="2220.15" y="863.84" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Connectivity</text>
-<text x="2220.15" y="889.8" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">PlusMonitor</text>
-<rect x="1691.1" y="842" width="152" height="56" rx="20" fill="#D3BDF0" stroke="#6A44B0" stroke-width="3"/>
-<text x="1767.1" y="861.67" font-size="15" text-anchor="middle" fill="#3E2370">► «interface»</text>
-<text x="1767.1" y="885.67" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IConnectivity</text>
-<path d="M2144.15,870 L1843.1,870" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
-<path d="M1843.1,870 L1859.1,878 L1859.1,862 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
-<rect x="1968.61" y="929" width="152" height="90" rx="5" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>
-<text x="2044.61" y="954.86" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Http</text>
-<text x="2044.61" y="980.82" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Progress</text>
-<text x="2044.61" y="1006.78" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Gateway</text>
-<rect x="1749.39" y="933" width="152" height="82" rx="20" fill="#D3BDF0" stroke="#6A44B0" stroke-width="3"/>
-<text x="1825.39" y="952.69" font-size="15" text-anchor="middle" fill="#3E2370">► «interface»</text>
-<text x="1825.39" y="976.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IProgress</text>
-<text x="1825.39" y="1002.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Gateway</text>
-<path d="M1968.61,974 L1901.39,974" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
-<path d="M1901.39,974 L1917.39,982 L1917.39,966 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
-<rect x="1995.19" y="1033" width="152" height="90" rx="5" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>
-<text x="2071.19" y="1058.86" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Http</text>
-<text x="2071.19" y="1084.82" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Leaderboard</text>
-<text x="2071.19" y="1110.78" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Gateway</text>
-<rect x="1785.35" y="1037" width="152" height="82" rx="20" fill="#D3BDF0" stroke="#6A44B0" stroke-width="3"/>
-<text x="1861.35" y="1056.69" font-size="15" text-anchor="middle" fill="#3E2370">► «interface»</text>
-<text x="1861.35" y="1080.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">ILeaderboard</text>
-<text x="1861.35" y="1106.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Gateway</text>
-<path d="M1995.19,1078 L1937.35,1078" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
-<path d="M1937.35,1078 L1953.35,1086 L1953.35,1070 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
-<rect x="2008.28" y="1150" width="152" height="64" rx="5" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>
-<text x="2084.28" y="1175.84" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">HttpAccount</text>
-<text x="2084.28" y="1201.8" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Gateway</text>
-<rect x="1802.74" y="1141" width="152" height="82" rx="20" fill="#D3BDF0" stroke="#6A44B0" stroke-width="3"/>
-<text x="1878.74" y="1160.69" font-size="15" text-anchor="middle" fill="#3E2370">► «interface»</text>
-<text x="1878.74" y="1184.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IAccount</text>
-<text x="1878.74" y="1210.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Gateway</text>
-<path d="M2008.28,1182 L1954.74,1182" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
-<path d="M1954.74,1182 L1970.74,1190 L1970.74,1174 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
-<rect x="2008.53" y="1241" width="152" height="90" rx="5" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>
-<text x="2084.53" y="1266.86" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Drift</text>
-<text x="2084.53" y="1292.82" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Progress</text>
-<text x="2084.53" y="1318.78" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Repository</text>
-<rect x="1803.06" y="1245" width="152" height="82" rx="20" fill="#D3BDF0" stroke="#6A44B0" stroke-width="3"/>
-<text x="1879.06" y="1264.69" font-size="15" text-anchor="middle" fill="#3E2370">► «interface»</text>
-<text x="1879.06" y="1288.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IProgress</text>
-<text x="1879.06" y="1314.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Repository</text>
-<path d="M2008.53,1286 L1955.06,1286" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
-<path d="M1955.06,1286 L1971.06,1294 L1971.06,1278 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
-<rect x="1995.93" y="1345" width="152" height="90" rx="5" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>
-<text x="2071.93" y="1370.86" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">DriftSaved</text>
-<text x="2071.93" y="1396.82" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Game</text>
-<text x="2071.93" y="1422.78" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Repository</text>
-<rect x="1786.35" y="1349" width="152" height="82" rx="20" fill="#D3BDF0" stroke="#6A44B0" stroke-width="3"/>
-<text x="1862.35" y="1368.69" font-size="15" text-anchor="middle" fill="#3E2370">► «interface»</text>
-<text x="1862.35" y="1392.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">ISavedGame</text>
-<text x="1862.35" y="1418.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Repository</text>
-<path d="M1995.93,1390 L1938.35,1390" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
-<path d="M1938.35,1390 L1954.35,1398 L1954.35,1382 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
-<rect x="1969.9" y="1462" width="152" height="64" rx="5" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>
-<text x="2045.9" y="1487.84" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">DriftLevel</text>
-<text x="2045.9" y="1513.8" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Repository</text>
-<rect x="1751.15" y="1453" width="152" height="82" rx="20" fill="#D3BDF0" stroke="#6A44B0" stroke-width="3"/>
-<text x="1827.15" y="1472.69" font-size="15" text-anchor="middle" fill="#3E2370">► «interface»</text>
-<text x="1827.15" y="1496.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">ILevel</text>
-<text x="1827.15" y="1522.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Repository</text>
-<path d="M1969.9,1494 L1903.15,1494" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
-<path d="M1903.15,1494 L1919.15,1502 L1919.15,1486 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
-<rect x="1929.06" y="1553" width="152" height="90" rx="5" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>
-<text x="2005.06" y="1578.86" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">KeyValue</text>
-<text x="2005.06" y="1604.82" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Preferences</text>
-<text x="2005.06" y="1630.78" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Repository</text>
-<rect x="1693.84" y="1557" width="152" height="82" rx="20" fill="#D3BDF0" stroke="#6A44B0" stroke-width="3"/>
-<text x="1769.84" y="1576.69" font-size="15" text-anchor="middle" fill="#3E2370">► «interface»</text>
-<text x="1769.84" y="1600.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IPreferences</text>
-<text x="1769.84" y="1626.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Repository</text>
-<path d="M1929.06,1598 L1845.84,1598" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
-<path d="M1845.84,1598 L1861.84,1606 L1861.84,1590 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
-<rect x="1870.88" y="1657" width="152" height="90" rx="5" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>
-<text x="1946.88" y="1682.86" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Secure</text>
-<text x="1946.88" y="1708.82" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Session</text>
-<text x="1946.88" y="1734.78" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Store</text>
-<rect x="1605.95" y="1661" width="152" height="82" rx="20" fill="#D3BDF0" stroke="#6A44B0" stroke-width="3"/>
-<text x="1681.95" y="1680.69" font-size="15" text-anchor="middle" fill="#3E2370">► «interface»</text>
-<text x="1681.95" y="1704.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">ISession</text>
-<text x="1681.95" y="1730.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Store</text>
-<path d="M1870.88,1702 L1757.95,1702" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
-<path d="M1757.95,1702 L1773.95,1710 L1773.95,1694 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
-<rect x="2041.82" y="1774" width="152" height="64" rx="5" fill="#E1E5EA" stroke="#5F6B7A" stroke-width="1.6"/>
-<text x="2117.82" y="1799.84" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Flutter</text>
-<text x="2117.82" y="1825.8" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">SecureStore</text>
-<rect x="1790.56" y="1765" width="152" height="82" rx="20" fill="#B4D2F4" stroke="#2F6DB5" stroke-width="3"/>
-<text x="1866.56" y="1784.69" font-size="15" text-anchor="middle" fill="#163D6B">► «interface»</text>
-<text x="1866.56" y="1808.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">ISecure</text>
-<text x="1866.56" y="1834.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Storage</text>
-<path d="M2041.82,1806 L1942.56,1806" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
-<path d="M1942.56,1806 L1958.56,1814 L1958.56,1798 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
-<rect x="1971.75" y="1857" width="152" height="90" rx="5" fill="#E1E5EA" stroke="#5F6B7A" stroke-width="1.6"/>
-<text x="2047.75" y="1882.86" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Shared</text>
-<text x="2047.75" y="1908.82" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Preferences</text>
-<text x="2047.75" y="1934.78" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Store</text>
-<rect x="1688.15" y="1861" width="152" height="82" rx="20" fill="#B4D2F4" stroke="#2F6DB5" stroke-width="3"/>
-<text x="1764.15" y="1880.69" font-size="15" text-anchor="middle" fill="#163D6B">► «interface»</text>
-<text x="1764.15" y="1904.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IKeyValue</text>
-<text x="1764.15" y="1930.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Store</text>
-<path d="M1971.75,1902 L1840.15,1902" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
-<path d="M1840.15,1902 L1856.15,1910 L1856.15,1894 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
-<rect x="1126" y="2267" width="220" height="38" rx="5" fill="#E1E5EA" stroke="#5F6B7A" stroke-width="1.6"/>
-<text x="1236" y="2292.82" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">CompositionRoot</text>
-<rect x="278.18" y="1774" width="152" height="64" rx="5" fill="#E1E5EA" stroke="#5F6B7A" stroke-width="1.6"/>
-<text x="354.18" y="1799.84" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">HexBoard</text>
-<text x="354.18" y="1825.8" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Renderer</text>
-<rect x="963.95" y="754.67" width="152" height="82" rx="5" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
-<text x="1039.95" y="774.36" font-size="15" text-anchor="middle" fill="#3E2370">«Use Case»</text>
-<text x="1039.95" y="798.36" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">ListGames</text>
-<text x="1039.95" y="824.32" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
-<rect x="801.8" y="872.48" width="152" height="82" rx="5" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
-<text x="877.8" y="892.17" font-size="15" text-anchor="middle" fill="#3E2370">«Use Case»</text>
-<text x="877.8" y="916.17" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">ListLevels</text>
-<text x="877.8" y="942.13" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
-<rect x="701.59" y="1046.05" width="152" height="82" rx="5" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
-<text x="777.59" y="1065.74" font-size="15" text-anchor="middle" fill="#3E2370">«Use Case»</text>
-<text x="777.59" y="1089.74" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">StartGame</text>
-<text x="777.59" y="1115.7" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
-<rect x="680.64" y="1245.38" width="152" height="82" rx="5" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
-<text x="756.64" y="1265.07" font-size="15" text-anchor="middle" fill="#3E2370">«Use Case»</text>
-<text x="756.64" y="1289.07" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">ApplyMove</text>
-<text x="756.64" y="1315.03" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
-<rect x="742.58" y="1436" width="152" height="82" rx="5" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
-<text x="818.58" y="1455.69" font-size="15" text-anchor="middle" fill="#3E2370">«Use Case»</text>
-<text x="818.58" y="1479.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UndoMove</text>
-<text x="818.58" y="1505.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
-<rect x="876.69" y="1584.95" width="152" height="82" rx="5" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
-<text x="952.69" y="1604.64" font-size="15" text-anchor="middle" fill="#3E2370">«Use Case»</text>
-<text x="952.69" y="1628.64" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">PauseGame</text>
-<text x="952.69" y="1654.6" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
-<rect x="1059.79" y="1653.47" width="152" height="108" rx="5" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
-<text x="1135.79" y="1673.18" font-size="15" text-anchor="middle" fill="#3E2370">«Use Case»</text>
-<text x="1135.79" y="1697.18" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Get</text>
-<text x="1135.79" y="1723.14" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Leaderboard</text>
-<text x="1135.79" y="1749.1" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
-<rect x="1260.21" y="1653.47" width="152" height="108" rx="5" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
-<text x="1336.21" y="1673.18" font-size="15" text-anchor="middle" fill="#3E2370">«Use Case»</text>
-<text x="1336.21" y="1697.18" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Change</text>
-<text x="1336.21" y="1723.14" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Preferences</text>
-<text x="1336.21" y="1749.1" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
-<rect x="1443.31" y="1584.95" width="152" height="82" rx="5" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
-<text x="1519.31" y="1604.64" font-size="15" text-anchor="middle" fill="#3E2370">«Use Case»</text>
-<text x="1519.31" y="1628.64" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">SignIn</text>
-<text x="1519.31" y="1654.6" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
-<rect x="1577.42" y="1423" width="152" height="108" rx="5" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
-<text x="1653.42" y="1442.71" font-size="15" text-anchor="middle" fill="#3E2370">«Use Case»</text>
-<text x="1653.42" y="1466.71" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">SyncWith</text>
-<text x="1653.42" y="1492.67" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Server</text>
-<text x="1653.42" y="1518.63" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
-<rect x="1639.36" y="1254.38" width="152" height="64" rx="5" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
-<text x="1715.36" y="1280.22" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Current</text>
-<text x="1715.36" y="1306.18" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Player</text>
-<rect x="1618.41" y="1055.05" width="152" height="64" rx="5" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
-<text x="1694.41" y="1080.89" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Variant</text>
-<text x="1694.41" y="1106.85" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Registry</text>
-<rect x="1518.2" y="881.48" width="152" height="64" rx="5" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
-<text x="1594.2" y="907.32" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Game</text>
-<text x="1594.2" y="933.28" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Session</text>
-<rect x="1356.05" y="763.67" width="152" height="64" rx="5" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
-<text x="1432.05" y="789.51" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Session</text>
-<text x="1432.05" y="815.47" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Manager</text>
-<rect x="1053" y="936" width="176" height="56" rx="5" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
-<text x="1141" y="955.67" font-size="15" text-anchor="middle" fill="#5C4500">«interface»</text>
-<text x="1141" y="979.67" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">ITopology</text>
-<rect x="1243" y="945" width="176" height="38" rx="5" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
-<text x="1331" y="970.82" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Board</text>
-<rect x="958" y="1028" width="176" height="56" rx="5" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
-<text x="1046" y="1047.67" font-size="15" text-anchor="middle" fill="#5C4500">«interface»</text>
-<text x="1046" y="1071.67" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IScoringPolicy</text>
-<rect x="1148" y="1028" width="176" height="56" rx="5" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
-<text x="1236" y="1047.67" font-size="15" text-anchor="middle" fill="#5C4500">«interface»</text>
-<text x="1236" y="1071.67" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IPieceSource</text>
-<rect x="1338" y="1015" width="176" height="82" rx="5" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
-<text x="1426" y="1034.69" font-size="15" text-anchor="middle" fill="#5C4500">«interface»</text>
-<text x="1426" y="1058.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IProgress</text>
-<text x="1426" y="1084.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Model</text>
-<rect x="958" y="1124" width="176" height="56" rx="5" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
-<text x="1046" y="1143.67" font-size="15" text-anchor="middle" fill="#5C4500">«interface»</text>
-<text x="1046" y="1167.67" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IGameRules</text>
-<rect x="1141" y="1130" width="190" height="44" rx="5" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
-<text x="1236" y="1160.37" font-size="27" font-weight="bold" text-anchor="middle" fill="#1A1A1A">GameEngine</text>
-<rect x="1338" y="1124" width="176" height="56" rx="5" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
-<text x="1426" y="1143.67" font-size="15" text-anchor="middle" fill="#5C4500">«interface»</text>
-<text x="1426" y="1167.67" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IGameFactory</text>
-<rect x="958" y="1387" width="176" height="38" rx="5" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
-<text x="1046" y="1412.82" font-size="22" font-weight="bold" font-style="italic" text-anchor="middle" fill="#1A1A1A">GamePhase</text>
-<rect x="1148" y="1365" width="176" height="82" rx="20" fill="#FFE07A" stroke="#A67C00" stroke-width="3"/>
-<text x="1236" y="1384.69" font-size="15" text-anchor="middle" fill="#5C4500">► «interface»</text>
-<text x="1236" y="1408.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IRandom</text>
-<text x="1236" y="1434.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Source</text>
-<rect x="1338" y="1378" width="176" height="56" rx="20" fill="#FFE07A" stroke="#A67C00" stroke-width="3"/>
-<text x="1426" y="1397.67" font-size="15" text-anchor="middle" fill="#5C4500">► «interface»</text>
-<text x="1426" y="1421.67" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IClock</text>
-<rect x="1053" y="1479" width="176" height="38" rx="5" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
-<text x="1141" y="1504.82" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">LineClearRule</text>
-<rect x="1243" y="1466" width="176" height="64" rx="5" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
-<text x="1331" y="1491.84" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">SlideMerge</text>
-<text x="1331" y="1517.8" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Rule</text>
-<rect x="888" y="1240" width="168" height="105" rx="5" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
-<text x="972" y="1267.15" font-size="21" font-weight="bold" text-anchor="middle" fill="#5C4500">Hexa Lines</text>
-<text x="972" y="1289.23" font-size="18" text-anchor="middle" fill="#1A1A1A">HexaLinesFactory</text>
-<text x="972" y="1310.47" font-size="18" text-anchor="middle" fill="#1A1A1A">HexaLinesRules</text>
-<text x="972" y="1331.71" font-size="18" text-anchor="middle" fill="#1A1A1A">LinesState</text>
-<rect x="825" y="1964" width="198" height="110" rx="5" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>
-<text x="924" y="1992.19" font-size="22" font-weight="bold" text-anchor="middle" fill="#163D6B">Hexa Lines</text>
-<text x="924" y="2015.45" font-size="19" text-anchor="middle" fill="#1A1A1A">HexaLinesModule</text>
-<text x="924" y="2037.87" font-size="19" text-anchor="middle" fill="#1A1A1A">LinesPresenter</text>
-<text x="924" y="2060.29" font-size="19" text-anchor="middle" fill="#1A1A1A">LinesStateMapper</text>
-<rect x="1064" y="1240" width="168" height="105" rx="5" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
-<text x="1148" y="1267.15" font-size="21" font-weight="bold" text-anchor="middle" fill="#5C4500">Hexa Fit</text>
-<text x="1148" y="1289.23" font-size="18" text-anchor="middle" fill="#1A1A1A">HexaFitFactory</text>
-<text x="1148" y="1310.47" font-size="18" text-anchor="middle" fill="#1A1A1A">HexaFitRules</text>
-<text x="1148" y="1331.71" font-size="18" text-anchor="middle" fill="#1A1A1A">FitState</text>
-<rect x="1033" y="1964" width="198" height="132" rx="5" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>
-<text x="1132" y="1991.98" font-size="22" font-weight="bold" text-anchor="middle" fill="#163D6B">Hexa Fit</text>
-<text x="1132" y="2015.24" font-size="19" text-anchor="middle" fill="#1A1A1A">HexaFitModule</text>
-<text x="1132" y="2037.66" font-size="19" text-anchor="middle" fill="#1A1A1A">FitPresenter</text>
-<text x="1132" y="2060.08" font-size="19" text-anchor="middle" fill="#1A1A1A">FitStateMapper</text>
-<text x="1132" y="2082.5" font-size="19" text-anchor="middle" fill="#1A1A1A">FitSessionCodec</text>
-<rect x="1240" y="1240" width="168" height="105" rx="5" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
-<text x="1324" y="1267.15" font-size="21" font-weight="bold" text-anchor="middle" fill="#5C4500">Hexa Sort</text>
-<text x="1324" y="1289.23" font-size="18" text-anchor="middle" fill="#1A1A1A">HexaSortFactory</text>
-<text x="1324" y="1310.47" font-size="18" text-anchor="middle" fill="#1A1A1A">HexaSortRules</text>
-<text x="1324" y="1331.71" font-size="18" text-anchor="middle" fill="#1A1A1A">SortState</text>
-<rect x="1241" y="1964" width="198" height="110" rx="5" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>
-<text x="1340" y="1992.19" font-size="22" font-weight="bold" text-anchor="middle" fill="#163D6B">Hexa Sort</text>
-<text x="1340" y="2015.45" font-size="19" text-anchor="middle" fill="#1A1A1A">HexaSortModule</text>
-<text x="1340" y="2037.87" font-size="19" text-anchor="middle" fill="#1A1A1A">SortPresenter</text>
-<text x="1340" y="2060.29" font-size="19" text-anchor="middle" fill="#1A1A1A">SortStateMapper</text>
-<rect x="1416" y="1240" width="168" height="105" rx="5" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
-<text x="1500" y="1267.15" font-size="21" font-weight="bold" text-anchor="middle" fill="#5C4500">Hexa Merge</text>
-<text x="1500" y="1289.23" font-size="18" text-anchor="middle" fill="#1A1A1A">HexaMergeFactory</text>
-<text x="1500" y="1310.47" font-size="18" text-anchor="middle" fill="#1A1A1A">HexaMergeRules</text>
-<text x="1500" y="1331.71" font-size="18" text-anchor="middle" fill="#1A1A1A">MergeState</text>
-<rect x="1449" y="1964" width="198" height="110" rx="5" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>
-<text x="1548" y="1992.19" font-size="22" font-weight="bold" text-anchor="middle" fill="#163D6B">Hexa Merge</text>
-<text x="1548" y="2015.45" font-size="19" text-anchor="middle" fill="#1A1A1A">HexaMergeModule</text>
-<text x="1548" y="2037.87" font-size="19" text-anchor="middle" fill="#1A1A1A">MergePresenter</text>
-<text x="1548" y="2060.29" font-size="19" text-anchor="middle" fill="#1A1A1A">MergeStateMapper</text>
-<rect x="906" y="1851" width="660" height="60" rx="20" fill="#D3BDF0" stroke="#6A44B0" stroke-width="3"/>
-<text x="1236" y="1872.67" font-size="15" text-anchor="middle" fill="#3E2370">► «interface»</text>
-<text x="1236" y="1896.67" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IVariantModule   ·   IVariantPresenter   ·   IStateCodec</text>
-<path d="M946,1964 L946,1911" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
-<path d="M946,1911 L938,1927 L954,1927 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
-<path d="M1132,1964 L1132,1911" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
-<path d="M1132,1911 L1124,1927 L1140,1927 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
-<path d="M1340,1964 L1340,1911" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
-<path d="M1340,1911 L1332,1927 L1348,1927 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
-<path d="M1526,1964 L1526,1911" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
-<path d="M1526,1911 L1518,1927 L1534,1927 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
-<text x="1236" y="58" font-size="25" font-weight="bold" text-anchor="middle" fill="#1F5A2E">Tests</text>
-<text x="1236" y="82" font-size="18" text-anchor="middle" fill="#1F5A2E">engine · rules of each variant · use cases with doubles</text>
-<text x="1236" y="2422" font-size="18" text-anchor="middle" fill="#1F5A2E">adapters on an in-memory database · navigation</text>
-<text x="1236" y="141" font-size="25" font-weight="bold" text-anchor="middle" fill="#333D49">Frameworks and drivers</text>
-<text x="1236" y="165" font-size="18" text-anchor="middle" fill="#333D49">app</text>
-<text x="1236" y="336" font-size="25" font-weight="bold" text-anchor="middle" fill="#163D6B">Interface adapters</text>
-<text x="1236" y="360" font-size="18" text-anchor="middle" fill="#163D6B">hexablock_adapters</text>
-<text x="1236" y="641" font-size="25" font-weight="bold" text-anchor="middle" fill="#3E2370">Application (use cases)</text>
-<text x="1236" y="665" font-size="18" text-anchor="middle" fill="#3E2370">hexablock_application</text>
-<text x="1236" y="885" font-size="25" font-weight="bold" text-anchor="middle" fill="#5C4500">Domain (entities)</text>
-<text x="1236" y="909" font-size="18" text-anchor="middle" fill="#5C4500">hexablock_engine</text>
-<path d="M1236,181 L1236,302" fill="none" stroke="#B3261E" stroke-width="7"/>
-<path d="M1236,302 L1242,290 L1230,290 z" fill="#B3261E" stroke="#B3261E"/>
-<path d="M1236,381 L1236,607" fill="none" stroke="#B3261E" stroke-width="7"/>
-<path d="M1236,607 L1242,595 L1230,595 z" fill="#B3261E" stroke="#B3261E"/>
-<path d="M1236,686 L1236,853" fill="none" stroke="#B3261E" stroke-width="7"/>
-<path d="M1236,853 L1242,841 L1230,841 z" fill="#B3261E" stroke="#B3261E"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="2642" height="2788" viewBox="0 0 2642 2788" font-family="Arial, 'Liberation Sans', Helvetica, sans-serif" font-size="12">
+<rect width="2642" height="2788" fill="#FFFFFF"/>
+<circle cx="1321" cy="1321" r="1297" fill="#E3F4E6" stroke="#3C8D50" stroke-width="3"/>
+<circle cx="1321" cy="1321" r="1230" fill="#F4F5F7" stroke="#5F6B7A" stroke-width="3"/>
+<circle cx="1321" cy="1321" r="1035" fill="#F1F6FD" stroke="#2F6DB5" stroke-width="3"/>
+<circle cx="1321" cy="1321" r="730" fill="#F7F2FD" stroke="#6A44B0" stroke-width="3"/>
+<circle cx="1321" cy="1321" r="435" fill="#FFFAE6" stroke="#A67C00" stroke-width="3"/>
+<rect x="211.89" y="832" width="152" height="38" rx="5" fill="#E1E5EA" stroke="#5F6B7A" stroke-width="1.6"/>
+<text x="287.89" y="857.82" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">HomeScreen</text>
+<rect x="436.71" y="810" width="152" height="82" rx="5" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>
+<text x="512.71" y="829.69" font-size="15" text-anchor="middle" fill="#163D6B">«ViewModel»</text>
+<text x="512.71" y="853.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Home</text>
+<text x="512.71" y="879.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">ViewModel</text>
+<path d="M363.89,851 L436.71,851" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M424.71,845 L436.71,851 L424.71,857" fill="none" stroke="#333333" stroke-width="2"/>
+<rect x="686.43" y="810" width="152" height="82" rx="20" fill="#D3BDF0" stroke="#6A44B0" stroke-width="3"/>
+<text x="762.43" y="829.69" font-size="15" text-anchor="middle" fill="#3E2370">◄ «interface»</text>
+<text x="762.43" y="853.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IListGames</text>
+<text x="762.43" y="879.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
+<path d="M588.71,851 L686.43,851" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M674.43,845 L686.43,851 L674.43,857" fill="none" stroke="#333333" stroke-width="2"/>
+<rect x="876.43" y="810" width="152" height="82" rx="5" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
+<text x="952.43" y="829.69" font-size="15" text-anchor="middle" fill="#3E2370">«Use Case»</text>
+<text x="952.43" y="853.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">ListGames</text>
+<text x="952.43" y="879.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
+<path d="M876.43,851 L838.43,851" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M838.43,851 L854.43,859 L854.43,843 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
+<rect x="170.63" y="923" width="152" height="64" rx="5" fill="#E1E5EA" stroke="#5F6B7A" stroke-width="1.6"/>
+<text x="246.63" y="948.84" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">LevelSelect</text>
+<text x="246.63" y="974.8" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Screen</text>
+<rect x="384.61" y="914" width="152" height="82" rx="5" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>
+<text x="460.61" y="933.69" font-size="15" text-anchor="middle" fill="#163D6B">«ViewModel»</text>
+<text x="460.61" y="957.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">LevelSelect</text>
+<text x="460.61" y="983.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">ViewModel</text>
+<path d="M322.63,955 L384.61,955" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M372.61,949 L384.61,955 L372.61,961" fill="none" stroke="#333333" stroke-width="2"/>
+<rect x="613.38" y="914" width="152" height="82" rx="20" fill="#D3BDF0" stroke="#6A44B0" stroke-width="3"/>
+<text x="689.38" y="933.69" font-size="15" text-anchor="middle" fill="#3E2370">◄ «interface»</text>
+<text x="689.38" y="957.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IListLevels</text>
+<text x="689.38" y="983.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
+<path d="M536.61,955 L613.38,955" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M601.38,949 L613.38,955 L601.38,961" fill="none" stroke="#333333" stroke-width="2"/>
+<rect x="803.38" y="914" width="152" height="82" rx="5" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
+<text x="879.38" y="933.69" font-size="15" text-anchor="middle" fill="#3E2370">«Use Case»</text>
+<text x="879.38" y="957.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">ListLevels</text>
+<text x="879.38" y="983.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
+<path d="M803.38,955 L765.38,955" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M765.38,955 L781.38,963 L781.38,947 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
+<rect x="114.96" y="1196" width="152" height="38" rx="5" fill="#E1E5EA" stroke="#5F6B7A" stroke-width="1.6"/>
+<text x="190.96" y="1221.82" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">GameScreen</text>
+<rect x="316.03" y="1174" width="152" height="82" rx="5" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>
+<text x="392.03" y="1193.69" font-size="15" text-anchor="middle" fill="#163D6B">«ViewModel»</text>
+<text x="392.03" y="1217.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Game</text>
+<text x="392.03" y="1243.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">ViewModel</text>
+<path d="M266.96,1215 L316.03,1215" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M304.03,1209 L316.03,1215 L304.03,1221" fill="none" stroke="#333333" stroke-width="2"/>
+<rect x="563.64" y="1018" width="152" height="82" rx="20" fill="#D3BDF0" stroke="#6A44B0" stroke-width="3"/>
+<text x="639.64" y="1037.69" font-size="15" text-anchor="middle" fill="#3E2370">◄ «interface»</text>
+<text x="639.64" y="1061.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IStartGame</text>
+<text x="639.64" y="1087.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
+<path d="M468.03,1185 L563.64,1059" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M551.6,1064.93 L563.64,1059 L561.16,1072.19" fill="none" stroke="#333333" stroke-width="2"/>
+<rect x="753.64" y="1018" width="152" height="82" rx="5" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
+<text x="829.64" y="1037.69" font-size="15" text-anchor="middle" fill="#3E2370">«Use Case»</text>
+<text x="829.64" y="1061.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">StartGame</text>
+<text x="829.64" y="1087.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
+<path d="M753.64,1059 L715.64,1059" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M715.64,1059 L731.64,1067 L731.64,1051 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
+<rect x="532.3" y="1122" width="152" height="82" rx="20" fill="#D3BDF0" stroke="#6A44B0" stroke-width="3"/>
+<text x="608.3" y="1141.69" font-size="15" text-anchor="middle" fill="#3E2370">◄ «interface»</text>
+<text x="608.3" y="1165.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IApplyMove</text>
+<text x="608.3" y="1191.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
+<path d="M468.03,1205 L532.3,1163" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M518.98,1164.54 L532.3,1163 L525.54,1174.59" fill="none" stroke="#333333" stroke-width="2"/>
+<rect x="722.3" y="1122" width="152" height="82" rx="5" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
+<text x="798.3" y="1141.69" font-size="15" text-anchor="middle" fill="#3E2370">«Use Case»</text>
+<text x="798.3" y="1165.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">ApplyMove</text>
+<text x="798.3" y="1191.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
+<path d="M722.3,1163 L684.3,1163" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M684.3,1163 L700.3,1171 L700.3,1155 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
+<rect x="517" y="1226" width="152" height="82" rx="20" fill="#D3BDF0" stroke="#6A44B0" stroke-width="3"/>
+<text x="593" y="1245.69" font-size="15" text-anchor="middle" fill="#3E2370">◄ «interface»</text>
+<text x="593" y="1269.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IUndoMove</text>
+<text x="593" y="1295.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
+<path d="M468.03,1225 L517,1267" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M511.8,1254.63 L517,1267 L503.99,1263.74" fill="none" stroke="#333333" stroke-width="2"/>
+<rect x="707" y="1226" width="152" height="82" rx="5" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
+<text x="783" y="1245.69" font-size="15" text-anchor="middle" fill="#3E2370">«Use Case»</text>
+<text x="783" y="1269.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UndoMove</text>
+<text x="783" y="1295.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
+<path d="M707,1267 L669,1267" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M669,1267 L685,1275 L685,1259 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
+<rect x="516.71" y="1330" width="152" height="82" rx="20" fill="#D3BDF0" stroke="#6A44B0" stroke-width="3"/>
+<text x="592.71" y="1349.69" font-size="15" text-anchor="middle" fill="#3E2370">◄ «interface»</text>
+<text x="592.71" y="1373.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IPauseGame</text>
+<text x="592.71" y="1399.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
+<path d="M468.03,1245 L516.71,1371" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M517.99,1357.64 L516.71,1371 L506.79,1361.97" fill="none" stroke="#333333" stroke-width="2"/>
+<rect x="706.71" y="1330" width="152" height="82" rx="5" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
+<text x="782.71" y="1349.69" font-size="15" text-anchor="middle" fill="#3E2370">«Use Case»</text>
+<text x="782.71" y="1373.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">PauseGame</text>
+<text x="782.71" y="1399.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
+<path d="M706.71,1371 L668.71,1371" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M668.71,1371 L684.71,1379 L684.71,1363 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
+<rect x="120.36" y="1442" width="152" height="64" rx="5" fill="#E1E5EA" stroke="#5F6B7A" stroke-width="1.6"/>
+<text x="196.36" y="1467.84" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Leaderboard</text>
+<text x="196.36" y="1493.8" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Screen</text>
+<rect x="322.6" y="1433" width="152" height="82" rx="5" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>
+<text x="398.6" y="1452.69" font-size="15" text-anchor="middle" fill="#163D6B">«ViewModel»</text>
+<text x="398.6" y="1476.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Leaderboard</text>
+<text x="398.6" y="1502.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">ViewModel</text>
+<path d="M272.36,1474 L322.6,1474" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M310.6,1468 L322.6,1474 L310.6,1480" fill="none" stroke="#333333" stroke-width="2"/>
+<rect x="531.21" y="1420" width="152" height="108" rx="20" fill="#D3BDF0" stroke="#6A44B0" stroke-width="3"/>
+<text x="607.21" y="1439.71" font-size="15" text-anchor="middle" fill="#3E2370">◄ «interface»</text>
+<text x="607.21" y="1463.71" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IGet</text>
+<text x="607.21" y="1489.67" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Leaderboard</text>
+<text x="607.21" y="1515.63" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
+<path d="M474.6,1474 L531.21,1474" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M519.21,1468 L531.21,1474 L519.21,1480" fill="none" stroke="#333333" stroke-width="2"/>
+<rect x="721.21" y="1420" width="152" height="108" rx="5" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
+<text x="797.21" y="1439.71" font-size="15" text-anchor="middle" fill="#3E2370">«Use Case»</text>
+<text x="797.21" y="1463.71" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Get</text>
+<text x="797.21" y="1489.67" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Leaderboard</text>
+<text x="797.21" y="1515.63" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
+<path d="M721.21,1474 L683.21,1474" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M683.21,1474 L699.21,1482 L699.21,1466 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
+<rect x="142.34" y="1558" width="152" height="64" rx="5" fill="#E1E5EA" stroke="#5F6B7A" stroke-width="1.6"/>
+<text x="218.34" y="1583.84" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Settings</text>
+<text x="218.34" y="1609.8" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Screen</text>
+<rect x="349.53" y="1549" width="152" height="82" rx="5" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>
+<text x="425.53" y="1568.69" font-size="15" text-anchor="middle" fill="#163D6B">«ViewModel»</text>
+<text x="425.53" y="1592.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Settings</text>
+<text x="425.53" y="1618.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">ViewModel</text>
+<path d="M294.34,1590 L349.53,1590" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M337.53,1584 L349.53,1590 L337.53,1596" fill="none" stroke="#333333" stroke-width="2"/>
+<rect x="566.37" y="1536" width="152" height="108" rx="20" fill="#D3BDF0" stroke="#6A44B0" stroke-width="3"/>
+<text x="642.37" y="1555.71" font-size="15" text-anchor="middle" fill="#3E2370">◄ «interface»</text>
+<text x="642.37" y="1579.71" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IChange</text>
+<text x="642.37" y="1605.67" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Preferences</text>
+<text x="642.37" y="1631.63" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
+<path d="M501.53,1590 L566.37,1590" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M554.37,1584 L566.37,1590 L554.37,1596" fill="none" stroke="#333333" stroke-width="2"/>
+<rect x="756.37" y="1536" width="152" height="108" rx="5" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
+<text x="832.37" y="1555.71" font-size="15" text-anchor="middle" fill="#3E2370">«Use Case»</text>
+<text x="832.37" y="1579.71" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Change</text>
+<text x="832.37" y="1605.67" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Preferences</text>
+<text x="832.37" y="1631.63" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
+<path d="M756.37,1590 L718.37,1590" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M718.37,1590 L734.37,1598 L734.37,1582 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
+<rect x="172.69" y="1661" width="152" height="64" rx="5" fill="#E1E5EA" stroke="#5F6B7A" stroke-width="1.6"/>
+<text x="248.69" y="1686.84" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Account</text>
+<text x="248.69" y="1712.8" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Screen</text>
+<rect x="387.19" y="1652" width="152" height="82" rx="5" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>
+<text x="463.19" y="1671.69" font-size="15" text-anchor="middle" fill="#163D6B">«ViewModel»</text>
+<text x="463.19" y="1695.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Account</text>
+<text x="463.19" y="1721.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">ViewModel</text>
+<path d="M324.69,1693 L387.19,1693" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M375.19,1687 L387.19,1693 L375.19,1699" fill="none" stroke="#333333" stroke-width="2"/>
+<rect x="616.89" y="1652" width="152" height="82" rx="20" fill="#D3BDF0" stroke="#6A44B0" stroke-width="3"/>
+<text x="692.89" y="1671.69" font-size="15" text-anchor="middle" fill="#3E2370">◄ «interface»</text>
+<text x="692.89" y="1695.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">ISignIn</text>
+<text x="692.89" y="1721.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
+<path d="M539.19,1693 L616.89,1693" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M604.89,1687 L616.89,1693 L604.89,1699" fill="none" stroke="#333333" stroke-width="2"/>
+<rect x="806.89" y="1652" width="152" height="82" rx="5" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
+<text x="882.89" y="1671.69" font-size="15" text-anchor="middle" fill="#3E2370">«Use Case»</text>
+<text x="882.89" y="1695.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">SignIn</text>
+<text x="882.89" y="1721.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
+<path d="M806.89,1693 L768.89,1693" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M768.89,1693 L784.89,1701 L784.89,1685 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
+<rect x="439.64" y="1764" width="152" height="64" rx="5" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>
+<text x="515.64" y="1789.84" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Sync</text>
+<text x="515.64" y="1815.8" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Controller</text>
+<rect x="690.68" y="1742" width="152" height="108" rx="20" fill="#D3BDF0" stroke="#6A44B0" stroke-width="3"/>
+<text x="766.68" y="1761.71" font-size="15" text-anchor="middle" fill="#3E2370">◄ «interface»</text>
+<text x="766.68" y="1785.71" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">ISyncWith</text>
+<text x="766.68" y="1811.67" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Server</text>
+<text x="766.68" y="1837.63" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
+<path d="M591.64,1796 L690.68,1796" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M678.68,1790 L690.68,1796 L678.68,1802" fill="none" stroke="#333333" stroke-width="2"/>
+<rect x="880.68" y="1742" width="152" height="108" rx="5" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
+<text x="956.68" y="1761.71" font-size="15" text-anchor="middle" fill="#3E2370">«Use Case»</text>
+<text x="956.68" y="1785.71" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">SyncWith</text>
+<text x="956.68" y="1811.67" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Server</text>
+<text x="956.68" y="1837.63" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
+<path d="M880.68,1796 L842.68,1796" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M842.68,1796 L858.68,1804 L858.68,1788 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
+<rect x="2224.16" y="715" width="152" height="64" rx="5" fill="#E1E5EA" stroke="#5F6B7A" stroke-width="1.6"/>
+<text x="2300.16" y="740.84" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">FlutterAsset</text>
+<text x="2300.16" y="766.8" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Reader</text>
+<rect x="1983.07" y="706" width="152" height="82" rx="20" fill="#B4D2F4" stroke="#2F6DB5" stroke-width="3"/>
+<text x="2059.07" y="725.69" font-size="15" text-anchor="middle" fill="#163D6B">► «interface»</text>
+<text x="2059.07" y="749.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IAsset</text>
+<text x="2059.07" y="775.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Reader</text>
+<path d="M2224.16,747 L2135.07,747" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M2135.07,747 L2151.07,755 L2151.07,739 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
+<rect x="2278.11" y="819" width="152" height="64" rx="5" fill="#E1E5EA" stroke="#5F6B7A" stroke-width="1.6"/>
+<text x="2354.11" y="844.84" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Audio</text>
+<text x="2354.11" y="870.8" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Manager</text>
+<rect x="1803.57" y="810" width="152" height="82" rx="20" fill="#D3BDF0" stroke="#6A44B0" stroke-width="3"/>
+<text x="1879.57" y="829.69" font-size="15" text-anchor="middle" fill="#3E2370">► «interface»</text>
+<text x="1879.57" y="853.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IAudio</text>
+<text x="1879.57" y="879.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Output</text>
+<path d="M2278.11,851 L1955.57,851" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M1955.57,851 L1971.57,859 L1971.57,843 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
+<rect x="1613.57" y="797" width="152" height="108" rx="5" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
+<text x="1689.57" y="816.71" font-size="15" text-anchor="middle" fill="#3E2370">«Use Case»</text>
+<text x="1689.57" y="840.71" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Get</text>
+<text x="1689.57" y="866.67" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Preferences</text>
+<text x="1689.57" y="892.63" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
+<path d="M1765.57,851 L1803.57,851" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M1791.57,845 L1803.57,851 L1791.57,857" fill="none" stroke="#333333" stroke-width="2"/>
+<rect x="2319.37" y="923" width="152" height="64" rx="5" fill="#E1E5EA" stroke="#5F6B7A" stroke-width="1.6"/>
+<text x="2395.37" y="948.84" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Connectivity</text>
+<text x="2395.37" y="974.8" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">PlusMonitor</text>
+<rect x="1876.62" y="927" width="152" height="56" rx="20" fill="#D3BDF0" stroke="#6A44B0" stroke-width="3"/>
+<text x="1952.62" y="946.67" font-size="15" text-anchor="middle" fill="#3E2370">► «interface»</text>
+<text x="1952.62" y="970.67" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IConnectivity</text>
+<path d="M2319.37,955 L2028.62,955" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M2028.62,955 L2044.62,963 L2044.62,947 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
+<rect x="2142.54" y="1014" width="152" height="90" rx="5" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>
+<text x="2218.54" y="1039.86" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Http</text>
+<text x="2218.54" y="1065.82" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Progress</text>
+<text x="2218.54" y="1091.78" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Gateway</text>
+<rect x="1926.36" y="1018" width="152" height="82" rx="20" fill="#D3BDF0" stroke="#6A44B0" stroke-width="3"/>
+<text x="2002.36" y="1037.69" font-size="15" text-anchor="middle" fill="#3E2370">► «interface»</text>
+<text x="2002.36" y="1061.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IProgress</text>
+<text x="2002.36" y="1087.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Gateway</text>
+<path d="M2142.54,1059 L2078.36,1059" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M2078.36,1059 L2094.36,1067 L2094.36,1051 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
+<rect x="2166.55" y="1118" width="152" height="90" rx="5" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>
+<text x="2242.55" y="1143.86" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Http</text>
+<text x="2242.55" y="1169.82" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Leaderboard</text>
+<text x="2242.55" y="1195.78" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Gateway</text>
+<rect x="1957.7" y="1122" width="152" height="82" rx="20" fill="#D3BDF0" stroke="#6A44B0" stroke-width="3"/>
+<text x="2033.7" y="1141.69" font-size="15" text-anchor="middle" fill="#3E2370">► «interface»</text>
+<text x="2033.7" y="1165.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">ILeaderboard</text>
+<text x="2033.7" y="1191.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Gateway</text>
+<path d="M2166.55,1163 L2109.7,1163" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M2109.7,1163 L2125.7,1171 L2125.7,1155 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
+<rect x="2178.44" y="1235" width="152" height="64" rx="5" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>
+<text x="2254.44" y="1260.84" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">HttpAccount</text>
+<text x="2254.44" y="1286.8" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Gateway</text>
+<rect x="1973" y="1226" width="152" height="82" rx="20" fill="#D3BDF0" stroke="#6A44B0" stroke-width="3"/>
+<text x="2049" y="1245.69" font-size="15" text-anchor="middle" fill="#3E2370">► «interface»</text>
+<text x="2049" y="1269.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IAccount</text>
+<text x="2049" y="1295.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Gateway</text>
+<path d="M2178.44,1267 L2125,1267" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M2125,1267 L2141,1275 L2141,1259 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
+<rect x="1783" y="1226" width="152" height="82" rx="5" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
+<text x="1859" y="1245.69" font-size="15" text-anchor="middle" fill="#3E2370">«Use Case»</text>
+<text x="1859" y="1269.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Register</text>
+<text x="1859" y="1295.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
+<path d="M1935,1267 L1973,1267" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M1961,1261 L1973,1267 L1961,1273" fill="none" stroke="#333333" stroke-width="2"/>
+<rect x="2178.66" y="1326" width="152" height="90" rx="5" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>
+<text x="2254.66" y="1351.86" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Drift</text>
+<text x="2254.66" y="1377.82" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Progress</text>
+<text x="2254.66" y="1403.78" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Repository</text>
+<rect x="1973.29" y="1330" width="152" height="82" rx="20" fill="#D3BDF0" stroke="#6A44B0" stroke-width="3"/>
+<text x="2049.29" y="1349.69" font-size="15" text-anchor="middle" fill="#3E2370">► «interface»</text>
+<text x="2049.29" y="1373.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IProgress</text>
+<text x="2049.29" y="1399.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Repository</text>
+<path d="M2178.66,1371 L2125.29,1371" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M2125.29,1371 L2141.29,1379 L2141.29,1363 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
+<rect x="2167.23" y="1430" width="152" height="90" rx="5" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>
+<text x="2243.23" y="1455.86" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">DriftSaved</text>
+<text x="2243.23" y="1481.82" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Game</text>
+<text x="2243.23" y="1507.78" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Repository</text>
+<rect x="1958.57" y="1434" width="152" height="82" rx="20" fill="#D3BDF0" stroke="#6A44B0" stroke-width="3"/>
+<text x="2034.57" y="1453.69" font-size="15" text-anchor="middle" fill="#3E2370">► «interface»</text>
+<text x="2034.57" y="1477.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">ISavedGame</text>
+<text x="2034.57" y="1503.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Repository</text>
+<path d="M2167.23,1475 L2110.57,1475" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M2110.57,1475 L2126.57,1483 L2126.57,1467 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
+<rect x="1768.57" y="1434" width="152" height="82" rx="5" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
+<text x="1844.57" y="1453.69" font-size="15" text-anchor="middle" fill="#3E2370">«Use Case»</text>
+<text x="1844.57" y="1477.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">LeaveGame</text>
+<text x="1844.57" y="1503.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
+<path d="M1920.57,1475 L1958.57,1475" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M1946.57,1469 L1958.57,1475 L1946.57,1481" fill="none" stroke="#333333" stroke-width="2"/>
+<rect x="2143.7" y="1547" width="152" height="64" rx="5" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>
+<text x="2219.7" y="1572.84" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">DriftLevel</text>
+<text x="2219.7" y="1598.8" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Repository</text>
+<rect x="1927.89" y="1538" width="152" height="82" rx="20" fill="#D3BDF0" stroke="#6A44B0" stroke-width="3"/>
+<text x="2003.89" y="1557.69" font-size="15" text-anchor="middle" fill="#3E2370">► «interface»</text>
+<text x="2003.89" y="1581.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">ILevel</text>
+<text x="2003.89" y="1607.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Repository</text>
+<path d="M2143.7,1579 L2079.89,1579" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M2079.89,1579 L2095.89,1587 L2095.89,1571 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
+<rect x="1737.89" y="1525" width="152" height="108" rx="5" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
+<text x="1813.89" y="1544.71" font-size="15" text-anchor="middle" fill="#3E2370">«Use Case»</text>
+<text x="1813.89" y="1568.71" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">PlayNext</text>
+<text x="1813.89" y="1594.67" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Level</text>
+<text x="1813.89" y="1620.63" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
+<path d="M1889.89,1579 L1927.89,1579" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M1915.89,1573 L1927.89,1579 L1915.89,1585" fill="none" stroke="#333333" stroke-width="2"/>
+<rect x="2107.08" y="1638" width="152" height="90" rx="5" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>
+<text x="2183.08" y="1663.86" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Secure</text>
+<text x="2183.08" y="1689.82" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Session</text>
+<text x="2183.08" y="1715.78" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Store</text>
+<rect x="1878.92" y="1642" width="152" height="82" rx="20" fill="#D3BDF0" stroke="#6A44B0" stroke-width="3"/>
+<text x="1954.92" y="1661.69" font-size="15" text-anchor="middle" fill="#3E2370">► «interface»</text>
+<text x="1954.92" y="1685.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">ISession</text>
+<text x="1954.92" y="1711.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Store</text>
+<path d="M2107.08,1683 L2030.92,1683" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M2030.92,1683 L2046.92,1691 L2046.92,1675 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
+<rect x="1688.92" y="1651" width="152" height="64" rx="5" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
+<text x="1764.92" y="1676.84" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Current</text>
+<text x="1764.92" y="1702.8" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Player</text>
+<path d="M1840.92,1683 L1878.92,1683" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M1866.92,1677 L1878.92,1683 L1866.92,1689" fill="none" stroke="#333333" stroke-width="2"/>
+<rect x="2055.6" y="1742" width="152" height="90" rx="5" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>
+<text x="2131.6" y="1767.86" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">KeyValue</text>
+<text x="2131.6" y="1793.82" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Preferences</text>
+<text x="2131.6" y="1819.78" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Repository</text>
+<rect x="1806.91" y="1746" width="152" height="82" rx="20" fill="#D3BDF0" stroke="#6A44B0" stroke-width="3"/>
+<text x="1882.91" y="1765.69" font-size="15" text-anchor="middle" fill="#3E2370">► «interface»</text>
+<text x="1882.91" y="1789.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IPreferences</text>
+<text x="1882.91" y="1815.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Repository</text>
+<path d="M2055.6,1787 L1958.91,1787" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M1958.91,1787 L1974.91,1795 L1974.91,1779 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
+<rect x="2226.49" y="1859" width="152" height="64" rx="5" fill="#E1E5EA" stroke="#5F6B7A" stroke-width="1.6"/>
+<text x="2302.49" y="1884.84" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Flutter</text>
+<text x="2302.49" y="1910.8" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">SecureStore</text>
+<rect x="1986.16" y="1850" width="152" height="82" rx="20" fill="#B4D2F4" stroke="#2F6DB5" stroke-width="3"/>
+<text x="2062.16" y="1869.69" font-size="15" text-anchor="middle" fill="#163D6B">► «interface»</text>
+<text x="2062.16" y="1893.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">ISecure</text>
+<text x="2062.16" y="1919.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Storage</text>
+<path d="M2226.49,1891 L2138.16,1891" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M2138.16,1891 L2154.16,1899 L2154.16,1883 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
+<rect x="2164.06" y="1942" width="152" height="90" rx="5" fill="#E1E5EA" stroke="#5F6B7A" stroke-width="1.6"/>
+<text x="2240.06" y="1967.86" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Shared</text>
+<text x="2240.06" y="1993.82" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Preferences</text>
+<text x="2240.06" y="2019.78" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Store</text>
+<rect x="1901.25" y="1946" width="152" height="82" rx="20" fill="#B4D2F4" stroke="#2F6DB5" stroke-width="3"/>
+<text x="1977.25" y="1965.69" font-size="15" text-anchor="middle" fill="#163D6B">► «interface»</text>
+<text x="1977.25" y="1989.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IKeyValue</text>
+<text x="1977.25" y="2015.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Store</text>
+<path d="M2164.06,1987 L2053.25,1987" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M2053.25,1987 L2069.25,1995 L2069.25,1979 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
+<rect x="1141" y="1002" width="150" height="38" rx="5" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="1216" y="1027.82" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Board</text>
+<rect x="1351" y="993" width="150" height="56" rx="5" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="1426" y="1012.67" font-size="15" text-anchor="middle" fill="#5C4500">«interface»</text>
+<text x="1426" y="1036.67" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">ITopology</text>
+<rect x="1049" y="1090" width="168" height="38" rx="5" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="1133" y="1115.82" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">LineClearRule</text>
+<rect x="1236" y="1077" width="178" height="64" rx="5" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="1325" y="1102.84" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">SlideMerge</text>
+<text x="1325" y="1128.8" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Rule</text>
+<rect x="1011" y="1175" width="160" height="56" rx="5" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="1091" y="1194.67" font-size="15" text-anchor="middle" fill="#5C4500">«interface»</text>
+<text x="1091" y="1218.67" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IPieceSource</text>
+<rect x="1221" y="1171" width="200" height="64" rx="5" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="1321" y="1196.84" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">SeededPiece</text>
+<text x="1321" y="1222.8" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Source</text>
+<rect x="1467" y="1162" width="168" height="82" rx="20" fill="#FFE07A" stroke="#A67C00" stroke-width="3"/>
+<text x="1551" y="1181.69" font-size="15" text-anchor="middle" fill="#5C4500">► «interface»</text>
+<text x="1551" y="1205.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IRandom</text>
+<text x="1551" y="1231.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Source</text>
+<rect x="976" y="1280" width="146" height="38" rx="5" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="1049" y="1305.82" font-size="22" font-weight="bold" font-style="italic" text-anchor="middle" fill="#1A1A1A">GamePhase</text>
+<rect x="1161" y="1277" width="180" height="44" rx="5" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="1251" y="1307.37" font-size="27" font-weight="bold" text-anchor="middle" fill="#1A1A1A">GameEngine</text>
+<rect x="1375" y="1267" width="168" height="64" rx="5" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="1459" y="1292.84" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Game</text>
+<text x="1459" y="1318.8" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Stopwatch</text>
+<rect x="1587" y="1271" width="112" height="56" rx="20" fill="#FFE07A" stroke="#A67C00" stroke-width="3"/>
+<text x="1643" y="1290.67" font-size="15" text-anchor="middle" fill="#5C4500">► «interface»</text>
+<text x="1643" y="1314.67" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IClock</text>
+<rect x="1127" y="1797" width="152" height="64" rx="5" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
+<text x="1203" y="1822.84" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Session</text>
+<text x="1203" y="1848.8" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Manager</text>
+<rect x="1325" y="1788" width="152" height="82" rx="20" fill="#D3BDF0" stroke="#6A44B0" stroke-width="3"/>
+<text x="1401" y="1807.69" font-size="15" text-anchor="middle" fill="#3E2370">► «interface»</text>
+<text x="1401" y="1831.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IPlayable</text>
+<text x="1401" y="1857.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Session</text>
+<rect x="1523" y="1797" width="152" height="64" rx="5" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
+<text x="1599" y="1822.84" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Game</text>
+<text x="1599" y="1848.8" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Session</text>
+<rect x="1065" y="1901" width="152" height="64" rx="5" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
+<text x="1141" y="1926.84" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Variant</text>
+<text x="1141" y="1952.8" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Registry</text>
+<rect x="125" y="1084" width="152" height="82" rx="5" fill="#E1E5EA" stroke="#5F6B7A" stroke-width="1.6"/>
+<text x="201" y="1103.69" font-size="15" text-anchor="middle" fill="#333D49">«interface»</text>
+<text x="201" y="1127.69" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IBoard</text>
+<text x="201" y="1153.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Renderer</text>
+<rect x="139" y="999" width="152" height="64" rx="5" fill="#E1E5EA" stroke="#5F6B7A" stroke-width="1.6"/>
+<text x="215" y="1024.84" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">HexBoard</text>
+<text x="215" y="1050.8" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Renderer</text>
+<path d="M1291,1021 L1351,1021" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M1339,1015 L1351,1021 L1339,1027" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M1179,1090 L1179,1040" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M1173,1052 L1179,1040 L1185,1052" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M1263.5,1077 L1263.5,1040" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M1257.5,1052 L1263.5,1040 L1269.5,1052" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M1221,1203 L1171,1203" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M1171,1203 L1187,1211 L1187,1195 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
+<path d="M1421,1203 L1467,1203" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M1455,1197 L1467,1203 L1455,1209" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M1161,1299 L1122,1299" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M1134,1305 L1122,1299 L1134,1293" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M1543,1299 L1587,1299" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M1575,1293 L1587,1299 L1575,1305" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M1279,1829 L1325,1829" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M1313,1823 L1325,1829 L1313,1835" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M1523,1829 L1477,1829" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M1477,1829 L1493,1837 L1493,1821 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
+<path d="M195.98,1196 L195.98,1166" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M189.98,1178 L195.98,1166 L201.98,1178" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M208,1063 L208,1084" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M208,1084 L216,1068 L200,1068 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
+<rect x="1211" y="2437" width="220" height="38" rx="5" fill="#E1E5EA" stroke="#5F6B7A" stroke-width="1.6"/>
+<text x="1321" y="2462.82" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">CompositionRoot</text>
+<rect x="1061" y="1359" width="520" height="60" rx="5" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="1321" y="1380.67" font-size="15" text-anchor="middle" fill="#5C4500">«interface»</text>
+<text x="1321" y="1404.67" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IGameFactory   ·   IGameRules</text>
+<rect x="1106" y="1625" width="430" height="60" rx="5" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="1321" y="1646.67" font-size="15" text-anchor="middle" fill="#5C4500">«interface»</text>
+<text x="1321" y="1670.67" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IScoringPolicy   ·   IProgressModel</text>
+<rect x="991" y="2021" width="660" height="60" rx="20" fill="#D3BDF0" stroke="#6A44B0" stroke-width="3"/>
+<text x="1321" y="2042.67" font-size="15" text-anchor="middle" fill="#3E2370">► «interface»</text>
+<text x="1321" y="2066.67" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">IVariantModule   ·   IVariantPresenter   ·   IStateCodec</text>
+<rect x="979" y="1449" width="165" height="118" rx="5" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="1061.5" y="1474.08" font-size="20" font-weight="bold" text-anchor="middle" fill="#5C4500">Hexa Lines</text>
+<text x="1061.5" y="1494.98" font-size="17" text-anchor="middle" fill="#1A1A1A">HexaLinesFactory</text>
+<text x="1061.5" y="1515.04" font-size="17" text-anchor="middle" fill="#1A1A1A">HexaLinesRules</text>
+<text x="1061.5" y="1535.1" font-size="17" text-anchor="middle" fill="#1A1A1A">LinesState</text>
+<text x="1061.5" y="1555.16" font-size="17" text-anchor="middle" fill="#1A1A1A">LinesScoringPolicy</text>
+<rect x="910" y="2133" width="198" height="108" rx="5" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>
+<text x="1009" y="2160.19" font-size="22" font-weight="bold" text-anchor="middle" fill="#163D6B">Hexa Lines</text>
+<text x="1009" y="2183.45" font-size="19" text-anchor="middle" fill="#1A1A1A">HexaLinesModule</text>
+<text x="1009" y="2205.87" font-size="19" text-anchor="middle" fill="#1A1A1A">LinesPresenter</text>
+<text x="1009" y="2228.29" font-size="19" text-anchor="middle" fill="#1A1A1A">LinesStateMapper</text>
+<path d="M1102.5,1449 L1102.5,1419" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M1102.5,1419 L1094.5,1435 L1110.5,1435 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
+<path d="M1125,1567 L1125,1625" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M1125,1625 L1133,1609 L1117,1609 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
+<path d="M1049.5,2133 L1049.5,2081" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M1049.5,2081 L1041.5,2097 L1057.5,2097 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
+<path d="M1246,2437 L1009,2241" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M1014.42,2253.27 L1009,2241 L1022.07,2244.02" fill="none" stroke="#333333" stroke-width="2"/>
+<rect x="1152" y="1449" width="165" height="118" rx="5" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="1234.5" y="1474.08" font-size="20" font-weight="bold" text-anchor="middle" fill="#5C4500">Hexa Fit</text>
+<text x="1234.5" y="1494.98" font-size="17" text-anchor="middle" fill="#1A1A1A">HexaFitFactory</text>
+<text x="1234.5" y="1515.04" font-size="17" text-anchor="middle" fill="#1A1A1A">HexaFitRules</text>
+<text x="1234.5" y="1535.1" font-size="17" text-anchor="middle" fill="#1A1A1A">FitState</text>
+<text x="1234.5" y="1555.16" font-size="17" text-anchor="middle" fill="#1A1A1A">FitLevelProgress</text>
+<rect x="1118" y="2133" width="198" height="130" rx="5" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>
+<text x="1217" y="2159.98" font-size="22" font-weight="bold" text-anchor="middle" fill="#163D6B">Hexa Fit</text>
+<text x="1217" y="2183.24" font-size="19" text-anchor="middle" fill="#1A1A1A">HexaFitModule</text>
+<text x="1217" y="2205.66" font-size="19" text-anchor="middle" fill="#1A1A1A">FitPresenter</text>
+<text x="1217" y="2228.08" font-size="19" text-anchor="middle" fill="#1A1A1A">FitStateMapper</text>
+<text x="1217" y="2250.5" font-size="19" text-anchor="middle" fill="#1A1A1A">FitSessionCodec</text>
+<path d="M1234.5,1449 L1234.5,1419" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M1234.5,1419 L1226.5,1435 L1242.5,1435 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
+<path d="M1234.5,1567 L1234.5,1625" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M1234.5,1625 L1242.5,1609 L1226.5,1609 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
+<path d="M1217,2133 L1217,2081" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M1217,2081 L1209,2097 L1225,2097 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
+<path d="M1296,2437 L1217,2263" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M1216.5,2276.41 L1217,2263 L1227.42,2271.45" fill="none" stroke="#333333" stroke-width="2"/>
+<rect x="1325" y="1449" width="165" height="138" rx="5" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="1407.5" y="1474.05" font-size="20" font-weight="bold" text-anchor="middle" fill="#5C4500">Hexa Sort</text>
+<text x="1407.5" y="1494.95" font-size="17" text-anchor="middle" fill="#1A1A1A">HexaSortFactory</text>
+<text x="1407.5" y="1515.01" font-size="17" text-anchor="middle" fill="#1A1A1A">HexaSortRules</text>
+<text x="1407.5" y="1535.07" font-size="17" text-anchor="middle" fill="#1A1A1A">SortState</text>
+<text x="1407.5" y="1555.13" font-size="17" text-anchor="middle" fill="#1A1A1A">SortScoringPolicy</text>
+<text x="1407.5" y="1575.19" font-size="17" text-anchor="middle" fill="#1A1A1A">SortLevelProgress</text>
+<rect x="1326" y="2133" width="198" height="108" rx="5" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>
+<text x="1425" y="2160.19" font-size="22" font-weight="bold" text-anchor="middle" fill="#163D6B">Hexa Sort</text>
+<text x="1425" y="2183.45" font-size="19" text-anchor="middle" fill="#1A1A1A">HexaSortModule</text>
+<text x="1425" y="2205.87" font-size="19" text-anchor="middle" fill="#1A1A1A">SortPresenter</text>
+<text x="1425" y="2228.29" font-size="19" text-anchor="middle" fill="#1A1A1A">SortStateMapper</text>
+<path d="M1407.5,1449 L1407.5,1419" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M1407.5,1419 L1399.5,1435 L1415.5,1435 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
+<path d="M1407.5,1587 L1407.5,1625" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M1407.5,1625 L1415.5,1609 L1399.5,1609 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
+<path d="M1425,2133 L1425,2081" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M1425,2081 L1417,2097 L1433,2097 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
+<path d="M1346,2437 L1425,2241" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M1414.95,2249.89 L1425,2241 L1426.08,2254.37" fill="none" stroke="#333333" stroke-width="2"/>
+<rect x="1498" y="1449" width="165" height="118" rx="5" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="1580.5" y="1474.08" font-size="20" font-weight="bold" text-anchor="middle" fill="#5C4500">Hexa Merge</text>
+<text x="1580.5" y="1494.98" font-size="17" text-anchor="middle" fill="#1A1A1A">HexaMergeFactory</text>
+<text x="1580.5" y="1515.04" font-size="17" text-anchor="middle" fill="#1A1A1A">HexaMergeRules</text>
+<text x="1580.5" y="1535.1" font-size="17" text-anchor="middle" fill="#1A1A1A">MergeState</text>
+<text x="1580.5" y="1555.16" font-size="17" text-anchor="middle" fill="#1A1A1A">MergeScoringPolicy</text>
+<rect x="1534" y="2133" width="198" height="108" rx="5" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>
+<text x="1633" y="2160.19" font-size="22" font-weight="bold" text-anchor="middle" fill="#163D6B">Hexa Merge</text>
+<text x="1633" y="2183.45" font-size="19" text-anchor="middle" fill="#1A1A1A">HexaMergeModule</text>
+<text x="1633" y="2205.87" font-size="19" text-anchor="middle" fill="#1A1A1A">MergePresenter</text>
+<text x="1633" y="2228.29" font-size="19" text-anchor="middle" fill="#1A1A1A">MergeStateMapper</text>
+<path d="M1539.5,1449 L1539.5,1419" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M1539.5,1419 L1531.5,1435 L1547.5,1435 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
+<path d="M1517,1567 L1517,1625" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M1517,1625 L1525,1609 L1509,1609 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
+<path d="M1592.5,2133 L1592.5,2081" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M1592.5,2081 L1584.5,2097 L1600.5,2097 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
+<path d="M1396,2437 L1633,2241" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M1619.93,2244.02 L1633,2241 L1627.58,2253.27" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M1251,1321 L1251,1359" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M1257,1347 L1251,1359 L1245,1347" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M1141,1965 L1141,2021" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M1147,2009 L1141,2021 L1135,2009" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M1587,1861 L1587,2021" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M1593,2009 L1587,2021 L1581,2009" fill="none" stroke="#333333" stroke-width="2"/>
+<text x="1321" y="58" font-size="25" font-weight="bold" text-anchor="middle" fill="#1F5A2E">Tests</text>
+<text x="1321" y="82" font-size="18" text-anchor="middle" fill="#1F5A2E">engine · rules of each variant · use cases with doubles</text>
+<text x="1321" y="2592" font-size="18" text-anchor="middle" fill="#1F5A2E">adapters on an in-memory database · navigation</text>
+<text x="1321" y="141" font-size="25" font-weight="bold" text-anchor="middle" fill="#333D49">Frameworks and drivers</text>
+<text x="1321" y="165" font-size="18" text-anchor="middle" fill="#333D49">app</text>
+<text x="1321" y="336" font-size="25" font-weight="bold" text-anchor="middle" fill="#163D6B">Interface adapters</text>
+<text x="1321" y="360" font-size="18" text-anchor="middle" fill="#163D6B">hexablock_adapters</text>
+<text x="1321" y="641" font-size="25" font-weight="bold" text-anchor="middle" fill="#3E2370">Application (use cases)</text>
+<text x="1321" y="665" font-size="18" text-anchor="middle" fill="#3E2370">hexablock_application</text>
+<text x="1321" y="930" font-size="25" font-weight="bold" text-anchor="middle" fill="#5C4500">Domain (entities)</text>
+<text x="1321" y="954" font-size="18" text-anchor="middle" fill="#5C4500">hexablock_engine</text>
+<path d="M1321,181 L1321,302" fill="none" stroke="#B3261E" stroke-width="7"/>
+<path d="M1321,302 L1327,290 L1315,290 z" fill="#B3261E" stroke="#B3261E"/>
+<path d="M1321,381 L1321,607" fill="none" stroke="#B3261E" stroke-width="7"/>
+<path d="M1321,607 L1327,595 L1315,595 z" fill="#B3261E" stroke="#B3261E"/>
+<path d="M1321,686 L1321,898" fill="none" stroke="#B3261E" stroke-width="7"/>
+<path d="M1321,898 L1327,886 L1315,886 z" fill="#B3261E" stroke="#B3261E"/>
 <text x="24" y="52" font-size="34" font-weight="bold" fill="#1A1A1A">HexaBlock Suite</text>
 <text x="24" y="90" font-size="28" fill="#1A1A1A">Clean Architecture layers</text>
-<rect x="24" y="2486" width="48" height="28" rx="4" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
-<text x="84" y="2507" font-size="21" fill="#1A1A1A">Domain (entities)</text>
-<rect x="464" y="2486" width="48" height="28" rx="4" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
-<text x="524" y="2507" font-size="21" fill="#1A1A1A">Application (use cases)</text>
-<rect x="924" y="2486" width="48" height="28" rx="4" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>
-<text x="984" y="2507" font-size="21" fill="#1A1A1A">Interface adapters</text>
-<rect x="1324" y="2486" width="48" height="28" rx="4" fill="#E1E5EA" stroke="#5F6B7A" stroke-width="1.6"/>
-<text x="1384" y="2507" font-size="21" fill="#1A1A1A">Frameworks and drivers</text>
-<rect x="1784" y="2486" width="48" height="28" rx="4" fill="#E3F4E6" stroke="#3C8D50" stroke-width="1.6"/>
-<text x="1844" y="2507" font-size="21" fill="#1A1A1A">Tests</text>
-<rect x="24" y="2532" width="48" height="28" rx="14" fill="#D3BDF0" stroke="#6A44B0" stroke-width="3"/>
-<text x="84" y="2553" font-size="21" fill="#1A1A1A">Port: ◄ input, ► output</text>
-<path d="M464,2546 L526,2546" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
-<path d="M526,2546 L510,2538 L510,2554 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
-<text x="540" y="2553" font-size="21" fill="#1A1A1A">implements the port</text>
-<path d="M924,2546 L986,2546" fill="none" stroke="#333333" stroke-width="2"/>
-<path d="M974,2540 L986,2546 L974,2552" fill="none" stroke="#333333" stroke-width="2"/>
-<text x="1000" y="2553" font-size="21" fill="#1A1A1A">uses (association)</text>
-<path d="M1324,2546 L1386,2546" fill="none" stroke="#B3261E" stroke-width="7"/>
-<path d="M1386,2546 L1374,2540 L1374,2552 z" fill="#B3261E" stroke="#B3261E"/>
-<text x="1400" y="2553" font-size="21" fill="#1A1A1A">Dependency Rule: source code points to the center</text>
-<text x="24" y="2598" font-size="19" fill="#555555">The main classes of each layer, from docs/diagrams/class-model.json. Each port shows its main client or adapter; CompositionRoot creates every object.</text>
+<rect x="24" y="2656" width="48" height="28" rx="4" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
+<text x="84" y="2677" font-size="21" fill="#1A1A1A">Domain (entities)</text>
+<rect x="464" y="2656" width="48" height="28" rx="4" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
+<text x="524" y="2677" font-size="21" fill="#1A1A1A">Application (use cases)</text>
+<rect x="924" y="2656" width="48" height="28" rx="4" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>
+<text x="984" y="2677" font-size="21" fill="#1A1A1A">Interface adapters</text>
+<rect x="1324" y="2656" width="48" height="28" rx="4" fill="#E1E5EA" stroke="#5F6B7A" stroke-width="1.6"/>
+<text x="1384" y="2677" font-size="21" fill="#1A1A1A">Frameworks and drivers</text>
+<rect x="1784" y="2656" width="48" height="28" rx="4" fill="#E3F4E6" stroke="#3C8D50" stroke-width="1.6"/>
+<text x="1844" y="2677" font-size="21" fill="#1A1A1A">Tests</text>
+<rect x="24" y="2702" width="48" height="28" rx="14" fill="#D3BDF0" stroke="#6A44B0" stroke-width="3"/>
+<text x="84" y="2723" font-size="21" fill="#1A1A1A">Port: ◄ input, ► output</text>
+<path d="M464,2716 L526,2716" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M526,2716 L510,2708 L510,2724 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
+<text x="540" y="2723" font-size="21" fill="#1A1A1A">implements the interface</text>
+<path d="M924,2716 L986,2716" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M974,2710 L986,2716 L974,2722" fill="none" stroke="#333333" stroke-width="2"/>
+<text x="1000" y="2723" font-size="21" fill="#1A1A1A">uses (association)</text>
+<path d="M1324,2716 L1386,2716" fill="none" stroke="#B3261E" stroke-width="7"/>
+<path d="M1386,2716 L1374,2710 L1374,2722 z" fill="#B3261E" stroke="#B3261E"/>
+<text x="1400" y="2723" font-size="21" fill="#1A1A1A">Dependency Rule: source code points to the center</text>
+<text x="24" y="2768" font-size="19" fill="#555555">The main classes of each layer, from docs/diagrams/class-model.json. A box with several ports is joined to the classes that implement or call one of them. CompositionRoot creates every object.</text>
 </svg>

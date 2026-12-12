@@ -43,7 +43,7 @@ Stack: Flutter and Dart ([ADR-0002](docs/adr/0002-flutter-and-dart.md)). Progres
 | [docs/adr/](docs/adr/) | Architecture Decision Records |
 | [docs/EXTENSIBILITY.md](docs/EXTENSIBILITY.md) | How to add a fifth variant without touching the engine |
 | [docs/domain-model.md](docs/domain-model.md) | Domain model (D1): every class of the engine, the variants and the layers, with its role, invariant and traces |
-| [docs/diagrams/](docs/diagrams/) | Class, Clean layers and extensibility diagrams, each as a high-resolution image (PNG and SVG) and an editable draw.io source, all generated from the class model. Browse the classes in the [interactive class explorer](docs/diagrams/class-explorer.html); [how to view the model](docs/diagrams/README.md#how-to-view-the-model) lists every format |
+| [docs/diagrams/](docs/diagrams/) | Class, Clean layers and extensibility diagrams, each as a high-resolution image (PNG and SVG) and an editable draw.io source, all generated from the class model. [How to view the model](docs/diagrams/README.md#how-to-view-the-model) lists every format |
 | [odd/](odd/) | One document per substantial task: specs, verification and log |
 | [AGENTS.md](AGENTS.md) | Rules every contributor and AI agent follows |
 
@@ -59,7 +59,7 @@ The four games as designed in the UI mockups ([docs/ui/](docs/ui/)), which the s
 
 Three diagrams show the design. They are generated from the [class model](docs/diagrams/class-model.json), and CI fails when one of them no longer matches it. Click an image to open its SVG and zoom in.
 
-**Class diagram.** Every class with its members, one band per layer, the GoF patterns and the `«bind»` of each variant to the generic engine. To browse it class by class, download the [interactive explorer](docs/diagrams/class-explorer.html) and open it in a browser. Editable source: [class-diagram.drawio](docs/diagrams/class-diagram.drawio).
+**Class diagram.** Every class with its members, one band per layer, the GoF patterns and the `«bind»` of each variant to the generic engine. Its text can be searched in the SVG. Editable source: [class-diagram.drawio](docs/diagrams/class-diagram.drawio).
 
 [![UML class diagram: one band per Clean Architecture layer, from the domain at the top to the frameworks at the bottom, with every class, its members and its relations](docs/diagrams/class-diagram.png)](docs/diagrams/class-diagram.svg)
 

@@ -82,6 +82,12 @@ export function arrowsThroughBoxes(fig) {
   return out;
 }
 
+/** Every box of a figure that no arrow starts or ends in. A swatch of the legend has no id and needs none. */
+export function boxesWithoutLine(fig) {
+  const joined = new Set(fig.items.filter((it) => it.type === 'arrow').flatMap((a) => [a.from, a.to]));
+  return fig.items.filter((it) => it.type === 'box' && it.id && !joined.has(it.id)).map((b) => b.id);
+}
+
 /** Every pair of boxes of a figure that cover each other. */
 export function overlappingBoxes(fig) {
   const boxes = fig.items.filter((it) => it.type === 'box' && it.id);
@@ -148,14 +154,16 @@ const TESTS = { fill: '#E3F4E6', stroke: '#3C8D50', text: '#1F5A2E' };
 const PORT_FILL = { application: '#D3BDF0', adapters: '#B4D2F4', domain: '#FFE07A' };
 
 /** Radii of the rings and, inside each, of the circle its boxes sit on. The ports of layer 2 sit on its border. */
-const RING = { domain: 395, application: 645, adapters: 950, frameworks: 1145, tests: 1212 };
-const ON = { application: 482, ports: 645, adapters: 850, frameworks: 1050 };
+const RING = { domain: 435, application: 730, adapters: 1035, frameworks: 1230, tests: 1297 };
+const ON = { ports: 730, adapters: 935, frameworks: 1135 };
 
 /**
  * The rows of the diagram: the height of a port and, from the outside in, the class of the
- * frameworks ring, the class of the adapters ring and the ports. The side of the player (screens,
- * view models, input ports) is on the left; the infrastructure (drivers, adapters, output ports)
- * on the right. Each row draws the arrows that join its classes, so no line crosses another.
+ * frameworks ring, the class of the adapters ring, the ports and the class of layer 2 inside. The
+ * side of the player (screens, view models, input ports) is on the left: the use case that
+ * implements a port is the one with its name. The infrastructure (drivers, adapters, output ports)
+ * is on the right, where `client` is a class of layer 2 that calls the port. Each row draws the
+ * arrows that join its classes, so no line crosses another.
  */
 const LEFT = [
   { y: -470, framework: 'HomeScreen', adapter: 'HomeViewModel', ports: ['IListGamesUseCase'] },
@@ -168,38 +176,50 @@ const LEFT = [
 ];
 const RIGHT = [
   { y: -574, framework: 'FlutterAssetReader', adapter: 'IAssetReader', ports: [] },
-  { y: -470, framework: 'AudioManager', ports: ['IAudioOutput'] },
+  { y: -470, framework: 'AudioManager', ports: ['IAudioOutput'], client: 'GetPreferencesUseCase' },
   { y: -366, framework: 'ConnectivityPlusMonitor', ports: ['IConnectivity'] },
   { y: -262, adapter: 'HttpProgressGateway', ports: ['IProgressGateway'] },
   { y: -158, adapter: 'HttpLeaderboardGateway', ports: ['ILeaderboardGateway'] },
-  { y: -54, adapter: 'HttpAccountGateway', ports: ['IAccountGateway'] },
+  { y: -54, adapter: 'HttpAccountGateway', ports: ['IAccountGateway'], client: 'RegisterUseCase' },
   { y: 50, adapter: 'DriftProgressRepository', ports: ['IProgressRepository'] },
-  { y: 154, adapter: 'DriftSavedGameRepository', ports: ['ISavedGameRepository'] },
-  { y: 258, adapter: 'DriftLevelRepository', ports: ['ILevelRepository'] },
-  { y: 362, adapter: 'KeyValuePreferencesRepository', ports: ['IPreferencesRepository'] },
-  { y: 466, adapter: 'SecureSessionStore', ports: ['ISessionStore'] },
+  { y: 154, adapter: 'DriftSavedGameRepository', ports: ['ISavedGameRepository'], client: 'LeaveGameUseCase' },
+  { y: 258, adapter: 'DriftLevelRepository', ports: ['ILevelRepository'], client: 'PlayNextLevelUseCase' },
+  { y: 362, adapter: 'SecureSessionStore', ports: ['ISessionStore'], client: 'CurrentPlayer' },
+  { y: 466, adapter: 'KeyValuePreferencesRepository', ports: ['IPreferencesRepository'] },
   { y: 570, framework: 'FlutterSecureStore', adapter: 'ISecureStorage', ports: [] },
   { y: 666, framework: 'SharedPreferencesStore', adapter: 'IKeyValueStore', ports: [] },
 ];
 /** Height between two ports of one row. */
 const PORT_STEP = 104;
-/** The use cases and the services of layer 2, around the domain, against the clock from the top. */
-const AROUND = [
-  'ListGamesUseCase', 'ListLevelsUseCase', 'StartGameUseCase', 'ApplyMoveUseCase', 'UndoMoveUseCase', 'PauseGameUseCase', 'GetLeaderboardUseCase',
-  'ChangePreferencesUseCase', 'SignInUseCase', 'SyncWithServerUseCase', 'CurrentPlayer', 'VariantRegistry', 'GameSession', 'SessionManager',
+/** Distance between a port and the class of layer 2 next to it. */
+const INSIDE = 190;
+/** The other classes, by layer: [class, x, y, width]. The renderer sits over the screen that uses it. */
+const PLACED = {
+  domain: [
+    ['Board', -105, -300, 150], ['ITopology', 105, -300, 150],
+    ['LineClearRule', -188, -212, 168], ['SlideMergeRule', 4, -212, 178],
+    ['IPieceSource', -230, -118, 160], ['SeededPieceSource', 0, -118, 200], ['IRandomSource', 230, -118, 168],
+    ['GamePhase', -272, -22, 146], ['GameEngine', -70, -22, 180], ['GameStopwatch', 138, -22, 168], ['IClock', 322, -22, 112],
+  ],
+  application: [['SessionManager', -118, 508, 152], ['IPlayableSession', 80, 508, 152], ['GameSession', 278, 508, 152], ['VariantRegistry', -180, 612, 152]],
+  frameworks: [['IBoardRenderer', -1120, -196, 152], ['HexBoardRenderer', -1106, -290, 152]],
+};
+/** The arrows between those classes; `up` and `down` leave through the top or the bottom of the box. */
+const JOINED = [
+  ['Board', 'ITopology'], ['LineClearRule', 'Board', 'up'], ['SlideMergeRule', 'Board', 'up'],
+  ['SeededPieceSource', 'IPieceSource'], ['SeededPieceSource', 'IRandomSource'],
+  ['GameEngine', 'GamePhase'], ['GameStopwatch', 'IClock'],
+  ['SessionManager', 'IPlayableSession'], ['GameSession', 'IPlayableSession'],
+  ['GameScreen', 'IBoardRenderer', 'up'], ['HexBoardRenderer', 'IBoardRenderer', 'down'],
 ];
-/** The generic engine, in rows: [class, x] … and the height of the row. */
-const ENGINE = [
-  [['ITopology', -95], ['Board', 95], -272],
-  [['IScoringPolicy', -190], ['IPieceSource', 0], ['IProgressModel', 190], -180],
-  [['IGameRules', -190], ['GameEngine', 0], ['IGameFactory', 190], -84],
-  [['GamePhase', -190], ['IRandomSource', 0], ['IClock', 190], 170],
-  [['LineClearRule', -95], ['SlideMergeRule', 95], 262],
-];
-/** Where the cards with the classes of each variant sit: in the domain and in the adapters ring. */
-const VARIANT_Y = { domain: 44, adapters: 728 };
-/** The ports every variant implements, on the border at the bottom, next to the adapters of each variant. */
-const VARIANT_PORTS = ['IVariantModule', 'IVariantPresenter', 'IStateCodec'];
+/** Several ports every variant implements, in one box: in the domain over and under its classes, and at the border of layer 2. */
+const WIDE = {
+  factory: { layer: 'domain', ports: ['IGameFactory', 'IGameRules'], y: 68, w: 520 },
+  policy: { layer: 'domain', ports: ['IScoringPolicy', 'IProgressModel'], y: 334, w: 430 },
+  adapters: { layer: 'application', ports: ['IVariantModule', 'IVariantPresenter', 'IStateCodec'], y: 730, w: 660 },
+};
+/** Where the cards with the classes of each variant sit: their top, in the domain and in the adapters ring. */
+const VARIANT_Y = { domain: 128, adapters: 812 };
 
 /**
  * The four concentric layers with the domain in the center, their main classes, the ports between
@@ -239,73 +259,97 @@ export function layersFigure(classes, { title = 'HexaBlock Suite — Clean Archi
     const h = heightOf(lines) + 12;
     add({ type: 'box', id: name, x: cx + x - w / 2, y: cy + y - h / 2, w, h, rx: c.port ? 20 : 5, fill: c.port ? PORT_FILL[c.layer] : st.fill, stroke: st.stroke, strokeWidth: c.port ? 3 : 1.6, lines });
   };
-  // An arrow of a row: from the side of a box to the facing side of the next one inward.
+  const related = (from, to) => {
+    const relation = ((byName.get(from) || {}).relations || []).find((r) => r.target === to);
+    if (!relation) errors.push(`layers diagram: the model has no relation from ${from} to ${to}`);
+    return relation;
+  };
+  const arrow = (from, to, type, points) => {
+    const realizes = type === 'realization';
+    items.push({ type: 'arrow', from, to, color: RELATION_COLOR.strong, dashed: realizes, head: realizes ? 'triangle' : 'open', width: 2, points });
+  };
+  // An arrow from the side of a box to the facing side of another one.
   const join = (from, to, spread = 0) => {
     const a = boxes.get(from);
     const b = boxes.get(to);
-    const relation = ((byName.get(from) || {}).relations || []).find((r) => r.target === to);
     if (!a || !b) return;
-    if (!relation) {
-      errors.push(`layers diagram: the model has no relation from ${from} to ${to}`);
-      return;
-    }
+    const relation = related(from, to);
+    if (!relation) return;
     const inward = a.x < b.x;
-    const realizes = relation.type === 'realization';
-    items.push({
-      type: 'arrow', from, to, color: RELATION_COLOR.strong, dashed: realizes, head: realizes ? 'triangle' : 'open', width: 2,
-      points: [{ x: inward ? a.x + a.w : a.x, y: a.y + a.h / 2 + spread }, { x: inward ? b.x : b.x + b.w, y: b.y + b.h / 2 }],
-    });
+    arrow(from, to, relation.type, [{ x: inward ? a.x + a.w : a.x, y: a.y + a.h / 2 + spread }, { x: inward ? b.x : b.x + b.w, y: b.y + b.h / 2 }]);
+  };
+  // A vertical arrow, in the middle of the width two boxes share.
+  const joinUpright = (from, to, way, type = undefined) => {
+    const a = boxes.get(from);
+    const b = boxes.get(to);
+    if (!a || !b) return;
+    const kind = type || (related(from, to) || {}).type;
+    if (!kind) return;
+    const x = (Math.max(a.x, b.x) + Math.min(a.x + a.w, b.x + b.w)) / 2;
+    arrow(from, to, kind, [{ x, y: way === 'up' ? a.y : a.y + a.h }, { x, y: way === 'up' ? b.y + b.h : b.y }]);
   };
   const onCircle = (r, y) => Math.sqrt(r * r - y * y);
   for (const [rows, sign] of [[LEFT, -1], [RIGHT, 1]]) {
-    for (const { y, framework, adapter, ports } of rows) {
+    for (const { y, framework, adapter, ports, client } of rows) {
       if (framework) classBox(framework, sign * onCircle(ON.frameworks, y), y, 'frameworks');
       if (adapter) classBox(adapter, sign * onCircle(ON.adapters, y), y, 'adapters');
       if (framework && adapter) join(framework, adapter);
       ports.forEach((p, i) => {
         const at = i - (ports.length - 1) / 2;
-        classBox(p, sign * onCircle(ON.ports, y + at * PORT_STEP), y + at * PORT_STEP, 'application');
+        const portY = y + at * PORT_STEP;
+        const portX = onCircle(ON.ports, portY);
+        classBox(p, sign * portX, portY, 'application');
         join(adapter || framework, p, at * 20);
+        const inside = client || (sign < 0 ? p.slice(1) : undefined);
+        if (!inside) return;
+        classBox(inside, sign * (portX - INSIDE), portY, 'application');
+        join(inside, p);
       });
     }
   }
+  for (const [layer, list] of Object.entries(PLACED)) for (const [name, x, y, w] of list) classBox(name, x, y, layer, { w, size: name === 'GameEngine' ? 27 : NAME });
+  for (const [from, to, way] of JOINED) (way ? joinUpright(from, to, way) : join(from, to));
   classBox('CompositionRoot', 0, ON.frameworks, 'frameworks', { w: 220 });
-  classBox('HexBoardRenderer', -onCircle(ON.frameworks, 570), 570, 'frameworks');
-  AROUND.forEach((name, i) => {
-    const a = ((114 + (i * 312) / (AROUND.length - 1)) * Math.PI) / 180;
-    classBox(name, ON.application * Math.cos(a), -ON.application * Math.sin(a), 'application');
-  });
-  for (const row of ENGINE) {
-    const y = row[row.length - 1];
-    for (const [name, x] of row.slice(0, -1)) classBox(name, x, y, 'domain', name === 'GameEngine' ? { w: 190, size: 27 } : { w: 176 });
-  }
 
-  // The variants: their factory, rules and state in the center; their adapters at the bottom.
+  // The ports every variant implements, and the classes of each variant that do it.
+  for (const [id, { layer, ports, y, w }] of Object.entries(WIDE)) {
+    for (const p of ports) if ((byName.get(p) || {}).kind !== 'interface') errors.push(`layers diagram: ${p} is not an interface`);
+    const isPort = ports.every((p) => (byName.get(p) || {}).port);
+    const st = STYLE[layer];
+    const keyword = `${isPort ? `${PORT_MARK.output} ` : ''}«interface»`;
+    const h = 60;
+    add({
+      type: 'box', id, x: cx - w / 2, y: cy + y - h / 2, w, h, rx: isPort ? 20 : 5, fill: isPort ? PORT_FILL[layer] : st.fill, stroke: st.stroke, strokeWidth: isPort ? 3 : 1.6,
+      lines: [{ text: keyword, size: 15, fill: st.text }, { text: ports.join('   ·   '), size: NAME, bold: true }],
+    });
+  }
   const variants = [...new Set(classes.map((c) => c.scope))].filter((v) => v !== 'generic');
   const card = (id, heading, names, x, y, w, layer, size) => {
     const st = STYLE[layer];
     const lines = [{ text: heading, size: size + 3, bold: true, fill: st.text }, ...names.map((text) => ({ text, size }))];
-    const h = heightOf(lines) + 16;
+    const h = heightOf(lines) + 14;
     add({ type: 'box', id, x: cx + x - w / 2, y: cy + y, w, h, rx: 5, fill: st.fill, stroke: st.stroke, strokeWidth: 1.6, lines });
   };
   const realizers = (scope, ports) => ports.flatMap((p) => classes.filter((c) => c.scope === scope && (c.relations || []).some((r) => r.type === 'realization' && r.target === p)).map((c) => c.name));
   variants.forEach((v, i) => {
     const at = i - (variants.length - 1) / 2;
     const state = classes.filter((c) => c.scope === v && c.layer === 'domain' && c.name.endsWith('State')).map((c) => c.name);
-    card(`domain:${v}`, scopeName(v), [...realizers(v, ['IGameFactory', 'IGameRules']), ...state], at * 176, VARIANT_Y.domain - 40, 168, 'domain', 18);
-    card(`adapters:${v}`, scopeName(v), realizers(v, VARIANT_PORTS), at * 208, VARIANT_Y.adapters, 198, 'adapters', 19);
+    const names = { factory: realizers(v, WIDE.factory.ports), policy: realizers(v, WIDE.policy.ports), adapters: realizers(v, WIDE.adapters.ports) };
+    const [inDomain, inAdapters] = [`domain:${v}`, `adapters:${v}`];
+    card(inDomain, scopeName(v), [...names.factory, ...state, ...names.policy], at * 173, VARIANT_Y.domain, 165, 'domain', 17);
+    card(inAdapters, scopeName(v), names.adapters, at * 208, VARIANT_Y.adapters, 198, 'adapters', 19);
+    if (names.factory.length) joinUpright(inDomain, 'factory', 'up', 'realization');
+    if (names.policy.length) joinUpright(inDomain, 'policy', 'down', 'realization');
+    if (names.adapters.length) joinUpright(inAdapters, 'adapters', 'up', 'realization');
+    // The composition root creates the module of each variant.
+    const module = realizers(v, ['IVariantModule'])[0];
+    const [root, target] = [boxes.get('CompositionRoot'), boxes.get(inAdapters)];
+    if (root && module && related('CompositionRoot', module)) arrow('CompositionRoot', inAdapters, 'association', [{ x: cx + at * 50, y: root.y }, { x: target.x + target.w / 2, y: target.y + target.h }]);
   });
-  for (const p of VARIANT_PORTS) if (!(byName.get(p) || {}).port) errors.push(`layers diagram: ${p} is not a port`);
-  const wide = {
-    type: 'box', id: 'variant ports', x: cx - 330, y: cy + ON.ports - 30, w: 660, h: 60, rx: 20, fill: PORT_FILL.application, stroke: STYLE.application.stroke, strokeWidth: 3,
-    lines: [{ text: `${PORT_MARK.output} «interface»`, size: 15, fill: STYLE.application.text }, { text: VARIANT_PORTS.join('   ·   '), size: NAME, bold: true }],
-  };
-  add(wide);
-
-  for (const v of variants) {
-    const a = boxes.get(`adapters:${v}`);
-    const x = Math.min(Math.max(a.x + a.w / 2, wide.x + 40), wide.x + wide.w - 40);
-    items.push({ type: 'arrow', from: a.id, to: wide.id, points: [{ x, y: a.y }, { x, y: wide.y + wide.h }], color: RELATION_COLOR.strong, dashed: true, head: 'triangle', width: 2 });
+  // The callers of those ports: the engine, the registry of the variants and the session of a game.
+  for (const [from, id, to] of [['GameEngine', 'factory', 'IGameRules'], ['VariantRegistry', 'adapters', 'IVariantModule'], ['GameSession', 'adapters', 'IVariantPresenter']]) {
+    const relation = boxes.has(from) && related(from, to);
+    if (relation) joinUpright(from, id, 'down', relation.type);
   }
 
   // Ring titles and the Dependency Rule, one above the other at the top of each ring.
@@ -339,13 +383,14 @@ export function layersFigure(classes, { title = 'HexaBlock Suite — Clean Archi
     items.push({ type: 'arrow', points: [{ x, y: legendY + 60 }, { x: x + 62, y: legendY + 60 }], color, head, dashed, width: w });
     text(x + 76, legendY + 67, label, 21);
   };
-  legendArrow(column[1], 'triangle', true, RELATION_COLOR.strong, 2, 'implements the port');
+  legendArrow(column[1], 'triangle', true, RELATION_COLOR.strong, 2, 'implements the interface');
   legendArrow(column[2], 'open', false, RELATION_COLOR.strong, 2, 'uses (association)');
   legendArrow(column[3], 'filled', false, '#B3261E', 7, 'Dependency Rule: source code points to the center');
-  text(margin, legendY + 112, 'The main classes of each layer, from docs/diagrams/class-model.json. Each port shows its main client or adapter; CompositionRoot creates every object.', 19, { fill: '#555555' });
+  text(margin, legendY + 112, 'The main classes of each layer, from docs/diagrams/class-model.json. A box with several ports is joined to the classes that implement or call one of them. CompositionRoot creates every object.', 19, { fill: '#555555' });
   const fig = { width: Math.ceil(width), height: Math.ceil(legendY + 132), items, errors };
   for (const h of arrowsThroughBoxes(fig)) errors.push(`layers diagram: the arrow ${h.arrow} crosses ${h.box}`);
   for (const h of overlappingBoxes(fig)) errors.push(`layers diagram: ${h[0]} covers ${h[1]}`);
+  for (const id of boxesWithoutLine(fig)) errors.push(`layers diagram: ${id} has no line`);
   return fig;
 }
 

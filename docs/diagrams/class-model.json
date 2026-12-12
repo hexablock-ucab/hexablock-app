@@ -1,7 +1,7 @@
 {
   "$schema": "class-model.schema (described in docs/diagrams/README.md)",
   "title": "HexaBlock Suite class model (D7)",
-  "sourceOfTruth": "This file. The three diagrams in docs/diagrams (SVG, PNG and .drawio), docs/diagrams/class-explorer.html and the generated sections of docs/domain-model.md are generated from it by tool/class-model/generate.mjs; its --check mode also enforces the rules below.",
+  "sourceOfTruth": "This file. The three diagrams in docs/diagrams (SVG, PNG and .drawio) and the generated sections of docs/domain-model.md are generated from it by tool/class-model/generate.mjs; its --check mode also enforces the rules below.",
   "conventions": {
     "attributes": "Every attribute is private (-). There is no {readOnly} and no derived attribute (/x): a value computed from others is a query.",
     "queries": "A value another class needs (a screen, a mapper, a use case) is read through a query operation named after what the reader needs, only where some class of the model reads it: score() : int, isSolved() : bool. In Dart it is a getter. There are no mechanical getX() or setX(). The originator reads its snapshot through package (~) queries, the wide interface of GoF Memento.",

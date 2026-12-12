@@ -40,6 +40,9 @@ The decisions on UML notation taken after the first review replace parts of S1, 
 - **S4:** the generator fails when a line crosses a box or a label covers one.
 - **S6:** the rings show the main classes by name, with stereotype, and each port with its main client or adapter.
 - **S7:** every extension point has a number, and each variant lists the class that fills it; a test compares the points with `docs/EXTENSIBILITY.md`.
+- **S8:** withdrawn. The explorer is not delivered: assignment §4 asks for one high-resolution image and one editable source per diagram.
+- **S10** (C-11b): every box of the layers diagram has at least one line, and the generator fails when one has none.
+- **S11** (C-11a): the PNG of the class diagram weighs less than 5 MB and its text can be read at 100 %.
 
 ## Allowed edit surfaces
 
@@ -87,7 +90,9 @@ Evidence of the revision (2026-12-11, model of 254 classes):
 | S4 | `--check`: 0 lines through boxes, 0 labels over boxes; 1,467 crossings (1,999 with the first version on the same model); test `should_report_a_line_through_a_box_when_a_class_sits_on_its_way` | Pass |
 | S6 | tests `should_draw_rings_ports_and_tests_without_crossing_a_box_when_building_the_layers_diagram`, `should_report_an_error_when_the_layers_diagram_names_a_class_the_model_does_not_have` | Pass |
 | S7 | tests `should_number_every_extension_point_around_the_engine_when_building_the_extensibility_diagram`, `should_name_every_extension_point_of_the_diagram_when_reading_the_extensibility_guide` | Pass |
-| S8 | opened in a browser: selecting `GameEngine` highlights its 9 lines whole and 10 classes; hiding a layer and the neighbors view lay out again; no console error | Pass |
+| S8 | withdrawn; the explorer and its template are removed | — |
+| S10 | tests `should_report_a_box_when_no_line_of_the_figure_starts_or_ends_in_it`, `should_report_an_error_when_a_class_of_the_layers_diagram_loses_its_only_line`; `--check` passes | Pass |
+| S11 | 2.4 MB (8.0 MB before) at the same 12,561 × 13,090 pixels; no channel of a pixel moves more than 46 of 255, and 0.01 % move more than 16; zones read at 100 % | Pass |
 
 ## Open questions
 
@@ -108,3 +113,5 @@ Review and merge the pull request.
 - 2026-12-01 — `odd-verify`: S1–S9 Pass, no blockers. Evidence: `--check` deterministic over three runs; all 299 classes in the SVG; of 483 relations, 393 drawn and 90 shown as attributes (none hidden otherwise); 0 lines pointing down between bands; 1,111 crossings reproduced; draw.io files well-formed with 0 duplicate or dangling ids; class-model.json unchanged versus `origin/main`. Its limits: no browser (S8 covered by the headless Brave run above) and draw.io not opened (S5). Note: `tool/check-test-names.mjs` checks Dart tests only, so the tool tests' names were checked by hand.
 - 2026-12-11 — Eduard (prompt): "El PR #31 (feat/diagram-renderer, ELK) ya trae el diagrama de capas. Ali pidió cambios: sus diagramas siguen sobre el modelo viejo de main, hay conflicto con los .puml y falta completar AI_USAGE.md. Haz merge de origin/main (sin rebase), regenera con el class-model.json actual y revisa sus comentarios antes de empezar."
 - 2026-12-11 — Claude: merged `origin/main`; the `.puml` views stay removed; the rules of `modelViolations` from `main` are kept as they are. `explorer-preview.png`, a screenshot made by hand that no check could keep true, is removed; the README links the explorer.
+- 2026-12-11 — Eduard (decision, relayed by the orchestration session): "el entregable es mínimo y profesional": per diagram, one high-resolution image and one editable source. Remove the old partial views and the explorer with its template; confirm that no class holds only attributes, no interface has attributes and there is no `{readOnly}` or `[0..1]`; no box of the layers diagram without a line, with an automatic check; the PNG of the class diagram under about 5 MB and readable at 100 %.
+- 2026-12-11 — Claude: the partial views were already gone. The model has no class with only attributes, no interface with attributes, no `{readOnly}` and no `[0..1]` (rules of `modelViolations`). The layers diagram had about 30 boxes without a line; it is laid out again, with each use case next to its port. ELK stays in `tool/class-model/vendor/`: it lays out the class diagram, and the CI runs `--check` without `npm install`.

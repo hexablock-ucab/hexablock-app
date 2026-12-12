@@ -28,7 +28,7 @@ The team cites every source of code, algorithms, assets and tools that it did no
 | [actions/upload-artifact](https://github.com/actions/upload-artifact) | MIT | Publishes the unsigned IPA |
 | [wagoid/commitlint-github-action](https://github.com/wagoid/commitlint-github-action) | MIT | Checks commit messages in CI |
 | [amannn/action-semantic-pull-request](https://github.com/amannn/action-semantic-pull-request) | MIT | Checks pull request titles in CI |
-| [elkjs](https://github.com/kieler/elkjs) 0.12.2 (Eclipse Layout Kernel), Kiel University and contributors | EPL-2.0 (the file is kept unchanged in `tool/class-model/vendor/elk.bundled.js`) | Lays out the diagrams in `docs/diagrams/`; embedded in `class-explorer.html` so it opens offline |
+| [elkjs](https://github.com/kieler/elkjs) 0.12.2 (Eclipse Layout Kernel), Kiel University and contributors | EPL-2.0 (the file is kept unchanged in `tool/class-model/vendor/elk.bundled.js`) | Lays out the diagrams in `docs/diagrams/` |
 | [resvg-js](https://github.com/thx/resvg-js) 2.6 | MPL-2.0 | Renders the SVG diagrams to PNG (development dependency) |
 | [draw.io](https://www.drawio.com) (diagrams.net), JGraph | Apache-2.0 (the tool only; the files are ours) | Opens and edits the `.drawio` sources in `docs/diagrams/` |
 
