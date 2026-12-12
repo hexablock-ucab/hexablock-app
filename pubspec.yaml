@@ -11,6 +11,7 @@ workspace:
   - packages/hexablock_application
   - packages/hexablock_adapters
   - app
+  - tool/model_check
 
 dev_dependencies:
   # Lint set included by the shared analysis_options.yaml.
