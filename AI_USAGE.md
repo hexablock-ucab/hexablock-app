@@ -968,6 +968,35 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** `dart format`, `flutter analyze --fatal-infos`, the checks of `tool/` and the whole test suite before each commit, on Flutter 3.47.8; fixed captures of the same boards in the app and the prototype at 390 × 844 and 360 × 640.
 - **Lessons:** Saving a game with the prototype's own board and opening it in the app made fair comparisons cheap. One list of moments per motion serves the effects, the vibration and, later, the sound.
 
+### 2026-12-12 — Ónix UI Block E, steps 18 and 16: sound and the idle hint ([odd/tasks/0034-onix-block-e.md](odd/tasks/0034-onix-block-e.md))
+
+- **Author:** Eduard Velasco, through an orchestrating Claude Code session
+- **Tool / model:** Claude Code — Claude Opus 5.5
+- **Task:** Block E of §15 on `feat/onix-e`, from `feat/onix-d`: the sounds and the music of the prototype, and FR-70 with the idle hint.
+- **Prompt (verbatim, Spanish):**
+  > Background: HexaBlock app (Flutter) se entrega el lunes 14-12-2026. Valentina Maza dejó el bloque D de la interfaz Ónix (PR #59, rama feat/onix-d) hecho hasta el paso 13 y con el paso 14 empezado y sin probar en la rama wip/onix-d-step-14. Eduard Velasco (admin) pide terminar D y luego hacer el bloque E (prompt 6). Eduard no estará disponible durante horas: no te detengas a pedir aprobación; decide con la especificación y deja dudas escritas en el PR y la tarea ODD.
+  > >
+  > > Task: Lee C:\Users\Usuario\.claude\CLAUDE.md, el AGENTS.md del repo, C:\Users\Usuario\Documents\Proyectos\hexablock\hexablock-workspace\prompts\2026-12-10\UI-onix.md (seccion 'Prompt': las reglas de fidelidad al prototipo son obligatorias), C:\Users\Usuario\Documents\Proyectos\hexablock\hexablock-workspace\design\ESPECIFICACION-IMPLEMENTACION.md entera, el prototipo C:\Users\Usuario\Documents\Proyectos\hexablock\hexablock-workspace\design\2026-12-08-direcciones\claude\ronda-2.html y odd/tasks/0033-onix-block-d.md de la rama feat/onix-d (con su lista de diferencias pendientes).
+  > >
+  > > PARTE 1, terminar el BLOQUE D. Estas en un worktree propio de hexablock-app: no cambies la rama del checkout principal. Haz `git fetch origin`; revisa feat/onix-d y wip/onix-d-step-14 (el wip trae el paso 14 empezado y sin probar). Trabaja sobre feat/onix-d: integra el wip (cherry-pick o merge), haz que el paso 14 funcione y tenga pruebas, y completa los pasos 14 (hojas: pausa, como jugar, resultados al ganar/perder con estrellas escalonadas y puntos que cuentan, aviso), 15 (capa de efectos: particulas, orbes, '+N', rotulos como 'Combo x2'), 17 (movimiento reducido), 19 (haptica) y 20 (simbolos), mas lo que la tarea ODD marca pendiente y las diferencias que listo Valentina: comparar a 360 (no solo 390), Fit deshacer/rehacer con movimiento en linea recta, Merge anillo de fusiones de 256 o mas, y la BANDEJA de Hexa Sort: tres pilas sueltas sobre una bandeja redondeada, sin tarjetas de Material y del tamano de las piezas del tablero, como en el prototipo (6.4); idem bandejas de los demas juegos. Cada paso: commit rojo test(...) primero, un commit por paso, push a origin feat/onix-d tras cada paso (git push origin HEAD:feat/onix-d; si no es avance rapido, reconcilia con cuidado, nunca force push). Antes de cada push: flutter analyze --fatal-infos, dart format, pruebas y chequeos de tool/ (entorno Docker hb-flutter si es el del repo, como en la tarea 0033). Al cerrar D: marca T0 a T11 en la tarea ODD, actualiza el cuerpo del PR #59 (gh pr edit) con capturas lado a lado a 390 y 360 y la lista honesta de diferencias restantes, entrada de AI_USAGE.md con el prompt copiado tal cual.
+  > >
+  > > PARTE 2, BLOQUE E (pasos 18 y 16) solo cuando D este completo y su CI en verde: rama feat/onix-e desde origin/feat/onix-d (worktree propio), mismas reglas del prompt UI-onix.md con letra E y pasos 18 (sonido: recetas, archivos, AudioManager, creditos) y 16 (FR-70 en los dos requirements.md = tambien en hexablock-api, par de PR, y la pista a los 6 s); tarea ODD siguiente numero libre; PR en borrador con base feat/onix-d. Para FR-70 en la api usa un worktree aparte de hexablock-api desde origin/main y abre PR sin fusionar, con el mismo slug.
+  > >
+  > > REGLAS DURAS: git add con rutas concretas (nunca -A); nunca --no-verify ni LEFTHOOK_EXCLUDE ni debilitar CI/hooks/pruebas; no fuerces push; no apruebes ni fusiones ningun PR; no envies mensajes; no toques otras ramas ni otras sesiones. Si hay un fallo de red o de cupo, reintenta con espera y deja el estado en la tarea ODD y el PR. Resumen final corto: pasos hechos, diferencias, PRs y CI.
+  >
+  > Follow-up (Spanish): «Decisión del usuario: deja las comparaciones cuadro por cuadro de las animaciones (no compiles en cámara lenta ni captures secuencias). Se mantienen las pruebas de tiempos y curvas y las capturas fijas a 390 y 360 contra el prototipo; las animaciones las revisará el usuario jugando en el teléfono. Anótalo en el documento de la tarea y en las diferencias pendientes del PR.»
+- **Result:** A red test before each behavior change, then the implementation:
+  - Step 18: a script writes 91 files from the prototype's recipes; `GameSounds` and the vibration listen to the same moments (Observer); effects in low latency with up to three voices; one music loop that stops while the app is hidden.
+  - Step 16: FR-70 in the two catalogs; `HintMotion`, `HintPlan` and `IdleHint` show a valid first move after 6 seconds in the four games, with no condition on the variant.
+  - The web preview serves parts of a file, without which a browser did not play most sounds.
+- **What the team changed:** pending the review of the PR and the play test on a phone.
+- **Errors and corrections:**
+  - The first design stopped the audio from listening to the session and would have lost the Observer of the assignment; `IMomentListener` keeps it.
+  - The first full run of the tests was of another worktree; it was repeated in the right one before the commit.
+  - A duration literal and three test names broke the repository's rules; the checks of `tool/` found them before the commit.
+- **Verification:** format, analyze and the checks of `tool/` clean; engine 337, application 113, adapters 132 and app 215 tests green, with 3 golden tests that differ only on Windows; fixed captures against the prototype at 390 and 360.
+- **Lessons:** Playing the real build found what no unit test could: the files were right, and the server that delivers them was not.
+
 ### 2026-12-10 — Hexa Sort offers three stacks in a generic tray ([odd/tasks/0031-sort-three-stacks.md](odd/tasks/0031-sort-three-stacks.md))
 
 - **Author:** Valentina Maza
