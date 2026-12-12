@@ -3437,6 +3437,15 @@
           "static": false,
           "abstract": true,
           "kind": "query"
+        },
+        {
+          "name": "isRunning",
+          "parameters": [],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -3592,6 +3601,15 @@
           "name": "elapsedSeconds",
           "parameters": [],
           "returns": "int",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "isTimeRunning",
+          "parameters": [],
+          "returns": "bool",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -4649,6 +4667,15 @@
           "name": "elapsedSeconds",
           "parameters": [],
           "returns": "int",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "isRunning",
+          "parameters": [],
+          "returns": "bool",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -18388,6 +18415,12 @@
           "type": "int",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "isTimeRunning",
+          "type": "bool",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -18449,6 +18482,10 @@
             {
               "name": "traySlots",
               "type": "int"
+            },
+            {
+              "name": "isTimeRunning",
+              "type": "bool"
             }
           ],
           "returns": null,
@@ -18551,6 +18588,15 @@
           "name": "elapsedSeconds",
           "parameters": [],
           "returns": "int",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "isTimeRunning",
+          "parameters": [],
+          "returns": "bool",
           "visibility": "public",
           "static": false,
           "abstract": false,

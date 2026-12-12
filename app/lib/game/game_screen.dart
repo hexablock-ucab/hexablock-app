@@ -28,6 +28,7 @@ import 'game_hud.dart';
 import 'game_stage.dart';
 import 'held_figures.dart';
 import 'hint_plan.dart';
+import 'hud_clock.dart';
 import 'idle_hint.dart';
 import 'line_clear.dart';
 import 'merge_slide.dart';
@@ -405,11 +406,9 @@ class _GameScreenState extends State<GameScreen>
   ({String text, String? sub})? _label;
   String _hoverKey = '';
   Timer? _ticker;
-  final Stopwatch _displayClock = Stopwatch();
+  final HudClock _clock = HudClock();
   int? _selectedSlot;
   int? _levelNumber;
-  int _baseSeconds = 0;
-  int _shownSeconds = 0;
   bool _pauseMenuOpen = false;
   bool _backgroundPaused = false;
 
@@ -490,11 +489,7 @@ class _GameScreenState extends State<GameScreen>
       return;
     }
     _syncLevelNumber();
-    _baseSeconds = widget.viewModel.view?.elapsedSeconds ?? 0;
-    _shownSeconds = _baseSeconds;
-    _displayClock
-      ..reset()
-      ..start();
+    _clock.open(widget.viewModel.view);
     _ticker ??= Timer.periodic(OnixMotion.clockTick, (_) => _tick());
     setState(() => _selectedSlot = null);
     unawaited(_stageController.forward());
@@ -581,17 +576,8 @@ class _GameScreenState extends State<GameScreen>
   }
 
   void _tick() {
-    final view = widget.viewModel.view;
-    if (view == null || view.phase != PhaseKind.playing) {
-      _displayClock.stop();
-      return;
-    }
-    final seconds = math.max(
-      view.elapsedSeconds,
-      _baseSeconds + _displayClock.elapsed.inSeconds,
-    );
-    if (seconds != _shownSeconds) {
-      setState(() => _shownSeconds = seconds);
+    if (_clock.isRunning) {
+      setState(() {});
     }
   }
 
@@ -599,7 +585,6 @@ class _GameScreenState extends State<GameScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _ticker?.cancel();
-    _displayClock.stop();
     _returnController.dispose();
     _liftController.dispose();
     _hoverController.dispose();
@@ -640,23 +625,7 @@ class _GameScreenState extends State<GameScreen>
     }
     final view = widget.viewModel.view;
     if (view != null) {
-      if (view.phase == PhaseKind.playing) {
-        if (!_displayClock.isRunning) {
-          _displayClock.start();
-        }
-      } else {
-        _baseSeconds = math.max(
-          view.elapsedSeconds,
-          _baseSeconds + _displayClock.elapsed.inSeconds,
-        );
-        _displayClock
-          ..stop()
-          ..reset();
-      }
-      if (view.elapsedSeconds > _shownSeconds) {
-        _baseSeconds = math.max(_baseSeconds, view.elapsedSeconds);
-        _shownSeconds = view.elapsedSeconds;
-      }
+      _clock.follow(view);
     }
     setState(() {});
   }
@@ -727,11 +696,7 @@ class _GameScreenState extends State<GameScreen>
       _feel(GameMoment.lost);
     }
     // Claimed now, so a second call while it dims does not open it twice.
-    _ending = (
-      summary: summary,
-      result: result,
-      seconds: math.max(_shownSeconds, view.elapsedSeconds),
-    );
+    _ending = (summary: summary, result: result, seconds: _clock.seconds);
     if (MediaQuery.disableAnimationsOf(context)) {
       _dimController.value = lost ? 1 : 0;
     } else if (lost) {
@@ -774,14 +739,8 @@ class _GameScreenState extends State<GameScreen>
     }
     _closeEnding();
     _clearMotion();
-    _baseSeconds = 0;
-    _displayClock
-      ..reset()
-      ..start();
-    setState(() {
-      _selectedSlot = null;
-      _shownSeconds = 0;
-    });
+    _clock.open(widget.viewModel.view);
+    setState(() => _selectedSlot = null);
   }
 
   Future<void> _playNextLevel() async {
@@ -793,14 +752,8 @@ class _GameScreenState extends State<GameScreen>
     _closeEnding();
     _clearMotion();
     _syncLevelNumber();
-    _baseSeconds = 0;
-    _displayClock
-      ..reset()
-      ..start();
-    setState(() {
-      _selectedSlot = null;
-      _shownSeconds = 0;
-    });
+    _clock.open(widget.viewModel.view);
+    setState(() => _selectedSlot = null);
   }
 
   Future<void> _leaveAndPop() async {
@@ -2077,7 +2030,7 @@ class _GameScreenState extends State<GameScreen>
           figures: _figures.over(view.stats),
           rollTime: _rollTime,
           valueKeys: _figureKeys,
-          seconds: math.max(_shownSeconds, view.elapsedSeconds),
+          seconds: _clock.seconds,
           best: widget.best,
         ),
       ],

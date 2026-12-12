@@ -40,6 +40,7 @@ class SessionView {
     this._offersRedo = false,
     this._summary,
     int? traySlots,
+    this._isTimeRunning = false,
   }) : _board = board,
        _tray = List.unmodifiable(tray),
        _stats = List.unmodifiable(stats),
@@ -66,6 +67,7 @@ class SessionView {
   final bool _offersRedo;
   final ResultSummary? _summary;
   final int _traySlots;
+  final bool _isTimeRunning;
 
   /// The board.
   BoardView get board => _board;
@@ -104,6 +106,10 @@ class SessionView {
 
   /// The seconds of a timed game.
   int get elapsedSeconds => _elapsedSeconds;
+
+  /// Whether those seconds count now (FIT-5): the screen goes on counting
+  /// between two views only while they do.
+  bool get isTimeRunning => _isTimeRunning;
 
   /// How the player uses the tray, as the variant decides.
   TrayUse get trayUse => _trayUse;
