@@ -30,16 +30,23 @@ class LinesTestApi {
 
   /// Starts a game from a custom [board] and [pieces] sequence via
   /// [GameAssembler.resumeGame] so rule tests set exact board arrangements.
+  /// The game draws from [catalog], by default the [pieces] themselves.
   factory LinesTestApi.onBoard({
     int radius = 4,
     Map<(int, int), TileColor> occupied = const {},
     List<LinesPiece>? pieces,
+    List<LinesPiece>? catalog,
     int seed = 7,
   }) {
-    final factory = LinesMother.factory(seed: seed, radius: radius);
+    final entries = catalog ?? pieces;
+    final factory = LinesMother.factory(
+      entries: entries,
+      seed: seed,
+      radius: radius,
+    );
     final source = pieces != null
         ? LinesMother.fixedSource(pieces)
-        : LinesMother.seededSource(seed: seed);
+        : LinesMother.seededSource(seed: seed, entries: entries);
     final initial = LinesState.start(
       LinesMother.board(radius: radius, occupied: occupied),
       source,
@@ -55,6 +62,50 @@ class LinesTestApi {
   final RecordingListener<LinesState> _listener = RecordingListener();
 
   HexaLinesEngine get _engine => _assembled.engine;
+
+  /// Starts on a board of seven cells where only the middle one is empty.
+  factory LinesTestApi.withOneEmptyCell({
+    List<LinesPiece>? pieces,
+    List<LinesPiece>? catalog,
+    int seed = 7,
+  }) => LinesTestApi.onBoard(
+    radius: 1,
+    occupied: {
+      for (final cell in const [
+        (1, 0),
+        (0, 1),
+        (-1, 1),
+        (-1, 0),
+        (0, -1),
+        (1, -1),
+      ])
+        cell: TileColor.red,
+    },
+    pieces: pieces,
+    catalog: catalog,
+    seed: seed,
+  );
+
+  /// A crowded board whose empty cells never touch each other, with three
+  /// single pieces on the tray; the next trays come from [catalog].
+  factory LinesTestApi.withOnlySingleCellsFree({
+    required List<LinesPiece> catalog,
+    int seed = 7,
+  }) {
+    final factory = LinesMother.factory(entries: catalog, seed: seed);
+    final single = LinesMother.monomino();
+    return LinesTestApi._(
+      factory,
+      const GameAssembler().resumeGame(
+        factory,
+        LinesMother.rawState(
+          onBoard: LinesMother.crowdedBoard(),
+          withTray: LinesMother.tray([single, single, single]),
+          source: LinesMother.seededSource(seed: seed, entries: catalog),
+        ),
+      ),
+    );
+  }
 
   // Given.
 
@@ -117,6 +168,14 @@ class LinesTestApi {
   /// Color at `[q, r]`, or null when empty.
   TileColor? thenColorAt(int q, int r) =>
       _engine.board.occupied[BoardMother.at(q, r)];
+
+  /// Where the source of the next trays stands (FR-16).
+  int get thenCursor => _engine.state.sourceCursor;
+
+  /// The sizes of the offered pieces, by slot.
+  List<int> get thenOfferedSizes => [
+    for (final piece in _engine.state.offered.values) piece.size,
+  ];
 
   /// Offered tray pieces keyed by slot.
   Map<int, LinesPiece> get thenOffered => _engine.state.offered;

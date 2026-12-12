@@ -88,6 +88,16 @@ abstract final class LinesMother {
     return builder.build();
   }
 
+  /// A board of radius 4 with every third cell empty, so no two empty cells
+  /// touch and only a piece of one cell fits.
+  static Board<TileColor> crowdedBoard() => board(
+    occupied: {
+      for (final cell in board().coordinates)
+        if ((cell.component(0) - cell.component(1)) % 3 != 0)
+          (cell.component(0), cell.component(1)): TileColor.red,
+    },
+  );
+
   /// A [LinesState] built directly with its constructor for invariant tests
   /// and saved-game restoration.
   static LinesState rawState({
