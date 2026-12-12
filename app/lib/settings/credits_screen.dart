@@ -50,6 +50,11 @@ class CreditsScreen extends StatelessWidget {
           ),
           header('creditsAssets'),
           ListTile(
+            title: const Text('Geist'),
+            subtitle: Text(strings.text('creditsGeistBody')),
+            trailing: badge('OFL 1.1'),
+          ),
+          ListTile(
             title: const Text('Interface Sounds'),
             subtitle: Text(strings.text('creditsSoundsBody')),
             trailing: badge('CC0'),
@@ -74,11 +79,14 @@ class CreditsScreen extends StatelessWidget {
             title: Text(strings.text('creditsOpenSource')),
             subtitle: Text(strings.text('creditsOpenSourceBody')),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => showLicensePage(
-              context: context,
-              applicationName: 'HexaBlock',
-              applicationVersion: appVersion,
-            ),
+            onTap: () {
+              registerAppLicenses();
+              showLicensePage(
+                context: context,
+                applicationName: 'HexaBlock',
+                applicationVersion: appVersion,
+              );
+            },
           ),
           const SizedBox(height: 16),
           Text(

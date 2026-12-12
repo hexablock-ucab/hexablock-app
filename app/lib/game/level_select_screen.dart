@@ -243,7 +243,7 @@ class _LevelHex extends StatelessWidget {
                         Text(
                           '${summary.number}',
                           style: theme.textTheme.headlineMedium?.copyWith(
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                         if (summary.hasSavedGame)

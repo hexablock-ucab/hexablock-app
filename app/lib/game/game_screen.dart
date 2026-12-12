@@ -13,6 +13,8 @@ import '../l10n/app_strings.dart';
 import '../rendering/board_palette.dart';
 import '../rendering/board_renderer.dart';
 import '../screen_keys.dart';
+import '../theme/onix_motion.dart';
+import '../theme/onix_type.dart';
 import 'dragged_piece.dart';
 
 /// The unified game screen for every registered variant (FR-03 to FR-08,
@@ -161,10 +163,7 @@ class _GameScreenState extends State<GameScreen>
     WidgetsBinding.instance.addObserver(this);
     _levelNumber = widget.levelNumber;
     _returnController =
-        AnimationController(
-            vsync: this,
-            duration: const Duration(milliseconds: 180),
-          )
+        AnimationController(vsync: this, duration: OnixMotion.back)
           ..addListener(() {
             if (mounted) {
               setState(() {});
@@ -212,7 +211,7 @@ class _GameScreenState extends State<GameScreen>
     _displayClock
       ..reset()
       ..start();
-    _ticker ??= Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+    _ticker ??= Timer.periodic(OnixMotion.clockTick, (_) => _tick());
     setState(() => _selectedSlot = null);
     final howTo = widget.howTo;
     if (widget.showHowToFirst && howTo != null) {
@@ -877,7 +876,7 @@ class _GameScreenState extends State<GameScreen>
       floatingCenter = activeDrag.currentStackCenter;
     } else if (returning != null) {
       floatingPiece = returning.piece;
-      final t = Curves.easeOutCubic.transform(_returnController.value);
+      final t = OnixMotion.easeOutCubic.transform(_returnController.value);
       floatingCenter = Offset.lerp(
         returning.fromStackCenter,
         returning.toStackCenter,
@@ -1281,8 +1280,13 @@ class _Stat extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(label.toUpperCase(), style: theme.textTheme.labelMedium),
-        Text(value, style: theme.textTheme.headlineSmall),
+        Text(label, style: theme.textTheme.labelMedium),
+        Text(
+          value,
+          style: OnixType.hudFigure.copyWith(
+            color: theme.colorScheme.onSurface,
+          ),
+        ),
       ],
     );
   }
