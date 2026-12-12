@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
@@ -6,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock_adapters/hexablock_adapters.dart';
 import 'package:hexablock_app/app_info.dart';
 import 'package:hexablock_app/common/onix/onix_buttons.dart';
+import 'package:hexablock_app/common/onix/onix_toast.dart';
 import 'package:hexablock_app/composition_root.dart';
 import 'package:hexablock_app/game/dragged_piece.dart';
 import 'package:hexablock_app/game/game_screen.dart';
@@ -653,6 +655,90 @@ class AppTestApi {
       await _tester.pumpAndSettle();
     }
   }
+
+  /// The player swipes the board in [direction] and [after] passes.
+  Future<void> _swipe(int direction, Duration after) async {
+    final board = _stage.layout.board;
+    final way = [
+      for (var i = 0; i < 6; i++) Offset.fromDirection(i * math.pi / 3, 40),
+    ].firstWhere((way) => board.directionOf(way) == direction);
+    final gesture = await _tester.startGesture(
+      _tester.getCenter(find.byKey(ScreenKeys.board)),
+    );
+    await gesture.moveBy(way);
+    await gesture.up();
+    await _tester.pump();
+    await _pumpFor(after);
+  }
+
+  // The first direction whose swipe moves the tiles, or does not.
+  int? _directionThat({required bool moves}) {
+    final game = _tester.widget<GameScreen>(find.byType(GameScreen)).viewModel;
+    return [
+      for (var i = 0; i < 6; i++)
+        if (game.swipeMoves(i) == moves) i,
+    ].firstOrNull;
+  }
+
+  /// The player swipes toward where no tile can go and [after] passes.
+  Future<void> whenThePlayerSwipesWhereNothingMovesAnd(Duration after) async {
+    for (var i = 0; i < 30; i++) {
+      final still = _directionThat(moves: false);
+      if (still != null) {
+        return _swipe(still, after);
+      }
+      await _swipe(_directionThat(moves: true)!, Duration.zero);
+      await _tester.pumpAndSettle();
+    }
+    fail('Every swipe moves a tile.');
+  }
+
+  String _tilesBefore = '';
+
+  String get _tiles =>
+      [for (final cell in _gameView.board.cells) cell.label].join(',');
+
+  /// The player swipes and, while the tiles still slide, swipes again.
+  Future<void> whenThePlayerSwipesAgainWhileTheTilesSlide() async {
+    await _swipe(
+      _directionThat(moves: true)!,
+      const Duration(milliseconds: 48),
+    );
+    _tilesBefore = _tiles;
+    await _swipe(
+      _directionThat(moves: true)!,
+      const Duration(milliseconds: 16),
+    );
+  }
+
+  /// The player swipes and, while the tiles still slide, takes it back.
+  Future<void> whenThePlayerUndoesWhileTheTilesSlide() async {
+    _tilesBefore = _tiles;
+    await _swipe(
+      _directionThat(moves: true)!,
+      const Duration(milliseconds: 48),
+    );
+    await _tester.tap(find.byKey(ScreenKeys.undoButton));
+    await _tester.pumpAndSettle();
+  }
+
+  /// The tiles are where they were before the swipe.
+  void thenTheTilesAreBack() => expect(_tiles, _tilesBefore);
+
+  /// The last swipe moved the tiles of the game.
+  void thenTheTilesMovedAgain() => expect(_tiles, isNot(_tilesBefore));
+
+  /// The notice over the board reads [text].
+  void thenTheNoticeReads(String text) => expect(
+    _tester.widget<OnixToast>(find.byKey(ScreenKeys.noticeBanner)).text,
+    text,
+  );
+
+  /// The board is out of its place, shaking.
+  void thenTheBoardShakes() => expect(_stage.painter.shake, isNot(Offset.zero));
+
+  /// The board is in its place.
+  void thenTheBoardIsStill() => expect(_stage.painter.shake, Offset.zero);
 
   /// How many cells tray piece [slot] has.
   int howManyCellsHasTrayPiece(int slot) =>
