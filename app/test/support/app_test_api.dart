@@ -108,6 +108,14 @@ class AppTestApi {
     return this;
   }
 
+  /// The player asked the phone for less motion.
+  AppTestApi givenReducedMotion() {
+    _tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(_tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    return this;
+  }
+
   /// A phone of 360 × 780 dp, the smallest the app supports (NFR-07d).
   AppTestApi givenASmallPhone() {
     _tester.view.physicalSize = const Size(360, 780);
@@ -345,6 +353,14 @@ class AppTestApi {
 
   /// The player pauses the game.
   Future<void> whenThePlayerPauses() => _tap(ScreenKeys.pauseButton);
+
+  /// The player flips the vibration switch of the sheet on top.
+  Future<void> whenThePlayerFlipsTheVibration() =>
+      _tap(ScreenKeys.hapticsSwitch);
+
+  /// The player picks [language] in how to play.
+  Future<void> whenThePlayerReadsHowToPlayIn(Language language) =>
+      _tap(ScreenKeys.howToLanguage(language.name));
 
   /// The player pauses and restarts the game.
   Future<void> whenThePlayerPausesAndRestarts() async {
@@ -620,7 +636,14 @@ class AppTestApi {
 
   /// The player plays the solution written in level [level] of [gameId]:
   /// for each piece, picks it, turns it and drops it where the file says.
-  Future<void> whenThePlayerPlaysTheSolutionOf(String gameId, int level) async {
+  Future<void> whenThePlayerPlaysTheSolutionOf(String gameId, int level) =>
+      _playSolution(gameId, level);
+
+  Future<void> _playSolution(
+    String gameId,
+    int level, {
+    bool settleTheLast = true,
+  }) async {
     final number = level.toString().padLeft(3, '0');
     final text = await _tester.runAsync(
       () => rootBundle.loadString('assets/levels/$gameId/$gameId-$number.json'),
@@ -644,6 +667,7 @@ class AppTestApi {
           piece,
           (placement['at']! as List<Object?>).cast<int>(),
         ),
+        settles: settleTheLast || piece < solution.length - 1,
       );
     }
   }
@@ -661,6 +685,21 @@ class AppTestApi {
       for (final cell in shape)
         [at[0] + cell.component(0), at[1] + cell.component(1)],
     ].firstWhere((tap) => dropAnchor(topology, shape, tap) == origin);
+  }
+
+  /// The player plays the last piece of level 1 of Hexa Fit, whose solution
+  /// is otherwise in place, and [after] passes.
+  Future<void> whenTheLastFitPieceIsPlacedAnd(Duration after) async {
+    await _playSolution('hexa-fit', 1, settleTheLast: false);
+    await _pumpFor(after);
+  }
+
+  // Frames of 16 ms, so the steps chained on each other all run.
+  Future<void> _pumpFor(Duration time) async {
+    const frame = Duration(milliseconds: 16);
+    for (var at = Duration.zero; at < time; at += frame) {
+      await _tester.pump(frame);
+    }
   }
 
   /// The player taps empty cells until the game ends.
@@ -729,7 +768,7 @@ class AppTestApi {
 
   /// Taps the centre of [cell], placed as the game screen fits the board to
   /// the space it gets (the board is centred and scaled to 95 %).
-  Future<void> _tapCell(List<int> cell) async {
+  Future<void> _tapCell(List<int> cell, {bool settles = true}) async {
     final board = _gameView.board;
     final unit = HexBoardRenderer(1, Offset.zero);
     final centres = [for (final c in board.cells) unit.centreOf(c.position)];
@@ -751,7 +790,9 @@ class AppTestApi {
     await _tester.tapAt(
       area.topLeft + HexBoardRenderer(size, origin).centreOf(cell),
     );
-    await _tester.pumpAndSettle();
+    if (settles) {
+      await _tester.pumpAndSettle();
+    }
   }
 
   /// The statistic [labelKey] of the game screen shows [value].
@@ -968,6 +1009,91 @@ class AppTestApi {
   void thenThePauseMenuIsShown() {
     expect(find.byKey(ScreenKeys.pauseMenu), findsOneWidget);
   }
+
+  /// The pause sheet has every option and switch, each at least 48 high.
+  void thenThePauseSheetIsComplete() {
+    for (final key in [
+      ScreenKeys.pauseResume,
+      ScreenKeys.pauseHowToPlay,
+      ScreenKeys.pauseRestart,
+      ScreenKeys.pauseQuit,
+      ScreenKeys.pauseSettings,
+      ScreenKeys.musicSwitch,
+      ScreenKeys.effectsSwitch,
+      ScreenKeys.hapticsSwitch,
+    ]) {
+      expect(
+        _tester.getSize(find.byKey(key)).height,
+        greaterThanOrEqualTo(48),
+        reason: '$key',
+      );
+    }
+  }
+
+  /// The vibration is stored [on] or off.
+  Future<void> thenTheVibrationIsStored({required bool on}) async {
+    expect((await _preferences.load()).hapticsOn, on);
+  }
+
+  /// How to play has three sections in [language], the last one the text of
+  /// [endKey] with [args].
+  void thenHowToPlayReads(
+    Language language, {
+    required List<String> headings,
+    required String endKey,
+    Map<String, Object> args = const {},
+  }) {
+    final strings = AppStrings(language);
+    final sheet = find.byKey(ScreenKeys.howToPlay);
+    for (final text in [
+      for (final key in headings) strings.text(key),
+      strings.text(endKey, args),
+    ]) {
+      expect(
+        find.descendant(of: sheet, matching: find.text(text)),
+        findsOneWidget,
+      );
+    }
+  }
+
+  /// No result is on screen yet: the last move is still playing.
+  void thenNoResultIsShownYet() {
+    expect(find.byKey(ScreenKeys.resultPanel), findsNothing);
+    expect(_gameView.phase, isNot(PhaseKind.playing));
+  }
+
+  /// The result sheet says [titleKey] and [leadKey] and has a row for each
+  /// of [rows], with its value.
+  void thenTheResultReads({
+    required String titleKey,
+    required String leadKey,
+    required Map<String, String> rows,
+    Map<String, Object> leadArgs = const {},
+  }) {
+    const strings = AppStrings(Language.es);
+    final sheet = find.byKey(ScreenKeys.resultPanel);
+    for (final text in [
+      strings.text(titleKey),
+      strings.text(leadKey, leadArgs),
+      for (final MapEntry(key: label, value: value) in rows.entries) ...[
+        strings.text(label),
+        value,
+      ],
+    ]) {
+      expect(
+        find.descendant(of: sheet, matching: find.text(text)),
+        findsWidgets,
+        reason: '$text in ${_textsOf(sheet)}',
+      );
+    }
+  }
+
+  List<String?> _textsOf(Finder parent) => [
+    for (final text in _tester.widgetList<Text>(
+      find.descendant(of: parent, matching: find.byType(Text)),
+    ))
+      text.data,
+  ];
 
   /// The victory panel is shown, with the action that opens the next level.
   void thenTheVictoryPanelIsShown() {

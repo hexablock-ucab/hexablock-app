@@ -23,6 +23,8 @@ void main() {
         Language.en,
         ThemeChoice.light,
         true,
+        {},
+        false,
       );
 
       await repository.save(saved);
