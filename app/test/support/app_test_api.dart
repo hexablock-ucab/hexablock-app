@@ -429,6 +429,10 @@ class AppTestApi {
   /// The player pauses the game.
   Future<void> whenThePlayerPauses() => _tap(ScreenKeys.pauseButton);
 
+  /// The player opens the settings from the pause.
+  Future<void> whenThePlayerOpensTheSettingsOfThePause() =>
+      _tap(ScreenKeys.pauseSettings);
+
   /// The player goes back to the game from the pause.
   Future<void> whenThePlayerContinues() => _tap(ScreenKeys.pauseResume);
 
@@ -1279,6 +1283,12 @@ class AppTestApi {
   /// How to play is closed.
   void thenHowToPlayIsClosed() {
     expect(find.byKey(ScreenKeys.howToPlay), findsNothing);
+  }
+
+  /// The settings are on top, with no pause over them.
+  void thenTheSettingsCoverThePause() {
+    expect(find.byKey(ScreenKeys.settings).hitTestable(), findsOneWidget);
+    expect(find.byKey(ScreenKeys.pauseMenu), findsNothing);
   }
 
   /// The pause menu is open.
