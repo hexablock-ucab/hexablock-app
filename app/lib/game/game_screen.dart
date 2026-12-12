@@ -113,8 +113,9 @@ class GameScreen extends StatefulWidget {
   /// Called after [howTo] opened by itself, so it does not open again.
   final VoidCallback? onHowToShown;
 
-  /// Opens settings from the pause menu when provided.
-  final VoidCallback? onOpenSettings;
+  /// Opens the settings from the pause; ends when they close, so the pause
+  /// comes back after them.
+  final Future<void> Function()? onOpenSettings;
 
   /// The best score stored for this game, for the HUD's best figure.
   final int best;
@@ -659,7 +660,7 @@ class _GameScreenState extends State<GameScreen>
           await _openHowTo(howTo);
         }
       } else {
-        widget.onOpenSettings?.call();
+        await widget.onOpenSettings?.call();
       }
       if (!mounted) {
         _pauseMenuOpen = false;
