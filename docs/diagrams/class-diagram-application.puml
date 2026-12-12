@@ -122,7 +122,7 @@ package "hexablock_application / use_cases" {
   }
   class ContinueGameUseCase << (■,#7E57C2) Use Case >> #ECE2F7 {
     --
-    +ContinueGameUseCase(savedGames : ISavedGameRepository, levels : ILevelRepository, registry : VariantRegistry, sessions : SessionManager, startGame : IStartGameUseCase)
+    +ContinueGameUseCase(savedGames : ISavedGameRepository, levels : ILevelRepository, registry : VariantRegistry, player : CurrentPlayer, sessions : SessionManager, startGame : IStartGameUseCase)
     +execute(gameId : String, output : ISessionListener) : Future<StartResult>
   }
   class RetryGameUseCase << (■,#7E57C2) Use Case >> #ECE2F7 {
@@ -217,9 +217,10 @@ package "hexablock_application / services" {
   class SessionManager << (■,#7E57C2) >> #ECE2F7 {
     --
     +SessionManager(listeners : List<ISessionListener>)
-    +activate(session : IPlayableSession, output : ISessionListener) : SessionView
+    +activate(session : IPlayableSession, owner : ProgressOwner, output : ISessionListener) : SessionView
     +hasActive() : bool
     +active() : IPlayableSession
+    +owner() : ProgressOwner
     +close() : void
   }
   class CurrentPlayer << (■,#7E57C2) >> #ECE2F7 {
@@ -285,8 +286,8 @@ hide IPreferencesRepository members
 hide IAudioOutput members
 hide ISessionListener members
 hide IPlayableSession members
-hide ISessionStore members
 hide ProgressOwner members
+hide ISessionStore members
 ListGamesUseCase ..|> IListGamesUseCase
 ListGamesUseCase --> "1" VariantRegistry : registry
 ListGamesUseCase --> "1" IProgressRepository : progress
@@ -314,6 +315,7 @@ ContinueGameUseCase ..|> IContinueGameUseCase
 ContinueGameUseCase --> "1" ISavedGameRepository : savedGames
 ContinueGameUseCase --> "1" ILevelRepository : levels
 ContinueGameUseCase --> "1" VariantRegistry : registry
+ContinueGameUseCase --> "1" CurrentPlayer : player
 ContinueGameUseCase --> "1" SessionManager : sessions
 ContinueGameUseCase --> "1" IStartGameUseCase : startGame
 ContinueGameUseCase --> StartResult : creates >
@@ -384,6 +386,7 @@ ChangePreferencesUseCase --> "1" IPreferencesRepository : repository
 ChangePreferencesUseCase --> "1" IAudioOutput : audio
 SessionManager --> "*" ISessionListener : listeners
 SessionManager --> IPlayableSession : active
+SessionManager --> "1" ProgressOwner : owner
 CurrentPlayer --> "1" ISessionStore : sessions
 CurrentPlayer --> "1" IClock : clock
 CurrentPlayer --> ProgressOwner : creates >
