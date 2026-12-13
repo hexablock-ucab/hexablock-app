@@ -68,9 +68,9 @@ class LineClear {
         ? Duration.zero
         : OnixMotion.lineLandStagger * (_placed.length - 1) +
               OnixMotion.lineLand;
-    duration = clearEnd > seatEnd ? clearEnd : seatEnd;
+    _duration = clearEnd > seatEnd ? clearEnd : seatEnd;
     if (_cleared.isNotEmpty) {
-      cues = [..._cuesOf(clear!.cells, clearEnd)];
+      _cues = [..._cuesOf(clear!.cells, clearEnd)];
     }
   }
 
@@ -141,11 +141,15 @@ class LineClear {
   late final Map<String, int> _rings;
   late final Duration _flashStart;
 
+  late final Duration _duration;
+
   /// How long the whole placement plays.
-  late final Duration duration;
+  Duration get duration => _duration;
+
+  List<MotionCue> _cues = const [];
 
   /// What happens along the line clear; nothing when no line was completed.
-  List<MotionCue> cues = const [];
+  List<MotionCue> get cues => _cues;
 
   /// How many lines the move cleared (0 when none).
   int get lines => _lines;

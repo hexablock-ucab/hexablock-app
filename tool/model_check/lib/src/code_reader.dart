@@ -136,6 +136,9 @@ class _LibraryReader {
               typeText(i),
               isExtends: _kind(c) == DeclarationKind.interfaceKind,
             ),
+        // What the State of a screen realizes, the screen realizes.
+        for (final i in state?.interfaces ?? const <InterfaceType>[])
+          if (_isOurs(i.element)) SupertypeFact(typeText(i), isExtends: false),
       ],
       attributes: [
         for (final m in members) ..._attributes(m, inState: m == state),

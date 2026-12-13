@@ -29,6 +29,7 @@ class GameSession<TCell, TMove, TState>
     IProgressModel progressModel,
     IVariantPresenter<TMove, TState> presenter, [
     IStateCodec<TState>? codec,
+    this._levelNumber = 0,
   ]) : _gameId = gameId,
        _levelId = levelId,
        _engine = engine,
@@ -41,6 +42,7 @@ class GameSession<TCell, TMove, TState>
 
   final String _gameId;
   final String _levelId;
+  final int _levelNumber;
   final GameEngine<TCell, TMove, TState> _engine;
   final CapabilitySet _capabilities;
   final IProgressModel _progressModel;
@@ -86,6 +88,8 @@ class GameSession<TCell, TMove, TState>
       summary: raw.summary,
       traySlots: raw.traySlots,
       isTimeRunning: _capabilities.isTimeRunning,
+      streak: raw.streak,
+      levelNumber: _levelNumber,
     );
   }
 

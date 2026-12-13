@@ -32,6 +32,11 @@ The team cites every source of code, algorithms, assets and tools that it did no
 | [resvg-js](https://github.com/thx/resvg-js) 2.6 | MPL-2.0 | Renders the SVG diagrams to PNG (development dependency) |
 | [analyzer](https://pub.dev/packages/analyzer) 13, the Dart project authors | BSD-3-Clause | Reads the Dart code in `tool/model_check` (a tool, not part of the app) |
 | [draw.io](https://www.drawio.com) (diagrams.net), JGraph | Apache-2.0 (the tool only; the files are ours) | Opens and edits the `.drawio` sources in `docs/diagrams/` |
+| [json_schema](https://pub.dev/packages/json_schema) 5.2.2, Workiva Inc. | Boost Software License (Workiva header; Apache-style text) and MIT notice of JSON-Schema-Test-Suite | Direct dev dependency in `hexablock_adapters`; validates HTTP gateway payloads, parameters and contract examples against OpenAPI 3.1 JSON Schema 2020-12 (C-26) |
+| [yaml](https://pub.dev/packages/yaml) 3.1.4, the Dart project authors | MIT | Direct dev dependency in `hexablock_adapters`; parses `packages/hexablock_adapters/test/contract/openapi.yaml` in contract tests |
+| [quiver](https://pub.dev/packages/quiver) 3.2.2, Google | Apache-2.0 | Transitive dev dependency of `json_schema` |
+| [rfc_6901](https://pub.dev/packages/rfc_6901) 0.2.1 | MIT | Transitive dev dependency of `json_schema` (JSON Pointer resolution) |
+| [uri](https://pub.dev/packages/uri) 1.0.0, the Dart project authors | BSD-3-Clause | Transitive dev dependency of `json_schema` (URI template/resolution) |
 
 ## Assets
 

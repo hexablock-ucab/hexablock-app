@@ -310,7 +310,7 @@ Excerpt from [`composition_root.dart#L130-L134`](app/lib/composition_root.dart#L
 
 Each engine is typed by its variant (`GameEngine<NumberTile, MergeMove, MergeState>`), but the use cases must run any game without naming it. `GameSession<TCell, TMove, TState>` adapts a typed engine to the untyped `IPlayableSession`: the presenter turns the player's gesture into the variant's move, and the engine plays it.
 
-Excerpt from [`game_session.dart#L137-L146`](packages/hexablock_application/lib/src/session/game_session.dart#L137-L146):
+Excerpt from [`game_session.dart#L141-L150`](packages/hexablock_application/lib/src/session/game_session.dart#L141-L150):
 
 ```dart
   @override

@@ -28,6 +28,7 @@ void main() {
     final session = module.startSession(document, 1);
 
     expect(session.view.hintKeys, ['goal $goal']);
+    expect(session.view.levelNumber, 1);
   });
 
   test('should_show_the_fit_level_with_another_presenter_when_given_one', () {
@@ -45,6 +46,7 @@ void main() {
     final session = module.startSession(document, 1);
 
     expect(session.view.hintKeys, ['par $par']);
+    expect(session.view.levelNumber, 1);
   });
 }
 
