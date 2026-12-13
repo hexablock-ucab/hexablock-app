@@ -2,12 +2,15 @@ import 'package:hexablock_adapters/hexablock_adapters.dart';
 import 'package:hexablock_application/hexablock_application.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../common/onix/onix_background.dart';
+import '../common/onix/onix_route.dart';
+import '../common/touch_feedback.dart';
 import '../l10n/app_strings.dart';
 import '../screen_keys.dart';
 import 'credits_screen.dart';
 
 /// The settings screen (FR-09, FR-10, FR-18, mockup 11): music, effects,
-/// language, theme and symbols on the tiles. Every change applies at once.
+/// vibration, language, theme and symbols on the tiles. Every change applies at once.
 /// The credits open from the last row (S20).
 class SettingsScreen extends StatefulWidget {
   /// Creates the screen.
@@ -58,10 +61,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
       child: Text(
         strings.text(key).toUpperCase(),
-        style: theme.textTheme.labelLarge,
+        style: theme.textTheme.labelMedium?.copyWith(letterSpacing: 0.6),
       ),
     );
-    return Scaffold(
+    return OnixScaffold(
       key: ScreenKeys.settings,
       appBar: AppBar(
         title: Text(
@@ -95,7 +98,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         },
                 ),
               ),
-              onTap: widget.onOpenAccount,
+              onTap: context.tapped(widget.onOpenAccount),
             ),
           ],
           header('settingsSound'),
@@ -104,14 +107,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
             title: Text(strings.text('settingsMusic')),
             subtitle: Text(strings.text('settingsMusicBody')),
             value: current.musicOn,
-            onChanged: vm.changeMusic,
+            onChanged: context.switched(vm.changeMusic),
           ),
           SwitchListTile(
             key: ScreenKeys.effectsSwitch,
             title: Text(strings.text('settingsEffects')),
             subtitle: Text(strings.text('settingsEffectsBody')),
             value: current.effectsOn,
-            onChanged: vm.changeEffects,
+            onChanged: context.switched(vm.changeEffects),
+          ),
+          SwitchListTile(
+            key: ScreenKeys.hapticsSwitch,
+            title: Text(strings.text('settingsHaptics')),
+            subtitle: Text(strings.text('settingsHapticsBody')),
+            value: current.hapticsOn,
+            onChanged: context.switched(vm.changeHaptics),
           ),
           header('settingsDisplay'),
           ListTile(title: Text(strings.text('settingsLanguage'))),
@@ -129,7 +139,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ],
               selected: {current.language},
-              onSelectionChanged: (picked) => vm.changeLanguage(picked.first),
+              onSelectionChanged: context.chosen(
+                (picked) => vm.changeLanguage(picked.first),
+              ),
             ),
           ),
           ListTile(title: Text(strings.text('settingsTheme'))),
@@ -151,7 +163,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
               ],
               selected: {current.theme},
-              onSelectionChanged: (picked) => vm.changeTheme(picked.first),
+              onSelectionChanged: context.chosen(
+                (picked) => vm.changeTheme(picked.first),
+              ),
             ),
           ),
           SwitchListTile(
@@ -159,7 +173,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             title: Text(strings.text('settingsGlyphs')),
             subtitle: Text(strings.text('settingsGlyphsBody')),
             value: current.tileSymbols,
-            onChanged: vm.changeTileSymbols,
+            onChanged: context.switched(vm.changeTileSymbols),
           ),
           header('settingsAbout'),
           ListTile(
@@ -167,8 +181,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             title: Text(strings.text('settingsCredits')),
             subtitle: Text(strings.text('settingsCreditsBody')),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const CreditsScreen()),
+            onTap: context.tapped(
+              () => Navigator.of(context)
+                  .push(OnixRoute<void>(builder: (_) => const CreditsScreen())),
             ),
           ),
           const SizedBox(height: 24),

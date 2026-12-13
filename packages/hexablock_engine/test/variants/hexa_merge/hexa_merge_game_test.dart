@@ -111,7 +111,34 @@ void main() {
       expect(game.thenValueAt(2, 0), 8);
       expect(game.thenValueAt(1, 0), isNull);
       expect(game.thenScore, 16);
-      expect(game.thenLastEventKinds, ['tiles-merged', 'tile-spawned']);
+      expect(game.thenLastEventKinds, [
+        'tiles-slid',
+        'tiles-merged',
+        'tile-spawned',
+      ]);
+    });
+
+    test('should_say_where_every_tile_slid_when_a_swipe_merges_a_pair', () {
+      final game = MergeTestApi.onBoard(
+        radius: 2,
+        occupied: {(-2, 0): 2, (-1, 0): 2, (0, 0): 2},
+        spawns: [MergeMother.spawn(value: 2, slotDraw: 0)],
+      );
+
+      game.whenSwiping(0);
+
+      final slid = game.thenLastEvents.first;
+      final cells = slid.cells;
+      expect(slid.kind, 'tiles-slid');
+      expect(slid.amount, 3);
+      expect(
+        {for (var i = 0; i < cells.length; i += 2) (cells[i], cells[i + 1])},
+        {
+          (BoardMother.at(0, 0), BoardMother.at(2, 0)),
+          (BoardMother.at(-1, 0), BoardMother.at(2, 0)),
+          (BoardMother.at(-2, 0), BoardMother.at(1, 0)),
+        },
+      );
     });
 
     test('should_emit_only_tile_spawned_and_add_zero_points_when_swipe_moves_without_merging', () {
@@ -127,8 +154,8 @@ void main() {
       expect(game.thenValueAt(2, 0), 2);
       expect(game.thenValueAt(0, -2), 4);
       expect(game.thenScore, 0);
-      expect(game.thenLastEventKinds, ['tile-spawned']);
-      expect(game.thenLastEvents.single.cells, [BoardMother.at(0, -2)]);
+      expect(game.thenLastEventKinds, ['tiles-slid', 'tile-spawned']);
+      expect(game.thenLastEvents.last.cells, [BoardMother.at(0, -2)]);
     });
 
     test('should_refuse_stationary_swipe_and_preserve_undo_snapshot_when_nothing_moves', () {
@@ -190,6 +217,7 @@ void main() {
       expect(game.thenPhase, PhaseKind.playing);
       expect(game.thenScore, 2048);
       expect(game.thenLastEventKinds, [
+        'tiles-slid',
         'tiles-merged',
         'target-reached',
         'tile-spawned',
@@ -214,7 +242,11 @@ void main() {
         expect(accepted, isTrue);
         expect(game.thenTargetReached, isTrue);
         expect(game.thenPhase, PhaseKind.playing);
-        expect(game.thenLastEventKinds, ['tiles-merged', 'tile-spawned']);
+        expect(game.thenLastEventKinds, [
+          'tiles-slid',
+          'tiles-merged',
+          'tile-spawned',
+        ]);
       },
     );
 
@@ -362,6 +394,7 @@ void main() {
       expect(game.thenTargetReached, isTrue);
       expect(game.thenScore, 2048);
       expect(game.thenLastEventKinds, [
+        'tiles-slid',
         'tiles-merged',
         'target-reached',
         'tile-spawned',

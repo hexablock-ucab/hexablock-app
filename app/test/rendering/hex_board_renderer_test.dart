@@ -1,6 +1,19 @@
+import 'dart:typed_data';
+import 'dart:ui';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock_app/rendering/hex_board_renderer.dart';
 import 'package:hexablock_application/hexablock_application.dart';
+
+const _red = {'red': Color(0xFF9C2F3F)};
+
+Future<Uint8List> _pixelsOf(void Function(Canvas canvas) paint) async {
+  final recorder = PictureRecorder();
+  paint(Canvas(recorder));
+  final image = await recorder.endRecording().toImage(200, 200);
+  final bytes = await image.toByteData();
+  return bytes!.buffer.asUint8List();
+}
 
 void main() {
   final renderer = HexBoardRenderer(20, const Offset(100, 100));
@@ -32,5 +45,42 @@ void main() {
     expect(renderer.directionOf(const Offset(-30, 0)), 3);
     expect(renderer.directionOf(const Offset(-15, 26)), 4);
     expect(renderer.directionOf(const Offset(15, 26)), 5);
+  });
+
+  test(
+    'should_show_the_symbol_when_a_piece_off_the_board_has_symbols',
+    () async {
+      final piece = PieceView(0, const [
+        [0, 0],
+      ], 'red');
+
+      final plain = await _pixelsOf(
+        (c) => renderer.paintPiece(c, piece, const Offset(100, 100), _red),
+      );
+      final marked = await _pixelsOf(
+        (c) => renderer.paintPiece(
+          c,
+          piece,
+          const Offset(100, 100),
+          _red,
+          symbols: true,
+        ),
+      );
+
+      expect(marked, isNot(plain));
+    },
+  );
+
+  test('should_keep_the_symbol_when_a_tile_is_apart_from_the_board', () async {
+    const at = Offset(100, 100);
+
+    final plain = await _pixelsOf(
+      (c) => renderer.paintLooseTile(c, 'red', _red, at),
+    );
+    final marked = await _pixelsOf(
+      (c) => renderer.paintLooseTile(c, 'red', _red, at, symbols: true),
+    );
+
+    expect(marked, isNot(plain));
   });
 }

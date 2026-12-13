@@ -61,7 +61,14 @@ class GameViewModelTestApi {
     );
     _game = GameViewModel(
       startGame,
-      ContinueGameUseCase(savedGames, levels, registry, sessions, startGame),
+      ContinueGameUseCase(
+        savedGames,
+        levels,
+        registry,
+        player,
+        sessions,
+        startGame,
+      ),
       RetryGameUseCase(sessions, startGame),
       PlayNextLevelUseCase(sessions, levels, startGame),
       LeaveGameUseCase(sessions, savedGames),
@@ -136,6 +143,9 @@ class GameViewModelTestApi {
   /// Queries whether piece [slot] fits on [cell].
   bool whenCheckingPieceFitsAt(int slot, List<int> cell) =>
       _game.pieceFitsAt(slot, cell);
+
+  /// Queries whether a swipe in [direction] changes the board.
+  bool whenCheckingSwipeMoves(int direction) => _game.swipeMoves(direction);
 
   /// Queries whether a placed piece can be lifted from [cell].
   bool whenCheckingCanLiftAt(List<int> cell) => _game.canLiftPieceAt(cell);

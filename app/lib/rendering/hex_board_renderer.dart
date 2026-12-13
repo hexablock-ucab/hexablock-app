@@ -1,28 +1,44 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:hexablock_application/hexablock_application.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/onix_motion.dart';
+import 'board_palette.dart';
 import 'board_renderer.dart';
+import 'onix/board_plate_painter.dart';
+import 'onix/drag_marks_painter.dart';
+import 'onix/hex_geometry.dart';
+import 'onix/onix_colors.dart';
+import 'onix/tile_look.dart';
+import 'onix/tile_sprite_cache.dart';
 
-/// Renders a hexagonal board of pointy hexagons (ADR-0004, C-14).
+/// Renders a hexagonal board of pointy hexagons (ADR-0004, C-14) in the
+/// Ónix look (specification §5): a raised plate with a well per cell, seen
+/// by a camera that squashes the height, and the tiles of the game's
+/// [ITileLook], each painted once into a [TileSpriteCache].
 ///
 /// A position is the axial pair `[q, r]`. Axial ⇄ pixel conversion adapted
 /// from Red Blob Games, "Hexagonal Grids" (Amit Patel),
-/// https://www.redblobgames.com/grids/hexagons/. Each cell draws its fills
-/// as layers, bottom to top, with its label, and a symbol per color key when
-/// the preference asks for it (FR-18).
+/// https://www.redblobgames.com/grids/hexagons/.
 class HexBoardRenderer implements IBoardRenderer {
   /// A renderer with hexagons of radius [cellSize] and the cell `[0, 0]` at
-  /// [origin].
-  HexBoardRenderer(double cellSize, Offset origin)
-    : _cellSize = cellSize,
-      _origin = origin;
+  /// [origin], drawing tiles with [look] (Lines tiles by default) into
+  /// [sprites].
+  HexBoardRenderer(
+    double cellSize,
+    Offset origin, {
+    this._look = const OutlineTileLook(.88, largestCell: 26),
+    TileSpriteCache? sprites,
+  }) : _cellSize = cellSize,
+       _origin = origin,
+       _sprites = sprites ?? TileSpriteCache();
 
   final double _cellSize;
   final Offset _origin;
-
-  static final double _sqrt3 = math.sqrt(3);
+  final ITileLook _look;
+  final TileSpriteCache _sprites;
 
   /// The empty cell, the cell outline and the ink of labels and symbols.
   static const String emptyKey = 'cell-empty';
@@ -32,6 +48,21 @@ class HexBoardRenderer implements IBoardRenderer {
 
   /// The ink of labels and symbols.
   static const String inkKey = 'ink';
+
+  /// The face of the board plate.
+  static const String plateKey = 'plate';
+
+  /// The left side of the board plate.
+  static const String plateSideLeftKey = 'plate-side-left';
+
+  /// The right side of the board plate.
+  static const String plateSideRightKey = 'plate-side-right';
+
+  /// The well of a Sort cell and the fill of the tray.
+  static const String wellKey = 'well';
+
+  /// The well of a Sort tray slot.
+  static const String wellStrongKey = 'well-strong';
 
   /// The border color for a valid drop preview (from `docs/ui/tokens.json`).
   static const String dropValidKey = 'drop-valid';
@@ -45,17 +76,39 @@ class HexBoardRenderer implements IBoardRenderer {
   /// The fill color for an invalid drop preview (from `docs/ui/tokens.json`).
   static const String dropInvalidFillKey = 'drop-invalid-fill';
 
+  double get _squash => _look.squash;
+
   /// The radius of each hexagon in logical pixels.
   @override
   double get cellSize => _cellSize;
 
   @override
+  double get largestCell => _look.largestCell;
+
+  @override
+  Rect boundsOf(Iterable<List<int>> cells) {
+    Rect? bounds;
+    for (final cell in cells) {
+      final box = Rect.fromCenter(
+        center: centreOf(cell),
+        width: _cellSize * HexGeometry.sqrt3,
+        height: 2 * _cellSize * _squash,
+      );
+      bounds = bounds?.expandToInclude(box) ?? box;
+    }
+    return bounds ?? Rect.zero;
+  }
+
+  @override
   HexBoardRenderer sized(double cellSize, [Offset origin = Offset.zero]) =>
-      HexBoardRenderer(cellSize, origin);
+      HexBoardRenderer(cellSize, origin, look: _look, sprites: _sprites);
 
   @override
   HexBoardRenderer fitted(BoardView board, Size space) {
-    final unit = HexBoardRenderer(1, Offset.zero);
+    if (board.cells.isEmpty || space.width <= 0 || space.height <= 0) {
+      return sized(1);
+    }
+    final unit = sized(1);
     var minX = double.infinity;
     var maxX = -double.infinity;
     var minY = double.infinity;
@@ -67,37 +120,28 @@ class HexBoardRenderer implements IBoardRenderer {
       minY = math.min(minY, c.dy);
       maxY = math.max(maxY, c.dy);
     }
-    if (board.cells.isEmpty || space.width <= 0 || space.height <= 0) {
-      return HexBoardRenderer(1, Offset.zero);
-    }
-    final width = maxX - minX + _sqrt3;
-    final height = maxY - minY + 2.4;
+    // Room for the plate around the cells and, on a Sort board, for the
+    // stacks that rise above their cell.
+    final rise = _look.stacks ? .6 : 0.0;
+    final width = maxX - minX + HexGeometry.sqrt3 * 1.07;
+    final height = maxY - minY + 2.4 * _squash + rise;
     final size = math.min(space.width / width, space.height / height) * 0.95;
     final origin = Offset(
       space.width / 2 - (minX + maxX) / 2 * size,
-      space.height / 2 - (minY + maxY) / 2 * size,
+      space.height / 2 - (minY + maxY) / 2 * size + rise / 2 * size,
     );
-    return HexBoardRenderer(size, origin);
+    return sized(size, origin);
   }
-
-  /// The color key of each symbol shape (FR-18).
-  static const Map<String, String> symbolOf = {
-    'red': 'circle',
-    'orange': 'triangle',
-    'yellow': 'star',
-    'green': 'square',
-    'cyan': 'diamond',
-    'violet': 'cross',
-  };
 
   /// The centre of the cell [q, r] on screen.
   @override
-  Offset centreOf(List<int> position) {
-    final q = position[0];
-    final r = position[1];
-    return _origin +
-        Offset(_cellSize * _sqrt3 * (q + r / 2), _cellSize * 1.5 * r);
-  }
+  Offset centreOf(List<int> position) => HexGeometry.axialToPixel(
+    _origin,
+    _cellSize,
+    _squash,
+    position[0],
+    position[1],
+  );
 
   @override
   void paint(
@@ -106,44 +150,82 @@ class HexBoardRenderer implements IBoardRenderer {
     Map<String, Color> palette,
     bool symbols,
   ) {
-    final empty = palette[emptyKey] ?? const Color(0xFF121A40);
-    final line = palette[lineKey] ?? const Color(0xFF34408A);
-    for (final cell in board.cells) {
-      final centre = centreOf(cell.position);
-      if (cell.fills.isEmpty) {
-        _hexagon(canvas, centre, _cellSize * 0.94, Paint()..color = empty);
-        _hexagon(
-          canvas,
-          centre,
-          _cellSize * 0.94,
-          Paint()
-            ..color = line
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.5,
-        );
-        continue;
-      }
-      _layers(canvas, centre, cell.fills, palette, _cellSize * 0.94);
-      final top = cell.fills.last;
-      final ink = palette[inkKey] ?? const Color(0xFF1A1300);
-      if (symbols && symbolOf.containsKey(top)) {
-        _symbol(
-          canvas,
-          centre.translate(0, -_cellSize * 0.32),
-          _cellSize * 0.2,
-          symbolOf[top]!,
-          ink,
-        );
-      }
-      if (cell.label.isNotEmpty) {
-        _label(
-          canvas,
-          centre.translate(0, symbols ? _cellSize * 0.12 : 0),
-          cell.label,
-          ink,
-        );
-      }
+    paintPlate(canvas, board, palette);
+    paintCells(canvas, board, palette, symbols);
+  }
+
+  @override
+  void paintPlate(Canvas canvas, BoardView board, Map<String, Color> palette) {
+    if (board.cells.isNotEmpty) {
+      _paintPlate(canvas, _ordered(board), palette);
     }
+  }
+
+  static List<CellView> _ordered(BoardView board) =>
+      [...board.cells]..sort((a, b) {
+        final byRow = a.position[1].compareTo(b.position[1]);
+        return byRow != 0 ? byRow : a.position[0].compareTo(b.position[0]);
+      });
+
+  @override
+  void paintCells(
+    Canvas canvas,
+    BoardView board,
+    Map<String, Color> palette,
+    bool symbols, {
+    void Function(List<int> position)? over,
+  }) {
+    for (final cell in _ordered(board)) {
+      _look.paintCell(
+        canvas,
+        _sprites,
+        centreOf(cell.position),
+        _cellSize,
+        cell,
+        palette,
+        symbols,
+      );
+      over?.call(cell.position);
+    }
+  }
+
+  void _paintPlate(
+    Canvas canvas,
+    List<CellView> cells,
+    Map<String, Color> palette,
+  ) {
+    final relative = [
+      for (final cell in cells) centreOf(cell.position) - _origin,
+    ];
+    var bounds = Rect.fromPoints(relative.first, relative.first);
+    for (final c in relative) {
+      bounds = bounds.expandToInclude(Rect.fromPoints(c, c));
+    }
+    final colors = (
+      plate: palette[plateKey] ?? const Color(0xFF17191C),
+      sideLeft: palette[plateSideLeftKey] ?? const Color(0xFF0F1012),
+      sideRight: palette[plateSideRightKey] ?? const Color(0xFF0A0B0C),
+      well: _look.stacks
+          ? palette[wellKey] ?? const Color(0xFF0E0F11)
+          : palette[emptyKey] ?? const Color(0xFF0B0C0E),
+    );
+    final key = [
+      'plate',
+      _look.stacks,
+      _cellSize.toStringAsFixed(2),
+      colors.plate.toARGB32(),
+      for (final cell in cells) cell.position.join(','),
+    ].join(':');
+    _sprites.draw(
+      canvas,
+      key,
+      bounds.inflate(_cellSize * 1.1 + 34),
+      _origin,
+      (c) => BoardPlatePainter(
+        colors,
+        stacks: _look.stacks,
+      ).paint(c, relative, _cellSize, _squash),
+    );
   }
 
   @override
@@ -151,21 +233,34 @@ class HexBoardRenderer implements IBoardRenderer {
     Canvas canvas,
     PieceView piece,
     Offset at,
-    Map<String, Color> palette,
-  ) {
+    Map<String, Color> palette, {
+    bool symbols = false,
+  }) {
     if (piece.cells.isEmpty) {
       return;
     }
-    final centres = [for (final cell in piece.cells) centreOf(cell) - _origin];
-    var middle = Offset.zero;
-    for (final c in centres) {
-      middle += c;
-    }
-    middle = middle / centres.length.toDouble();
-    for (final c in centres) {
-      _layers(canvas, at + c - middle, [piece.fill], palette, _cellSize * 0.94);
+    final middle = _middleOf(piece);
+    final cells = [...piece.cells]
+      ..sort((a, b) {
+        final byRow = a[1].compareTo(b[1]);
+        return byRow != 0 ? byRow : a[0].compareTo(b[0]);
+      });
+    for (final cell in cells) {
+      _look.paintPieceCell(
+        canvas,
+        _sprites,
+        at + (centreOf(cell) - _origin) - middle,
+        _cellSize,
+        piece.fills,
+        palette,
+        symbols: symbols,
+      );
     }
   }
+
+  // The prototype holds a piece by the middle of its box, not by the mean
+  // of its cells.
+  Offset _middleOf(PieceView piece) => boundsOf(piece.cells).center - _origin;
 
   /// Screen offset from [at] (the visual center passed to [paintPiece]) to the
   /// center of [relativeCell] within [piece].
@@ -174,228 +269,230 @@ class HexBoardRenderer implements IBoardRenderer {
     if (piece.cells.isEmpty) {
       return Offset.zero;
     }
-    final centres = [for (final cell in piece.cells) centreOf(cell) - _origin];
-    var middle = Offset.zero;
-    for (final c in centres) {
-      middle += c;
-    }
-    middle = middle / centres.length.toDouble();
-    return (centreOf(relativeCell) - _origin) - middle;
+    return (centreOf(relativeCell) - _origin) - _middleOf(piece);
   }
 
-  /// Shades [cells] on the board to preview where a dragged piece would land,
-  /// using the `drop-valid` or `drop-invalid` tokens (FR-32, FR-41, NFR-07c).
+  @override
+  bool get stacks => _look.stacks;
+
+  @override
+  void paintSheen(
+    Canvas canvas,
+    List<List<int>> cells,
+    Color tint,
+    double progress,
+  ) {
+    if (cells.isEmpty) {
+      return;
+    }
+    final centres = [for (final cell in cells) centreOf(cell)];
+    final rt = _cellSize * _look.tileShare;
+    final clip = Path();
+    for (final c in centres) {
+      clip.addPolygon(
+        HexGeometry.vertices(c.translate(0, -rt * .1), rt, _look.squash),
+        true,
+      );
+    }
+    final xs = centres.map((c) => c.dx);
+    final ys = centres.map((c) => c.dy);
+    final x0 = xs.reduce(math.min) - _cellSize;
+    final x1 = xs.reduce(math.max) + _cellSize;
+    final y0 = ys.reduce(math.min) - _cellSize;
+    final y1 = ys.reduce(math.max) + _cellSize;
+    final c = x0 - (x1 - x0) * .3 + (x1 - x0) * 1.6 * progress;
+    final hl = OnixColors.highlight(tint);
+    canvas
+      ..save()
+      ..clipPath(clip)
+      ..drawRect(
+        Rect.fromLTRB(x0, y0, x1, y1),
+        Paint()
+          ..blendMode = BlendMode.plus
+          ..shader = ui.Gradient.linear(
+            Offset(c - 40, y0),
+            Offset(c + 40, y1),
+            [
+              hl.withValues(alpha: 0),
+              hl.withValues(alpha: .55),
+              hl.withValues(alpha: 0),
+            ],
+            const [0, .5, 1],
+          ),
+      )
+      ..restore();
+  }
+
+  @override
+  double get liftScale => _look.stacks ? OnixMotion.liftScale : 1;
+
+  @override
+  double get liftRise => OnixMotion.liftY + (_look.stacks ? 0 : _cellSize);
+
+  DragMarksPainter get _marks => DragMarksPainter(_cellSize, _squash);
+
+  (int, int) _axial(List<int> cell) => (cell[0], cell[1]);
+
+  /// Marks where a dragged piece would land with the prototype's G3
+  /// silhouette, or where it does not fit with the dashed `drop-invalid`
+  /// outline and a cross on each blocked cell (FR-32, FR-41, NFR-07c).
   @override
   void paintPreview(
     Canvas canvas,
     Iterable<List<int>> cells,
     bool valid,
-    Map<String, Color> palette,
-  ) {
-    final stroke =
-        palette[valid ? dropValidKey : dropInvalidKey] ??
-        (valid ? const Color(0xFF3FE0E0) : const Color(0xFFFF7A5C));
-    final fill =
-        palette[valid ? dropValidFillKey : dropInvalidFillKey] ??
-        stroke.withValues(alpha: 0.28);
-    final fillPaint = Paint()..color = fill;
-    final strokePaint = Paint()
-      ..color = stroke
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.6;
-    for (final cell in cells) {
-      final centre = centreOf(cell);
-      _hexagon(canvas, centre, _cellSize * 0.94, fillPaint);
-      _hexagon(canvas, centre, _cellSize * 0.94, strokePaint);
-      if (!valid) {
-        final arm = _cellSize * 0.26;
-        final crossPaint = Paint()
-          ..color = stroke
-          ..strokeWidth = 2.4
-          ..strokeCap = StrokeCap.round;
-        canvas
-          ..drawLine(
-            centre + Offset(-arm, -arm),
-            centre + Offset(arm, arm),
-            crossPaint,
-          )
-          ..drawLine(
-            centre + Offset(arm, -arm),
-            centre + Offset(-arm, arm),
-            crossPaint,
-          );
-      }
+    Map<String, Color> palette, {
+    String fill = '',
+    Iterable<List<int>> blocked = const [],
+    double opacity = 1,
+  }) {
+    if (valid && _look.stacks) {
+      _marks.paintLanding(
+        canvas,
+        [for (final cell in cells) centreOf(cell)],
+        palette[fill] ?? palette[dropValidKey] ?? DragMarksPainter.ivory,
+        opacity,
+      );
+      return;
+    }
+    if (valid) {
+      _marks.paintFits(
+        canvas,
+        [for (final cell in cells) _axial(cell)],
+        (cell) => centreOf([cell.$1, cell.$2]),
+        palette[fill] ?? palette[dropValidKey] ?? DragMarksPainter.ivory,
+        opacity,
+      );
+      return;
+    }
+    _marks.paintDoesNotFit(
+      canvas,
+      [for (final cell in cells) centreOf(cell)],
+      [for (final cell in blocked) centreOf(cell)],
+      palette[dropInvalidFillKey] ?? const Color(0x1AE07A62),
+      opacity,
+    );
+  }
+
+  @override
+  void paintRowFrame(
+    Canvas canvas,
+    List<int> first,
+    List<int> last,
+    double opacity,
+  ) => _marks.paintRowFrame(canvas, centreOf(first), centreOf(last), opacity);
+
+  @override
+  void paintRing(Canvas canvas, List<int> position, double progress) =>
+      _marks.paintRing(canvas, centreOf(position), progress);
+
+  @override
+  void paintTrayWell(Canvas canvas, Offset at, Map<String, Color> palette) {
+    if (_look.stacks) {
+      BoardPalette.trayOf(palette)
+          .paintStackSlot(canvas, at, _cellSize * _look.tileShare * 1.07);
     }
   }
 
   @override
+  void paintPieceShadow(
+    Canvas canvas,
+    PieceView piece,
+    Offset at,
+    double opacity,
+  ) => _marks.paintShadow(
+    canvas,
+    [for (final cell in piece.cells) at + pieceCellOffset(piece, cell)],
+    _cellSize * _look.tileShare,
+    opacity,
+  );
+
+  @override
+  Offset stackTileCentre(List<int> position, int level) =>
+      _look.tileCentre(centreOf(position), _cellSize, level);
+
+  @override
+  void paintLooseTile(
+    Canvas canvas,
+    String fill,
+    Map<String, Color> palette,
+    Offset at, {
+    double light = 0,
+    double scale = 1,
+    double opacity = 1,
+    double flip = 1,
+    double angle = 0,
+    double across = 1,
+    String oldLabel = '',
+    double labelScale = 1,
+    double labelOpacity = 1,
+    bool symbols = false,
+  }) => _look.paintLooseTile(
+    canvas,
+    at,
+    _cellSize,
+    fill,
+    palette,
+    light: light,
+    scale: scale,
+    opacity: opacity,
+    flip: flip,
+    angle: angle,
+    across: across,
+    oldLabel: oldLabel,
+    labelScale: labelScale,
+    labelOpacity: labelOpacity,
+    symbols: symbols,
+  );
+
+  @override
+  void paintSlotOutline(Canvas canvas, PieceView piece, Offset at) {
+    // A Sort slot shows only its empty well (specification §7.1).
+    if (_look.stacks) {
+      return;
+    }
+    _marks.paintSlot(canvas, [
+      for (final cell in piece.cells) at + pieceCellOffset(piece, cell),
+    ]);
+  }
+
+  @override
   bool hitsCell(Offset position, BoardView board) {
-    final cell = _round(position);
+    final cell = cellAt(position, board);
     return board.cells.any(
       (c) => c.position[0] == cell[0] && c.position[1] == cell[1],
     );
   }
 
   @override
-  List<int> cellAt(Offset position, BoardView board) => _round(position);
+  List<int> cellAt(Offset position, BoardView board) {
+    final (q, r) = HexGeometry.pixelToAxial(
+      position,
+      _origin,
+      _cellSize,
+      _squash,
+    );
+    return [q, r];
+  }
 
   @override
-  bool isSwipe(Offset gesture) => gesture.distance >= _cellSize * 0.6;
+  bool isSwipe(Offset gesture) => gesture.distance >= OnixMotion.swipeMin;
 
+  /// The direction, 0 (east) to 5 counterclockwise, whose neighbour lies
+  /// closest to the gesture on the squashed board (specification §7.5).
   @override
   int directionOf(Offset gesture) {
-    final degrees = math.atan2(-gesture.dy, gesture.dx) * 180 / math.pi;
-    return ((degrees / 60).round() % 6 + 6) % 6;
-  }
-
-  List<int> _round(Offset position) {
-    final p = position - _origin;
-    final q = (_sqrt3 / 3 * p.dx - p.dy / 3) / _cellSize;
-    final r = (2 / 3 * p.dy) / _cellSize;
-    final s = -q - r;
-    var rq = q.round();
-    var rr = r.round();
-    final rs = s.round();
-    final dq = (rq - q).abs();
-    final dr = (rr - r).abs();
-    final ds = (rs - s).abs();
-    if (dq > dr && dq > ds) {
-      rq = -rr - rs;
-    } else if (dr > ds) {
-      rr = -rq - rs;
-    }
-    return [rq, rr];
-  }
-
-  void _layers(
-    Canvas canvas,
-    Offset centre,
-    List<String> fills,
-    Map<String, Color> palette,
-    double size,
-  ) {
-    final step = size * 0.1;
-    final shown = fills.length > 4 ? fills.sublist(fills.length - 4) : fills;
-    for (var i = 0; i < shown.length; i++) {
-      final depth = shown.length - 1 - i;
-      final color = palette[shown[i]] ?? const Color(0xFF888888);
-      final at = centre.translate(0, depth * step);
-      _hexagon(canvas, at, size, Paint()..color = _darker(color, depth));
-    }
-    _hexagon(
-      canvas,
-      centre,
-      size,
-      Paint()
-        ..color = const Color(0x59FFFFFF)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2,
-    );
-  }
-
-  static Color _darker(Color color, int depth) => depth == 0
-      ? color
-      : Color.lerp(color, const Color(0xFF000000), 0.12 * depth)!;
-
-  static void _hexagon(Canvas canvas, Offset centre, double size, Paint paint) {
-    final path = Path();
-    for (var i = 0; i < 6; i++) {
-      final angle = math.pi / 180 * (60 * i - 30);
-      final point =
-          centre + Offset(size * math.cos(angle), size * math.sin(angle));
-      if (i == 0) {
-        path.moveTo(point.dx, point.dy);
-      } else {
-        path.lineTo(point.dx, point.dy);
+    var best = 0;
+    var bestDot = -double.infinity;
+    for (var k = 0; k < 6; k++) {
+      final angle = k * math.pi / 3;
+      final v = Offset(math.cos(angle), -math.sin(angle) * _squash);
+      final dot = (v.dx * gesture.dx + v.dy * gesture.dy) / v.distance;
+      if (dot > bestDot) {
+        bestDot = dot;
+        best = k;
       }
     }
-    path.close();
-    canvas.drawPath(path, paint);
-  }
-
-  void _label(Canvas canvas, Offset centre, String text, Color ink) {
-    final painter = TextPainter(
-      text: TextSpan(
-        text: text,
-        style: TextStyle(
-          color: ink,
-          fontSize: _cellSize * 0.55,
-          fontWeight: FontWeight.w800,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    painter.paint(
-      canvas,
-      centre - Offset(painter.width / 2, painter.height / 2),
-    );
-  }
-
-  static void _symbol(
-    Canvas canvas,
-    Offset centre,
-    double size,
-    String shape,
-    Color ink,
-  ) {
-    final paint = Paint()..color = ink;
-    switch (shape) {
-      case 'circle':
-        canvas.drawCircle(centre, size, paint);
-      case 'square':
-        canvas.drawRect(
-          Rect.fromCenter(
-            center: centre,
-            width: size * 1.7,
-            height: size * 1.7,
-          ),
-          paint,
-        );
-      case 'diamond':
-        canvas.drawPath(
-          Path()
-            ..moveTo(centre.dx, centre.dy - size * 1.2)
-            ..lineTo(centre.dx + size * 1.2, centre.dy)
-            ..lineTo(centre.dx, centre.dy + size * 1.2)
-            ..lineTo(centre.dx - size * 1.2, centre.dy)
-            ..close(),
-          paint,
-        );
-      case 'triangle':
-        canvas.drawPath(
-          Path()
-            ..moveTo(centre.dx, centre.dy - size * 1.1)
-            ..lineTo(centre.dx + size * 1.1, centre.dy + size * 0.9)
-            ..lineTo(centre.dx - size * 1.1, centre.dy + size * 0.9)
-            ..close(),
-          paint,
-        );
-      case 'cross':
-        final bar = size * 0.45;
-        canvas
-          ..drawRect(
-            Rect.fromCenter(center: centre, width: size * 2, height: bar * 2),
-            paint,
-          )
-          ..drawRect(
-            Rect.fromCenter(center: centre, width: bar * 2, height: size * 2),
-            paint,
-          );
-      default:
-        final path = Path();
-        for (var i = 0; i < 10; i++) {
-          final radius = i.isEven ? size * 1.2 : size * 0.5;
-          final angle = math.pi / 5 * i - math.pi / 2;
-          final point =
-              centre +
-              Offset(radius * math.cos(angle), radius * math.sin(angle));
-          if (i == 0) {
-            path.moveTo(point.dx, point.dy);
-          } else {
-            path.lineTo(point.dx, point.dy);
-          }
-        }
-        canvas.drawPath(path..close(), paint);
-    }
+    return best;
   }
 }

@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app_info.dart';
+import '../common/onix/onix_background.dart';
+import '../common/touch_feedback.dart';
 import '../l10n/app_strings.dart';
 import '../screen_keys.dart';
 
@@ -29,12 +31,12 @@ class CreditsScreen extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
       child: Text(
         strings.text(key).toUpperCase(),
-        style: theme.textTheme.labelLarge,
+        style: theme.textTheme.labelMedium?.copyWith(letterSpacing: 0.6),
       ),
     );
     Widget badge(String text) =>
         Chip(label: Text(text), visualDensity: VisualDensity.compact);
-    return Scaffold(
+    return OnixScaffold(
       key: ScreenKeys.credits,
       appBar: AppBar(title: Text(strings.text('creditsTitle'))),
       body: ListView(
@@ -49,6 +51,11 @@ class CreditsScreen extends StatelessWidget {
             ),
           ),
           header('creditsAssets'),
+          ListTile(
+            title: const Text('Geist'),
+            subtitle: Text(strings.text('creditsGeistBody')),
+            trailing: badge('OFL 1.1'),
+          ),
           ListTile(
             title: const Text('Interface Sounds'),
             subtitle: Text(strings.text('creditsSoundsBody')),
@@ -74,11 +81,14 @@ class CreditsScreen extends StatelessWidget {
             title: Text(strings.text('creditsOpenSource')),
             subtitle: Text(strings.text('creditsOpenSourceBody')),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => showLicensePage(
-              context: context,
-              applicationName: 'HexaBlock',
-              applicationVersion: appVersion,
-            ),
+            onTap: context.tapped(() {
+              registerAppLicenses();
+              showLicensePage(
+                context: context,
+                applicationName: 'HexaBlock',
+                applicationVersion: appVersion,
+              );
+            }),
           ),
           const SizedBox(height: 16),
           Text(

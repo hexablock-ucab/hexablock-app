@@ -32,7 +32,10 @@ jobs:
 
       - name: Build without code signing
         working-directory: app
-        run: flutter build ios --release --no-codesign
+        # Without the address the app looks for the API on the phone itself.
+        run: >-
+          flutter build ios --release --no-codesign
+          --dart-define=API_BASE_URL=https://hexablock-api-200z.onrender.com/api/v1
 
       - name: Pack the IPA
         run: |

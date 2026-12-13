@@ -92,13 +92,13 @@ package "hexablock_adapters / persistence" {
   class DriftSavedGameRepository << (●,#2F6DB5) >> #DCEBFA {
     --
     +DriftSavedGameRepository(database : AppDatabase)
-    +save(game : SavedGame) : Future<void>
-    +hasSaved(gameId : String) : Future<bool>
-    +load(gameId : String) : Future<SavedGame>
-    +discard(gameId : String) : Future<void>
-    +rememberLastPlayed(game : LastPlayed) : Future<void>
-    +hasLastPlayed() : Future<bool>
-    +lastPlayed() : Future<LastPlayed>
+    +save(owner : ProgressOwner, game : SavedGame) : Future<void>
+    +hasSaved(owner : ProgressOwner, gameId : String) : Future<bool>
+    +load(owner : ProgressOwner, gameId : String) : Future<SavedGame>
+    +discard(owner : ProgressOwner, gameId : String) : Future<void>
+    +rememberLastPlayed(owner : ProgressOwner, game : LastPlayed) : Future<void>
+    +hasLastPlayed(owner : ProgressOwner) : Future<bool>
+    +lastPlayed(owner : ProgressOwner) : Future<LastPlayed>
   }
   class ProgressRowMapper << (●,#2F6DB5) Mapper >> #DCEBFA {
     --
@@ -266,6 +266,7 @@ package "hexablock_adapters / presentation" {
     +levelLocked() : bool
     +pieceFitsAt(slot : int, cell : List<int>) : bool
     +canLiftPieceAt(cell : List<int>) : bool
+    +swipeMoves(direction : int) : bool
     +noticeKey() : String
     +noticeArgs() : Map<String, Object>
     +start(gameId : String, levelId : String) : Future<void>
@@ -296,6 +297,7 @@ package "hexablock_adapters / presentation" {
     +load() : Future<void>
     +changeMusic(on : bool) : Future<void>
     +changeEffects(on : bool) : Future<void>
+    +changeHaptics(on : bool) : Future<void>
     +changeLanguage(language : Language) : Future<void>
     +changeTheme(theme : ThemeChoice) : Future<void>
     +changeTileSymbols(on : bool) : Future<void>
@@ -318,6 +320,18 @@ package "hexablock_adapters / controllers" {
     --
     +SyncController(connectivity : IConnectivity, sync : ISyncWithServerUseCase, onStatusChanged : void Function(SyncStatus))
     +start() : void
+  }
+}
+package "hexablock_adapters / variants" {
+  class HudFigure << (●,#2F6DB5) >> #DCEBFA {
+    --
+    {static} +plain(labelKey : String, value : Object, noteKey : String, noteArgs : Map<String, Object>) : StatLine
+    {static} +score(labelKey : String, points : int) : StatLine
+    {static} +goal(labelKey : String, done : int, goal : int) : StatLine
+    {static} +stars(labelKey : String, inPlay : int, clockLimit : int) : StatLine
+    {static} +clock(labelKey : String, noteKey : String, noteArgs : Map<String, Object>) : StatLine
+    {static} +best(labelKey : String, score : int) : StatLine
+    {static} +time(seconds : int) : String
   }
 }
 package "hexablock_engine / core/levels" {

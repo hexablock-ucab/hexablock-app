@@ -16,16 +16,17 @@ void main() {
   );
 
   testWidgets(
-    'should_place_the_offered_stack_when_the_player_taps_the_middle_of_the_sort_board',
+    'should_place_the_picked_stack_when_the_player_taps_the_middle_of_the_sort_board',
     (tester) async {
       final app = AppTestApi(tester).givenAFreshInstallation();
       await app.whenThePlayerStartsTheApp();
       await app.whenThePlayerOpensTheGame('hexa-sort');
       await app.whenThePlayerPicksTheLevel(1);
+      await app.whenThePlayerPicksTrayPiece(1);
 
       await app.whenThePlayerTapsTheMiddleOfTheBoard();
 
-      app.thenTheStatShows('statMovesShort', '1');
+      app.thenTheStatShows('hudMoves', '1');
     },
   );
 
@@ -40,7 +41,7 @@ void main() {
 
     app
       ..thenTheGameScreenIsShown()
-      ..thenTheStatShows('statMoves', '0');
+      ..thenTheStatShows('hudMoves', '0');
   });
 
   testWidgets('should_go_back_to_the_levels_when_the_player_pauses_and_quits', (

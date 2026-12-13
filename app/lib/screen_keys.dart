@@ -24,8 +24,40 @@ abstract final class ScreenKeys {
   /// The pause button of a game screen.
   static const pauseButton = ValueKey<String>('game.pause');
 
+  /// The back-to-home arrow of the game bar.
+  static const backHome = ValueKey<String>('game.back-home');
+
+  /// The bar of a game screen: back, name, subtitle, sync and buttons.
+  static const hudBar = ValueKey<String>('game.bar');
+
+  /// The subtitle of the game bar: the level or free play.
+  static const hudSubtitle = ValueKey<String>('game.subtitle');
+
+  /// The sync icon of the game bar.
+  static const hudSync = ValueKey<String>('game.sync');
+
+  /// The row of figures under the game bar.
+  static const hudFigures = ValueKey<String>('game.figures');
+
+  /// What every figure key of the HUD starts with.
+  static const hudFigurePrefix = 'game.figure.';
+
+  /// The figure of the HUD labelled [labelKey].
+  static ValueKey<String> hudFigure(String labelKey) =>
+      ValueKey<String>('$hudFigurePrefix$labelKey');
+
   /// The panel at the end of a level.
   static const resultPanel = ValueKey<String>('game.result');
+
+  /// The star [index] of the result sheet.
+  static ValueKey<String> resultStar(int index) =>
+      ValueKey<String>('game.result.star.$index');
+
+  /// The score of the result sheet.
+  static const resultScore = ValueKey<String>('game.result.score');
+
+  /// The button of the result sheet that leaves the game.
+  static const resultLeave = ValueKey<String>('game.result.leave');
 
   /// The button that opens the next level.
   static const nextLevel = ValueKey<String>('game.result.next');
@@ -42,6 +74,17 @@ abstract final class ScreenKeys {
   /// The card of the game [gameId] on the home screen.
   static ValueKey<String> gameCard(String gameId) =>
       ValueKey<String>('home.game.$gameId');
+
+  /// The Play button on the home card of [gameId] (spec §6.2).
+  static ValueKey<String> gamePlay(String gameId) =>
+      ValueKey<String>('home.game.$gameId.play');
+
+  /// The carousel of game cards on the home screen (spec §6.2).
+  static const homeCarousel = ValueKey<String>('home.carousel');
+
+  /// The dot [index] under the home carousel (spec §6.2).
+  static ValueKey<String> carouselDot(int index) =>
+      ValueKey<String>('home.dot.$index');
 
   /// The saved-game badge on the home card of [gameId] (FR-16, FR-19).
   static ValueKey<String> savedGameBadge(String gameId) =>
@@ -70,9 +113,6 @@ abstract final class ScreenKeys {
   /// The redo button on the game screen.
   static const redoButton = ValueKey<String>('game.redo');
 
-  /// The rotate button on the game screen.
-  static const rotateButton = ValueKey<String>('game.rotate');
-
   /// The notice banner on the game screen.
   static const noticeBanner = ValueKey<String>('game.notice');
 
@@ -84,6 +124,9 @@ abstract final class ScreenKeys {
 
   /// The effects switch.
   static const effectsSwitch = ValueKey<String>('settings.effects');
+
+  /// The vibration switch.
+  static const hapticsSwitch = ValueKey<String>('settings.haptics');
 
   /// The tile-symbols switch.
   static const symbolsSwitch = ValueKey<String>('settings.symbols');
@@ -120,6 +163,9 @@ abstract final class ScreenKeys {
   /// The restart option of the pause menu.
   static const pauseRestart = ValueKey<String>('dialog.pause.restart');
 
+  /// The line of the pause menu that opens the settings.
+  static const pauseSettings = ValueKey<String>('dialog.pause.settings');
+
   /// The quit option of the pause menu.
   static const pauseQuit = ValueKey<String>('dialog.pause.quit');
 
@@ -134,6 +180,9 @@ abstract final class ScreenKeys {
   static ValueKey<String> trayRotateRight(int slot) =>
       ValueKey<String>('tray.$slot.rotate-right');
 
+  /// The hand that shows a first move to an idle player (FR-70).
+  static const hint = ValueKey<String>('game.hint');
+
   /// The floating piece rendered above the finger during a drag (FR-32).
   static const draggedPiece = ValueKey<String>('game.dragged-piece');
 
@@ -145,6 +194,10 @@ abstract final class ScreenKeys {
 
   /// The button that opens how to play.
   static const howToPlayButton = ValueKey<String>('how-to-play.open');
+
+  /// The option of [languageCode] in the language picker of how to play.
+  static ValueKey<String> howToLanguage(String languageCode) =>
+      ValueKey<String>('dialog.how-to-play.language.$languageCode');
 
   /// The how-to-play modal.
   static const howToPlay = ValueKey<String>('dialog.how-to-play');
@@ -225,4 +278,7 @@ abstract final class ScreenKeys {
 
   /// The pinned row of the signed-in player on the leaderboard screen.
   static const leaderboardMyRow = ValueKey<String>('leaderboard.my-row');
+
+  /// The combo label over the Lines board (spec §7.3).
+  static const comboLabel = ValueKey<String>('game.combo-label');
 }

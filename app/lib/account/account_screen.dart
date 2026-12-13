@@ -4,6 +4,8 @@ import 'package:hexablock_adapters/hexablock_adapters.dart';
 import 'package:hexablock_application/hexablock_application.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../common/onix/onix_background.dart';
+import '../common/touch_feedback.dart';
 import '../l10n/app_strings.dart';
 import '../screen_keys.dart';
 
@@ -85,12 +87,12 @@ class _AccountScreenState extends State<AccountScreen> {
     final theme = Theme.of(context);
     final vm = widget.viewModel;
 
-    return Scaffold(
+    return OnixScaffold(
       key: ScreenKeys.account,
       appBar: AppBar(
         leading: IconButton(
           tooltip: strings.text('actionClose'),
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: context.tapped(() => Navigator.of(context).pop()),
           icon: const Icon(Icons.close),
         ),
         title: Text(strings.text('accountTitle')),
@@ -151,7 +153,9 @@ class _AccountScreenState extends State<AccountScreen> {
           height: 48,
           child: FilledButton.icon(
             key: ScreenKeys.accountSyncNowButton,
-            onPressed: vm.isBusy ? null : () => unawaited(vm.syncNow()),
+            onPressed: context.tapped(
+              vm.isBusy ? null : () => unawaited(vm.syncNow()),
+            ),
             icon: const Icon(Icons.sync),
             label: Text(strings.text('accountSyncNow')),
           ),
@@ -161,7 +165,9 @@ class _AccountScreenState extends State<AccountScreen> {
           height: 48,
           child: OutlinedButton(
             key: ScreenKeys.accountSignOutButton,
-            onPressed: vm.isBusy ? null : () => unawaited(_signOut()),
+            onPressed: context.tapped(
+              vm.isBusy ? null : () => unawaited(_signOut()),
+            ),
             child: Text(strings.text('accountSignOut')),
           ),
         ),
@@ -207,8 +213,9 @@ class _AccountScreenState extends State<AccountScreen> {
             ),
           ],
           selected: {vm.isCreatingAccount},
-          onSelectionChanged: (picked) =>
-              vm.selectMode(createAccount: picked.first),
+          onSelectionChanged: context.chosen(
+            (picked) => vm.selectMode(createAccount: picked.first),
+          ),
         ),
         const SizedBox(height: 20),
         if (vm.generalErrorKey case final key?) ...[
@@ -281,8 +288,9 @@ class _AccountScreenState extends State<AccountScreen> {
             prefixIcon: const Icon(Icons.key_outlined),
             suffixIcon: IconButton(
               tooltip: strings.text('accountShowPassword'),
-              onPressed: () =>
-                  setState(() => _obscurePassword = !_obscurePassword),
+              onPressed: context.tapped(
+                () => setState(() => _obscurePassword = !_obscurePassword),
+              ),
               icon: Icon(
                 _obscurePassword ? Icons.visibility : Icons.visibility_off,
               ),
@@ -305,7 +313,9 @@ class _AccountScreenState extends State<AccountScreen> {
           height: 48,
           child: FilledButton(
             key: ScreenKeys.accountSubmitButton,
-            onPressed: vm.isBusy ? null : () => unawaited(_submit()),
+            onPressed: context.tapped(
+              vm.isBusy ? null : () => unawaited(_submit()),
+            ),
             child: vm.isBusy
                 ? const SizedBox(
                     width: 20,
@@ -324,7 +334,9 @@ class _AccountScreenState extends State<AccountScreen> {
           height: 48,
           child: OutlinedButton(
             key: ScreenKeys.accountGuestButton,
-            onPressed: vm.isBusy ? null : () => Navigator.of(context).pop(),
+            onPressed: context.tapped(
+              vm.isBusy ? null : () => Navigator.of(context).pop(),
+            ),
             child: Text(strings.text('accountContinueGuest')),
           ),
         ),

@@ -10,6 +10,20 @@ void main() {
     expect(seen, isFalse);
   });
 
+  test(
+    'should_vibrate_until_the_player_turns_it_off_when_the_app_launches',
+    () {
+      final before = Preferences.firstLaunch('es').withHowToSeen('hexa-fit');
+
+      final after = before.withHaptics(false);
+
+      expect(before.hapticsOn, isTrue);
+      expect(after.hapticsOn, isFalse);
+      expect(after.hasSeenHowTo('hexa-fit'), isTrue);
+      expect(after, isNot(before));
+    },
+  );
+
   test('should_mark_only_that_game_when_its_how_to_play_was_seen', () {
     final before = Preferences.firstLaunch('en').withTileSymbols(true);
 

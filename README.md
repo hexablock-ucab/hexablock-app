@@ -62,7 +62,7 @@ The project follows Clean Architecture (Martin, 2017): four concentric layers wh
 | Entities | `hexablock_engine` | Generic `Board<TCell>`, `ITopology` / `HexTopology`, `GameEngine`, `GameAssembler`, `GamePhase`, `SnapshotHistory`, `GameStopwatch`, reusable rules (`LineClearRule`, `SlideMergeRule`), and the four variant domains (`hexa_lines`, `hexa_fit`, `hexa_sort`, `hexa_merge`). | Any other package; Flutter, `dart:io`, storage or network libraries. The random generator and the clock come in through ports (`IRandomSource`, `IClock`); the algorithm is an adapter ([ADR-0011](docs/adr/0011-seeded-generator-as-an-adapter.md)). |
 | Use cases | `hexablock_application` | `GameSession`, `SessionManager`, `CurrentPlayer`, `IPlayableSession`, `IVariantModule`, output ports (`IProgressRepository`, `ILevelRepository`, `ISavedGameRepository`, `ISessionStore`, `IPreferencesRepository`, `ISessionListener`, `IStateCodec`), and one-class-per-use-case operations (`StartGameUseCase`, `ContinueGameUseCase`, `RetryGameUseCase`, `PlayNextLevelUseCase`, `LeaveGameUseCase`, `ApplyMoveUseCase`, `UndoMoveUseCase`, `RedoMoveUseCase`, `PauseGameUseCase`, `ResumeGameUseCase`, `ListLevelsUseCase`, `ListGamesUseCase`, preferences). | `hexablock_adapters`, `app`; Flutter, `dart:io`, storage or network libraries |
 | Interface adapters | `hexablock_adapters` | Drift local database (`AppDatabase`, `DriftProgressRepository`, `DriftSavedGameRepository`, `DriftLevelRepository`), `KeyValuePreferencesRepository`, `SecureSessionStore`, `Mulberry32`, saved-state codecs (`LinesStateMapper`, `FitStateMapper`, `SortStateMapper`, `MergeStateMapper`), presenters and `IVariantModule` implementations for all 4 variants, level mappers, and plain-Dart view models (`HomeViewModel`, `LevelSelectViewModel`, `GameViewModel`, `SettingsViewModel`). | `app` |
-| Frameworks & drivers | `app` | `CompositionRoot`, unified 4-variant `GameScreen`, `HomeScreen` (with Continue card), `LevelSelectScreen`, `SettingsScreen`, `CreditsScreen`, how to play, `HexBoardRenderer`, `AudioManager`, and Flutter platform drivers (the `drift_flutter` database opener, `FlutterAssetReader`, `SharedPreferencesStore`, `FlutterSecureStore`, `SystemClock`, `AudioplayersSoundPlayer`). | — (outermost layer) |
+| Frameworks & drivers | `app` | `CompositionRoot`, unified 4-variant `GameScreen`, `HomeScreen` (with Continue card), `LevelSelectScreen`, `SettingsScreen`, `CreditsScreen`, how to play, `HexBoardRenderer`, `AudioManager`, and Flutter platform drivers (the `drift_flutter` database opener, `FlutterAssetReader`, `SharedPreferencesStore`, `FlutterSecureStore`, `SystemClock`, `AudioplayersEffectsPlayer`). | — (outermost layer) |
 
 Placements that are not obvious:
 
@@ -75,7 +75,7 @@ Placements that are not obvious:
 
 - **`GameSession<TCell, TMove, TState>`** adapts a typed `AssembledGame` + `IVariantPresenter` + optional `IStateCodec` into the untyped `IPlayableSession` interface, translating `PlayerIntent` gestures into domain moves, projecting immutable `SessionView` snapshots, and publishing `SessionUpdate` notifications to `ISessionListener`.
 - **`SessionManager`** (single-scoped service) holds the active `IPlayableSession`, tracks the current game/level identity, and bridges `StartGameUseCase`, `ContinueGameUseCase`, `RetryGameUseCase`, `PlayNextLevelUseCase`, `LeaveGameUseCase`, `ApplyMoveUseCase`, `UndoMoveUseCase`, `RedoMoveUseCase`, `PauseGameUseCase`, and `ResumeGameUseCase`.
-- **Progress and Continue:** `ApplyMoveUseCase` evaluates end-of-game results, persists new personal bests via `IProgressRepository` (never worsening stored progress), unlocks subsequent levels in `ListLevelsUseCase`, and clears finished saved games. `LeaveGameUseCase` and `PauseGameUseCase` save in-progress games for all four variants (Hexa Lines, Hexa Fit, Hexa Sort, Hexa Merge) via `ISavedGameRepository` — one saved game per variant, keeping the last level left for level-based variants — so `ContinueGameUseCase` restores any variant independently on demand (`FR-16`).
+- **Progress and Continue:** `ApplyMoveUseCase` evaluates end-of-game results, persists new personal bests via `IProgressRepository` (never worsening stored progress), unlocks subsequent levels in `ListLevelsUseCase`, and clears finished saved games. `LeaveGameUseCase` and `PauseGameUseCase` save in-progress games for all four variants (Hexa Lines, Hexa Fit, Hexa Sort, Hexa Merge) via `ISavedGameRepository` — one saved game per owner (guest or account) and variant, keeping the last level left for level-based variants — so `ContinueGameUseCase` restores any variant independently on demand (`FR-16`).
 
 ### Local Persistence (Layer 3) — Drift Repositories
 
@@ -92,7 +92,7 @@ Placements that are not obvious:
 
 - **Home & Continue:** `HomeScreen` lists all registered games from `HomeViewModel`, shows a saved-game indicator on every variant card that has a saved game in progress, displays a Continue card for the last played game (`FR-19`), and prompts "Continue" or "New game" when entering a saved variant (`FR-16`).
 - **Level Select:** `LevelSelectScreen` displays real unlock progression, earned stars, and a "Continue · Level N" card (plus a saved-level marker) from `ListLevelsUseCase` for level-based variants (Hexa Fit, Hexa Sort).
-- **Unified `GameScreen`:** handles cell taps (Sort), tray pick/rotate/drop/lift (Fit, Lines), and 6-direction swipes (Merge) via `HexBoardRenderer`; displays variant stats, undo/redo/rotate controls, timed pause with hidden board (`FIT-6`), automatic pause-and-save on background (`AppLifecycleState.paused`, `FR-16`), how-to-play modals (`FR-17`), and victory/defeat result panels (`FR-06` to `FR-08`).
+- **Unified `GameScreen`:** handles tray pick/rotate/drop/lift (Fit, Lines, Sort), and 6-direction swipes (Merge) via `HexBoardRenderer`; displays variant stats, undo/redo/rotate controls, timed pause with hidden board (`FIT-6`), automatic pause-and-save on background (`AppLifecycleState.paused`, `FR-16`), how-to-play modals (`FR-17`), and victory/defeat result panels (`FR-06` to `FR-08`).
 
 ## Generic Engine
 
@@ -114,6 +114,7 @@ Core generic types and how the four variants instantiate them:
 | [`IGameRules`](packages/hexablock_engine/lib/src/core/engine/game_rules.dart#L20) | `TCell, TMove, TState` | none | [`HexaLinesRules`](packages/hexablock_engine/lib/src/variants/hexa_lines/hexa_lines_rules.dart) (`TileColor, LinesMove, LinesState`) | `int, FitMove, FitState` | `ColorStack, SortMove, SortState` | [`HexaMergeRules`](packages/hexablock_engine/lib/src/variants/hexa_merge/hexa_merge_rules.dart) (`NumberTile, MergeMove, MergeState`) |
 | [`GameEngine`](packages/hexablock_engine/lib/src/core/engine/game_engine.dart#L19) & [`IGameFactory`](packages/hexablock_engine/lib/src/core/engine/game_factory.dart#L13) | `TCell, TMove, TState` | none | [`HexaLinesFactory`](packages/hexablock_engine/lib/src/variants/hexa_lines/hexa_lines_factory.dart) (`HexaLinesEngine`) | `int, FitMove, FitState` | `ColorStack, SortMove, SortState` | [`HexaMergeFactory`](packages/hexablock_engine/lib/src/variants/hexa_merge/hexa_merge_factory.dart) (`HexaMergeEngine`) |
 | [`IPieceSource`](packages/hexablock_engine/lib/src/core/pieces/piece_source.dart#L11) | `TPiece` | none | `SeededPieceSource<`[`LinesPiece`](packages/hexablock_engine/lib/src/variants/hexa_lines/lines_piece.dart)`>` ([`CatalogRecipe`](packages/hexablock_engine/lib/src/variants/hexa_lines/catalog_recipe.dart)) | `FixedPieceSource<FitPiece>` | `SeededPieceSource<ColorStack>` | `SeededPieceSource<`[`TileSpawn`](packages/hexablock_engine/lib/src/variants/hexa_merge/tile_spawn.dart)`>` ([`TileSpawnRecipe`](packages/hexablock_engine/lib/src/variants/hexa_merge/tile_spawn_recipe.dart)) |
+| [`Tray`](packages/hexablock_engine/lib/src/core/pieces/tray.dart#L16) | `TPiece` | none: the tray only stores and hands out pieces | `LinesPiece` (3 slots) | — | `ColorStack` (3 slots) | — |
 | [`IScoringPolicy`](packages/hexablock_engine/lib/src/core/progress/scoring_policy.dart#L7) | `TState` | none | [`LinesScoringPolicy`](packages/hexablock_engine/lib/src/variants/hexa_lines/lines_scoring_policy.dart) | — | `SortScoringPolicy` | [`MergeScoringPolicy`](packages/hexablock_engine/lib/src/variants/hexa_merge/merge_scoring_policy.dart) |
 | [`IProgressModel`](packages/hexablock_engine/lib/src/core/progress/progress_model.dart#L10) | — | — | [`HighScoreProgress`](packages/hexablock_engine/lib/src/core/progress/high_score_progress.dart#L10) | `FitLevelProgress` | `SortLevelProgress` | [`HighScoreProgress`](packages/hexablock_engine/lib/src/core/progress/high_score_progress.dart#L10) |
 | [`LineClearRule`](packages/hexablock_engine/lib/src/core/rules/line_clear_rule.dart#L19) | `TCell` | none | `TileColor` (via [`HexaLinesRules`](packages/hexablock_engine/lib/src/variants/hexa_lines/hexa_lines_rules.dart)) | — | — | — |
@@ -124,7 +125,7 @@ Core generic types and how the four variants instantiate them:
 
 Both endless high-score variants instantiate the generic engine without modifying `packages/hexablock_engine/lib/src/core/` (NFR-01):
 
-- **Hexa Lines** ([`variants/hexa_lines/`](packages/hexablock_engine/lib/src/variants/hexa_lines/)): [`HexaLinesFactory`](packages/hexablock_engine/lib/src/variants/hexa_lines/hexa_lines_factory.dart) assembles a regular hexagonal board (default radius 4, 61 cells), [`HexaLinesRules`](packages/hexablock_engine/lib/src/variants/hexa_lines/hexa_lines_rules.dart), an initial [`LinesState`](packages/hexablock_engine/lib/src/variants/hexa_lines/lines_state.dart) with a 3-slot [`Tray`](packages/hexablock_engine/lib/src/variants/hexa_lines/tray.dart) fed by `SeededPieceSource<LinesPiece>` and [`CatalogRecipe`](packages/hexablock_engine/lib/src/variants/hexa_lines/catalog_recipe.dart), `CapabilitySet.none()` (no undo), and `HighScoreProgress`. `HexaLinesRules` validates non-rotating `LinesPiece` placements (1–5 cells), clears completed rows along all three axes simultaneously via `LineClearRule<TileColor>`, emits [`LinesCleared`](packages/hexablock_engine/lib/src/variants/hexa_lines/lines_events.dart), scores `cellsPlaced + 10 * L * L * streak` via [`LinesScoringPolicy`](packages/hexablock_engine/lib/src/variants/hexa_lines/lines_scoring_policy.dart), refills the tray once all 3 pieces are used, and ends lost when no offered piece fits. [`LinesPresenter`](packages/hexablock_adapters/lib/src/variants/hexa_lines/lines_presenter.dart) maps `Gesture.drop` to `LinesMove` and projects board tiles, remaining tray pieces, `statScore`, and `statStreak` into neutral view data.
+- **Hexa Lines** ([`variants/hexa_lines/`](packages/hexablock_engine/lib/src/variants/hexa_lines/)): [`HexaLinesFactory`](packages/hexablock_engine/lib/src/variants/hexa_lines/hexa_lines_factory.dart) assembles a regular hexagonal board (default radius 4, 61 cells), [`HexaLinesRules`](packages/hexablock_engine/lib/src/variants/hexa_lines/hexa_lines_rules.dart), an initial [`LinesState`](packages/hexablock_engine/lib/src/variants/hexa_lines/lines_state.dart) with a 3-slot [`Tray<LinesPiece>`](packages/hexablock_engine/lib/src/core/pieces/tray.dart) fed by `SeededPieceSource<LinesPiece>` and [`CatalogRecipe`](packages/hexablock_engine/lib/src/variants/hexa_lines/catalog_recipe.dart), `CapabilitySet.none()` (no undo), and `HighScoreProgress`. `HexaLinesRules` validates non-rotating `LinesPiece` placements (1–5 cells), clears completed rows along all three axes simultaneously via `LineClearRule<TileColor>`, emits [`LinesCleared`](packages/hexablock_engine/lib/src/variants/hexa_lines/lines_events.dart), scores `cellsPlaced + 10 * L * L * streak` via [`LinesScoringPolicy`](packages/hexablock_engine/lib/src/variants/hexa_lines/lines_scoring_policy.dart), refills the tray once all 3 pieces are used, and ends lost when no offered piece fits. [`LinesPresenter`](packages/hexablock_adapters/lib/src/variants/hexa_lines/lines_presenter.dart) maps `Gesture.drop` to `LinesMove` and projects board tiles, remaining tray pieces, `statScore`, and `statStreak` into neutral view data.
 - **Hexa Merge** ([`variants/hexa_merge/`](packages/hexablock_engine/lib/src/variants/hexa_merge/)): [`HexaMergeFactory`](packages/hexablock_engine/lib/src/variants/hexa_merge/hexa_merge_factory.dart) assembles a regular hexagonal board, [`HexaMergeRules`](packages/hexablock_engine/lib/src/variants/hexa_merge/hexa_merge_rules.dart), an initial [`MergeState`](packages/hexablock_engine/lib/src/variants/hexa_merge/merge_state.dart) with 2 spawned tiles from `SeededPieceSource<TileSpawn>` and [`TileSpawnRecipe`](packages/hexablock_engine/lib/src/variants/hexa_merge/tile_spawn_recipe.dart), `SnapshotHistory<MergeState, MergeSnapshot>` with limit `1` (1-move undo restoring board, score, piece-source cursor, and `targetReached`, with no redo), and `HighScoreProgress`. `HexaMergeRules` compacts and merges equal [`NumberTile`](packages/hexablock_engine/lib/src/variants/hexa_merge/number_tile.dart) cells along any of the 6 directions via `SlideMergeRule<NumberTile>`, spawns one tile per valid swipe, emits [`TilesMerged`](packages/hexablock_engine/lib/src/variants/hexa_merge/merge_events.dart), [`TileSpawned`](packages/hexablock_engine/lib/src/variants/hexa_merge/merge_events.dart), and [`TargetReached`](packages/hexablock_engine/lib/src/variants/hexa_merge/merge_events.dart) (once on reaching 2048 while continuing play), scores the sum of merged tile values via [`MergeScoringPolicy`](packages/hexablock_engine/lib/src/variants/hexa_merge/merge_scoring_policy.dart), and ends lost when no direction can slide. [`MergePresenter`](packages/hexablock_adapters/lib/src/variants/hexa_merge/merge_presenter.dart) maps `Gesture.swipe` to `MergeMove` and projects `merge-<value>` cells, `statScore`, and the `mergeTarget` notice into neutral view data.
 
 ## Design Patterns
@@ -140,7 +141,7 @@ The participants of every pattern across all four layers are generated in [docs/
 | Adapter | Structural | [`GameSession`](packages/hexablock_application/lib/src/session/game_session.dart); the repositories, gateways and plugin drivers | `GameSession` adapts each typed engine to the untyped `IPlayableSession` the use cases call; the adapters wrap the database, HTTP and the Flutter plugins behind ports. |
 | Facade | Structural | [`AudioManager`](app/lib/platform/audio_manager.dart) behind [`IAudioOutput`](packages/hexablock_application/lib/src/ports/output/audio_output.dart) | The use cases trigger sound through one small interface and never see the audio players. |
 | State | Behavioral | [`GamePhase`](packages/hexablock_engine/lib/src/core/phases/game_phase.dart) and [`PlayingPhase`](packages/hexablock_engine/lib/src/core/phases/playing_phase.dart), [`PausedPhase`](packages/hexablock_engine/lib/src/core/phases/paused_phase.dart), [`WonPhase`](packages/hexablock_engine/lib/src/core/phases/won_phase.dart), [`LostPhase`](packages/hexablock_engine/lib/src/core/phases/lost_phase.dart) | Encodes whether moves are accepted and which phase follows a pause, resume, or end without conditionals in [`GameEngine`](packages/hexablock_engine/lib/src/core/engine/game_engine.dart). |
-| Observer | Behavioral | [`GameEngine`](packages/hexablock_engine/lib/src/core/engine/game_engine.dart) → [`IStateListener`](packages/hexablock_engine/lib/src/core/events/state_listener.dart) ([`SnapshotHistory`](packages/hexablock_engine/lib/src/core/memento/snapshot_history.dart), [`GameStopwatch`](packages/hexablock_engine/lib/src/core/time/game_stopwatch.dart)); `GameSession` → `ISessionListener`; `ViewModel` → screens | The engine, session and view models broadcast changes to their listeners without knowing who listens. |
+| Observer | Behavioral | [`GameEngine`](packages/hexablock_engine/lib/src/core/engine/game_engine.dart) → [`IStateListener`](packages/hexablock_engine/lib/src/core/events/state_listener.dart) ([`SnapshotHistory`](packages/hexablock_engine/lib/src/core/memento/snapshot_history.dart), [`GameStopwatch`](packages/hexablock_engine/lib/src/core/time/game_stopwatch.dart)); `GameSession` → `ISessionListener`; `ViewModel` → screens; [`GameFeedback`](app/lib/platform/game_feedback.dart) → `IMomentListener` ([`GameSounds`](app/lib/platform/game_sounds.dart), [`PhoneVibration`](app/lib/platform/phone_vibration.dart)) | The engine, session and view models broadcast changes to their listeners without knowing who listens. |
 | Memento | Behavioral | [`ISnapshotable`](packages/hexablock_engine/lib/src/core/memento/snapshotable.dart), [`SnapshotHistory`](packages/hexablock_engine/lib/src/core/memento/snapshot_history.dart), [`RedoableSnapshotHistory`](packages/hexablock_engine/lib/src/core/memento/redoable_snapshot_history.dart), [`IRestorable`](packages/hexablock_engine/lib/src/core/engine/restorable.dart); [`MergeState`](packages/hexablock_engine/lib/src/variants/hexa_merge/merge_state.dart) & [`MergeSnapshot`](packages/hexablock_engine/lib/src/variants/hexa_merge/merge_snapshot.dart) | Undo and redo capture and restore only what each variant specifies (FR-45, FR-66), keeping the snapshot opaque to the caretaker. |
 
 **Why Memento and not Command.** §3.3 offers Command for history, undo and redo. The game states are immutable, and undoing a Hexa Merge move must also bring back the random source, so the next tile is the same (MERGE-4). A Command's `undo` would therefore have to keep the whole state before the move, which is exactly what a Memento is. So undo and redo are a Memento kept by a history, and the moves are plain data (Lines, Sort, Merge) or classes that validate and apply themselves (Fit), with no `execute` or `undo` ([docs/domain-model.md §8](docs/domain-model.md#8-undo-snapshots-memento)). The behavioral patterns of the project are Strategy, Observer, State and Memento.
@@ -268,19 +269,16 @@ Excerpt from [`snapshot_history.dart#L63-L74`](packages/hexablock_engine/lib/src
 
 The app needs exactly one audio manager (one music player, one effects player) and one session manager, but a static `instance` would hide the dependency and make tests share state. So `CompositionRoot` creates each once and passes the same object to everyone who needs it; tests pass their own (assignment §3.3 accepts dependency injection with a single scope).
 
-Excerpt from [`composition_root.dart#L98-L103`](app/lib/composition_root.dart#L98-L103) and [`#L195-L197`](app/lib/composition_root.dart#L195-L197):
+Excerpt from [`composition_root.dart#L130-L134`](app/lib/composition_root.dart#L130-L134) and [`#L369`](app/lib/composition_root.dart#L369):
 
 ```dart
-  static AudioManager deviceAudio() => AudioManager(
-    cues,
-    AudioplayersSoundPlayer(AudioPlayer()),
-    AudioplayersSoundPlayer(AudioPlayer()),
-    'audio/music_loop.wav',
-  );
+    return AudioManager(
+      AudioplayersEffectsPlayer(),
+      AudioplayersMusicPlayer(AudioPlayer()),
+      'audio/music_loop.wav',
+    );
   // ...
-    final sessionManager = SessionManager([
-      if (_audio case final ISessionListener listener) listener,
-    ]);
+    final sessionManager = SessionManager(const []);
 ```
 
 ### Adapter — `GameSession`
@@ -302,22 +300,18 @@ Excerpt from [`game_session.dart#L120-L127`](packages/hexablock_application/lib/
 
 ### Facade — `AudioManager`
 
-Sound involves a map of cues, two players, the effects and music switches and whether the app is in the foreground. The use cases see none of it: they call one operation of `IAudioOutput`, and the session updates reach the manager as an `ISessionListener`, which picks the strongest cue of the update.
+Sound involves the loaded players of the effects, the player of the music, the effects and music switches and whether the app is in the foreground. The preferences use cases see one operation of `IAudioOutput`, and the sounds of the game two of `IGameAudio`.
 
-Excerpt from [`audio_manager.dart#L62-L74`](app/lib/platform/audio_manager.dart#L62-L74):
+Excerpt from [`audio_manager.dart#L52-L60`](app/lib/platform/audio_manager.dart#L52-L60):
 
 ```dart
   @override
-  void onSessionUpdated(SessionUpdate update) {
-    if (!_effectsOn) {
-      return;
-    }
-    final kinds = {for (final effect in update.effects) effect.kind};
-    for (final cue in _cues.entries) {
-      if (kinds.contains(cue.key)) {
-        _effects.play(cue.value);
-        return;
-      }
+  void prepare(Set<String> assets) => _effects.prepare(assets);
+
+  @override
+  void play(String asset) {
+    if (_effectsOn) {
+      _effects.play(asset);
     }
   }
 ```
@@ -431,7 +425,7 @@ The app implements no aspect: C-08 requires one only in the backend. The API wra
 
 ## Offline play and sync
 
-The game is fully playable as a guest and without a network connection ([FR-11](docs/requirements.md), [FR-15](docs/requirements.md), [ADR-0009](docs/adr/0009-offline-sync.md)). All bundled levels ship inside the app (`app/assets/levels/`), local progress is stored in SQLite (`DriftProgressRepository`) keyed by `ProgressOwner` (`guest` or `userId`) with a per-`(owner, gameId)` pending-sync queue, the Bearer JWT is stored exclusively via `ISessionStore` (`SecureSessionStore` → `flutter_secure_storage`), and device preferences and saved in-progress games stay strictly local.
+The game is fully playable as a guest and without a network connection ([FR-11](docs/requirements.md), [FR-15](docs/requirements.md), [ADR-0009](docs/adr/0009-offline-sync.md)). All bundled levels ship inside the app (`app/assets/levels/`), local progress is stored in SQLite (`DriftProgressRepository`) keyed by `ProgressOwner` (`guest` or `userId`) with a per-`(owner, gameId)` pending-sync queue, the Bearer JWT is stored exclusively via `ISessionStore` (`SecureSessionStore` → `flutter_secure_storage`), and device preferences and saved in-progress games stay strictly local. Saved games and the last game played are keyed by the same owner, so accounts that share a phone never see each other's games ([ADR-0009 §6](docs/adr/0009-offline-sync.md)).
 
 [ADR-0009](docs/adr/0009-offline-sync.md) decides the policy.
 

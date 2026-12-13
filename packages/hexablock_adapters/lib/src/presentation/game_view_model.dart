@@ -118,6 +118,11 @@ class GameViewModel extends ViewModel implements ISessionListener {
   bool canLiftPieceAt(List<int> cell) =>
       _view != null && _canApplyMove.execute(PlayerIntent.lift(cell));
 
+  /// Whether a swipe in [direction] would change the board of the active
+  /// session, without modifying it (FR-61, FR-70).
+  bool swipeMoves(int direction) =>
+      _view != null && _canApplyMove.execute(PlayerIntent.swipe(direction));
+
   /// Undoes the last move when supported and allowed.
   void undo() {
     _noticeKey = '';

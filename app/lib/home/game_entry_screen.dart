@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../common/how_to_play.dart';
+import '../common/onix/onix_background.dart';
 import '../l10n/app_strings.dart';
 import '../screen_keys.dart';
 
@@ -19,7 +20,7 @@ class GameEntryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
-    return Scaffold(
+    return OnixScaffold(
       key: ScreenKeys.gameEntry,
       appBar: AppBar(
         title: Text(strings.text(nameKey)),

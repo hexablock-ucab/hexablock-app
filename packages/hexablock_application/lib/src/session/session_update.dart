@@ -1,9 +1,10 @@
 import 'notice.dart';
 import 'session_view.dart';
 
-/// One effect to animate and to sound: the event kind and the positions of
-/// its cells (FR-09, C-20).
-typedef Effect = ({String kind, List<List<int>> cells});
+/// One effect to animate and to sound: the event kind, the positions of its
+/// cells and how many units it moved or removed (0 when it counts none;
+/// FR-09, C-20).
+typedef Effect = ({String kind, List<List<int>> cells, int amount});
 
 /// What a session sends after each change: the new view, one effect per
 /// event, the translation key of a rejected move (empty otherwise) and the

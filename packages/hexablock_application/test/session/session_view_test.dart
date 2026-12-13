@@ -19,7 +19,17 @@ void main() {
     final view = SessionView(
       BoardView([cell]),
       [piece],
-      [(labelKey: 'statMoves', value: '3')],
+      [
+        (
+          labelKey: 'hudMoves',
+          value: '3',
+          shape: FigureShape.plain,
+          total: 0,
+          clockLimit: 0,
+          noteKey: 'hudPar',
+          noteArgs: const {'n': '5'},
+        ),
+      ],
       PhaseKind.paused,
       true,
       true,
@@ -27,6 +37,8 @@ void main() {
       42,
       TrayUse.pickAndRotate,
       ['hintKey'],
+      offersUndo: true,
+      offersRedo: false,
     );
 
     final shown = view.board.cells.single;
@@ -53,6 +65,8 @@ void main() {
       [1, 0],
     ]);
     expect(view.stats.single.value, '3');
+    expect(view.stats.single.noteArgs, {'n': '5'});
+    expect([view.offersUndo, view.offersRedo], [true, false]);
     expect(
       [view.phase, view.boardHidden, view.canUndo, view.canRedo],
       [PhaseKind.paused, true, true, false],

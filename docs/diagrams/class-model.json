@@ -2298,6 +2298,24 @@
           "kind": "query"
         },
         {
+          "name": "slide",
+          "parameters": [
+            {
+              "name": "board",
+              "type": "Board<TCell>"
+            },
+            {
+              "name": "towards",
+              "type": "int"
+            }
+          ],
+          "returns": "MergedBoard<TCell>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
           "name": "changes",
           "parameters": [
             {
@@ -2979,6 +2997,12 @@
           "type": "List<Coordinate>",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "amount",
+          "type": "int",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -2988,6 +3012,10 @@
             {
               "name": "cells",
               "type": "List<Coordinate>"
+            },
+            {
+              "name": "amount",
+              "type": "int"
             }
           ],
           "returns": null,
@@ -3000,6 +3028,15 @@
           "name": "cells",
           "parameters": [],
           "returns": "List<Coordinate>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "amount",
+          "parameters": [],
+          "returns": "int",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -3034,7 +3071,7 @@
         "FR-09"
       ],
       "invariant": null,
-      "summary": "A variant event, sent to the listeners inside the StateChange of a move (the message of the Observer, not a participant). Immutable. Each subclass answers kind, a kebab-case key (\"lines-cleared\") that the sound map and the presenters use, and passes the cells it affects, in order, to this constructor. Nobody checks the class of an event. What the engine itself reports (a move applied or rejected, a pause, the end) travels as the cause and the phase of the StateChange, not as events."
+      "summary": "A variant event, sent to the listeners inside the StateChange of a move (the message of the Observer, not a participant). Immutable. Each subclass answers kind, a kebab-case key (\"lines-cleared\") that the sound map and the presenters use, and passes the cells it affects, in order, to this constructor, and how many units it moved or removed when that matters to whoever shows it (a screen that animates one tile at a time). Nobody checks the class of an event. What the engine itself reports (a move applied or rejected, a pause, the end) travels as the cause and the phase of the StateChange, not as events."
     },
     {
       "name": "IStateListener",
@@ -3400,6 +3437,15 @@
           "static": false,
           "abstract": true,
           "kind": "query"
+        },
+        {
+          "name": "isRunning",
+          "parameters": [],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -3489,6 +3535,24 @@
           "kind": "factory"
         },
         {
+          "name": "offersUndo",
+          "parameters": [],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "offersRedo",
+          "parameters": [],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
           "name": "canUndo",
           "parameters": [],
           "returns": "bool",
@@ -3537,6 +3601,15 @@
           "name": "elapsedSeconds",
           "parameters": [],
           "returns": "int",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "isTimeRunning",
+          "parameters": [],
+          "returns": "bool",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -4600,6 +4673,15 @@
           "kind": "query"
         },
         {
+          "name": "isRunning",
+          "parameters": [],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
           "name": "onStateChanged",
           "parameters": [
             {
@@ -5605,7 +5687,7 @@
         },
         {
           "name": "tray",
-          "type": "Tray",
+          "type": "Tray<LinesPiece>",
           "visibility": "private",
           "static": false
         },
@@ -5668,7 +5750,7 @@
             },
             {
               "name": "tray",
-              "type": "Tray"
+              "type": "Tray<LinesPiece>"
             },
             {
               "name": "score",
@@ -5713,6 +5795,15 @@
           "name": "offered",
           "parameters": [],
           "returns": "Map<int, LinesPiece>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "trayCapacity",
+          "parameters": [],
+          "returns": "int",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -5864,7 +5955,7 @@
         {
           "type": "aggregation",
           "target": "Tray",
-          "targetType": "Tray",
+          "targetType": "Tray<LinesPiece>",
           "label": null,
           "multiplicity": "1",
           "role": "tray",
@@ -5891,7 +5982,7 @@
         "LINES-3"
       ],
       "invariant": "score >= 0; streak >= 0; 0 <= cellsPlacedLastMove <= 5; linesClearedLastMove >= 0.",
-      "summary": "The whole state of a Hexa Lines game. start draws the first tray from the source. Immutable; each transition returns a new state and keeps its own consistency (the placed cells are free; the slot held a piece). offered() gives the pieces of the tray by slot, so no reader reaches into the tray. cellsPlacedLastMove and linesClearedLastMove are what the last move did, for the scoring policy. Saved whole for FR-16 (the unnamed constructor is the codec's); sourceCursor is the generator state. It shares its Tray with the states that follow (aggregation, not composition: the tray outlives one state)."
+      "summary": "The whole state of a Hexa Lines game. start draws the first tray of three slots from the source; the constructor refuses a tray of another capacity (FR-31). Immutable; each transition returns a new state and keeps its own consistency (the placed cells are free; the slot held a piece). offered() gives the pieces of the tray by slot, so no reader reaches into the tray. cellsPlacedLastMove and linesClearedLastMove are what the last move did, for the scoring policy. Saved whole for FR-16 (the unnamed constructor is the codec's); sourceCursor is the generator state. It shares its Tray with the states that follow (aggregation, not composition: the tray outlives one state)."
     },
     {
       "name": "Tray",
@@ -5900,13 +5991,19 @@
       "layer": "domain",
       "port": null,
       "package": "hexablock_engine",
-      "folder": "variants/hexa_lines",
-      "scope": "hexa-lines",
-      "typeParameters": [],
+      "folder": "core/pieces",
+      "scope": "generic",
+      "typeParameters": [
+        {
+          "name": "TPiece",
+          "bound": null,
+          "boundReason": null
+        }
+      ],
       "attributes": [
         {
           "name": "slots",
-          "type": "List<LinesPiece>",
+          "type": "List<TPiece>",
           "visibility": "private",
           "static": false
         }
@@ -5917,7 +6014,7 @@
           "parameters": [
             {
               "name": "slots",
-              "type": "List<LinesPiece>"
+              "type": "List<TPiece>"
             }
           ],
           "returns": null,
@@ -5928,6 +6025,32 @@
           "exceptions": [
             "InvalidValueError"
           ]
+        },
+        {
+          "name": "empty",
+          "parameters": [
+            {
+              "name": "capacity",
+              "type": "int"
+            }
+          ],
+          "returns": "Tray<TPiece>",
+          "visibility": "public",
+          "static": true,
+          "abstract": false,
+          "kind": "factory",
+          "exceptions": [
+            "InvalidValueError"
+          ]
+        },
+        {
+          "name": "capacity",
+          "parameters": [],
+          "returns": "int",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
         },
         {
           "name": "hasPieceAt",
@@ -5951,7 +6074,7 @@
               "type": "int"
             }
           ],
-          "returns": "LinesPiece",
+          "returns": "TPiece",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -5960,7 +6083,7 @@
         {
           "name": "offered",
           "parameters": [],
-          "returns": "Map<int, LinesPiece>",
+          "returns": "Map<int, TPiece>",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -5974,7 +6097,7 @@
               "type": "int"
             }
           ],
-          "returns": "Tray",
+          "returns": "Tray<TPiece>",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -5994,10 +6117,10 @@
           "parameters": [
             {
               "name": "source",
-              "type": "IPieceSource<LinesPiece>"
+              "type": "IPieceSource<TPiece>"
             }
           ],
-          "returns": "TrayRefill",
+          "returns": "TrayRefill<TPiece>",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -6005,23 +6128,16 @@
         }
       ],
       "literals": [],
-      "relations": [
-        {
-          "type": "aggregation",
-          "target": "LinesPiece",
-          "targetType": "LinesPiece",
-          "label": null,
-          "multiplicity": "0..3",
-          "role": "slots",
-          "bindings": null
-        }
-      ],
+      "relations": [],
       "patterns": [],
       "traces": [
-        "FR-31"
+        "FR-31",
+        "SORT-6",
+        "NFR-04",
+        "C-19d"
       ],
-      "invariant": "exactly 3 slots; each holds a piece or nothing.",
-      "summary": "The three slots of offered pieces; a slot may be empty (the Dart list holds null there). A taken slot stays empty until the tray is empty; pieceAt answers only where hasPieceAt. refilled draws three pieces and returns the source after them."
+      "invariant": "at least one slot; each holds a piece or nothing.",
+      "summary": "The slots of pieces a variant offers at once; a slot may be empty (the Dart list holds null there). Generic over the piece, without a bound: it only stores and hands out pieces, as Board stores contents. Hexa Lines offers Tray<LinesPiece> and Hexa Sort Tray<ColorStack>, three slots each; each state chooses the capacity (empty(capacity)). A taken slot stays empty until the tray is empty; pieceAt answers only where hasPieceAt. refilled draws one piece per slot, slot 0 first, and returns the source after them, so the same source gives the same trays (NFR-05)."
     },
     {
       "name": "LinesPiece",
@@ -7016,6 +7132,24 @@
           "name": "pieceSource",
           "parameters": [],
           "returns": "IPieceSource<FitPiece>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "parMoves",
+          "parameters": [],
+          "returns": "int",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "parSeconds",
+          "parameters": [],
+          "returns": "int",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -9099,6 +9233,29 @@
           "kind": "query"
         },
         {
+          "name": "goal",
+          "parameters": [],
+          "returns": "int",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "movesFor",
+          "parameters": [
+            {
+              "name": "stars",
+              "type": "int"
+            }
+          ],
+          "returns": "int",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
           "name": "isGoalMet",
           "parameters": [
             {
@@ -9218,7 +9375,7 @@
         "C-32"
       ],
       "invariant": "radius >= 1; goal >= 1; 0 <= seed <= 2^32 - 1; at least 2 colors, none repeated; S1: 1 <= minStackSize <= maxStackSize <= 9; S2: firstThreshold > secondThreshold >= 1.",
-      "summary": "A Hexa Sort level, an entity: its identity is the id of its header. It protects its own rules: its library-private constructor checks the board, the goal, the tray (S1) and the thresholds (S2) and raises InvalidValueError with the code. emptyBoard() builds the empty board of its radius in its topology; trayFrom(random) answers the tray every player gets (SORT-6): a SeededPieceSource seeded with the level's own seed (random.seeded(seed)) over a StackRecipe of its colors and sizes, so they never leave the level; isGoalMet(goals) is the win of FR-54; starsFor(moves) is SORT-7: 1 + one per threshold the moves are within."
+      "summary": "A Hexa Sort level, an entity: its identity is the id of its header. It protects its own rules: its library-private constructor checks the board, the goal, the tray (S1) and the thresholds (S2) and raises InvalidValueError with the code. emptyBoard() builds the empty board of its radius in its topology; trayFrom(random) answers the tray every player gets (SORT-6): a SeededPieceSource seeded with the level's own seed (random.seeded(seed)) over a StackRecipe of its colors and sizes, so they never leave the level; isGoalMet(goals) is the win of FR-54; starsFor(moves) is SORT-7: 1 + one per threshold the moves are within. movesFor answers no limit (null in Dart) for one star."
     },
     {
       "name": "SortLevelBuilder",
@@ -9682,8 +9839,8 @@
           "static": false
         },
         {
-          "name": "offered",
-          "type": "ColorStack",
+          "name": "tray",
+          "type": "Tray<ColorStack>",
           "visibility": "private",
           "static": false
         },
@@ -9749,7 +9906,30 @@
         {
           "name": "offered",
           "parameters": [],
-          "returns": "ColorStack",
+          "returns": "Map<int, ColorStack>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "tray",
+          "parameters": [],
+          "returns": "Tray<ColorStack>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "hasStackAt",
+          "parameters": [
+            {
+              "name": "slot",
+              "type": "int"
+            }
+          ],
+          "returns": "bool",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -9818,6 +9998,10 @@
           "name": "withStackPlaced",
           "parameters": [
             {
+              "name": "slot",
+              "type": "int"
+            },
+            {
               "name": "at",
               "type": "Coordinate"
             }
@@ -9830,6 +10014,15 @@
           "exceptions": [
             "InvalidValueError"
           ]
+        },
+        {
+          "name": "withTrayRefilled",
+          "parameters": [],
+          "returns": "SortState",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
         },
         {
           "name": "withCascade",
@@ -9874,8 +10067,8 @@
               "type": "Board<ColorStack>"
             },
             {
-              "name": "offered",
-              "type": "ColorStack"
+              "name": "tray",
+              "type": "Tray<ColorStack>"
             },
             {
               "name": "source",
@@ -9925,12 +10118,12 @@
           "bindings": null
         },
         {
-          "type": "association",
-          "target": "ColorStack",
-          "targetType": "ColorStack",
+          "type": "aggregation",
+          "target": "Tray",
+          "targetType": "Tray<ColorStack>",
           "label": null,
           "multiplicity": "1",
-          "role": "offered",
+          "role": "tray",
           "bindings": null
         },
         {
@@ -9964,7 +10157,7 @@
         "FR-16"
       ],
       "invariant": null,
-      "summary": "The state of a Hexa Sort game: the board of stacks, the offered stack, the tray source, goals, moves, score, and the blocks the last cascade removed (tilesRemovedLastMove, for the scoring policy). start draws the first offered stack. canPlaceAt answers whether a cell is on the board and empty, so the rules ask instead of reading the board (tell, don't ask). Each transition returns a new state; goals, moves and score only grow."
+      "summary": "The state of a Hexa Sort game: the board of stacks, the tray of three stacks and its source, goals, moves, score, and the blocks the last cascade removed (tilesRemovedLastMove, for the scoring policy). start fills the tray with the first three stacks. hasStackAt and canPlaceAt answer whether a slot still holds a stack and whether a cell is on the board and empty, so the rules ask instead of reading the board (tell, don't ask). withStackPlaced empties the slot; withTrayRefilled draws three new stacks once the three are used (SORT-6). offered() gives the stacks by slot; tray() is for the codec. Each transition returns a new state; goals, moves and score only grow. It shares its Tray with the states that follow (aggregation)."
     },
     {
       "name": "HexaSortRules",
@@ -10183,7 +10376,7 @@
         "C-19c"
       ],
       "invariant": null,
-      "summary": "Orchestrates; the level and the state hold the logic. validate: state.canPlaceAt(at), else \"hexa-sort-cell-taken\". apply: state.withStackPlaced(at) puts the offered stack there, counts the move and draws the next stack. resolve: CascadeTransferRule runs the cascade from the placed cell, state.withCascade applies it and counts the goals, the scoring policy gives the points, state.withPointsAdded adds them. evaluate: won when level.isGoalMet(state.goals()), else lost when not state.hasEmptyCell() (SORT-5). Strategy context of IScoringPolicy. outcomeOf: the end and the statistics \"score\" and \"moves\"."
+      "summary": "Orchestrates; the level and the state hold the logic. validate: state.hasStackAt(slot), else \"hexa-sort-slot-empty\"; state.canPlaceAt(at), else \"hexa-sort-cell-taken\". apply: state.withStackPlaced(slot, at) puts the stack of that slot there and counts the move. resolve: CascadeTransferRule runs the cascade from the placed cell, state.withCascade applies it and counts the goals, the scoring policy gives the points, state.withPointsAdded adds them, state.withTrayRefilled refills an empty tray. evaluate: won when level.isGoalMet(state.goals()), else lost when not state.hasEmptyCell() (SORT-5). Strategy context of IScoringPolicy. outcomeOf: the end and the statistics \"score\" and \"moves\"."
     },
     {
       "name": "CascadeTransferRule",
@@ -10587,6 +10780,10 @@
             {
               "name": "to",
               "type": "Coordinate"
+            },
+            {
+              "name": "tiles",
+              "type": "int"
             }
           ],
           "returns": null,
@@ -10645,6 +10842,10 @@
             {
               "name": "at",
               "type": "Coordinate"
+            },
+            {
+              "name": "tiles",
+              "type": "int"
             }
           ],
           "returns": null,
@@ -11200,6 +11401,12 @@
           "type": "Map<Coordinate, NumberTile>",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "slidLastMove",
+          "type": "Map<Coordinate, Coordinate>",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -11251,6 +11458,10 @@
             {
               "name": "mergedLastMove",
               "type": "Map<Coordinate, NumberTile>"
+            },
+            {
+              "name": "slidLastMove",
+              "type": "Map<Coordinate, Coordinate>"
             }
           ],
           "returns": null,
@@ -11308,6 +11519,15 @@
           "kind": "query"
         },
         {
+          "name": "slidLastMove",
+          "parameters": [],
+          "returns": "Map<Coordinate, Coordinate>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
           "name": "targetReachedCellsLastMove",
           "parameters": [],
           "returns": "List<Coordinate>",
@@ -11358,6 +11578,10 @@
             {
               "name": "merged",
               "type": "Map<Coordinate, NumberTile>"
+            },
+            {
+              "name": "slid",
+              "type": "Map<Coordinate, Coordinate>"
             }
           ],
           "returns": "MergeState",
@@ -11797,6 +12021,12 @@
           "target": "TargetReached",
           "targetType": "TargetReached",
           "label": "creates"
+        },
+        {
+          "type": "association",
+          "target": "TilesSlid",
+          "targetType": "TilesSlid",
+          "label": "creates"
         }
       ],
       "patterns": [
@@ -12066,6 +12296,64 @@
       ],
       "invariant": null,
       "summary": "Points of one move: the sum of the values in after.mergedLastMove(); spawned tiles add nothing."
+    },
+    {
+      "name": "TilesSlid",
+      "kind": "class",
+      "stereotypes": [
+        "Event"
+      ],
+      "layer": "domain",
+      "port": null,
+      "package": "hexablock_engine",
+      "folder": "variants/hexa_merge",
+      "scope": "hexa-merge",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "TilesSlid",
+          "parameters": [
+            {
+              "name": "moves",
+              "type": "Map<Coordinate, Coordinate>"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "kind",
+          "parameters": [],
+          "returns": "String",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "generalization",
+          "target": "GameEvent",
+          "targetType": "GameEvent",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "FR-61",
+        "C-06"
+      ],
+      "invariant": null,
+      "summary": "Tiles moved on a swipe (kind \"tiles-slid\"); the cells come in pairs, the cell a tile left and the cell it reached, and the amount is the number of tiles that moved, so the screen can slide each tile."
     },
     {
       "name": "TilesMerged",
@@ -12416,7 +12704,7 @@
         "C-22"
       ],
       "invariant": null,
-      "summary": "The registered games in registration order; for each, the best result of the current player (CurrentPlayer.owner()), whether a saved game exists and whether it is the last one played, so the home screen can offer Continue (FR-19)."
+      "summary": "The registered games in registration order; for each, the best result of the current player (CurrentPlayer.owner()), whether that player has a saved game of it and whether it is the last one that player played (ADR-0009 §6), so the home screen can offer Continue (FR-19)."
     },
     {
       "name": "IListLevelsUseCase",
@@ -12963,6 +13251,12 @@
           "static": false
         },
         {
+          "name": "player",
+          "type": "CurrentPlayer",
+          "visibility": "private",
+          "static": false
+        },
+        {
           "name": "sessions",
           "type": "SessionManager",
           "visibility": "private",
@@ -12990,6 +13284,10 @@
             {
               "name": "registry",
               "type": "VariantRegistry"
+            },
+            {
+              "name": "player",
+              "type": "CurrentPlayer"
             },
             {
               "name": "sessions",
@@ -13065,6 +13363,15 @@
         },
         {
           "type": "association",
+          "target": "CurrentPlayer",
+          "targetType": "CurrentPlayer",
+          "label": null,
+          "multiplicity": "1",
+          "role": "player",
+          "bindings": null
+        },
+        {
+          "type": "association",
           "target": "SessionManager",
           "targetType": "SessionManager",
           "label": null,
@@ -13098,7 +13405,7 @@
         "C-22"
       ],
       "invariant": null,
-      "summary": "Continues the game it is given (gameId): resumes that game's saved game when its variant saves games and one is stored (IVariantModule.savesGames(), ISavedGameRepository.hasSaved, IVariantModule.resumeSession, FR-16) and remembers it as the last game played; otherwise starts again, through IStartGameUseCase, the last level played when that game is the last one played (ISavedGameRepository.lastPlayed()), a new game when it is endless, or its first level (LevelCatalog.inOrder(), always unlocked by LEVEL-1) when another game was played last. Its answer is a StartResult that names the game and the level that actually started, locked only when the last level is no longer unlocked for the current player."
+      "summary": "Continues the game it is given (gameId) for the current player (CurrentPlayer.owner(), ADR-0009 §6): resumes that game's saved game when its variant saves games and one is stored (IVariantModule.savesGames(), ISavedGameRepository.hasSaved, IVariantModule.resumeSession, FR-16) and remembers it as the last game played; otherwise starts again, through IStartGameUseCase, the last level played when that game is the last one played (ISavedGameRepository.lastPlayed()), a new game when it is endless, or its first level (LevelCatalog.inOrder(), always unlocked by LEVEL-1) when another game was played last. Its answer is a StartResult that names the game and the level that actually started, locked only when the last level is no longer unlocked for the current player. A save whose level left the catalog, or that its codec refuses (InvalidValueError), is discarded and its level starts again."
     },
     {
       "name": "IRetryGameUseCase",
@@ -13548,7 +13855,7 @@
         "C-22"
       ],
       "invariant": null,
-      "summary": "Saves a game in progress when its variant can (IPlayableSession.canBeSaved(), FR-16), discards the saved game when the game is over, and closes the active session."
+      "summary": "Saves a game in progress when its variant can (IPlayableSession.canBeSaved(), FR-16), discards the saved game when the game is over, and closes the active session. The saved game belongs to whoever opened the game (SessionManager.owner(), ADR-0009 §6)."
     },
     {
       "name": "IApplyMoveUseCase",
@@ -13838,7 +14145,7 @@
         "LEVEL-1"
       ],
       "invariant": null,
-      "summary": "Submits the intent to the active session. When the move ends the game and the session earns a result (IPlayableSession.earnsResult(): a lost level earns none, SORT-7, LEVEL-1), it takes the result at the clock's time (resultAt), keeps it when it beats the current player's saved best (IProgressRepository.hasBest, IPlayableSession.beats, RANK-1), which marks the game pending sync (ADR-0009), discards the saved game, and answers a MoveResult with the next level when there is one (FR-06). While the game goes on, the MoveResult only says so (isOver() is false)."
+      "summary": "Submits the intent to the active session. When the move ends the game and the session earns a result (IPlayableSession.earnsResult(): a lost level earns none, SORT-7, LEVEL-1), it takes the result at the clock's time (resultAt), keeps it when it beats the current player's saved best (IProgressRepository.hasBest, IPlayableSession.beats, RANK-1), which marks the game pending sync (ADR-0009), discards the saved game of whoever opened the game (SessionManager.owner(), ADR-0009 §6), and answers a MoveResult with the next level when there is one (FR-06). While the game goes on, the MoveResult only says so (isOver() is false)."
     },
     {
       "name": "CanApplyMoveUseCase",
@@ -14276,7 +14583,7 @@
         "C-22"
       ],
       "invariant": null,
-      "summary": "Pauses the game and saves it when it is in progress and its variant can (IPlayableSession.canBeSaved()), so an app closed in the background loses nothing (FR-16). The view of a paused timed game hides the board when the variant asks (FIT-6)."
+      "summary": "Pauses the game and saves it when it is in progress and its variant can (IPlayableSession.canBeSaved()), so an app closed in the background loses nothing (FR-16); the saved game belongs to whoever opened the game (SessionManager.owner(), ADR-0009 §6). The view of a paused timed game hides the board when the variant asks (FIT-6)."
     },
     {
       "name": "IResumeGameUseCase",
@@ -15666,6 +15973,12 @@
           "type": "IPlayableSession",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "owner",
+          "type": "ProgressOwner",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -15691,6 +16004,10 @@
               "type": "IPlayableSession"
             },
             {
+              "name": "owner",
+              "type": "ProgressOwner"
+            },
+            {
               "name": "output",
               "type": "ISessionListener"
             }
@@ -15714,6 +16031,15 @@
           "name": "active",
           "parameters": [],
           "returns": "IPlayableSession",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "owner",
+          "parameters": [],
+          "returns": "ProgressOwner",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -15748,6 +16074,15 @@
           "multiplicity": null,
           "role": "active",
           "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ProgressOwner",
+          "targetType": "ProgressOwner",
+          "label": null,
+          "multiplicity": "1",
+          "role": "owner",
+          "bindings": null
         }
       ],
       "patterns": [
@@ -15763,11 +16098,12 @@
       "traces": [
         "C-06",
         "C-22",
+        "FR-16",
         "FR-03",
         "FR-09"
       ],
       "invariant": null,
-      "summary": "Holds the one active game (assignment §3.3: \"Singleton, or dependency injection with a single scope: SessionManager\"): the composition root creates one instance and injects it into the use cases of a game; there is no static accessor. activate attaches the caller's output boundary and the app-wide listeners injected in its constructor (audio) to a new session, keeps it as the active one and answers its first view. active() answers only while hasActive(). It decides no rule; the use cases do."
+      "summary": "Holds the one active game (assignment §3.3: \"Singleton, or dependency injection with a single scope: SessionManager\"): the composition root creates one instance and injects it into the use cases of a game; there is no static accessor. activate attaches the caller's output boundary and the app-wide listeners injected in its constructor (audio) to a new session, keeps it as the active one and answers its first view. active() and owner() answer only while hasActive(). owner() is who opened the game (the guest until one is opened): it stays the same when another account signs in during the game, so a saved game never changes hands (ADR-0009 §6). It decides no rule; the use cases do."
     },
     {
       "name": "CurrentPlayer",
@@ -16252,6 +16588,10 @@
           "name": "save",
           "parameters": [
             {
+              "name": "owner",
+              "type": "ProgressOwner"
+            },
+            {
               "name": "game",
               "type": "SavedGame"
             }
@@ -16265,6 +16605,10 @@
         {
           "name": "hasSaved",
           "parameters": [
+            {
+              "name": "owner",
+              "type": "ProgressOwner"
+            },
             {
               "name": "gameId",
               "type": "String"
@@ -16280,6 +16624,10 @@
           "name": "load",
           "parameters": [
             {
+              "name": "owner",
+              "type": "ProgressOwner"
+            },
+            {
               "name": "gameId",
               "type": "String"
             }
@@ -16293,6 +16641,10 @@
         {
           "name": "discard",
           "parameters": [
+            {
+              "name": "owner",
+              "type": "ProgressOwner"
+            },
             {
               "name": "gameId",
               "type": "String"
@@ -16308,6 +16660,10 @@
           "name": "rememberLastPlayed",
           "parameters": [
             {
+              "name": "owner",
+              "type": "ProgressOwner"
+            },
+            {
               "name": "game",
               "type": "LastPlayed"
             }
@@ -16320,7 +16676,12 @@
         },
         {
           "name": "hasLastPlayed",
-          "parameters": [],
+          "parameters": [
+            {
+              "name": "owner",
+              "type": "ProgressOwner"
+            }
+          ],
           "returns": "Future<bool>",
           "visibility": "public",
           "static": false,
@@ -16329,7 +16690,12 @@
         },
         {
           "name": "lastPlayed",
-          "parameters": [],
+          "parameters": [
+            {
+              "name": "owner",
+              "type": "ProgressOwner"
+            }
+          ],
           "returns": "Future<LastPlayed>",
           "visibility": "public",
           "static": false,
@@ -16341,12 +16707,13 @@
       "relations": [],
       "patterns": [],
       "traces": [
+        "FR-11",
         "FR-16",
         "FR-19",
         "NFR-02"
       ],
       "invariant": null,
-      "summary": "One saved game per variant, and the last game or level played (Continue, FR-19). load answers only where hasSaved, and lastPlayed only while hasLastPlayed."
+      "summary": "One saved game per owner and variant, and the last game or level each owner played (Continue, FR-19): the guest and every account read and change only their own (ADR-0009 §6). load answers only where hasSaved, and lastPlayed only while hasLastPlayed."
     },
     {
       "name": "IPreferencesRepository",
@@ -16767,7 +17134,7 @@
         "MD-16"
       ],
       "invariant": null,
-      "summary": "Output port of the game session (Martin, ch. 22: the use case calls an output boundary that the outer layer implements). GameSession sends it one update per change: the game screen redraws, the audio plays the cue of each effect (assignment §3.3: UI and audio as observers)."
+      "summary": "Output port of the game session (Martin, ch. 22: the use case calls an output boundary that the outer layer implements). GameSession sends it one update per change: the game screen redraws and plays its animations, whose moments reach the sound and the vibration (IMomentListener; assignment §3.3: UI and audio as observers)."
     },
     {
       "name": "IVariantPresenter",
@@ -16937,7 +17304,7 @@
         "MD-02"
       ],
       "invariant": null,
-      "summary": "Output port: encodes a whole state, its piece source cursor included, as a saved-game payload and back. Every variant implements it in layer 3 (FR-16)."
+      "summary": "Output port: encodes a whole state, its piece source cursor included, as a saved-game payload and back. Every variant implements it in layer 3 (FR-16). decode refuses a payload it cannot read, such as one of an older format, with InvalidValueError, so ContinueGameUseCase discards it."
     },
     {
       "name": "IVariantModule",
@@ -17995,7 +18362,7 @@
         "FR-42"
       ],
       "invariant": "Each named constructor takes the values of its gesture: tap and lift a cell, drop a tray slot and a cell, swipe a direction, rotate a tray slot; a slot or a direction below 0 raises InvalidValueError. The values a gesture does not use are 0 and an empty cell, and no presenter reads them.",
-      "summary": "What the player did on screen, independent of the variant (a request model, Martin, ch. 22): tap a cell (Sort), drop a tray piece on a cell (Lines, Fit), swipe (Merge), rotate a piece (Fit) or lift a placed piece (Fit). A cell is the numbers of its position, as the renderer reads it; the presenter builds the Coordinate. slot is the tray position the screen got in PieceView.slot (the same name as LinesMove.slot). Each variant's presenter turns it into its move when it understands the gesture, so a new gesture does not break the other variants (MD-17)."
+      "summary": "What the player did on screen, independent of the variant (a request model, Martin, ch. 22): tap a cell, drop a tray piece on a cell (Lines, Fit, Sort), swipe (Merge), rotate a piece (Fit) or lift a placed piece (Fit). A cell is the numbers of its position, as the renderer reads it; the presenter builds the Coordinate. slot is the tray position the screen got in PieceView.slot (the same name as LinesMove.slot). Each variant's presenter turns it into its move when it understands the gesture, so a new gesture does not break the other variants (MD-17)."
     },
     {
       "name": "Gesture",
@@ -18103,6 +18470,36 @@
           "type": "List<String>",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "offersUndo",
+          "type": "bool",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "offersRedo",
+          "type": "bool",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "summary",
+          "type": "ResultSummary",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "traySlots",
+          "type": "int",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "isTimeRunning",
+          "type": "bool",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -18148,6 +18545,26 @@
             {
               "name": "hintKeys",
               "type": "List<String>"
+            },
+            {
+              "name": "offersUndo",
+              "type": "bool"
+            },
+            {
+              "name": "offersRedo",
+              "type": "bool"
+            },
+            {
+              "name": "summary",
+              "type": "ResultSummary"
+            },
+            {
+              "name": "traySlots",
+              "type": "int"
+            },
+            {
+              "name": "isTimeRunning",
+              "type": "bool"
             }
           ],
           "returns": null,
@@ -18169,6 +18586,15 @@
           "name": "tray",
           "parameters": [],
           "returns": "List<PieceView>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "traySlots",
+          "parameters": [],
+          "returns": "int",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -18220,9 +18646,36 @@
           "kind": "query"
         },
         {
+          "name": "offersUndo",
+          "parameters": [],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "offersRedo",
+          "parameters": [],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
           "name": "elapsedSeconds",
           "parameters": [],
           "returns": "int",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "isTimeRunning",
+          "parameters": [],
+          "returns": "bool",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -18241,6 +18694,15 @@
           "name": "hintKeys",
           "parameters": [],
           "returns": "List<String>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "summary",
+          "parameters": [],
+          "returns": "ResultSummary",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -18499,6 +18961,12 @@
           "type": "bool",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "layers",
+          "type": "List<String>",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -18524,6 +18992,10 @@
             {
               "name": "canRotate",
               "type": "bool"
+            },
+            {
+              "name": "layers",
+              "type": "List<String>"
             }
           ],
           "returns": null,
@@ -18576,6 +19048,15 @@
           "static": false,
           "abstract": false,
           "kind": "query"
+        },
+        {
+          "name": "fills",
+          "parameters": [],
+          "returns": "List<String>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -18585,7 +19066,7 @@
         "C-20"
       ],
       "invariant": null,
-      "summary": "A tray piece to draw: its slot, which the drop and rotate intents send back (PlayerIntent.drop, PlayerIntent.rotate), the positions of its cells and its palette key."
+      "summary": "A tray piece to draw: its slot, which the drop and rotate intents send back (PlayerIntent.drop, PlayerIntent.rotate), the positions of its cells, its palette key and, for a Hexa Sort stack, the palette keys of the layers of its cell, bottom first; fills() answers the layers, or the palette key when it has none, so the renderer draws a tray piece as it draws a board cell."
     },
     {
       "name": "SessionUpdate",
@@ -20098,6 +20579,12 @@
           "type": "Set<String>",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "hapticsOn",
+          "type": "bool",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -20127,6 +20614,10 @@
             {
               "name": "howToSeen",
               "type": "Set<String>"
+            },
+            {
+              "name": "hapticsOn",
+              "type": "bool"
             }
           ],
           "returns": null,
@@ -20160,6 +20651,15 @@
         },
         {
           "name": "effectsOn",
+          "parameters": [],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "hapticsOn",
           "parameters": [],
           "returns": "bool",
           "visibility": "public",
@@ -20247,6 +20747,20 @@
         },
         {
           "name": "withEffects",
+          "parameters": [
+            {
+              "name": "on",
+              "type": "bool"
+            }
+          ],
+          "returns": "Preferences",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "withHaptics",
           "parameters": [
             {
               "name": "on",
@@ -21162,6 +21676,10 @@
           "name": "save",
           "parameters": [
             {
+              "name": "owner",
+              "type": "ProgressOwner"
+            },
+            {
               "name": "game",
               "type": "SavedGame"
             }
@@ -21175,6 +21693,10 @@
         {
           "name": "hasSaved",
           "parameters": [
+            {
+              "name": "owner",
+              "type": "ProgressOwner"
+            },
             {
               "name": "gameId",
               "type": "String"
@@ -21190,6 +21712,10 @@
           "name": "load",
           "parameters": [
             {
+              "name": "owner",
+              "type": "ProgressOwner"
+            },
+            {
               "name": "gameId",
               "type": "String"
             }
@@ -21203,6 +21729,10 @@
         {
           "name": "discard",
           "parameters": [
+            {
+              "name": "owner",
+              "type": "ProgressOwner"
+            },
             {
               "name": "gameId",
               "type": "String"
@@ -21218,6 +21748,10 @@
           "name": "rememberLastPlayed",
           "parameters": [
             {
+              "name": "owner",
+              "type": "ProgressOwner"
+            },
+            {
               "name": "game",
               "type": "LastPlayed"
             }
@@ -21230,7 +21764,12 @@
         },
         {
           "name": "hasLastPlayed",
-          "parameters": [],
+          "parameters": [
+            {
+              "name": "owner",
+              "type": "ProgressOwner"
+            }
+          ],
           "returns": "Future<bool>",
           "visibility": "public",
           "static": false,
@@ -21239,7 +21778,12 @@
         },
         {
           "name": "lastPlayed",
-          "parameters": [],
+          "parameters": [
+            {
+              "name": "owner",
+              "type": "ProgressOwner"
+            }
+          ],
           "returns": "Future<LastPlayed>",
           "visibility": "public",
           "static": false,
@@ -21281,7 +21825,7 @@
         "ADR-0007"
       ],
       "invariant": null,
-      "summary": "Saved games and the last game played in the drift database. Adapter of AppDatabase to ISavedGameRepository."
+      "summary": "Saved games and the last game played in the drift database, keyed by owner like the progress rows (ADR-0009 §6). Adapter of AppDatabase to ISavedGameRepository."
     },
     {
       "name": "ProgressRowMapper",
@@ -21543,7 +22087,7 @@
         "C-24"
       ],
       "invariant": null,
-      "summary": "The drift database (ADR-0007), in plain Dart: it receives a QueryExecutor, so the integration tests pass NativeDatabase.memory() (C-24a) and the app the native opener of drift_flutter. Its tables are the progress (by owner, game and level), the pending-sync marks (by owner and game), the downloaded levels (by level id and version), the level sync cursor, the saved games and the last game played (ADR-0009 §1). schemaVersion is drift's migration number. The adaptee of the three drift repositories."
+      "summary": "The drift database (ADR-0007), in plain Dart: it receives a QueryExecutor, so the integration tests pass NativeDatabase.memory() (C-24a) and the app the native opener of drift_flutter. Its tables are the progress (by owner, game and level), the pending-sync marks (by owner and game), the downloaded levels (by level id and version), the level sync cursor, the saved games (by owner and game) and the last game played (by owner; ADR-0009 §1 and §6). schemaVersion is drift's migration number. The adaptee of the three drift repositories."
     },
     {
       "name": "IKeyValueStore",
@@ -23167,6 +23711,20 @@
           "kind": "query"
         },
         {
+          "name": "swipeMoves",
+          "parameters": [
+            {
+              "name": "direction",
+              "type": "int"
+            }
+          ],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
           "name": "noticeKey",
           "parameters": [],
           "returns": "String",
@@ -23678,6 +24236,20 @@
         },
         {
           "name": "changeEffects",
+          "parameters": [
+            {
+              "name": "on",
+              "type": "bool"
+            }
+          ],
+          "returns": "Future<void>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "changeHaptics",
           "parameters": [
             {
               "name": "on",
@@ -24527,6 +25099,12 @@
           "multiplicity": "1",
           "role": "topology",
           "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "HudFigure",
+          "targetType": "HudFigure",
+          "label": "uses"
         }
       ],
       "patterns": [
@@ -25322,6 +25900,12 @@
           "type": "ITopology",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "level",
+          "type": "FitLevel",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -25338,6 +25922,20 @@
           "static": false,
           "abstract": false,
           "kind": "constructor"
+        },
+        {
+          "name": "forLevel",
+          "parameters": [
+            {
+              "name": "level",
+              "type": "FitLevel"
+            }
+          ],
+          "returns": "FitPresenter",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "factory"
         },
         {
           "name": "understands",
@@ -25442,6 +26040,18 @@
           "multiplicity": "1",
           "role": "topology",
           "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "FitLevel",
+          "targetType": "FitLevel",
+          "label": "reads"
+        },
+        {
+          "type": "association",
+          "target": "HudFigure",
+          "targetType": "HudFigure",
+          "label": "uses"
         }
       ],
       "patterns": [
@@ -25459,7 +26069,7 @@
         "FIT-8"
       ],
       "invariant": null,
-      "summary": "Hexa Fit: understands drop (PlaceFitPiece for a free piece, RelocateFitPiece for a placed piece), lift (RemoveFitPiece of the piece at that cell) and rotate (RotateFitPiece by signed steps); presents covered cells by piece, all level pieces in their current orientation (placed ones marked isPlaced) and the moves. The middle of a piece is found on the ITopology it receives (C-31)."
+      "summary": "Hexa Fit: understands drop (PlaceFitPiece for a free piece, RelocateFitPiece for a placed piece), lift (RemoveFitPiece of the piece at that cell) and rotate (RotateFitPiece by signed steps); presents covered cells by piece, all level pieces in their current orientation (placed ones marked isPlaced) and the moves. The middle of a piece is found on the ITopology it receives (C-31). The level is absent until forLevel gives one."
     },
     {
       "name": "FitLevelMapper",
@@ -25963,7 +26573,171 @@
         "NFR-05"
       ],
       "invariant": null,
-      "summary": "SortState ⇄ saved-game payload (JSON with board stacks, offered stack, goals, moves, score and seeded generator cursor). decode restores the seeded source via source.restoredAt(cursor)."
+      "summary": "SortState ⇄ saved-game payload (JSON with board stacks, the three tray slots (a list of stacks or null), goals, moves, score and seeded generator cursor). decode restores the seeded source via source.restoredAt(cursor). decode refuses a payload without \"tray\", such as one saved with one offered stack, with InvalidValueError (check sort-state)."
+    },
+    {
+      "name": "HudFigure",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "adapters",
+      "port": null,
+      "package": "hexablock_adapters",
+      "folder": "variants",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "plain",
+          "parameters": [
+            {
+              "name": "labelKey",
+              "type": "String"
+            },
+            {
+              "name": "value",
+              "type": "Object"
+            },
+            {
+              "name": "noteKey",
+              "type": "String"
+            },
+            {
+              "name": "noteArgs",
+              "type": "Map<String, Object>"
+            }
+          ],
+          "returns": "StatLine",
+          "visibility": "public",
+          "static": true,
+          "abstract": false,
+          "kind": "factory"
+        },
+        {
+          "name": "score",
+          "parameters": [
+            {
+              "name": "labelKey",
+              "type": "String"
+            },
+            {
+              "name": "points",
+              "type": "int"
+            }
+          ],
+          "returns": "StatLine",
+          "visibility": "public",
+          "static": true,
+          "abstract": false,
+          "kind": "factory"
+        },
+        {
+          "name": "goal",
+          "parameters": [
+            {
+              "name": "labelKey",
+              "type": "String"
+            },
+            {
+              "name": "done",
+              "type": "int"
+            },
+            {
+              "name": "goal",
+              "type": "int"
+            }
+          ],
+          "returns": "StatLine",
+          "visibility": "public",
+          "static": true,
+          "abstract": false,
+          "kind": "factory"
+        },
+        {
+          "name": "stars",
+          "parameters": [
+            {
+              "name": "labelKey",
+              "type": "String"
+            },
+            {
+              "name": "inPlay",
+              "type": "int"
+            },
+            {
+              "name": "clockLimit",
+              "type": "int"
+            }
+          ],
+          "returns": "StatLine",
+          "visibility": "public",
+          "static": true,
+          "abstract": false,
+          "kind": "factory"
+        },
+        {
+          "name": "clock",
+          "parameters": [
+            {
+              "name": "labelKey",
+              "type": "String"
+            },
+            {
+              "name": "noteKey",
+              "type": "String"
+            },
+            {
+              "name": "noteArgs",
+              "type": "Map<String, Object>"
+            }
+          ],
+          "returns": "StatLine",
+          "visibility": "public",
+          "static": true,
+          "abstract": false,
+          "kind": "factory"
+        },
+        {
+          "name": "best",
+          "parameters": [
+            {
+              "name": "labelKey",
+              "type": "String"
+            },
+            {
+              "name": "score",
+              "type": "int"
+            }
+          ],
+          "returns": "StatLine",
+          "visibility": "public",
+          "static": true,
+          "abstract": false,
+          "kind": "factory"
+        },
+        {
+          "name": "time",
+          "parameters": [
+            {
+              "name": "seconds",
+              "type": "int"
+            }
+          ],
+          "returns": "String",
+          "visibility": "public",
+          "static": true,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [],
+      "patterns": [],
+      "traces": [
+        "C-20"
+      ],
+      "invariant": null,
+      "summary": "Builds the figures of the HUD (spec 6.3) that the presenters declare: one static factory per FigureShape, and the m:ss of a time."
     },
     {
       "name": "SortPresenter",
@@ -25975,7 +26749,14 @@
       "folder": "variants/hexa_sort",
       "scope": "hexa-sort",
       "typeParameters": [],
-      "attributes": [],
+      "attributes": [
+        {
+          "name": "level",
+          "type": "SortLevel",
+          "visibility": "private",
+          "static": false
+        }
+      ],
       "operations": [
         {
           "name": "SortPresenter",
@@ -25985,6 +26766,20 @@
           "static": false,
           "abstract": false,
           "kind": "constructor"
+        },
+        {
+          "name": "forLevel",
+          "parameters": [
+            {
+              "name": "level",
+              "type": "SortLevel"
+            }
+          ],
+          "returns": "SortPresenter",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "factory"
         },
         {
           "name": "understands",
@@ -26080,6 +26875,18 @@
           "target": "SessionView",
           "targetType": "SessionView",
           "label": "creates"
+        },
+        {
+          "type": "association",
+          "target": "SortLevel",
+          "targetType": "SortLevel",
+          "label": "reads"
+        },
+        {
+          "type": "association",
+          "target": "HudFigure",
+          "targetType": "HudFigure",
+          "label": "uses"
         }
       ],
       "patterns": [
@@ -26091,10 +26898,11 @@
       "traces": [
         "C-20",
         "FR-51",
-        "FR-54"
+        "FR-54",
+        "SORT-6"
       ],
       "invariant": null,
-      "summary": "Hexa Sort: understands a tap, which becomes a SortMove; presents the stacks as fills bottom to top, the offered stack, goals and moves. Its tray is given, with the hint sortTapEmpty; it tells no notice."
+      "summary": "Hexa Sort: understands a drop, which becomes a SortMove of that slot and cell; presents the stacks as fills bottom to top, each offered stack as a tray piece of one cell that carries all its tiles, and the blocks, score and moves; with its level (forLevel) the blocks read against the goal, the moves tell the next star limit and the stars in play are shown. Its tray is pick, with the hint sortDragStack; it tells no notice. The level is absent until forLevel gives one."
     },
     {
       "name": "SortLevelMapper",
@@ -26616,6 +27424,12 @@
           "target": "SessionView",
           "targetType": "SessionView",
           "label": "creates"
+        },
+        {
+          "type": "association",
+          "target": "HudFigure",
+          "targetType": "HudFigure",
+          "label": "uses"
         }
       ],
       "patterns": [
@@ -27939,6 +28753,73 @@
       "summary": "Renders a hexagonal board: axial ⇄ pixel conversion for pointy hexagons (a position is [q, r]; adapted from Red Blob Games, \"Hexagonal Grids\", https://www.redblobgames.com/grids/hexagons/), each cell's fills as layers and its label, and a symbol per palette key when the preference asks for it (FR-18)."
     },
     {
+      "name": "IGameAudio",
+      "kind": "interface",
+      "stereotypes": [
+        "interface"
+      ],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "platform",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "prepare",
+          "parameters": [
+            {
+              "name": "assets",
+              "type": "Set<String>"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "command"
+        },
+        {
+          "name": "play",
+          "parameters": [
+            {
+              "name": "asset",
+              "type": "String"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "generalization",
+          "target": "IAudioOutput",
+          "targetType": "IAudioOutput",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        }
+      ],
+      "patterns": [
+        {
+          "pattern": "Facade",
+          "role": "Facade interface"
+        }
+      ],
+      "traces": [
+        "FR-09"
+      ],
+      "invariant": null,
+      "summary": "The audio as the screens see it: besides the switches that the preferences use cases apply (IAudioOutput), it keeps a set of sounds loaded and plays one, if the effects are on."
+    },
+    {
       "name": "AudioManager",
       "kind": "class",
       "stereotypes": [],
@@ -27950,20 +28831,14 @@
       "typeParameters": [],
       "attributes": [
         {
-          "name": "cues",
-          "type": "Map<String, String>",
-          "visibility": "private",
-          "static": false
-        },
-        {
           "name": "effects",
-          "type": "ISoundPlayer",
+          "type": "IEffectsPlayer",
           "visibility": "private",
           "static": false
         },
         {
           "name": "music",
-          "type": "ISoundPlayer",
+          "type": "IMusicPlayer",
           "visibility": "private",
           "static": false
         },
@@ -27997,16 +28872,12 @@
           "name": "AudioManager",
           "parameters": [
             {
-              "name": "cues",
-              "type": "Map<String, String>"
-            },
-            {
               "name": "effects",
-              "type": "ISoundPlayer"
+              "type": "IEffectsPlayer"
             },
             {
               "name": "music",
-              "type": "ISoundPlayer"
+              "type": "IMusicPlayer"
             },
             {
               "name": "musicAsset",
@@ -28020,11 +28891,11 @@
           "kind": "constructor"
         },
         {
-          "name": "onSessionUpdated",
+          "name": "applyPreferences",
           "parameters": [
             {
-              "name": "update",
-              "type": "SessionUpdate"
+              "name": "preferences",
+              "type": "Preferences"
             }
           ],
           "returns": "void",
@@ -28034,11 +28905,25 @@
           "kind": "command"
         },
         {
-          "name": "applyPreferences",
+          "name": "prepare",
           "parameters": [
             {
-              "name": "preferences",
-              "type": "Preferences"
+              "name": "assets",
+              "type": "Set<String>"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "play",
+          "parameters": [
+            {
+              "name": "asset",
+              "type": "String"
             }
           ],
           "returns": "void",
@@ -28070,17 +28955,8 @@
       "relations": [
         {
           "type": "realization",
-          "target": "IAudioOutput",
-          "targetType": "IAudioOutput",
-          "label": null,
-          "multiplicity": null,
-          "role": null,
-          "bindings": null
-        },
-        {
-          "type": "realization",
-          "target": "ISessionListener",
-          "targetType": "ISessionListener",
+          "target": "IGameAudio",
+          "targetType": "IGameAudio",
           "label": null,
           "multiplicity": null,
           "role": null,
@@ -28088,8 +28964,8 @@
         },
         {
           "type": "association",
-          "target": "ISoundPlayer",
-          "targetType": "ISoundPlayer",
+          "target": "IEffectsPlayer",
+          "targetType": "IEffectsPlayer",
           "label": null,
           "multiplicity": "1",
           "role": "effects",
@@ -28097,8 +28973,8 @@
         },
         {
           "type": "association",
-          "target": "ISoundPlayer",
-          "targetType": "ISoundPlayer",
+          "target": "IMusicPlayer",
+          "targetType": "IMusicPlayer",
           "label": null,
           "multiplicity": "1",
           "role": "music",
@@ -28113,23 +28989,17 @@
         {
           "pattern": "Singleton",
           "role": "Singleton"
-        },
-        {
-          "pattern": "Observer",
-          "role": "ConcreteObserver"
         }
       ],
       "traces": [
         "FR-09",
-        "C-06",
-        "NFR-02",
-        "MD-16"
+        "NFR-02"
       ],
       "invariant": null,
-      "summary": "Facade over the audio subsystem (two ISoundPlayers over AudioPlayers, an external package): the use cases see only IAudioOutput. As an ISessionListener it plays the cue of the strongest effect kind of a session update (cues: event kind → asset, strongest first, given by the composition root with the entries of every variant; unknown kinds play nothing), when the effects are on. applyPreferences keeps the two switches and starts or stops the looping music (none while musicAsset is empty); appHidden stops it while the app is hidden and appShown plays it again. Singleton by injection (assignment §3.3 names AudioManager): one audio output for the whole app, created once by the composition root."
+      "summary": "Facade over the audio subsystem (the players of the effects and of the music, over an external package): the use cases see only IAudioOutput and the sounds of the game only IGameAudio. applyPreferences keeps the two switches and starts or stops the looping music (none while musicAsset is empty); appHidden stops it while the app is hidden and appShown plays it again; play does nothing while the effects are off. Singleton by injection (assignment §3.3 names AudioManager): one audio output for the whole app, created once by the composition root."
     },
     {
-      "name": "ISoundPlayer",
+      "name": "IEffectsPlayer",
       "kind": "interface",
       "stereotypes": [
         "interface"
@@ -28143,6 +29013,20 @@
       "attributes": [],
       "operations": [
         {
+          "name": "prepare",
+          "parameters": [
+            {
+              "name": "assets",
+              "type": "Set<String>"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "command"
+        },
+        {
           "name": "play",
           "parameters": [
             {
@@ -28155,7 +29039,36 @@
           "static": false,
           "abstract": true,
           "kind": "command"
-        },
+        }
+      ],
+      "literals": [],
+      "relations": [],
+      "patterns": [
+        {
+          "pattern": "Facade",
+          "role": "Subsystem"
+        }
+      ],
+      "traces": [
+        "FR-09"
+      ],
+      "invariant": null,
+      "summary": "The effects that AudioManager plays: keep a set of sounds loaded, play one over the others. It hides the audio package so AudioManager is tested with a fake."
+    },
+    {
+      "name": "IMusicPlayer",
+      "kind": "interface",
+      "stereotypes": [
+        "interface"
+      ],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "platform",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
         {
           "name": "loop",
           "parameters": [
@@ -28192,10 +29105,114 @@
         "FR-09"
       ],
       "invariant": null,
-      "summary": "One channel of sound driven by AudioManager (the effects or the music): play an asset once, loop it, stop. It hides the audio package so AudioManager is tested with a fake."
+      "summary": "The music that AudioManager plays: loop one file, stop. It hides the audio package so AudioManager is tested with a fake."
     },
     {
-      "name": "AudioplayersSoundPlayer",
+      "name": "AudioplayersEffectsPlayer",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "platform",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "voices",
+          "type": "Map<String, List<Future<AudioPlayer>>>",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "turns",
+          "type": "Map<String, int>",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "wanted",
+          "type": "Set<String>",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "newPlayer",
+          "type": "AudioPlayer Function()",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "AudioplayersEffectsPlayer",
+          "parameters": [
+            {
+              "name": "newPlayer",
+              "type": "AudioPlayer Function()"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "prepare",
+          "parameters": [
+            {
+              "name": "assets",
+              "type": "Set<String>"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "play",
+          "parameters": [
+            {
+              "name": "asset",
+              "type": "String"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "realization",
+          "target": "IEffectsPlayer",
+          "targetType": "IEffectsPlayer",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        }
+      ],
+      "patterns": [
+        {
+          "pattern": "Adapter",
+          "role": "Adapter"
+        }
+      ],
+      "traces": [
+        "FR-09"
+      ],
+      "invariant": null,
+      "summary": "The effects over the audio package (audioplayers) in its low latency mode: one loaded player per sound, and up to three that take turns for a sound that comes back, so it does not cut itself. A sound that fails to load or to play is reported in the debug log, never stops the game or the next load, and is tried again the next time it plays."
+    },
+    {
+      "name": "AudioplayersMusicPlayer",
       "kind": "class",
       "stereotypes": [],
       "layer": "frameworks",
@@ -28214,7 +29231,7 @@
       ],
       "operations": [
         {
-          "name": "AudioplayersSoundPlayer",
+          "name": "AudioplayersMusicPlayer",
           "parameters": [
             {
               "name": "player",
@@ -28226,20 +29243,6 @@
           "static": false,
           "abstract": false,
           "kind": "constructor"
-        },
-        {
-          "name": "play",
-          "parameters": [
-            {
-              "name": "asset",
-              "type": "String"
-            }
-          ],
-          "returns": "void",
-          "visibility": "public",
-          "static": false,
-          "abstract": false,
-          "kind": "command"
         },
         {
           "name": "loop",
@@ -28269,8 +29272,8 @@
       "relations": [
         {
           "type": "realization",
-          "target": "ISoundPlayer",
-          "targetType": "ISoundPlayer",
+          "target": "IMusicPlayer",
+          "targetType": "IMusicPlayer",
           "label": null,
           "multiplicity": null,
           "role": null,
@@ -28287,7 +29290,412 @@
         "FR-09"
       ],
       "invariant": null,
-      "summary": "An ISoundPlayer over one AudioPlayer of the audio package (audioplayers). A sound that fails to play is reported in the debug log and never stops the game."
+      "summary": "The music over one AudioPlayer of the audio package (audioplayers). A failure is reported in the debug log and never stops the game."
+    },
+    {
+      "name": "GameMoment",
+      "kind": "enum",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "platform",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [],
+      "literals": [
+        "tap",
+        "toggle",
+        "screen",
+        "lift",
+        "take",
+        "target",
+        "drop",
+        "snap",
+        "back",
+        "refill",
+        "trayPiece",
+        "tileLands",
+        "tileLeaves",
+        "blockGone",
+        "orb",
+        "ringLeaves",
+        "line",
+        "combo",
+        "slide",
+        "merge",
+        "greatMerge",
+        "spawn",
+        "goal",
+        "undo",
+        "turn",
+        "columnRises",
+        "figureDone",
+        "star",
+        "lastStar",
+        "won",
+        "lost"
+      ],
+      "relations": [],
+      "patterns": [],
+      "traces": [
+        "FR-09"
+      ],
+      "invariant": null,
+      "summary": "A moment of a game that the player feels, hears or both: each one is given when its animation shows it, not when the engine computes the move."
+    },
+    {
+      "name": "IMomentListener",
+      "kind": "interface",
+      "stereotypes": [
+        "interface"
+      ],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "platform",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "onMoment",
+          "parameters": [
+            {
+              "name": "moment",
+              "type": "GameMoment"
+            },
+            {
+              "name": "step",
+              "type": "int"
+            },
+            {
+              "name": "note",
+              "type": "int"
+            },
+            {
+              "name": "streak",
+              "type": "int"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [],
+      "patterns": [
+        {
+          "pattern": "Observer",
+          "role": "Observer"
+        }
+      ],
+      "traces": [
+        "C-06",
+        "FR-09"
+      ],
+      "invariant": null,
+      "summary": "Who answers the moments of a game: the sound and the vibration. step is the place in a run, note its pitch, or the lines or the value it is about, and streak how many moves in a row did the same."
+    },
+    {
+      "name": "GameFeedback",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "platform",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "listeners",
+          "type": "List<IMomentListener>",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "GameFeedback",
+          "parameters": [
+            {
+              "name": "listeners",
+              "type": "List<IMomentListener>"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "give",
+          "parameters": [
+            {
+              "name": "moment",
+              "type": "GameMoment"
+            },
+            {
+              "name": "step",
+              "type": "int"
+            },
+            {
+              "name": "note",
+              "type": "int"
+            },
+            {
+              "name": "streak",
+              "type": "int"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "association",
+          "target": "IMomentListener",
+          "targetType": "IMomentListener",
+          "label": null,
+          "multiplicity": "0..*",
+          "role": "listeners",
+          "bindings": null
+        }
+      ],
+      "patterns": [
+        {
+          "pattern": "Observer",
+          "role": "ConcreteSubject"
+        }
+      ],
+      "traces": [
+        "C-06",
+        "FR-09"
+      ],
+      "invariant": null,
+      "summary": "Tells its listeners each GameMoment when the player sees it. The events of a move reach the game view model at once; the screen plays them one by one and gives each moment, without knowing who answers (assignment §3.3: the audio is a listener of the game events)."
+    },
+    {
+      "name": "GameSounds",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "platform",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "audio",
+          "type": "IGameAudio",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "runs",
+          "type": "Map<String, List<String>>",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "GameSounds",
+          "parameters": [
+            {
+              "name": "audio",
+              "type": "IGameAudio"
+            },
+            {
+              "name": "runs",
+              "type": "Map<String, List<String>>"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "prepareFor",
+          "parameters": [
+            {
+              "name": "gameId",
+              "type": "String"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "onMoment",
+          "parameters": [
+            {
+              "name": "moment",
+              "type": "GameMoment"
+            },
+            {
+              "name": "step",
+              "type": "int"
+            },
+            {
+              "name": "note",
+              "type": "int"
+            },
+            {
+              "name": "streak",
+              "type": "int"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "everyAsset",
+          "parameters": [],
+          "returns": "Set<String>",
+          "visibility": "public",
+          "static": true,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "realization",
+          "target": "IMomentListener",
+          "targetType": "IMomentListener",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "IGameAudio",
+          "targetType": "IGameAudio",
+          "label": null,
+          "multiplicity": "1",
+          "role": "audio",
+          "bindings": null
+        }
+      ],
+      "patterns": [
+        {
+          "pattern": "Observer",
+          "role": "ConcreteObserver"
+        }
+      ],
+      "traces": [
+        "FR-09",
+        "C-06"
+      ],
+      "invariant": null,
+      "summary": "Chooses the sound of each moment: the steps of a run rise in one pentatonic scale and a streak raises the wave. runs says, by game id, the sounds of many pitches to have ready when that game opens; the composition root gives it, so a new variant adds a line there."
+    },
+    {
+      "name": "PhoneVibration",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "platform",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "hapticsOn",
+          "type": "bool Function()",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "PhoneVibration",
+          "parameters": [
+            {
+              "name": "hapticsOn",
+              "type": "bool Function()"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "onMoment",
+          "parameters": [
+            {
+              "name": "moment",
+              "type": "GameMoment"
+            },
+            {
+              "name": "step",
+              "type": "int"
+            },
+            {
+              "name": "note",
+              "type": "int"
+            },
+            {
+              "name": "streak",
+              "type": "int"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "realization",
+          "target": "IMomentListener",
+          "targetType": "IMomentListener",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        }
+      ],
+      "patterns": [
+        {
+          "pattern": "Observer",
+          "role": "ConcreteObserver"
+        }
+      ],
+      "traces": [
+        "C-06"
+      ],
+      "invariant": null,
+      "summary": "Makes the phone vibrate at each moment, with the touch of the table of the interface specification, while the vibration of the settings is on."
     },
     {
       "name": "FlutterAssetReader",
@@ -28743,7 +30151,7 @@
             },
             {
               "name": "audio",
-              "type": "IAudioOutput"
+              "type": "IGameAudio"
             },
             {
               "name": "clock",
@@ -28919,6 +30327,15 @@
           "multiplicity": "1",
           "role": "connectivity",
           "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "GameSounds",
+          "targetType": "GameSounds",
+          "label": "creates",
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
         }
       ],
       "patterns": [],
@@ -28929,7 +30346,36 @@
         "NFR-02"
       ],
       "invariant": null,
-      "summary": "The Main component (Martin, ch. 26): creates every object with a single scope (the topology registry with HexTopology, the Mulberry32 generator, the clock, the variant registry, SessionManager, CurrentPlayer, AudioManager with the sound entries of every variant, the database, the repositories, gateways and use cases), loads the Lines catalog (AssetLinesCatalog), picks the board renderer of the registered topology, registers the four variant modules with their configuration (radius, target, odds, catalog), wires the view models and starts the SyncController. The only place that names the variants, the topologies and the generator."
+      "summary": "The Main component (Martin, ch. 26): creates every object with a single scope (the topology registry with HexTopology, the Mulberry32 generator, the clock, the variant registry, SessionManager, CurrentPlayer, AudioManager, the sounds each game has ready, the database, the repositories, gateways and use cases), loads the Lines catalog (AssetLinesCatalog), picks the board renderer of the registered topology, registers the four variant modules with their configuration (radius, target, odds, catalog), wires the view models and starts the SyncController. The only place that names the variants, the topologies and the generator."
+    },
+    {
+      "name": "FigureShape",
+      "kind": "enum",
+      "stereotypes": [],
+      "layer": "application",
+      "port": null,
+      "package": "hexablock_application",
+      "folder": "session",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [],
+      "literals": [
+        "plain",
+        "score",
+        "goal",
+        "stars",
+        "clock",
+        "best"
+      ],
+      "relations": [],
+      "patterns": [],
+      "traces": [
+        "C-20",
+        "FR-03"
+      ],
+      "invariant": null,
+      "summary": "How the game screen draws one figure of the HUD (spec 6.3): as text, as the points that count up, against a goal with segments, as three stars still in play, as the clock, or as the best score. The presenter of each variant picks it, so the screen never asks which game it shows."
     },
     {
       "name": "TrayUse",
@@ -28961,7 +30407,7 @@
         "FR-61"
       ],
       "invariant": null,
-      "summary": "How the player uses the tray of a variant, which the game screen obeys without naming the variant: none (no tray, Merge), pick (pick a piece, then a cell; Lines), pickAndRotate (pick, and a picked piece turns; Fit) and given (the piece is given and a tap on a cell plays it; Sort)."
+      "summary": "How the player uses the tray of a variant, which the game screen obeys without naming the variant: none (no tray, Merge), pick (pick a piece, then a cell; Lines, Sort), pickAndRotate (pick, and a picked piece turns; Fit) and given (the piece is given and a tap on a cell plays it; no variant uses it since the Sort tray offers three stacks)."
     },
     {
       "name": "RemoteErrorKind",
@@ -29538,14 +30984,42 @@
           "static": false,
           "abstract": false,
           "kind": "command"
+        },
+        {
+          "name": "prepare",
+          "parameters": [
+            {
+              "name": "assets",
+              "type": "Set<String>"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "play",
+          "parameters": [
+            {
+              "name": "asset",
+              "type": "String"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
         }
       ],
       "literals": [],
       "relations": [
         {
           "type": "realization",
-          "target": "IAudioOutput",
-          "targetType": "IAudioOutput",
+          "target": "IGameAudio",
+          "targetType": "IGameAudio",
           "label": null,
           "multiplicity": null,
           "role": null,
@@ -29563,7 +31037,7 @@
         "C-24"
       ],
       "invariant": null,
-      "summary": "The IAudioOutput of the widget tests and of the root when no audio is passed: it receives the switches and plays nothing, so no test needs the audio plugin. The app passes AudioManager."
+      "summary": "The IGameAudio of the widget tests and of the root when no audio is passed: it receives the switches and plays nothing, so no test needs the audio plugin. The app passes AudioManager."
     },
     {
       "name": "BoardPalette",
@@ -30106,29 +31580,31 @@
       ]
     },
     {
-      "name": "TrayRefill",
-      "fields": "({Tray tray, IPieceSource<LinesPiece> source})",
+      "name": "TrayRefill<TPiece>",
+      "fields": "({Tray<TPiece> tray, IPieceSource<TPiece> source})",
       "layer": "domain",
       "package": "hexablock_engine",
-      "folder": "variants/hexa_lines",
-      "scope": "hexa-lines",
+      "folder": "core/pieces",
+      "scope": "generic",
       "checkedBy": "`Tray.refilled`",
-      "summary": "A refilled tray and the piece source after its three draws.",
+      "summary": "A refilled tray and the piece source after its draws, one per slot.",
       "traces": [
-        "FR-31"
+        "FR-31",
+        "SORT-6"
       ]
     },
     {
       "name": "SortMove",
-      "fields": "({Coordinate at})",
+      "fields": "({int slot, Coordinate at})",
       "layer": "domain",
       "package": "hexablock_engine",
       "folder": "variants/hexa_sort",
       "scope": "hexa-sort",
-      "checkedBy": "`HexaSortRules.validate`: the cell is on the board and empty",
-      "summary": "Place the offered stack on an empty cell.",
+      "checkedBy": "`HexaSortRules.validate`: the slot holds a stack and the cell is on the board and empty",
+      "summary": "Place the stack of one tray slot on an empty cell.",
       "traces": [
         "FR-51",
+        "SORT-6",
         "SORT-7"
       ]
     },
@@ -30259,26 +31735,42 @@
     },
     {
       "name": "StatLine",
-      "fields": "({String labelKey, String value})",
+      "fields": "({String labelKey, String value, FigureShape shape, int total, int clockLimit, String noteKey, Map<String, Object> noteArgs})",
       "layer": "application",
       "package": "hexablock_application",
       "folder": "session",
       "scope": "generic",
-      "checkedBy": "the presenter that builds the view",
-      "summary": "One statistic of the game screen: the translation key of its label and its value as text.",
+      "checkedBy": "the presenter that builds the view, through HudFigure",
+      "summary": "One figure of the HUD (spec 6.3): the translation key of its label, its value as text, its shape, the total of a goal, the clock seconds after which a stars figure loses one star (0 for none) and the note under it (a translation key and its values; an empty key for none).",
       "traces": [
         "C-20"
       ]
     },
     {
-      "name": "Effect",
-      "fields": "({String kind, List<List<int>> cells})",
+      "name": "ResultSummary",
+      "fields": "({String titleKey, String leadKey, Map<String, Object> leadArgs, String retryKey, int score, List<StatLine> lines})",
       "layer": "application",
       "package": "hexablock_application",
       "folder": "session",
       "scope": "generic",
-      "checkedBy": "`GameSession`, from the kind and the cells of each event",
-      "summary": "One effect to animate and to sound: the event kind and the positions of its cells (the numbers of each `Coordinate`).",
+      "checkedBy": "the presenter that builds the view once the game is won or lost; `score` is null for a game without points",
+      "summary": "What the result sheet of a finished game says: its title, its lead, the button that plays again, the score to count up and its rows, read like the figures of the HUD.",
+      "traces": [
+        "FR-06",
+        "FR-07",
+        "FR-08",
+        "C-20"
+      ]
+    },
+    {
+      "name": "Effect",
+      "fields": "({String kind, List<List<int>> cells, int amount})",
+      "layer": "application",
+      "package": "hexablock_application",
+      "folder": "session",
+      "scope": "generic",
+      "checkedBy": "`GameSession`, from the kind, the cells and the amount of each event",
+      "summary": "One effect to animate and to sound: the event kind, the positions of its cells (the numbers of each `Coordinate`) and how many units it moved or removed (0 when it counts none).",
       "traces": [
         "FR-09",
         "C-20"
@@ -30408,7 +31900,7 @@
     {
       "name": "AudioPlayer",
       "from": "`audioplayers` (FR-09)",
-      "usedBy": "`AudioplayersSoundPlayer` (Adapter: adaptee)"
+      "usedBy": "`AudioplayersEffectsPlayer`, `AudioplayersMusicPlayer` (Adapter: adaptee)"
     },
     {
       "name": "Canvas",

@@ -6,6 +6,8 @@ import 'package:hexablock_application/hexablock_application.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../common/how_to_play.dart';
+import '../common/onix/onix_background.dart';
+import '../common/touch_feedback.dart';
 import '../l10n/app_strings.dart';
 import '../screen_keys.dart';
 
@@ -21,6 +23,7 @@ class LevelSelectScreen extends StatefulWidget {
     required this.howTo,
     required this.onPlay,
     this.onContinueSaved,
+    this.settings,
     super.key,
   });
 
@@ -44,6 +47,9 @@ class LevelSelectScreen extends StatefulWidget {
 
   /// Resumes the saved level in progress (FR-16).
   final VoidCallback? onContinueSaved;
+
+  /// The preferences, for the language picker of how to play.
+  final SettingsViewModel? settings;
 
   @override
   State<LevelSelectScreen> createState() => _LevelSelectScreenState();
@@ -76,11 +82,14 @@ class _LevelSelectScreenState extends State<LevelSelectScreen> {
     final colors = theme.colorScheme;
     final levels = widget.viewModel.levels;
     final savedLevel = widget.viewModel.savedLevel;
-    return Scaffold(
+    return OnixScaffold(
       key: ScreenKeys.levelSelect,
       appBar: AppBar(
         title: Text(strings.text(widget.nameKey)),
-        actions: [if (widget.howTo case final howTo?) HowToPlayButton(howTo)],
+        actions: [
+          if (widget.howTo case final howTo?)
+            HowToPlayButton(howTo, settings: widget.settings),
+        ],
       ),
       body: SafeArea(
         child: Column(
@@ -93,7 +102,8 @@ class _LevelSelectScreenState extends State<LevelSelectScreen> {
                   color: colors.primaryContainer,
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
-                    onTap: widget.onContinueSaved,
+                    enableFeedback: false,
+                    onTap: context.tapped(widget.onContinueSaved),
                     child: Padding(
                       padding: const EdgeInsets.all(16),
                       child: Row(
@@ -234,7 +244,8 @@ class _LevelHex extends StatelessWidget {
           ),
           child: InkWell(
             customBorder: const _HexBorder(BorderSide.none),
-            onTap: onTap,
+            enableFeedback: false,
+            onTap: context.tapped(onTap),
             child: Center(
               child: unlocked
                   ? Column(
@@ -243,7 +254,7 @@ class _LevelHex extends StatelessWidget {
                         Text(
                           '${summary.number}',
                           style: theme.textTheme.headlineMedium?.copyWith(
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                         if (summary.hasSavedGame)

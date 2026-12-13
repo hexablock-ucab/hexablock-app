@@ -1,3 +1,4 @@
+import 'package:hexablock_application/hexablock_application.dart';
 import 'package:test/test.dart';
 
 import '../support/apply_move_test_api.dart';
@@ -61,7 +62,10 @@ void main() {
 
       await api.whenPlayerContinues('hexa-lines');
 
-      expect((await api.savedGames.lastPlayed()).gameId, 'hexa-lines');
+      expect(
+        (await api.savedGames.lastPlayed(ProgressOwner.guest())).gameId,
+        'hexa-lines',
+      );
     },
   );
 }

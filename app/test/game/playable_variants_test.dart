@@ -15,7 +15,7 @@ void main() {
       await app.whenThePlayerTapsTheMiddleOfTheBoard();
 
       app
-        ..thenTheStatShows('statMoves', '1')
+        ..thenTheStatShows('hudMoves', '1')
         ..thenUndoIsEnabled();
     },
   );
@@ -65,7 +65,7 @@ void main() {
 
       await app.whenThePlayerPausesAndRestarts();
 
-      app.thenTheStatShows('statMoves', '0');
+      app.thenTheStatShows('hudMoves', '0');
     },
   );
 
@@ -80,7 +80,7 @@ void main() {
 
       await app.whenThePlayerPausesAndRestarts();
 
-      app.thenTheStatShows('statMovesShort', '0');
+      app.thenTheStatShows('hudMoves', '0');
     },
   );
 
@@ -95,7 +95,7 @@ void main() {
       await app.whenThePlayerTapsTheMiddleOfTheBoard();
 
       app
-        ..thenTheStatIsNot('statScore', '0')
+        ..thenTheStatIsNot('hudScore', '0')
         ..thenTrayPieceIsGone(0);
     },
   );
@@ -126,7 +126,7 @@ void main() {
 
       app
         ..thenTheGameScreenIsShown()
-        ..thenTheStatIsNot('statScore', '0');
+        ..thenTheStatIsNot('hudScore', '0');
     },
   );
 
@@ -141,7 +141,7 @@ void main() {
 
       await app.whenThePlayerPausesAndRestarts();
 
-      app.thenTheStatShows('statScore', '0');
+      app.thenTheStatShows('hudScore', '0');
     },
   );
 

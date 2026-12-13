@@ -4,8 +4,11 @@ import 'package:hexablock_adapters/hexablock_adapters.dart';
 import 'package:hexablock_application/hexablock_application.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../common/onix/onix_background.dart';
+import '../common/touch_feedback.dart';
 import '../l10n/app_strings.dart';
 import '../screen_keys.dart';
+import '../theme/hexablock_theme.dart';
 
 /// Public global and per-level leaderboard screen (FR-13, FR-22, RANK-1..3,
 /// NFR-07, mockups 22 and 22b).
@@ -77,7 +80,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     final vm = widget.viewModel;
     final showTimeColumn = widget.timedGameIds.contains(vm.gameId);
 
-    return Scaffold(
+    return OnixScaffold(
       key: ScreenKeys.leaderboard,
       appBar: AppBar(title: Text(strings.text('leaderboardTitle'))),
       body: SafeArea(
@@ -96,8 +99,13 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                         key: ScreenKeys.leaderboardGameTab(game.gameId),
                         label: Text(strings.text(game.nameKey)),
                         selected: vm.gameId == game.gameId,
-                        onSelected: (_) => unawaited(
-                          vm.selectGame(game.gameId, hasLevels: game.hasLevels),
+                        onSelected: context.chosen(
+                          (_) => unawaited(
+                            vm.selectGame(
+                              game.gameId,
+                              hasLevels: game.hasLevels,
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -175,11 +183,11 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                     ),
                   ),
               ],
-              onChanged: (selected) {
+              onChanged: context.chosen((selected) {
                 if (selected != null) {
                   unawaited(vm.selectLevel(selected));
                 }
-              },
+              }),
             ),
           SegmentedButton<bool>(
             segments: [
@@ -199,8 +207,9 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
               ),
             ],
             selected: {vm.byLevel},
-            onSelectionChanged: (picked) =>
-                unawaited(vm.setScope(byLevel: picked.first)),
+            onSelectionChanged: context.chosen(
+              (picked) => unawaited(vm.setScope(byLevel: picked.first)),
+            ),
           ),
         ],
       );
@@ -283,9 +292,9 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
             child: SizedBox(
               height: 48,
               child: OutlinedButton(
-                onPressed: vm.isLoading
-                    ? null
-                    : () => unawaited(vm.loadNextPage()),
+                onPressed: context.tapped(
+                  vm.isLoading ? null : () => unawaited(vm.loadNextPage()),
+                ),
                 child: Text(strings.text('leaderboardLoadMore')),
               ),
             ),
@@ -314,7 +323,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
           SizedBox(
             height: 48,
             child: OutlinedButton(
-              onPressed: onAction,
+              onPressed: context.tapped(onAction),
               child: Text(actionLabel),
             ),
           ),
@@ -441,8 +450,12 @@ class _EntryRow extends StatelessWidget {
         ? strings.text('leaderboardYou', {'name': entry.username})
         : entry.username;
     final nameStyle = entry.isMine
-        ? theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700)
+        ? theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)
         : theme.textTheme.bodyMedium;
+
+    final tabular = theme.textTheme.bodyMedium?.copyWith(
+      fontFeatures: HexaBlockTheme.tabularFigures,
+    );
 
     return Row(
       children: [
@@ -451,7 +464,8 @@ class _EntryRow extends StatelessWidget {
           child: Text(
             '${entry.rank}',
             style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: entry.rank <= 3 ? FontWeight.w800 : FontWeight.w500,
+              fontWeight: entry.rank <= 3 ? FontWeight.w600 : FontWeight.w400,
+              fontFeatures: HexaBlockTheme.tabularFigures,
             ),
           ),
         ),
@@ -461,7 +475,11 @@ class _EntryRow extends StatelessWidget {
         if (!hasLevels) ...[
           SizedBox(
             width: 72,
-            child: Text('${entry.score}', textAlign: TextAlign.end),
+            child: Text(
+              '${entry.score}',
+              style: tabular,
+              textAlign: TextAlign.end,
+            ),
           ),
           const SizedBox(width: 8),
           SizedBox(
@@ -469,40 +487,63 @@ class _EntryRow extends StatelessWidget {
             child: Text(
               _formatShortDate(entry.achievedAt),
               textAlign: TextAlign.end,
-              style: theme.textTheme.bodySmall,
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontFeatures: HexaBlockTheme.tabularFigures,
+              ),
             ),
           ),
         ] else if (byLevel) ...[
           SizedBox(
             width: 48,
-            child: Text('${entry.stars}★', textAlign: TextAlign.center),
+            child: Text(
+              '${entry.stars}★',
+              style: tabular,
+              textAlign: TextAlign.center,
+            ),
           ),
           SizedBox(
             width: 48,
-            child: Text('${entry.moves}', textAlign: TextAlign.end),
+            child: Text(
+              '${entry.moves}',
+              style: tabular,
+              textAlign: TextAlign.end,
+            ),
           ),
           const SizedBox(width: 8),
           SizedBox(
             width: 52,
             child: Text(
               showTime ? _formatDuration(entry.seconds) : '${entry.score}',
+              style: tabular,
               textAlign: TextAlign.end,
             ),
           ),
         ] else ...[
           SizedBox(
             width: 44,
-            child: Text('${entry.stars}', textAlign: TextAlign.end),
+            child: Text(
+              '${entry.stars}',
+              style: tabular,
+              textAlign: TextAlign.end,
+            ),
           ),
           const SizedBox(width: 8),
           SizedBox(
             width: 52,
-            child: Text('${entry.levelsCompleted}', textAlign: TextAlign.end),
+            child: Text(
+              '${entry.levelsCompleted}',
+              style: tabular,
+              textAlign: TextAlign.end,
+            ),
           ),
           const SizedBox(width: 8),
           SizedBox(
             width: 48,
-            child: Text('${entry.moves}', textAlign: TextAlign.end),
+            child: Text(
+              '${entry.moves}',
+              style: tabular,
+              textAlign: TextAlign.end,
+            ),
           ),
         ],
       ],

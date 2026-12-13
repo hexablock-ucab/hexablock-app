@@ -70,6 +70,7 @@ class ApplyMoveTestApi {
       savedGames,
       levels,
       registry,
+      player,
       sessions,
       startGame,
     );
@@ -140,6 +141,25 @@ class ApplyMoveTestApi {
   Future<StartResult> whenPlayerStarts(String gameId, {String levelId = ''}) =>
       startGame.execute(gameId, levelId, screenListener);
 
+  /// The account [userId] is signed in on the phone.
+  Future<void> givenSignedInAs(String userId) => sessionStore.keep(
+    AuthSession(
+      userId,
+      userId,
+      'token-$userId',
+      clock.now.add(const Duration(days: 1)),
+    ),
+  );
+
+  /// The player signed out, so the guest plays.
+  Future<void> givenSignedOut() => sessionStore.clear();
+
+  /// Whether the home screen offers a saved game of [gameId] to the player.
+  Future<bool> whenPlayerSeesASavedGame(String gameId) async =>
+      (await listGames.execute())
+          .singleWhere((game) => game.gameId == gameId)
+          .hasSavedGame;
+
   /// The player played [gameId] (at [levelId] for a level game) and left
   /// it, so a game that saves keeps its game in progress.
   Future<void> givenPlayedAndLeft(String gameId, {String levelId = ''}) async {
@@ -159,6 +179,24 @@ class ApplyMoveTestApi {
       [sessions.active.gameId, sessions.active.levelId],
       [gameId, levelId],
     );
+  }
+
+  /// Asserts that the account [userId] keeps a saved game of [gameId].
+  Future<void> thenTheSavedGameBelongsTo(String gameId, String userId) async {
+    final owner = ProgressOwner.account(userId);
+    expect(await savedGames.hasSaved(owner, gameId), isTrue);
+  }
+
+  /// Asserts that the account [userId] has no saved game of [gameId].
+  Future<void> thenHoldsNoSavedGame(String gameId, String userId) async {
+    final owner = ProgressOwner.account(userId);
+    expect(await savedGames.hasSaved(owner, gameId), isFalse);
+  }
+
+  /// Asserts that no cell of the active board holds a piece.
+  void thenTheBoardIsEmpty() {
+    final cells = sessions.active.view.board.cells;
+    expect(cells.every((cell) => cell.fills.isEmpty), isTrue);
   }
 
   /// Submits [intent] through [ApplyMoveUseCase].
@@ -403,7 +441,9 @@ class ApplyMoveTestApi {
   }
 }
 
-/// In-memory state codec storing live states behind opaque string keys.
+/// In-memory state codec storing live states behind opaque string keys; it
+/// refuses a payload it never encoded, as a real codec refuses a payload of
+/// an older format (check `saved-game`).
 class InMemoryStateCodec<TState> implements IStateCodec<TState> {
   final Map<String, TState> _store = {};
   var _nextId = 0;
@@ -417,7 +457,8 @@ class InMemoryStateCodec<TState> implements IStateCodec<TState> {
 
   @override
   TState decode(String payload) =>
-      _store[payload] ?? (throw StateError('unknown payload "$payload"'));
+      _store[payload] ??
+      (throw InvalidValueError('unknown payload "$payload"', 'saved-game'));
 }
 
 /// Codec that always returns an empty payload, for testing invariants.
@@ -473,7 +514,17 @@ class _FitTestPresenter implements IVariantPresenter<FitMove, FitState> {
           for (final cell in piece.cells) _coords(cell),
         ], 'p${piece.id}'),
     ],
-    [(labelKey: 'statMoves', value: '${state.moves}')],
+    [
+      (
+        labelKey: 'statMoves',
+        value: '${state.moves}',
+        shape: FigureShape.plain,
+        total: 0,
+        clockLimit: 0,
+        noteKey: '',
+        noteArgs: const {},
+      ),
+    ],
     phase,
     false,
     false,
@@ -494,9 +545,10 @@ class _SortTestPresenter implements IVariantPresenter<SortMove, SortState> {
   @override
   bool understands(PlayerIntent intent) => intent.gesture == Gesture.tap;
 
+  // A tap places the stack of the first slot that holds one.
   @override
   SortMove toMove(PlayerIntent intent, SortState state) =>
-      (at: Coordinate(intent.cell));
+      (slot: state.offered.keys.first, at: Coordinate(intent.cell));
 
   @override
   SessionView present(SortState state, PhaseKind phase) => SessionView(
@@ -513,8 +565,24 @@ class _SortTestPresenter implements IVariantPresenter<SortMove, SortState> {
     ]),
     const [],
     [
-      (labelKey: 'statGoals', value: '${state.goals}'),
-      (labelKey: 'statMoves', value: '${state.moves}'),
+      (
+        labelKey: 'statGoals',
+        value: '${state.goals}',
+        shape: FigureShape.plain,
+        total: 0,
+        clockLimit: 0,
+        noteKey: '',
+        noteArgs: const {},
+      ),
+      (
+        labelKey: 'statMoves',
+        value: '${state.moves}',
+        shape: FigureShape.plain,
+        total: 0,
+        clockLimit: 0,
+        noteKey: '',
+        noteArgs: const {},
+      ),
     ],
     phase,
     false,
@@ -557,7 +625,17 @@ class _LinesTestPresenter implements IVariantPresenter<LinesMove, LinesState> {
           for (final cell in entry.value.cells) _coords(cell),
         ], entry.value.color.name),
     ],
-    [(labelKey: 'statScore', value: '${state.score}')],
+    [
+      (
+        labelKey: 'statScore',
+        value: '${state.score}',
+        shape: FigureShape.plain,
+        total: 0,
+        clockLimit: 0,
+        noteKey: '',
+        noteArgs: const {},
+      ),
+    ],
     phase,
     false,
     false,
@@ -596,7 +674,17 @@ class _MergeTestPresenter implements IVariantPresenter<MergeMove, MergeState> {
         ),
     ]),
     const [],
-    [(labelKey: 'statScore', value: '${state.score}')],
+    [
+      (
+        labelKey: 'statScore',
+        value: '${state.score}',
+        shape: FigureShape.plain,
+        total: 0,
+        clockLimit: 0,
+        noteKey: '',
+        noteArgs: const {},
+      ),
+    ],
     phase,
     false,
     false,
@@ -748,14 +836,8 @@ class SortTestModule implements IVariantModule {
     const c = TileColor.values;
     final source = isLose
         ? FixedPieceSource<ColorStack>([
-            ColorStack([c[0]]),
-            ColorStack([c[1]]),
-            ColorStack([c[2]]),
-            ColorStack([c[3]]),
-            ColorStack([c[4]]),
-            ColorStack([c[5]]),
-            ColorStack([c[0]]),
-            ColorStack([c[1]]),
+            // Three trays of three stacks fill the board of 7 cells.
+            for (var i = 0; i < 9; i++) ColorStack([c[i % 6]]),
           ])
         : FixedPieceSource<ColorStack>([
             ColorStack(List.filled(5, c[0])),
