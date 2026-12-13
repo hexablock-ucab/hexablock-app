@@ -30,6 +30,8 @@ class GameViewModelTestApi {
           random,
           topology,
           2,
+          const MergeScoringPolicy(),
+          SlideMergeRule<NumberTile>(),
           const MergePresenter(),
           MergeStateMapper(topology, random),
         ),
@@ -43,7 +45,6 @@ class GameViewModelTestApi {
     final progress = DriftProgressRepository(
       _database,
       const ProgressRowMapper(),
-      variants: registry,
     );
     final player = CurrentPlayer(
       SecureSessionStore(_NoSecureStorage()),
@@ -51,9 +52,10 @@ class GameViewModelTestApi {
     );
     final sessions = SessionManager();
     final results = BestResults(progress);
-    final startGame = StartGameUseCase(
+    final starter = GameStarter(
       registry,
       levels,
+      LevelCatalogs(levels),
       progress,
       results,
       savedGames,
@@ -61,24 +63,37 @@ class GameViewModelTestApi {
       player,
       sessions,
     );
+    final startGame = StartGameUseCase(starter);
     _game = GameViewModel(
       startGame,
       ContinueGameUseCase(
         savedGames,
         levels,
+        LevelCatalogs(levels),
         registry,
         player,
         sessions,
-        startGame,
+        starter,
       ),
-      RetryGameUseCase(sessions, startGame),
-      PlayNextLevelUseCase(sessions, levels, startGame),
-      LeaveGameUseCase(sessions, savedGames),
-      ApplyMoveUseCase(sessions, results, savedGames, levels, player, _clock),
+      RetryGameUseCase(sessions, starter),
+      PlayNextLevelUseCase(sessions, LevelCatalogs(levels), starter),
+      LeaveGameUseCase(sessions, savedGames, GameKeeper(sessions, savedGames)),
+      ApplyMoveUseCase(
+        sessions,
+        GameClosing(
+          sessions,
+          results,
+          savedGames,
+          LevelCatalogs(levels),
+          player,
+          _clock,
+        ),
+      ),
       CanApplyMoveUseCase(sessions),
+      PreviewRowsUseCase(sessions),
       UndoMoveUseCase(sessions),
       RedoMoveUseCase(sessions),
-      PauseGameUseCase(sessions, savedGames),
+      PauseGameUseCase(sessions, GameKeeper(sessions, savedGames)),
       ResumeGameUseCase(sessions),
       sync: _sync,
     );

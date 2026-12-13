@@ -18,11 +18,12 @@ class GameViewModel extends ViewModel implements ISessionListener {
     ILeaveGameUseCase leaveGame,
     IApplyMoveUseCase applyMove,
     ICanApplyMoveUseCase canApplyMove,
+    IPreviewRowsUseCase previewRows,
     IUndoMoveUseCase undoMove,
     IRedoMoveUseCase redoMove,
     IPauseGameUseCase pauseGame,
     IResumeGameUseCase resumeGame, {
-    this._sync,
+    required this._sync,
   }) : _startGame = startGame,
        _continueGame = continueGame,
        _retryGame = retryGame,
@@ -30,6 +31,7 @@ class GameViewModel extends ViewModel implements ISessionListener {
        _leaveGame = leaveGame,
        _applyMove = applyMove,
        _canApplyMove = canApplyMove,
+       _previewRows = previewRows,
        _undoMove = undoMove,
        _redoMove = redoMove,
        _pauseGame = pauseGame,
@@ -42,11 +44,12 @@ class GameViewModel extends ViewModel implements ISessionListener {
   final ILeaveGameUseCase _leaveGame;
   final IApplyMoveUseCase _applyMove;
   final ICanApplyMoveUseCase _canApplyMove;
+  final IPreviewRowsUseCase _previewRows;
   final IUndoMoveUseCase _undoMove;
   final IRedoMoveUseCase _redoMove;
   final IPauseGameUseCase _pauseGame;
   final IResumeGameUseCase _resumeGame;
-  final ISyncWithServerUseCase? _sync;
+  final ISyncWithServerUseCase _sync;
 
   SessionView? _view;
   MoveResult? _lastResult;
@@ -122,6 +125,10 @@ class GameViewModel extends ViewModel implements ISessionListener {
       _view != null &&
       slot >= 0 &&
       _canApplyMove.execute(PlayerIntent.drop(slot, cell));
+
+  /// The rows a piece held over [cells] would clear (spec §7.1).
+  List<List<List<int>>> rowsFilledBy(List<List<int>> cells) =>
+      _previewRows.execute(cells);
 
   /// Whether a placed piece can be lifted from [cell] in the active session
   /// without modifying it (FR-42, FIT-8).
@@ -213,12 +220,10 @@ class GameViewModel extends ViewModel implements ISessionListener {
   }
 
   void _reached(Map<String, int> stats) =>
-      _bestReached = math.max(_bestReached, stats['score'] ?? 0);
+      _bestReached = math.max(_bestReached, stats.score);
 
   void _send() {
-    if (_sync != null) {
-      unawaited(_sync.execute());
-    }
+    unawaited(_sync.execute());
   }
 
   void _resetWith(SessionView initial) {

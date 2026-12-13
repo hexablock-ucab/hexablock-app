@@ -17,20 +17,13 @@ class BestResults {
   /// be sent (ADR-0009).
   Future<bool> keepIfBest(
     ProgressOwner owner,
-    IPlayableSession session,
+    IScoredSession session,
     GameResult result,
-  ) async {
-    final gameId = session.gameId;
-    final levelId = session.levelId;
-    if (await _progress.hasBest(owner, gameId, levelId) &&
-        !session.beats((await _progress.bestOf(owner, gameId, levelId)).best)) {
-      return false;
-    }
-    await _progress.save(owner, (
-      gameId: gameId,
-      levelId: levelId,
+  ) {
+    return _progress.saveWhen(owner, (
+      gameId: session.gameId,
+      levelId: session.levelId,
       best: result,
-    ));
-    return true;
+    ), (stored) => session.beats(stored.best));
   }
 }

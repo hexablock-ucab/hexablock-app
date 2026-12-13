@@ -15,7 +15,10 @@ class TilesSlid extends GameEvent {
       ], amount: moves.length);
 
   @override
-  String get kind => 'tiles-slid';
+  String get kind => kindName;
+
+  /// The [kind] of every event of this class.
+  static const String kindName = 'tiles-slid';
 }
 
 /// One or more pairs of equal tiles merged on a swipe (FR-62, FR-09, MERGE-2).
@@ -42,5 +45,8 @@ class TargetReached extends GameEvent {
   TargetReached(Iterable<Coordinate> cells) : super(List.unmodifiable(cells));
 
   @override
-  String get kind => 'target-reached';
+  String get kind => kindName;
+
+  /// The [kind] of every event of this class.
+  static const String kindName = 'target-reached';
 }

@@ -1,18 +1,18 @@
 import 'package:hexablock_adapters/hexablock_adapters.dart';
 import 'package:hexablock_application/hexablock_application.dart';
-import 'package:hexablock_engine/hexablock_engine.dart';
 import 'package:test/test.dart';
 
 void main() {
   test('should_show_one_card_per_game_when_the_home_screen_loads', () async {
-    final registry = VariantRegistry()
-      ..register(_TestGame('game-a'))
-      ..register(_TestGame('game-b'));
-    final home = HomeViewModel(ListGamesUseCase(registry));
+    final home = HomeViewModel(
+      _ListTwoGames(),
+      sync: _Sync(),
+      getAccount: _GetAccount(),
+    );
     var redraws = 0;
     home.addListener(() => redraws++);
 
-    await home.load();
+    await home.load(triggerSync: false);
 
     expect(home.games.map((g) => g.gameId), ['game-a', 'game-b']);
     expect(home.canContinue, isFalse);
@@ -20,39 +20,21 @@ void main() {
   });
 }
 
-class _TestGame implements IVariantModule {
-  _TestGame(this._gameId);
-
-  final String _gameId;
-
+class _ListTwoGames implements IListGamesUseCase {
   @override
-  String get gameId => _gameId;
+  Future<List<GameSummary>> execute() async => const [
+    GameSummary('game-a', 'name.a', 'rules.a', false, false, 0, false, false),
+    GameSummary('game-b', 'name.b', 'rules.b', false, false, 0, false, false),
+  ];
+}
 
+class _Sync implements ISyncWithServerUseCase {
   @override
-  bool get hasLevels => false;
+  Future<SyncStatus> execute({bool includeAllGames = false}) async =>
+      SyncStatus.synced;
+}
 
+class _GetAccount implements IGetAccountUseCase {
   @override
-  String get nameKey => 'name.$_gameId';
-
-  @override
-  String get rulesKey => 'rules.$_gameId';
-
-  @override
-  bool get savesGames => false;
-
-  @override
-  IPlayableSession startSession(String levelDocument, int seed) =>
-      throw UnimplementedError();
-
-  @override
-  IPlayableSession resumeSession(
-    SavedGame saved, [
-    String levelDocument = '',
-  ]) => throw UnimplementedError();
-
-  @override
-  bool checkLevel(String document) => false;
-
-  @override
-  bool isBetter(GameResult candidate, GameResult best) => false;
+  Future<AccountView> execute() async => const AccountView.signedOut();
 }

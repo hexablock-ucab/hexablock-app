@@ -550,16 +550,13 @@ class _GameCard extends StatelessWidget {
   static String _status(AppStrings strings, GameSummary game) {
     if (!game.hasLevels) {
       return game.hasBest
-          ? strings.text('homeBest', {
-              'score': onixNumber(game.best['score'] ?? 0),
-            })
+          ? strings.text('homeBest', {'score': onixNumber(game.headline)})
           : '';
     }
     final level = _savedLevel(game);
     return [
       if (level != null) strings.text('levelNumber', {'level': level}),
-      if (game.hasBest)
-        strings.text('homeStars', {'stars': game.best['stars'] ?? 0}),
+      if (game.hasBest) strings.text('homeStars', {'stars': game.headline}),
     ].join(' · ');
   }
 }

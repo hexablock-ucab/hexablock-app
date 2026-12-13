@@ -212,6 +212,61 @@ void main() {
     },
   );
 
+  testWidgets(
+    'should_show_the_ranking_loaded_before_with_its_time_when_offline',
+    (tester) async {
+      final api = AppTestApi(tester)
+        ..givenASmallPhone()
+        ..givenARankingOf(players: 3);
+      await api.whenThePlayerStartsTheApp();
+      await api.whenThePlayerOpensTheLeaderboard();
+      api.thenTheRankingSaysItIsOld(old: false);
+
+      api.givenTheNetworkDrops();
+      await api.whenThePlayerPicksLeaderboardGame('hexa-merge');
+      expect(find.byKey(ScreenKeys.leaderboardOfflineCard), findsOneWidget);
+      await api.whenThePlayerPicksLeaderboardGame('hexa-lines');
+
+      api.thenTheRankingSaysItIsOld(old: true);
+      expect(find.byKey(ScreenKeys.leaderboardOfflineCard), findsNothing);
+      api.thenNothingOverflows();
+
+      await api.whenTheNetworkReturns();
+      api.thenTheRankingSaysItIsOld(old: false);
+    },
+  );
+
+  testWidgets(
+    'should_invite_a_guest_to_the_account_when_the_ranking_is_shown',
+    (tester) async {
+      final api = AppTestApi(tester)
+        ..givenASmallPhone()
+        ..givenARankingOf(players: 3);
+      await api.whenThePlayerStartsTheApp();
+      await api.whenThePlayerOpensTheLeaderboard();
+      api.thenTheRankingInvitesToSignIn(invited: true);
+      api.thenNothingOverflows();
+
+      await api.whenThePlayerAnswersTheInvitation();
+
+      api.thenTheAccountScreenIsShown();
+    },
+  );
+
+  testWidgets('should_not_invite_to_sign_in_when_the_player_is_signed_in', (
+    tester,
+  ) async {
+    final api = AppTestApi(tester)
+      ..givenASmallPhone()
+      ..givenAKeptSession()
+      ..givenARankingOf(players: 3);
+    await api.whenThePlayerStartsTheApp();
+
+    await api.whenThePlayerOpensTheLeaderboard();
+
+    api.thenTheRankingInvitesToSignIn(invited: false);
+  });
+
   testWidgets('should_show_the_password_when_the_player_asks_to_see_it', (
     tester,
   ) async {

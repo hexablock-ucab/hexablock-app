@@ -28,6 +28,9 @@ enum RemoteErrorKind {
   /// Conflict other than email/username duplication (`409`).
   conflict,
 
+  /// Too many requests in a short time (`429`).
+  tooManyRequests,
+
   /// Unexpected server failure or unavailable dependency (`5xx`).
   server,
 }
@@ -54,6 +57,10 @@ class RemoteError implements Exception {
   final String _code;
   final String _message;
   final List<RemoteErrorDetail> _details;
+
+  /// Whether the server was never reached, so trying later may work.
+  bool get isUnreachable =>
+      _kind == RemoteErrorKind.offline || _kind == RemoteErrorKind.timeout;
 
   /// The category of failure.
   RemoteErrorKind get kind => _kind;

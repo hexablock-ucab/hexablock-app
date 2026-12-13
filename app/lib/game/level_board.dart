@@ -167,7 +167,7 @@ class _LevelButtonState extends State<_LevelButton> {
     return [
       strings.text('levelNumber', {'level': level.number}),
       level.hasBest
-          ? strings.text('starsOf', {'n': level.best['stars'] ?? 0})
+          ? strings.text('starsOf', {'n': level.best.stars})
           : strings.text('levelNoBest'),
       if (level.hasSavedGame) strings.text('savedGameBadge'),
     ].join('. ');
@@ -195,7 +195,7 @@ class _LevelButtonState extends State<_LevelButton> {
           number: level.number,
           color: widget.color,
           locked: !level.unlocked,
-          stars: level.hasBest ? level.best['stars'] ?? 0 : 0,
+          stars: level.hasBest ? level.best.stars : 0,
           saved: level.hasSavedGame,
         ),
       ),

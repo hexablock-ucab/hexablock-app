@@ -8,16 +8,22 @@ class HexaMergeModule implements IVariantModule {
     IRandomSource random,
     ITopology topology,
     int radius,
+    IScoringPolicy<MergeState> scoring,
+    ISlideMergeRule<NumberTile> slideRule,
     IVariantPresenter<MergeMove, MergeState> presenter,
     IStateCodec<MergeState> codec, {
     this._fourPerHundred = 10,
   }) : _random = random,
        _topology = topology,
        _radius = radius,
+       _scoring = scoring,
+       _slideRule = slideRule,
        _presenter = presenter,
        _codec = codec;
 
   final IRandomSource _random;
+  final IScoringPolicy<MergeState> _scoring;
+  final ISlideMergeRule<NumberTile> _slideRule;
   final ITopology _topology;
   final int _radius;
   final IVariantPresenter<MergeMove, MergeState> _presenter;
@@ -46,6 +52,8 @@ class HexaMergeModule implements IVariantModule {
       _random,
       _topology,
       _radius,
+      _scoring,
+      _slideRule,
       fourPerHundred: _fourPerHundred,
     );
     final assembled = const GameAssembler().newGame(factory);
@@ -68,6 +76,8 @@ class HexaMergeModule implements IVariantModule {
       _random,
       _topology,
       _radius,
+      _scoring,
+      _slideRule,
       fourPerHundred: _fourPerHundred,
     );
     final assembled = const GameAssembler().resumeGame(factory, state);
@@ -84,6 +94,9 @@ class HexaMergeModule implements IVariantModule {
 
   @override
   bool checkLevel(String document) => false;
+
+  @override
+  int headlineOf(List<GameResult> records) => records.first.stats.score;
 
   @override
   bool isBetter(GameResult candidate, GameResult best) =>

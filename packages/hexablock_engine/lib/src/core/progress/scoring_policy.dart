@@ -3,7 +3,7 @@
 ///
 /// Each state keeps what its last move did, and the rules call the policy.
 /// A different scoring policy is one new class and one changed line in the
-/// variant's factory (NFR-01).
+/// composition root (NFR-01).
 abstract interface class IScoringPolicy<TState> {
   /// The points the move that led to [after] earns.
   int pointsFor(TState after);

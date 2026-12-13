@@ -23,6 +23,9 @@ class VariantRegistry {
     _modules[module.gameId] = module;
   }
 
+  /// Whether a module of [gameId] is registered.
+  bool has(String gameId) => _modules.containsKey(gameId);
+
   /// The module of [gameId].
   IVariantModule moduleFor(String gameId) =>
       _modules[gameId] ??

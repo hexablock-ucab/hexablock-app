@@ -30,6 +30,9 @@ jobs:
       - name: Test names
         run: node tool/check-test-names.mjs
 
+      - name: README excerpts, links and paths
+        run: node tool/check-readme.mjs
+
       - name: Tool tests
         run: node --test "tool/**/*.test.mjs"
 
@@ -61,6 +64,11 @@ jobs:
       - name: Install dependencies
         if: steps.detect.outputs.present == 'true'
         run: flutter pub get
+
+      # Needs the resolved packages: it reads the code with the Dart analyzer.
+      - name: Class model and code agree
+        if: steps.detect.outputs.present == 'true'
+        run: dart run tool/model_check/bin/check.dart
 
       - name: Check formatting
         if: steps.detect.outputs.present == 'true'

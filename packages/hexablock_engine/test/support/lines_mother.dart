@@ -140,5 +140,7 @@ abstract final class LinesMother {
     FakeRandomSource(),
     BoardMother.hex(),
     radius,
+    scoring(),
+    LineClearRule<TileColor>(),
   );
 }

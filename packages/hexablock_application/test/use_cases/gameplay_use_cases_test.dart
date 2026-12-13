@@ -3,6 +3,7 @@ import 'package:hexablock_engine/hexablock_engine.dart';
 import 'package:test/test.dart';
 
 import '../support/apply_move_test_api.dart';
+import '../support/in_memory_ports.dart';
 import '../support/progress_mother.dart';
 
 void main() {
@@ -611,7 +612,7 @@ void main() {
         expect(summaries[0].difficulty, 4);
         expect(summaries[0].unlocked, isTrue);
         expect(summaries[0].hasBest, isFalse);
-        expect(summaries[0].best, isEmpty);
+        expect(summaries[0].hasBest, isFalse);
         expect(summaries[1].unlocked, isFalse);
       },
     );
