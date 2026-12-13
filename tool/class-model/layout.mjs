@@ -459,7 +459,7 @@ export function snapEnd(points, node, atEnd, nodes = []) {
       && Math.max(y, q.y) > r.y && Math.min(y, q.y) < r.y + r.h));
     if (points.length > 2 && !blocked) q.x = x;
     if (blocked) {
-      const jog = top ? y - JOG : y + JOG;
+      const jog = top ? node.y - JOG : node.y + node.height + JOG;
       points.splice(atEnd ? i : 1, 0, ...(atEnd ? [{ x: p.x, y: jog }, { x, y: jog }] : [{ x, y: jog }, { x: p.x, y: jog }]));
     }
     p.x = x;

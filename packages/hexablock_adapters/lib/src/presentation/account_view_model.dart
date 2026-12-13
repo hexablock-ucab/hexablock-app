@@ -170,7 +170,7 @@ class AccountViewModel extends ViewModel {
     notifyListeners();
     try {
       final wasSignedIn = _account.isSignedIn;
-      _syncStatus = await sync.execute();
+      _syncStatus = await sync.execute(includeAllGames: true);
       _account = await _getAccount.execute();
       if (wasSignedIn && !_account.isSignedIn) {
         _sessionExpired = true;

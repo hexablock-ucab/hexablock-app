@@ -4,6 +4,7 @@ import '../ports/output/level_gateway.dart';
 import '../ports/output/level_repository.dart';
 import '../ports/output/progress_gateway.dart';
 import '../ports/output/progress_repository.dart';
+import '../ports/output/sync_listener.dart';
 import '../services/current_player.dart';
 import '../session/auth_session.dart';
 import '../session/level_document.dart';
@@ -37,13 +38,15 @@ class SyncWithServerUseCase implements ISyncWithServerUseCase {
     VariantRegistry registry,
     CurrentPlayer player,
     IConnectivity connectivity,
+    ISyncListener listener,
   ) : _levels = levels,
       _levelGateway = levelGateway,
       _progress = progress,
       _progressGateway = progressGateway,
       _registry = registry,
       _player = player,
-      _connectivity = connectivity;
+      _connectivity = connectivity,
+      _listener = listener;
 
   static final RegExp _levelIndexPattern = RegExp(r'^levels\[(\d+)\]');
 
@@ -54,9 +57,18 @@ class SyncWithServerUseCase implements ISyncWithServerUseCase {
   final VariantRegistry _registry;
   final CurrentPlayer _player;
   final IConnectivity _connectivity;
+  final ISyncListener _listener;
 
   @override
   Future<SyncStatus> execute({bool includeAllGames = false}) async {
+    try {
+      return await _sync(includeAllGames: includeAllGames);
+    } finally {
+      _listener.onSyncEnded();
+    }
+  }
+
+  Future<SyncStatus> _sync({required bool includeAllGames}) async {
     if (!await _connectivity.isOnline()) {
       return SyncStatus.offline;
     }

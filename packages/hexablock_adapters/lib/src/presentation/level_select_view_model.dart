@@ -13,6 +13,7 @@ class LevelSelectViewModel extends ViewModel {
   bool _loading = false;
   String _gameId = '';
   int _selected = 0;
+  bool _picked = false;
 
   /// The levels of the active game in number order.
   List<LevelSummary> get levels => _levels;
@@ -48,6 +49,7 @@ class LevelSelectViewModel extends ViewModel {
 
   /// Looks at level [number]; a locked one can be looked at, not played.
   void select(int number) {
+    _picked = true;
     _selected = number;
     notifyListeners();
   }
@@ -73,11 +75,30 @@ class LevelSelectViewModel extends ViewModel {
       _levels = const [];
       _selected = 0;
     }
+    _picked = false;
     _loading = true;
     notifyListeners();
     _levels = await _listLevels.execute(gameId);
     _selected = _defaultSelection();
     _loading = false;
+    notifyListeners();
+  }
+
+  /// Reads the levels of the game on screen again, because the progress may
+  /// have changed; the level the player chose stays chosen.
+  Future<void> refresh() async {
+    final gameId = _gameId;
+    if (gameId.isEmpty || _loading) {
+      return;
+    }
+    final levels = await _listLevels.execute(gameId);
+    if (gameId != _gameId) {
+      return;
+    }
+    _levels = levels;
+    if (!_picked) {
+      _selected = _defaultSelection();
+    }
     notifyListeners();
   }
 }

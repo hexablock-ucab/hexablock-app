@@ -68,7 +68,7 @@ Hexa Fill (assignment §3.1): paint cells under constraints. Say its cell holds 
 
 **Configure** (additions only):
 
-- `app/lib/composition_root.dart`: register the module in `VariantRegistry` (one line), add its entry to the How to play map (`_howTo`: step keys, stars key, whether it stops a clock) and, for a level game, its level-select hint (`levelSelectHints`).
+- `app/lib/composition_root.dart`: register the module in `VariantRegistry` (one line), add its entry to the How to play map (`_howTo`: step keys, stars key, whether it stops a clock) and, for a level game, its level-select look (`levelSelects`: the hint and how its levels are drawn).
 - `app/pubspec.yaml`: for a level game, declare its folder `assets/levels/hexa-fill/` under `flutter: assets:` (Flutter bundles only the folders listed there, one level deep). Nothing else names its levels: `DriftLevelRepository` lists that folder.
 - `app/lib/rendering/board_palette.dart`: only if the presenter emits a fill key that is not a tile color, `piece-<id>` or `merge-<value>`.
 - Audio: the sounds of one pitch play for any variant. If it needs a run of pitches (`land`, `pop`, `merge`), one line in `CompositionRoot.soundRuns` has them ready when the game opens.

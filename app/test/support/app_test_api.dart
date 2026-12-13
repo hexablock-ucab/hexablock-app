@@ -157,6 +157,87 @@ class AppTestApi {
     );
   });
 
+  bool _serverReachable = true;
+
+  /// The server holds the first [levels] levels of [gameId] as completed by
+  /// the account; while it is not [reachable], asking for them fails.
+  AppTestApi givenAnAccountThatCompleted(
+    String gameId, {
+    required int levels,
+    bool reachable = true,
+  }) {
+    _serverReachable = reachable;
+    return givenBackend((request) async {
+      final Map<String, Object?> data;
+      if (request.uri.path.endsWith('/levels')) {
+        data = {
+          'syncedAt': '2026-12-08T12:00:00.000Z',
+          'levels': const <Object>[],
+        };
+      } else {
+        if (!_serverReachable) {
+          throw const HttpTransportException(
+            HttpTransportFailure.timeout,
+            'The server is still waking up',
+          );
+        }
+        final asked =
+            (jsonDecode(request.body!) as Map<String, Object?>)['gameId']!
+                as String;
+        data = asked == 'hexa-fit' || asked == 'hexa-sort'
+            ? {
+                'gameId': asked,
+                'progressMode': 'LEVELS',
+                'levels': [
+                  if (asked == gameId)
+                    for (var i = 1; i <= levels; i++)
+                      {
+                        'levelId': '$asked-${'$i'.padLeft(3, '0')}',
+                        'stats': {'moves': 10, 'stars': 3, 'score': 100},
+                        'achievedAt': '2026-12-01T12:00:00.000Z',
+                      },
+                ],
+              }
+            : {
+                'gameId': asked,
+                'progressMode': 'ENDLESS',
+                'stats': null,
+                'achievedAt': null,
+              };
+      }
+      return (
+        statusCode: 200,
+        headers: const <String, String>{},
+        body: jsonEncode({
+          'success': true,
+          'data': data,
+          'meta': {'timestamp': '2026-12-08T12:00:00.000Z'},
+        }),
+      );
+    });
+  }
+
+  /// The device still holds a signed-in session.
+  AppTestApi givenAKeptSession() {
+    _secureStorage.write(
+      'auth.session',
+      jsonEncode({
+        'userId': 'ana',
+        'username': 'ana',
+        'accessToken': 'token',
+        'expiresAt': '2027-01-01T00:00:00.000Z',
+      }),
+    );
+    return this;
+  }
+
+  /// The server answers again and the device notices its connection.
+  Future<void> whenTheConnectionReturns() async {
+    _serverReachable = true;
+    (_connectivity as _StaticConnectivity).returns();
+    await _tester.pumpAndSettle();
+  }
+
   KeyValuePreferencesRepository get _preferences =>
       KeyValuePreferencesRepository(_store);
 
@@ -2199,6 +2280,10 @@ class _StaticConnectivity implements IConnectivity {
   final bool _online;
   @override
   Future<bool> isOnline() async => _online;
+  void Function()? _action;
+
   @override
-  void whenOnline(void Function() action) {}
+  void whenOnline(void Function() action) => _action = action;
+
+  void returns() => _action?.call();
 }

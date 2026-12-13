@@ -288,4 +288,12 @@ void main() {
       expect(await api.progress.pendingGames(alice), ['hexa-lines']);
     });
   });
+
+  test('should_tell_the_listener_when_a_sync_ends', () async {
+    final api = SyncTestApi();
+
+    await api.useCase.execute();
+
+    expect(api.listener.ended, 1);
+  });
 }

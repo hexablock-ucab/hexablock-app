@@ -25,10 +25,12 @@ Every screen of the app follows the approved Ónix design, a lost game says why 
 - **S41** (FR-06, FR-43): a lost game darkens from the centre out, says why over the board and raises the sheet at 1700 ms; a tap after 250 ms skips; with reduced motion all darkens at once. Hexa Fit has no defeat.
 - **S42** (NFR-07): the app opens on its loading screen for 1300 ms, longer while it still loads; the native launch image repeats its first frame; with reduced motion the mark stands still.
 - **S43** (NFR-05): Merge values 2 to 64 keep their colors; from 128 each has its own, with at least 4.5:1 for its number and 3:1 against the well.
+- **S44** (FR-12, FR-15): signed in, the progress of the account reaches a device that holds none of it when the app starts, on returning home and when the connection returns; a level select that is open shows it.
 
 ## Allowed edit surfaces
 
 - `app/lib/**`, `app/test/**`, `app/tool/**`, `app/android/**`, `app/ios/**`, `app/web/**`
+- `packages/hexablock_adapters/**`, `docs/adr/0009-offline-sync.md`, `docs/EXTENSIBILITY.md` (S44)
 - `docs/ui/**`, `docs/diagrams/**`, `docs/domain-model.md`, `tool/generate-app-icons.mjs` (removed), `README.md`, `AI_USAGE.md`, this document
 
 ## Tasks
@@ -41,6 +43,7 @@ Every screen of the app follows the approved Ónix design, a lost game says why 
 - [x] **T6** (S42) Icon and loading screen.
 - [x] **T7** (S43) Merge colors; the scale waits for the team's approval in the pull request.
 - [x] **T8** Class model, `AI_USAGE.md` and pull request.
+- [x] **T9** (S44) Found in the test on an iPhone: only the games with something to send were synced after sign-in (on `main` since #46).
 
 ## Verification
 

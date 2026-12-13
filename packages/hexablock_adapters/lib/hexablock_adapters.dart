@@ -2,6 +2,7 @@
 /// view models (layer 3, ADR-0003).
 library;
 
+export 'src/controllers/sync_announcer.dart';
 export 'src/controllers/sync_controller.dart';
 export 'src/levels/asset_reader.dart';
 export 'src/levels/drift_level_repository.dart';
