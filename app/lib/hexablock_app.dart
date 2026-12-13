@@ -176,7 +176,6 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
     required String gameId,
     required String nameKey,
     String levelId = '',
-    int? levelNumber,
     bool continueSaved = false,
     bool replace = false,
   }) async {
@@ -193,7 +192,6 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
         gameId: gameId,
         nameKey: nameKey,
         levelId: levelId,
-        levelNumber: levelNumber,
         continueSaved: continueSaved,
         settings: widget.settings,
         howTo: widget.variants[gameId]?.howTo,
@@ -261,7 +259,6 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
             gameId: game.gameId,
             nameKey: game.nameKey,
             levelId: level.levelId,
-            levelNumber: level.number,
             continueSaved: continueSaved,
           );
           await widget.levelSelect.load(game.gameId);

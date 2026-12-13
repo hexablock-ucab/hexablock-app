@@ -62,7 +62,6 @@ class GameScreen extends StatefulWidget {
     required this.nameKey,
     required this.settings,
     this.levelId = '',
-    this.levelNumber,
     this.continueSaved = false,
     this.howTo,
     this.defeat,
@@ -92,9 +91,6 @@ class GameScreen extends StatefulWidget {
 
   /// The level id for level-based games, or empty for endless games.
   final String levelId;
-
-  /// The level number shown in the header, or null for endless games.
-  final int? levelNumber;
 
   /// Whether to continue the last played/saved game instead of starting fresh.
   final bool continueSaved;
@@ -429,7 +425,6 @@ class _GameScreenState extends State<GameScreen>
   Timer? _ticker;
   final HudClock _clock = HudClock();
   int? _selectedSlot;
-  int? _levelNumber;
   bool _pauseMenuOpen = false;
   bool _backgroundPaused = false;
 
@@ -472,7 +467,6 @@ class _GameScreenState extends State<GameScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _levelNumber = widget.levelNumber;
     _returnController =
         AnimationController(
           vsync: this,
@@ -537,7 +531,6 @@ class _GameScreenState extends State<GameScreen>
       Navigator.of(context).pop();
       return;
     }
-    _syncLevelNumber();
     _clock.open(widget.viewModel.view);
     _ticker ??= Timer.periodic(OnixMotion.clockTick, (_) => _tick());
     setState(() => _selectedSlot = null);
@@ -609,20 +602,9 @@ class _GameScreenState extends State<GameScreen>
     context,
     subtitle: _pauseSubtitle(),
     opaque: widget.howTo?.stopsClock ?? false,
-    quitKey: _levelNumber == null ? 'pauseQuit' : 'actionSeeLevels',
+    quitKey: _levelNumber == 0 ? 'pauseQuit' : 'actionSeeLevels',
     settings: widget.settings,
   );
-
-  void _syncLevelNumber() {
-    final id = widget.viewModel.levelId;
-    if (id.isEmpty) {
-      return;
-    }
-    final parsed = int.tryParse(id.split('-').last);
-    if (parsed != null) {
-      _levelNumber = parsed;
-    }
-  }
 
   void _tick() {
     if (_clock.isRunning) {
@@ -684,6 +666,10 @@ class _GameScreenState extends State<GameScreen>
   }
 
   // «‹Game› · ‹subtitle›» under «Pausa» (spec §6.5).
+  /// The level being played, or 0 in a game without levels.
+  int get _levelNumber =>
+      (widget.viewModel.view ?? _lastView)?.levelNumber ?? 0;
+
   String _pauseSubtitle() {
     final strings = AppStrings.of(context);
     return '${strings.text(widget.nameKey)} · ${_subtitle(strings)}';
@@ -834,7 +820,6 @@ class _GameScreenState extends State<GameScreen>
     }
     _closeEnding();
     _clearMotion();
-    _syncLevelNumber();
     _clock.open(widget.viewModel.view);
     setState(() => _selectedSlot = null);
   }
@@ -1623,14 +1608,8 @@ class _GameScreenState extends State<GameScreen>
   void _feel(GameMoment moment, {int step = 0, int note = 0, int streak = 1}) =>
       widget.feedback.give(moment, step: step, note: note, streak: streak);
 
-  /// The streak the HUD shows, or 1 without one.
-  int get _streak {
-    final shown = widget.viewModel.view?.stats
-        .where((stat) => stat.labelKey == 'hudStreak')
-        .map((stat) => stat.value)
-        .firstOrNull;
-    return int.tryParse(shown?.replaceAll('×', '') ?? '') ?? 1;
-  }
+  /// The streak that sounds: 1 until a second clearing move in a row.
+  int get _streak => math.max(widget.viewModel.view?.streak ?? 0, 1);
 
   /// Whether [game] was left or played again while one of its animations ran.
   bool _isOver(int game) => !mounted || game != _game;
@@ -2113,7 +2092,7 @@ class _GameScreenState extends State<GameScreen>
 
   String _subtitle(AppStrings strings) {
     final level = _levelNumber;
-    return level == null
+    return level == 0
         ? strings.text('hudFreePlay')
         : strings.text('hudLevel', {'n': level});
   }
@@ -2217,13 +2196,10 @@ class _GameScreenState extends State<GameScreen>
       return;
     }
     final strings = AppStrings.of(context);
-    final streak = view.stats
-        .where((s) => s.labelKey == 'hudStreak')
-        .map((s) => s.value)
-        .firstOrNull;
-    final streakText = streak == null || streak == '—'
+    // A streak counts from its second clearing move (spec §6.3).
+    final streakText = view.streak < 2
         ? null
-        : '${strings.text('hudStreak')} $streak';
+        : '${strings.text('hudStreak')} ×${view.streak}';
     final combo = lines >= 2 || streakText != null;
     if (!combo) {
       return;
@@ -2424,7 +2400,7 @@ class _GameScreenState extends State<GameScreen>
                 step: star,
                 note: star,
               ),
-              leaveKey: _levelNumber == null ? 'actionHome' : 'actionLevels',
+              leaveKey: _levelNumber == 0 ? 'actionHome' : 'actionLevels',
               onNext: () => unawaited(_playNextLevel()),
               onRetry: () => unawaited(_retry()),
               onLeave: () => unawaited(_leaveAndPop()),

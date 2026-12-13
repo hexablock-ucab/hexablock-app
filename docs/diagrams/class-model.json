@@ -19604,6 +19604,12 @@
           "type": "bool",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "levelNumber",
+          "type": "int",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -19637,6 +19643,10 @@
             {
               "name": "codec",
               "type": "IStateCodec<TState>"
+            },
+            {
+              "name": "levelNumber",
+              "type": "int"
             }
           ],
           "returns": null,
@@ -20321,6 +20331,18 @@
           "type": "bool",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "streak",
+          "type": "int",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "levelNumber",
+          "type": "int",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -20386,6 +20408,14 @@
             {
               "name": "isTimeRunning",
               "type": "bool"
+            },
+            {
+              "name": "streak",
+              "type": "int"
+            },
+            {
+              "name": "levelNumber",
+              "type": "int"
             }
           ],
           "returns": null,
@@ -20524,6 +20554,24 @@
           "name": "summary",
           "parameters": [],
           "returns": "ResultSummary",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "streak",
+          "parameters": [],
+          "returns": "int",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "levelNumber",
+          "parameters": [],
+          "returns": "int",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -30785,12 +30833,6 @@
           "static": false
         },
         {
-          "name": "levelNumber",
-          "type": "int",
-          "visibility": "private",
-          "static": false
-        },
-        {
           "name": "continueSaved",
           "type": "bool",
           "visibility": "private",
@@ -30886,10 +30928,6 @@
             {
               "name": "levelId",
               "type": "String"
-            },
-            {
-              "name": "levelNumber",
-              "type": "int"
             },
             {
               "name": "continueSaved",
