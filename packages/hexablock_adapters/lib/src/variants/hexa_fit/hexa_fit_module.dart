@@ -54,6 +54,7 @@ class HexaFitModule implements IVariantModule {
       assembled.progressModel,
       _presenter.forLevel(level),
       _sessionCodec(codec, assembled.capabilities),
+      dto.number,
     );
   }
 
@@ -79,6 +80,7 @@ class HexaFitModule implements IVariantModule {
       assembled.progressModel,
       _presenter.forLevel(level),
       _sessionCodec(codec, assembled.capabilities),
+      dto.number,
     );
   }
 

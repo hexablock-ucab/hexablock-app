@@ -62,7 +62,7 @@ Hexa Fill (assignment §3.1): paint cells under constraints. Say its cell holds 
 | 3 | `fill_presenter.dart` | `FillPresenter implements IVariantPresenter<FillMove, FillState>`: understands a tap (`Gesture.tap`) and turns it into a `FillMove`; the state → `SessionView` (fills, labels, stats, how the tray is used as a `TrayUse` literal, and the translation keys of the hint under the board); `noticeOf` turns its own events into a `Notice` (key and values) or answers an empty key |
 | 3 | `fill_level_mapper.dart` | `FillLevelMapper`: level document → `FillLevel` through `FillLevelBuilder` |
 | ui | entries in `docs/ui/l10n/app_es.arb` and `app_en.arb`, then `node tool/generate-ui.mjs` | its name and rules (`nameKey`, `rulesKey`), one label per new statistic key, its hint and notice keys, its How to play steps and, for a level game, its level-select hint |
-| ui | `variant-fill` in both themes of `docs/ui/tokens.json`, then `node tool/generate-ui.mjs` | the color of its card, How to play and Continue (`DesignColors.gameColor` reads `variant-<name>` for `hexa-<name>`) |
+| ui | `--variant-fill` in both themes of `docs/ui/src/tokens.css`, then `node tool/generate-ui.mjs`, which rewrites `docs/ui/tokens.json` and the Dart constants | the color of its card, How to play and Continue (`DesignColors.gameColor` reads `variant-<name>` for `hexa-<name>`) |
 | data | `levels/hexa-fill/*.json` in `hexablock-api`, copied to `app/assets/levels/hexa-fill/` by `node tool/sync-levels.mjs` | its levels, with `"gameId": "hexa-fill"` (a new value in the API level schema) |
 | tests | `test/variants/hexa_fill/…` | rule tests through `GameEngine` with a seeded fake source; a level-loading test with the real files |
 
@@ -72,6 +72,7 @@ Hexa Fill (assignment §3.1): paint cells under constraints. Say its cell holds 
 - `app/lib/variants/fill_presentation.dart` (new) and one line in `variant_presentations.dart`: everything the screens need to show it — How to play, the thumbnail of its card, its ranking miniature, its sounds, its renderer if it draws tiles its own way, the sample board of its entry or the look of its level select, what it says when it is lost, and whether its ranking is timed (`VariantPresentation`). No screen changes.
 - `app/pubspec.yaml`: for a level game, declare its folder `assets/levels/hexa-fill/` under `flutter: assets:` (Flutter bundles only the folders listed there, one level deep). Nothing else names its levels: `DriftLevelRepository` lists that folder.
 - `app/lib/rendering/board_palette.dart`: only if the presenter emits a fill key that is not a tile color, `piece-<id>` or `merge-<value>`.
+- A kind of motion the screen does not have yet: an `EffectAnimator` in `app/lib/game/effects/` and one line in `StandardAnimators` (`composition_root.dart`). It plays what the effects of a move report, after a drop or a swipe, through `IAnimationHost`; `GameScreen` does not change.
 - Audio: the sounds of one pitch play for any variant. If it needs a run of pitches (`land`, `pop`, `merge`), the `soundRuns` of its presentation entry has them ready when the game opens.
 - Idle hint (FR-70): a variant whose pieces are picked from the tray, or that is played by swipes, has it with no code: `HintPlan` finds a valid first move by asking which moves the rules accept.
 
@@ -93,7 +94,7 @@ Hexa Fill (assignment §3.1): paint cells under constraints. Say its cell holds 
 | A new board size | `CompositionRoot` (the `radius` of `HexaLinesModule` or `HexaMergeModule`) or the level file (`board` of Fit or Sort) | one value of configuration | every class |
 | A different scoring policy | a new class `implements IScoringPolicy<LinesState>` (or another state) in `variants/<id>/` | one line in `CompositionRoot`, the argument of that variant's module | the factory, the rules, the engine, the use cases |
 | A new piece shape | Lines: a new entry `{"color": "<tile color>", "cells": [[q, r], …]}` in `app/assets/catalogs/hexa-lines.json` (LINES-5; `AssetLinesCatalog` refuses a shape outside 1–5 cells or an unknown color when the app starts); Fit: the level file | data only | every class |
-| Another resolution rule (clearing, merging, cascade) | a new `implements ILineClearRule<TileColor>`, `ISlideMergeRule<NumberTile>` or `ICascadeRule` | one line in `CompositionRoot`, the argument of that variant's module | the factory, the rules class, the engine, the use cases |
+| Another resolution rule (clearing, merging, cascade) | a new `implements ILineClearRule<TileColor>`, `ISlideMergeRule<NumberTile>` or `ICascadeRule` | the argument of that variant's module in `CompositionRoot`: one line for Merge and Sort, two for Lines, whose `LinesPresenter` receives the clear rule too | the factory, the rules class, the engine, the use cases |
 | A new spawn rule in Merge | a new `IPieceRecipe<TileSpawn>` | one line in `HexaMergeFactory` (`_createPieceSource`) | `SeededPieceSource`, `MergeState` |
 
 ## 3. Change a low-level detail (C-31, NFR-02)

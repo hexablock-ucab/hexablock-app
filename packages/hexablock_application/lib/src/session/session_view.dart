@@ -41,6 +41,8 @@ class SessionView {
     this._summary,
     int? traySlots,
     this._isTimeRunning = false,
+    this._streak = 0,
+    this._levelNumber = 0,
   }) : _board = board,
        _tray = List.unmodifiable(tray),
        _stats = List.unmodifiable(stats),
@@ -68,6 +70,14 @@ class SessionView {
   final ResultSummary? _summary;
   final int _traySlots;
   final bool _isTimeRunning;
+  final int _streak;
+  final int _levelNumber;
+
+  /// The moves in a row that completed lines; 0 where there is no streak.
+  int get streak => _streak;
+
+  /// The number of the level being played; 0 in a game without levels.
+  int get levelNumber => _levelNumber;
 
   /// The board.
   BoardView get board => _board;

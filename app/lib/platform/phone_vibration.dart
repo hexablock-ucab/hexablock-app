@@ -1,12 +1,13 @@
-import 'package:flutter/services.dart';
-
 import 'game_feedback.dart';
+import 'haptic_device.dart';
 
 /// Makes the player feel each [GameMoment] (spec §11) while the vibration of
 /// the settings is on.
 class PhoneVibration implements IMomentListener {
-  /// The vibration of a phone where [hapticsOn] tells whether it is on.
-  const PhoneVibration({required this._hapticsOn});
+  /// The vibration of [device] while [hapticsOn] tells it is on.
+  const PhoneVibration(this._device, {required this._hapticsOn});
+
+  final IHapticDevice _device;
 
   final bool Function() _hapticsOn;
 
@@ -22,43 +23,45 @@ class PhoneVibration implements IMomentListener {
   }) {
     final ofABlock =
         moment == GameMoment.tileLands || moment == GameMoment.tileLeaves;
-    if (_hapticsOn() && !(ofABlock && step % _everyTile != 0)) {
-      _touchOf(moment)?.call().ignore();
+    if (!_hapticsOn() || (ofABlock && step % _everyTile != 0)) {
+      return;
+    }
+    if (_touchOf(moment) case final strength?) {
+      _device.touch(strength);
     }
   }
 
-  static Future<void> Function()? _touchOf(GameMoment moment) =>
-      switch (moment) {
-        GameMoment.screen ||
-        GameMoment.lift ||
-        GameMoment.take ||
-        GameMoment.target ||
-        GameMoment.trayPiece ||
-        GameMoment.slide ||
-        GameMoment.undo ||
-        GameMoment.turn => HapticFeedback.selectionClick,
-        GameMoment.back ||
-        GameMoment.tileLands ||
-        GameMoment.tileLeaves ||
-        GameMoment.orb ||
-        GameMoment.line ||
-        GameMoment.merge ||
-        GameMoment.star ||
-        GameMoment.lost => HapticFeedback.lightImpact,
-        GameMoment.drop ||
-        GameMoment.snap ||
-        GameMoment.greatMerge ||
-        GameMoment.figureDone ||
-        GameMoment.lastStar => HapticFeedback.mediumImpact,
-        GameMoment.blockGone ||
-        GameMoment.combo ||
-        GameMoment.goal => HapticFeedback.heavyImpact,
-        GameMoment.tap ||
-        GameMoment.toggle ||
-        GameMoment.refill ||
-        GameMoment.ringLeaves ||
-        GameMoment.spawn ||
-        GameMoment.columnRises ||
-        GameMoment.won => null,
-      };
+  static TouchStrength? _touchOf(GameMoment moment) => switch (moment) {
+    GameMoment.screen ||
+    GameMoment.lift ||
+    GameMoment.take ||
+    GameMoment.target ||
+    GameMoment.trayPiece ||
+    GameMoment.slide ||
+    GameMoment.undo ||
+    GameMoment.turn => TouchStrength.selection,
+    GameMoment.back ||
+    GameMoment.tileLands ||
+    GameMoment.tileLeaves ||
+    GameMoment.orb ||
+    GameMoment.line ||
+    GameMoment.merge ||
+    GameMoment.star ||
+    GameMoment.lost => TouchStrength.light,
+    GameMoment.drop ||
+    GameMoment.snap ||
+    GameMoment.greatMerge ||
+    GameMoment.figureDone ||
+    GameMoment.lastStar => TouchStrength.medium,
+    GameMoment.blockGone ||
+    GameMoment.combo ||
+    GameMoment.goal => TouchStrength.heavy,
+    GameMoment.tap ||
+    GameMoment.toggle ||
+    GameMoment.refill ||
+    GameMoment.ringLeaves ||
+    GameMoment.spawn ||
+    GameMoment.columnRises ||
+    GameMoment.won => null,
+  };
 }

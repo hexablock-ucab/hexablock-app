@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../common/onix/onix_icons.dart';
@@ -19,6 +20,17 @@ abstract final class HexaBlockTheme {
 
   /// The light theme.
   static ThemeData light() => _build('light', Brightness.light);
+
+  /// The status bar over a screen of [brightness]: icons that are read on it
+  /// (Android takes theirs, iOS the one of what is under them).
+  static SystemUiOverlayStyle statusBar(Brightness brightness) =>
+      SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarBrightness: brightness,
+        statusBarIconBrightness: brightness == Brightness.dark
+            ? Brightness.light
+            : Brightness.dark,
+      );
 
   static ThemeData _build(String name, Brightness brightness) {
     final tokens = DesignColors(name);
@@ -94,6 +106,8 @@ abstract final class HexaBlockTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
+        // Flutter reads a transparent bar as a dark one.
+        systemOverlayStyle: statusBar(brightness),
         foregroundColor: textColor,
         iconTheme: IconThemeData(color: tokens.color('primary-deep'), size: 22),
         actionsIconTheme: IconThemeData(
