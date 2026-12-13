@@ -27929,6 +27929,12 @@
           "type": "ITopology",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "defeat",
+          "type": "DefeatWords",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -27946,6 +27952,10 @@
             {
               "name": "topology",
               "type": "ITopology"
+            },
+            {
+              "name": "defeat",
+              "type": "DefeatWords"
             }
           ],
           "returns": null,
@@ -28005,6 +28015,15 @@
           "label": "creates",
           "multiplicity": null,
           "role": null,
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "DefeatMotion",
+          "targetType": "DefeatMotion",
+          "label": null,
+          "multiplicity": "1",
+          "role": "motion",
           "bindings": null
         }
       ],
@@ -28244,6 +28263,12 @@
           "type": "LevelSelectViewModel",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "tiles",
+          "type": "ILevelTileLook",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -28294,6 +28319,15 @@
           "label": "creates",
           "multiplicity": "1",
           "role": null,
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ILevelTileLook",
+          "targetType": "ILevelTileLook",
+          "label": null,
+          "multiplicity": "1",
+          "role": "tiles",
           "bindings": null
         }
       ],
@@ -28481,6 +28515,18 @@
           "type": "LeaderboardViewModel",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "miniatures",
+          "type": "Map<String, IGameMiniature>",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "levelTiles",
+          "type": "Map<String, ILevelTileLook>",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -28490,6 +28536,14 @@
             {
               "name": "viewModel",
               "type": "LeaderboardViewModel"
+            },
+            {
+              "name": "miniatures",
+              "type": "Map<String, IGameMiniature>"
+            },
+            {
+              "name": "levelTiles",
+              "type": "Map<String, ILevelTileLook>"
             }
           ],
           "returns": null,
@@ -28522,6 +28576,24 @@
           "label": null,
           "multiplicity": "1",
           "role": "viewModel",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "IGameMiniature",
+          "targetType": "IGameMiniature",
+          "label": null,
+          "multiplicity": "*",
+          "role": "miniatures",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ILevelTileLook",
+          "targetType": "ILevelTileLook",
+          "label": null,
+          "multiplicity": "*",
+          "role": "levelTiles",
           "bindings": null
         }
       ],
@@ -28769,6 +28841,68 @@
           "static": false,
           "abstract": true,
           "kind": "command"
+        },
+        {
+          "name": "paintSpentCell",
+          "parameters": [
+            {
+              "name": "canvas",
+              "type": "Canvas"
+            },
+            {
+              "name": "cell",
+              "type": "CellView"
+            },
+            {
+              "name": "amount",
+              "type": "double"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "command"
+        },
+        {
+          "name": "paintSpentPiece",
+          "parameters": [
+            {
+              "name": "canvas",
+              "type": "Canvas"
+            },
+            {
+              "name": "piece",
+              "type": "PieceView"
+            },
+            {
+              "name": "at",
+              "type": "Offset"
+            },
+            {
+              "name": "amount",
+              "type": "double"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "command"
+        },
+        {
+          "name": "plateOutline",
+          "parameters": [
+            {
+              "name": "board",
+              "type": "BoardView"
+            }
+          ],
+          "returns": "Path",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -29048,6 +29182,68 @@
           "static": false,
           "abstract": false,
           "kind": "command"
+        },
+        {
+          "name": "paintSpentCell",
+          "parameters": [
+            {
+              "name": "canvas",
+              "type": "Canvas"
+            },
+            {
+              "name": "cell",
+              "type": "CellView"
+            },
+            {
+              "name": "amount",
+              "type": "double"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "paintSpentPiece",
+          "parameters": [
+            {
+              "name": "canvas",
+              "type": "Canvas"
+            },
+            {
+              "name": "piece",
+              "type": "PieceView"
+            },
+            {
+              "name": "at",
+              "type": "Offset"
+            },
+            {
+              "name": "amount",
+              "type": "double"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "plateOutline",
+          "parameters": [
+            {
+              "name": "board",
+              "type": "BoardView"
+            }
+          ],
+          "returns": "Path",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -30535,6 +30731,10 @@
             {
               "name": "apiBaseUrl",
               "type": "Uri"
+            },
+            {
+              "name": "showsSplash",
+              "type": "bool"
             }
           ],
           "returns": null,
@@ -31697,6 +31897,12 @@
           "type": "HowToPlay",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "renderer",
+          "type": "IBoardRenderer",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -31710,6 +31916,10 @@
             {
               "name": "howTo",
               "type": "HowToPlay"
+            },
+            {
+              "name": "renderer",
+              "type": "IBoardRenderer"
             }
           ],
           "returns": null,
@@ -31743,6 +31953,15 @@
           "multiplicity": "1",
           "role": null,
           "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "IBoardRenderer",
+          "targetType": "IBoardRenderer",
+          "label": null,
+          "multiplicity": "1",
+          "role": "renderer",
+          "bindings": null
         }
       ],
       "patterns": [],
@@ -31751,7 +31970,7 @@
         "FR-19"
       ],
       "invariant": null,
-      "summary": "The screen of an endless game before it starts, with its name and the how-to-play button; howTo may be absent."
+      "summary": "The screen of an endless game before it starts: its board, its how-to-play button and the way to continue or start again; howTo may be absent."
     },
     {
       "name": "CreditsScreen",
@@ -31799,6 +32018,15 @@
           "multiplicity": "1",
           "role": null,
           "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "LicensesScreen",
+          "targetType": "LicensesScreen",
+          "label": null,
+          "multiplicity": "1",
+          "role": "licenses",
+          "bindings": null
         }
       ],
       "patterns": [],
@@ -31809,6 +32037,926 @@
       ],
       "invariant": null,
       "summary": "Credits and licenses (S20, mockup 23), in the language of AppStrings like every screen: the team, the sounds and music the app ships, the references its algorithms follow, Flutter's page of open-source licenses, the course and the version of app/pubspec.yaml."
+    },
+    {
+      "name": "ILevelTileLook",
+      "kind": "interface",
+      "stereotypes": [
+        "interface"
+      ],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "game",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "paint",
+          "parameters": [
+            {
+              "name": "canvas",
+              "type": "Canvas"
+            },
+            {
+              "name": "at",
+              "type": "Offset"
+            },
+            {
+              "name": "radius",
+              "type": "double"
+            },
+            {
+              "name": "color",
+              "type": "Color"
+            },
+            {
+              "name": "stars",
+              "type": "int"
+            }
+          ],
+          "returns": "Offset",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [],
+      "patterns": [
+        {
+          "pattern": "Strategy",
+          "role": "Strategy"
+        }
+      ],
+      "traces": [
+        "C-31",
+        "FR-14"
+      ],
+      "invariant": null,
+      "summary": "How a level game draws its levels on the level select: the camera, the plate and the tile of a level. The composition root picks one per game, so the screen never asks which game is showing."
+    },
+    {
+      "name": "FlatLevelTileLook",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "game",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "FlatLevelTileLook",
+          "parameters": [],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "paint",
+          "parameters": [
+            {
+              "name": "canvas",
+              "type": "Canvas"
+            },
+            {
+              "name": "at",
+              "type": "Offset"
+            },
+            {
+              "name": "radius",
+              "type": "double"
+            },
+            {
+              "name": "color",
+              "type": "Color"
+            },
+            {
+              "name": "stars",
+              "type": "int"
+            }
+          ],
+          "returns": "Offset",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "realization",
+          "target": "ILevelTileLook",
+          "targetType": "ILevelTileLook",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        }
+      ],
+      "patterns": [
+        {
+          "pattern": "Strategy",
+          "role": "ConcreteStrategy"
+        }
+      ],
+      "traces": [
+        "FR-14"
+      ],
+      "invariant": null,
+      "summary": "A flat tile with an outline, as on a Hexa Fit board."
+    },
+    {
+      "name": "StackLevelTileLook",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "game",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "StackLevelTileLook",
+          "parameters": [],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "paint",
+          "parameters": [
+            {
+              "name": "canvas",
+              "type": "Canvas"
+            },
+            {
+              "name": "at",
+              "type": "Offset"
+            },
+            {
+              "name": "radius",
+              "type": "double"
+            },
+            {
+              "name": "color",
+              "type": "Color"
+            },
+            {
+              "name": "stars",
+              "type": "int"
+            }
+          ],
+          "returns": "Offset",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "realization",
+          "target": "ILevelTileLook",
+          "targetType": "ILevelTileLook",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        }
+      ],
+      "patterns": [
+        {
+          "pattern": "Strategy",
+          "role": "ConcreteStrategy"
+        }
+      ],
+      "traces": [
+        "FR-14"
+      ],
+      "invariant": null,
+      "summary": "A stack of as many tiles as stars earned, as on a Hexa Sort board."
+    },
+    {
+      "name": "IGameMiniature",
+      "kind": "interface",
+      "stereotypes": [
+        "interface"
+      ],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "leaderboard",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "paint",
+          "parameters": [
+            {
+              "name": "canvas",
+              "type": "Canvas"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [],
+      "patterns": [
+        {
+          "pattern": "Strategy",
+          "role": "Strategy"
+        }
+      ],
+      "traces": [
+        "C-31",
+        "FR-13"
+      ],
+      "invariant": null,
+      "summary": "The small picture of a game on the ranking; the composition root gives one per game."
+    },
+    {
+      "name": "RowMiniature",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "leaderboard",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "RowMiniature",
+          "parameters": [],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "paint",
+          "parameters": [
+            {
+              "name": "canvas",
+              "type": "Canvas"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "realization",
+          "target": "IGameMiniature",
+          "targetType": "IGameMiniature",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        }
+      ],
+      "patterns": [
+        {
+          "pattern": "Strategy",
+          "role": "ConcreteStrategy"
+        }
+      ],
+      "traces": [
+        "FR-13"
+      ],
+      "invariant": null,
+      "summary": "Three tiles in a line, for Hexa Lines."
+    },
+    {
+      "name": "PieceMiniature",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "leaderboard",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "PieceMiniature",
+          "parameters": [],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "paint",
+          "parameters": [
+            {
+              "name": "canvas",
+              "type": "Canvas"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "realization",
+          "target": "IGameMiniature",
+          "targetType": "IGameMiniature",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        }
+      ],
+      "patterns": [
+        {
+          "pattern": "Strategy",
+          "role": "ConcreteStrategy"
+        }
+      ],
+      "traces": [
+        "FR-13"
+      ],
+      "invariant": null,
+      "summary": "A piece, for Hexa Fit."
+    },
+    {
+      "name": "PileMiniature",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "leaderboard",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "PileMiniature",
+          "parameters": [],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "paint",
+          "parameters": [
+            {
+              "name": "canvas",
+              "type": "Canvas"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "realization",
+          "target": "IGameMiniature",
+          "targetType": "IGameMiniature",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        }
+      ],
+      "patterns": [
+        {
+          "pattern": "Strategy",
+          "role": "ConcreteStrategy"
+        }
+      ],
+      "traces": [
+        "FR-13"
+      ],
+      "invariant": null,
+      "summary": "A stack, for Hexa Sort."
+    },
+    {
+      "name": "GoalMiniature",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "leaderboard",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "GoalMiniature",
+          "parameters": [],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "paint",
+          "parameters": [
+            {
+              "name": "canvas",
+              "type": "Canvas"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "realization",
+          "target": "IGameMiniature",
+          "targetType": "IGameMiniature",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        }
+      ],
+      "patterns": [
+        {
+          "pattern": "Strategy",
+          "role": "ConcreteStrategy"
+        }
+      ],
+      "traces": [
+        "FR-13"
+      ],
+      "invariant": null,
+      "summary": "The goal tile, for Hexa Merge."
+    },
+    {
+      "name": "DefeatMotion",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "game",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "reduced",
+          "type": "bool",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "DefeatMotion",
+          "parameters": [
+            {
+              "name": "reduced",
+              "type": "bool"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "spentAt",
+          "parameters": [
+            {
+              "name": "elapsed",
+              "type": "Duration"
+            },
+            {
+              "name": "position",
+              "type": "List<int>"
+            }
+          ],
+          "returns": "double",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "messageAt",
+          "parameters": [
+            {
+              "name": "elapsed",
+              "type": "Duration"
+            }
+          ],
+          "returns": "double",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "trayAt",
+          "parameters": [
+            {
+              "name": "elapsed",
+              "type": "Duration"
+            }
+          ],
+          "returns": "double",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "skippableAt",
+          "parameters": [
+            {
+              "name": "elapsed",
+              "type": "Duration"
+            }
+          ],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [],
+      "patterns": [],
+      "traces": [
+        "FR-06",
+        "NFR-07"
+      ],
+      "invariant": null,
+      "summary": "The timeline of a lost game: the tiles go dark from the centre out, the message comes in, the tray goes dark last and the sheet rises."
+    },
+    {
+      "name": "SplashMotion",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "launch",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "reduced",
+          "type": "bool",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "SplashMotion",
+          "parameters": [
+            {
+              "name": "reduced",
+              "type": "bool"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "leftAt",
+          "parameters": [
+            {
+              "name": "elapsed",
+              "type": "Duration"
+            }
+          ],
+          "returns": "double",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "rightAt",
+          "parameters": [
+            {
+              "name": "elapsed",
+              "type": "Duration"
+            }
+          ],
+          "returns": "double",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "barAt",
+          "parameters": [
+            {
+              "name": "elapsed",
+              "type": "Duration"
+            }
+          ],
+          "returns": "double",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "nameAt",
+          "parameters": [
+            {
+              "name": "elapsed",
+              "type": "Duration"
+            }
+          ],
+          "returns": "double",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "isOver",
+          "parameters": [
+            {
+              "name": "elapsed",
+              "type": "Duration"
+            },
+            {
+              "name": "ready",
+              "type": "bool"
+            }
+          ],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [],
+      "patterns": [],
+      "traces": [
+        "NFR-07"
+      ],
+      "invariant": null,
+      "summary": "The timeline of the loading screen."
+    },
+    {
+      "name": "SplashScreen",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "launch",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "ready",
+          "type": "Future<void>",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "SplashScreen",
+          "parameters": [
+            {
+              "name": "ready",
+              "type": "Future<void>"
+            },
+            {
+              "name": "onSnap",
+              "type": "Function"
+            },
+            {
+              "name": "onDone",
+              "type": "Function"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "build",
+          "parameters": [
+            {
+              "name": "context",
+              "type": "BuildContext"
+            }
+          ],
+          "returns": "Widget",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "association",
+          "target": "SplashMotion",
+          "targetType": "SplashMotion",
+          "label": null,
+          "multiplicity": "1",
+          "role": "motion",
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "NFR-07"
+      ],
+      "invariant": null,
+      "summary": "The loading screen: it stays at least its sequence and until the app is ready."
+    },
+    {
+      "name": "LicenseGroups",
+      "kind": "class",
+      "stereotypes": [
+        "DTO"
+      ],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "settings",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "game",
+          "type": "List<LicensedPackage>",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "packages",
+          "type": "List<LicensedPackage>",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "LicenseGroups",
+          "parameters": [
+            {
+              "name": "entries",
+              "type": "Iterable<LicenseEntry>"
+            },
+            {
+              "name": "ownPackages",
+              "type": "Set<String>"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "game",
+          "parameters": [],
+          "returns": "List<LicensedPackage>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "packages",
+          "parameters": [],
+          "returns": "List<LicensedPackage>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [],
+      "patterns": [],
+      "traces": [
+        "NFR-07"
+      ],
+      "invariant": null,
+      "summary": "The packages of the license registry, those of the game apart from those of Flutter."
+    },
+    {
+      "name": "LicensesScreen",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "settings",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "LicensesScreen",
+          "parameters": [],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "build",
+          "parameters": [
+            {
+              "name": "context",
+              "type": "BuildContext"
+            }
+          ],
+          "returns": "Widget",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "association",
+          "target": "LicenseGroups",
+          "targetType": "LicenseGroups",
+          "label": null,
+          "multiplicity": "1",
+          "role": "groups",
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "NFR-07"
+      ],
+      "invariant": null,
+      "summary": "The licenses of the game and of its packages."
     }
   ],
   "records": [
@@ -32228,6 +33376,32 @@
         "ADR-0003",
         "ADR-0012"
       ]
+    },
+    {
+      "name": "DefeatWords",
+      "fields": "({String titleKey, String reasonKey})",
+      "layer": "frameworks",
+      "package": "app",
+      "folder": "game",
+      "scope": "generic",
+      "checkedBy": "Nothing to check: the keys come from the composition root",
+      "summary": "What a lost game says over its board, as translation keys; the composition root gives one per game that can be lost.",
+      "traces": [
+        "FR-06"
+      ]
+    },
+    {
+      "name": "LicensedPackage",
+      "fields": "({String name, List<LicenseEntry> entries})",
+      "layer": "frameworks",
+      "package": "app",
+      "folder": "settings",
+      "scope": "generic",
+      "checkedBy": "LicenseGroups, which builds them",
+      "summary": "A package and the license entries it appears in.",
+      "traces": [
+        "NFR-07"
+      ]
     }
   ],
   "externalTypes": [
@@ -32290,6 +33464,16 @@
       "name": "Widget",
       "from": "`package:flutter/widgets.dart`",
       "usedBy": "the screens"
+    },
+    {
+      "name": "Path",
+      "from": "`dart:ui` (Flutter engine)",
+      "usedBy": "the renderer and the licenses screen"
+    },
+    {
+      "name": "LicenseEntry",
+      "from": "`package:flutter/foundation.dart`",
+      "usedBy": "LicenseGroups and the licenses screens"
     }
   ]
 }
