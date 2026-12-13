@@ -1210,7 +1210,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Author:** Eduard Velasco
 - **Tool / model:** Claude Code — Claude Sonnet 5.5.
 - **Prompt:** given by the orchestration session (Spanish): "una última PR en la app […] sustituir los mockups de juegos por capturas reales […] poner en inglés este texto aprobado por Eduard, sin añadir nada […] ADR-0003 y AGENTS.md dicen que un import prohibido «no compila»: verifica si es falso […] la franja amarilla tapa la cuarta línea de la leyenda de cotas; corrígelo en la fuente y regenera".
-- **Result:** screenshots of the app in the README; the productivity text translated; the import claim corrected in the README, `AGENTS.md` and ADR-0003; the diagram header grows with the list of bounds.
+- **Result:** screenshots of the app in the README; the productivity text translated; the import claim corrected in the README, `AGENTS.md` and ADR-0003; the diagram header grows with the list of bounds. A second request of the same session filled every pending *Team modifications* line from the GitHub history.
 - **Errors and corrections:** the earlier documents claimed that the compiler rejects a forbidden import. A probe file in the engine that imported the application layer compiled and ran; only the analyzer lint and `check-architecture.mjs` reported it.
 - **Team modifications:** PR #69. No review was recorded when this entry was written. Apart from merge commits, its commits carry an AI co-author line, so the history shows no manual edit.
 - **Verification:** the probe above, the class-model check, the tool tests and the checks of the CI.
