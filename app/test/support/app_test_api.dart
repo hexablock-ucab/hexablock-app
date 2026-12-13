@@ -317,8 +317,22 @@ class AppTestApi {
     return this;
   }
 
+  bool _withLoadingScreen = false;
+
+  /// The app opens on its loading screen, as on a device.
+  AppTestApi givenTheLoadingScreen() {
+    _withLoadingScreen = true;
+    return this;
+  }
+
   /// The player opens the app.
   Future<void> whenThePlayerStartsTheApp() async {
+    await whenThePlayerStartsTheAppWithoutWaiting();
+    await _tester.pumpAndSettle();
+  }
+
+  /// The player opens the app and sees its first frame.
+  Future<void> whenThePlayerStartsTheAppWithoutWaiting() async {
     _listenToTheHaptics();
     rootBundle.clear();
     final saved = _newToTheGames
@@ -344,10 +358,10 @@ class AppTestApi {
         clock: FixedClock(DateTime.utc(2026, 12, 8, 12)),
         deviceLanguage: 'es',
         audio: _audio,
+        showsSplash: _withLoadingScreen,
       ).buildApp(),
     );
     await _tester.pumpWidget(app!);
-    await _tester.pumpAndSettle();
   }
 
   /// The player taps the settings button of the home screen.
@@ -2142,6 +2156,12 @@ class AppTestApi {
         findsOneWidget,
       );
     }
+  }
+
+  /// The mark and the name are on screen, and the home screen is not.
+  void thenTheLoadingScreenIsShown() {
+    expect(find.byKey(ScreenKeys.splash), findsOneWidget);
+    expect(find.byKey(ScreenKeys.home), findsNothing);
   }
 
   /// The sheet of the result has not risen.

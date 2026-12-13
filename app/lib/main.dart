@@ -15,6 +15,10 @@ Future<void> main() async {
   final audio = CompositionRoot.deviceAudio();
   AppLifecycleListener(onHide: audio.appHidden, onShow: audio.appShown);
   runApp(
-    await CompositionRoot(database: openAppDatabase(), audio: audio).buildApp(),
+    await CompositionRoot(
+      database: openAppDatabase(),
+      audio: audio,
+      showsSplash: true,
+    ).buildApp(),
   );
 }

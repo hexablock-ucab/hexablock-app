@@ -78,6 +78,7 @@ class CompositionRoot {
     IConnectivity? connectivity,
     Uri? apiBaseUrl,
     this.deviceLanguage,
+    this.showsSplash = false,
   }) : _assets = assets ?? const FlutterAssetReader(),
        _audio = audio ?? const SilentAudioOutput(),
        _clock = clock ?? const SystemClock(),
@@ -101,6 +102,9 @@ class CompositionRoot {
 
   /// Local SQLite database.
   final AppDatabase database;
+
+  /// Whether the app opens on its loading screen; a device does.
+  final bool showsSplash;
 
   /// The phone's language code; null means the device's.
   final String? deviceLanguage;
@@ -568,6 +572,7 @@ class CompositionRoot {
       howTo: _howTo,
       previews: _previews,
       entryBoards: _entryBoards,
+      showsSplash: showsSplash,
       defeats: const {
         'hexa-lines': (titleKey: 'noMoves', reasonKey: 'linesOverLead'),
         'hexa-sort': (titleKey: 'defeatBoardFull', reasonKey: 'sortReason'),

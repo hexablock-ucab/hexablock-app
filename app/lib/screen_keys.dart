@@ -122,6 +122,9 @@ abstract final class ScreenKeys {
   /// The button that asks for the ranking again.
   static const leaderboardRetry = ValueKey<String>('leaderboard.retry');
 
+  /// The loading screen.
+  static const splash = ValueKey<String>('splash');
+
   /// What a lost game says over its board.
   static const defeatMessage = ValueKey<String>('game.defeat');
 

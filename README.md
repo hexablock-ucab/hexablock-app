@@ -524,7 +524,7 @@ powershell -ExecutionPolicy Bypass -File tool/serve-lan-release.ps1  # optimized
 
 **2. As an installed app** (to check the real thing): GitHub builds an unsigned IPA and Sideloadly installs it with a free Apple ID. See [docs/ios-sideload.md](docs/ios-sideload.md).
 
-The web build runs SQLite as WebAssembly: `app/web/sqlite3.wasm` and `app/web/drift_worker.js` are the released files of [sqlite3.dart](https://github.com/simolus3/sqlite3.dart/releases) and [drift](https://github.com/simolus3/drift/releases) for the versions of `pubspec.lock`. After upgrading either package, run `node tool/fetch-web-sqlite.mjs`; a test of the tools fails in CI until you do. `node tool/generate-app-icons.mjs` redraws the web and iOS icons.
+The web build runs SQLite as WebAssembly: `app/web/sqlite3.wasm` and `app/web/drift_worker.js` are the released files of [sqlite3.dart](https://github.com/simolus3/sqlite3.dart/releases) and [drift](https://github.com/simolus3/drift/releases) for the versions of `pubspec.lock`. After upgrading either package, run `node tool/fetch-web-sqlite.mjs`; a test of the tools fails in CI until you do. From `app/`, `flutter test tool/draw_app_icons.dart` redraws the icons and the launch images of every platform.
 
 ## Running Tests
 

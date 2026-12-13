@@ -17,6 +17,7 @@ import 'game/level_tile_look.dart';
 import 'home/game_entry_screen.dart';
 import 'home/home_screen.dart';
 import 'l10n/app_strings.dart';
+import 'launch/splash_screen.dart';
 import 'leaderboard/game_miniature.dart';
 import 'leaderboard/leaderboard_screen.dart';
 import 'platform/game_feedback.dart';
@@ -45,6 +46,7 @@ class HexaBlockApp extends StatefulWidget {
     this.entryBoards = const {},
     this.miniatures = const {},
     this.defeats = const {},
+    this.showsSplash = false,
     this.levelSelects = const {},
     this.howTo = const {},
     this.timedGameIds = const {},
@@ -96,6 +98,9 @@ class HexaBlockApp extends StatefulWidget {
   /// The miniature of each game in the ranking.
   final Map<String, IGameMiniature> miniatures;
 
+  /// Whether the app opens on its loading screen (spec §6.8).
+  final bool showsSplash;
+
   /// What each game that can be lost says about it.
   final Map<String, DefeatWords> defeats;
 
@@ -119,13 +124,16 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
     widget.sounds,
   ]);
 
+  late final Future<void> _ready;
+  bool _loading = false;
+
   @override
   void initState() {
     super.initState();
     widget.settings.addListener(_redraw);
     widget.sounds.prepareFor('');
-    unawaited(widget.settings.load());
-    unawaited(widget.home.load());
+    _ready = Future.wait([widget.settings.load(), widget.home.load()]);
+    _loading = widget.showsSplash;
   }
 
   @override
@@ -320,23 +328,29 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
           child: child ?? const SizedBox(),
         ),
       ),
-      home: HomeScreen(
-        viewModel: widget.home,
-        onOpenSettings: () => unawaited(_openSettings()),
-        onOpenGame: (game) => unawaited(_openGame(game)),
-        onContinue: () => unawaited(_continueLastGame()),
-        onOpenAccount: widget.account == null
-            ? null
-            : () => unawaited(_openAccount()),
-        onOpenLeaderboard: widget.leaderboard == null
-            ? null
-            : () => unawaited(_openLeaderboard()),
-        previews: widget.previews,
-        renderers: {
-          for (final gameId in widget.previews.keys)
-            gameId: widget.renderers[gameId] ?? widget.renderer,
-        },
-      ),
+      home: _loading
+          ? SplashScreen(
+              ready: _ready,
+              onSnap: () => _feedback.give(GameMoment.snap),
+              onDone: () => setState(() => _loading = false),
+            )
+          : HomeScreen(
+              viewModel: widget.home,
+              onOpenSettings: () => unawaited(_openSettings()),
+              onOpenGame: (game) => unawaited(_openGame(game)),
+              onContinue: () => unawaited(_continueLastGame()),
+              onOpenAccount: widget.account == null
+                  ? null
+                  : () => unawaited(_openAccount()),
+              onOpenLeaderboard: widget.leaderboard == null
+                  ? null
+                  : () => unawaited(_openLeaderboard()),
+              previews: widget.previews,
+              renderers: {
+                for (final gameId in widget.previews.keys)
+                  gameId: widget.renderers[gameId] ?? widget.renderer,
+              },
+            ),
     );
   }
 }

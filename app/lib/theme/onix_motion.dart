@@ -274,6 +274,48 @@ abstract final class OnixMotion {
   /// prototype's `260·t²`.
   static const double gravity = 260;
 
+  /// Loading: the left column comes in (120 ms).
+  static const Duration splashLeft = Duration(milliseconds: 120);
+
+  /// Loading: the right column comes in (210 ms).
+  static const Duration splashRight = Duration(milliseconds: 210);
+
+  /// Loading: each column moving (220 ms).
+  static const Duration splashPiece = Duration(milliseconds: 220);
+
+  /// Loading: the bar falls (360 ms).
+  static const Duration splashBar = Duration(milliseconds: 360);
+
+  /// Loading: the bar falling (200 ms).
+  static const Duration splashBarIn = Duration(milliseconds: 200);
+
+  /// Loading: the name appears (420 ms).
+  static const Duration splashName = Duration(milliseconds: 420);
+
+  /// Loading: the name fading in (200 ms).
+  static const Duration splashNameIn = Duration(milliseconds: 200);
+
+  /// Loading: the sheen starts (580 ms).
+  static const Duration splashSheen = Duration(milliseconds: 580);
+
+  /// Loading: the sheen crossing (280 ms).
+  static const Duration splashSheenIn = Duration(milliseconds: 280);
+
+  /// Loading: the snap of the bar landing (440 ms).
+  static const Duration splashSnap = Duration(milliseconds: 440);
+
+  /// Loading: the segments show (1000 ms).
+  static const Duration splashSlow = Duration(milliseconds: 1000);
+
+  /// Loading: one round of the segments (1200 ms).
+  static const Duration splashSegments = Duration(milliseconds: 1200);
+
+  /// Loading: delay between segments (200 ms).
+  static const Duration splashSegmentStep = Duration(milliseconds: 200);
+
+  /// Loading: the home screen takes over (1300 ms).
+  static const Duration splashEnd = Duration(milliseconds: 1300);
+
   /// Defeat: the tiles start to go dark (150 ms).
   static const Duration loseOff = Duration(milliseconds: 150);
 
