@@ -155,6 +155,56 @@ void main() {
         );
       },
     );
+
+    test(
+      'should_map_too_many_requests_contract_example_when_register_returns_429',
+      () async {
+        final api = OpenApiContractTestApi.create()
+            .givenContractResponseExample(
+              path: '/auth/register',
+              method: 'post',
+              statusCode: '429',
+              exampleName: 'tooManyRequests',
+            );
+
+        await api.whenRegistering(
+          OpenApiContractMother.registrationCredentials(),
+        );
+
+        api.thenOutboundRequestMatchesContract(
+          path: '/auth/register',
+          method: 'post',
+        );
+        api.thenRemoteErrorWasThrown(
+          kind: RemoteErrorKind.server,
+          code: 'TOO_MANY_REQUESTS',
+        );
+      },
+    );
+
+    test(
+      'should_map_too_many_requests_contract_example_when_login_returns_429',
+      () async {
+        final api = OpenApiContractTestApi.create()
+            .givenContractResponseExample(
+              path: '/auth/login',
+              method: 'post',
+              statusCode: '429',
+              exampleName: 'tooManyRequests',
+            );
+
+        await api.whenSigningIn(OpenApiContractMother.signInCredentials());
+
+        api.thenOutboundRequestMatchesContract(
+          path: '/auth/login',
+          method: 'post',
+        );
+        api.thenRemoteErrorWasThrown(
+          kind: RemoteErrorKind.server,
+          code: 'TOO_MANY_REQUESTS',
+        );
+      },
+    );
   });
 
   group('OpenAPI 3.1 shared schema contract — HttpProgressGateway', () {
