@@ -1,0 +1,43 @@
+# 0038 — Fixes of the pre-delivery audit
+
+- **Status:** Done (in review)
+- **Owner:** Eduard Velasco
+- **Branch / PR:** `fix/audit-findings` (from `feat/model-code-check`, #60); merges after #63, #65 and #60
+- **Requirements:** C-05, C-14, C-20, C-22, FR-12, FR-13, FR-16, NFR-01, NFR-02
+
+## Objective
+
+The findings of the audit of 2026-12-13 about the app are fixed without changing what the player sees.
+
+## Scope
+
+- **In scope:** A2, B1, B2, B3, B5, C1–C4, D1–D7, D9–D12 and the share of AI-assisted code (A5).
+- **Out of scope:** B4 and B6, which wait for a team decision; the reflections of `AI_USAGE.md`.
+
+## Specs
+
+- **S1** (FR-12): a build without `--dart-define` talks to the deployed API.
+- **S2** (C-20, NFR-01): scoring and resolution rules reach each variant through interfaces from the composition root.
+- **S3** (NFR-01): the data that differs between variants on screen lives in one entry per variant.
+- **S4** (C-05): the field paths of the API stay in its HTTP gateway.
+- **S5** (C-05): use cases share behavior through services, not through each other.
+
+## Tasks
+
+- [x] **T1** (S1) Production API by default.
+- [x] **T2** (S2) B1: `ILineClearRule`, `ISlideMergeRule`, `ICascadeRule` and the scoring policies injected.
+- [x] **T3** (S3) B2 and D12: card figures and the presentation registry; `docs/EXTENSIBILITY.md`.
+- [x] **T4** (S4) B3 and B5: rejected progress as an application error; the lines a piece would clear asked to the engine.
+- [x] **T5** (S5) D2–D5: level catalogs, game keeping, game closing, game start and server sync as services.
+- [x] **T6** D1, D6, D7, D9–D11: required dependencies, effect names, narrower session interfaces, a stateless Fit factory, the first ranked game from the composition root.
+- [x] **T7** C1–C3: README excerpts checked in CI, ADR-0009, 0011 and 0012 accepted through the review, the layer table. C4 needed no change on this base.
+
+## Verification
+
+- Every check of the CI ran locally before each commit, except the three golden images that only match on Linux.
+- Not checked on a device: the default API address, the lines preview, the figures of the cards, synchronization and saved games.
+
+## Open
+
+- B4 and B6 of the audit.
+- The team accepts ADR-0009, 0011 and 0012 in the review of the pull request.
