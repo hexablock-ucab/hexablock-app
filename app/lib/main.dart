@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
@@ -18,6 +19,10 @@ Future<void> main() async {
     await CompositionRoot(
       database: openAppDatabase(),
       audio: audio,
+      haptics: CompositionRoot.deviceHaptics(defaultTargetPlatform),
+      launchAppearance: CompositionRoot.deviceLaunchAppearance(
+        defaultTargetPlatform,
+      ),
       showsSplash: true,
     ).buildApp(),
   );

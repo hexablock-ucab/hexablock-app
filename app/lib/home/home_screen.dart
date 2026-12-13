@@ -315,6 +315,7 @@ class _CarouselState extends State<_Carousel> {
   final ScrollController _scroll = ScrollController();
   int _active = 0;
   double _cardWidth = 1;
+  List<double> _stops = const [];
 
   @override
   void initState() {
@@ -354,14 +355,13 @@ class _CarouselState extends State<_Carousel> {
             builder: (context, constraints) {
               final viewport = constraints.maxWidth;
               _cardWidth = (viewport - 2 * _side) * .84;
+              _stops = _snaps(viewport, _cardWidth, games.length);
               return ListView.separated(
                 key: ScreenKeys.homeCarousel,
                 controller: _scroll,
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.fromLTRB(_side, 16, _side, 6),
-                physics: _CentreSnapPhysics(
-                  _snaps(viewport, _cardWidth, games.length),
-                ),
+                physics: _CentreSnapPhysics(() => _stops),
                 itemCount: games.length,
                 separatorBuilder: (_, _) => const SizedBox(width: _gap),
                 itemBuilder: (context, index) => SizedBox(
@@ -400,15 +400,18 @@ class _CarouselState extends State<_Carousel> {
 }
 
 /// Scroll physics that come to rest on one of [snaps], the next one in the
-/// direction of a fling.
+/// direction of a fling. They ask for the stops when they need them: a scroll
+/// keeps the physics of its first build, when the games may not be read yet.
 class _CentreSnapPhysics extends ScrollPhysics {
-  const _CentreSnapPhysics(this.snaps, {super.parent});
+  const _CentreSnapPhysics(this._snapsNow, {super.parent});
 
-  final List<double> snaps;
+  final List<double> Function() _snapsNow;
+
+  List<double> get snaps => _snapsNow();
 
   @override
   _CentreSnapPhysics applyTo(ScrollPhysics? ancestor) =>
-      _CentreSnapPhysics(snaps, parent: buildParent(ancestor));
+      _CentreSnapPhysics(_snapsNow, parent: buildParent(ancestor));
 
   double _target(ScrollMetrics position, double velocity) {
     final here = position.pixels;

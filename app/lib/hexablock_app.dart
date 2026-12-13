@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:hexablock_adapters/hexablock_adapters.dart';
 import 'package:hexablock_application/hexablock_application.dart';
 import 'package:hexablock_engine/hexablock_engine.dart';
@@ -20,6 +21,7 @@ import 'launch/splash_screen.dart';
 import 'leaderboard/leaderboard_screen.dart';
 import 'platform/game_feedback.dart';
 import 'platform/game_sounds.dart';
+import 'platform/haptic_device.dart';
 import 'platform/phone_vibration.dart';
 import 'rendering/board_renderer.dart';
 import 'settings/settings_screen.dart';
@@ -41,6 +43,7 @@ class HexaBlockApp extends StatefulWidget {
     required this.topology,
     required this.animators,
     required this.sounds,
+    this.haptics = const SystemHaptics(),
     this.renderers = const {},
     this.variants = const {},
     this.showsSplash = false,
@@ -87,6 +90,9 @@ class HexaBlockApp extends StatefulWidget {
   /// The sounds of the controls and the games (FR-09).
   final GameSounds sounds;
 
+  /// What the player feels in the games.
+  final IHapticDevice haptics;
+
   @override
   State<HexaBlockApp> createState() => _HexaBlockAppState();
 }
@@ -94,7 +100,10 @@ class HexaBlockApp extends StatefulWidget {
 class _HexaBlockAppState extends State<HexaBlockApp> {
   final GlobalKey<NavigatorState> _navigator = GlobalKey<NavigatorState>();
   late final GameFeedback _feedback = GameFeedback([
-    PhoneVibration(hapticsOn: () => widget.settings.current.hapticsOn),
+    PhoneVibration(
+      widget.haptics,
+      hapticsOn: () => widget.settings.current.hapticsOn,
+    ),
     widget.sounds,
   ]);
 
@@ -106,7 +115,7 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
     super.initState();
     widget.settings.addListener(_redraw);
     widget.sounds.prepareFor('');
-    _ready = Future.wait([widget.settings.load(), widget.home.load()]);
+    _ready = widget.home.load();
     _loading = widget.showsSplash;
   }
 
@@ -304,11 +313,16 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
         ThemeChoice.dark => ThemeMode.dark,
         ThemeChoice.system => ThemeMode.system,
       },
-      builder: (context, child) => StringsScope(
-        strings: AppStrings(preferences.language),
-        child: FeedbackScope(
-          feedback: _feedback,
-          child: child ?? const SizedBox(),
+      // The screens without a top bar take the status bar from here, so it
+      // follows the chosen theme on every screen.
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: HexaBlockTheme.statusBar(Theme.of(context).brightness),
+        child: StringsScope(
+          strings: AppStrings(preferences.language),
+          child: FeedbackScope(
+            feedback: _feedback,
+            child: child ?? const SizedBox(),
+          ),
         ),
       ),
       home: _loading

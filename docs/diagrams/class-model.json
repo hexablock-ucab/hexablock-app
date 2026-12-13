@@ -33924,6 +33924,12 @@
           "type": "IAnimatorCatalog",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "haptics",
+          "type": "IHapticDevice",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -33969,6 +33975,10 @@
             {
               "name": "sounds",
               "type": "GameSounds"
+            },
+            {
+              "name": "haptics",
+              "type": "IHapticDevice"
             },
             {
               "name": "renderers",
@@ -34184,6 +34194,15 @@
           "label": null,
           "multiplicity": "1",
           "role": "animators",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "IHapticDevice",
+          "targetType": "IHapticDevice",
+          "label": null,
+          "multiplicity": "1",
+          "role": "haptics",
           "bindings": null
         }
       ],
@@ -37179,6 +37198,335 @@
       "summary": "Who answers the moments of a game: the sound and the vibration. step is the place in a run, note its pitch, or the lines or the value it is about, and streak how many moves in a row did the same."
     },
     {
+      "name": "TouchStrength",
+      "kind": "enum",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "platform",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [],
+      "literals": [
+        "selection",
+        "light",
+        "medium",
+        "heavy"
+      ],
+      "relations": [],
+      "patterns": [],
+      "traces": [
+        "C-06"
+      ],
+      "invariant": null,
+      "summary": "How strong a touch the player feels is."
+    },
+    {
+      "name": "IHapticDevice",
+      "kind": "interface",
+      "stereotypes": [
+        "interface"
+      ],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "platform",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "touch",
+          "parameters": [
+            {
+              "name": "strength",
+              "type": "TouchStrength"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [],
+      "patterns": [],
+      "traces": [
+        "C-06"
+      ],
+      "invariant": null,
+      "summary": "What makes the phone shake, so the vibration of the moments does not depend on how each system does it."
+    },
+    {
+      "name": "SystemHaptics",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "platform",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "SystemHaptics",
+          "parameters": [],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "touch",
+          "parameters": [
+            {
+              "name": "strength",
+              "type": "TouchStrength"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "realization",
+          "target": "IHapticDevice",
+          "targetType": "IHapticDevice",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "C-06"
+      ],
+      "invariant": null,
+      "summary": "The haptics of the system, the ones felt on an iPhone."
+    },
+    {
+      "name": "AndroidVibrator",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "platform",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "AndroidVibrator",
+          "parameters": [],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "touch",
+          "parameters": [
+            {
+              "name": "strength",
+              "type": "TouchStrength"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "realization",
+          "target": "IHapticDevice",
+          "targetType": "IHapticDevice",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "C-06"
+      ],
+      "invariant": null,
+      "summary": "The vibrator of an Android phone, reached through a channel: the system haptics of touching a key stay silent while the phone has touch vibration off, and many phones do not make them felt."
+    },
+    {
+      "name": "ILaunchAppearance",
+      "kind": "interface",
+      "stereotypes": [
+        "interface"
+      ],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "platform",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "follow",
+          "parameters": [
+            {
+              "name": "choice",
+              "type": "ThemeChoice"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [],
+      "patterns": [],
+      "traces": [
+        "FR-18"
+      ],
+      "invariant": null,
+      "summary": "The screen the system shows before the app draws its first frame, which takes the theme the player chose where the system lets it."
+    },
+    {
+      "name": "PhoneLaunchAppearance",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "platform",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "PhoneLaunchAppearance",
+          "parameters": [],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "follow",
+          "parameters": [
+            {
+              "name": "choice",
+              "type": "ThemeChoice"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "realization",
+          "target": "ILaunchAppearance",
+          "targetType": "ILaunchAppearance",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "FR-18"
+      ],
+      "invariant": null,
+      "summary": "A system whose launch screen only follows the phone, as on an iPhone: it changes nothing."
+    },
+    {
+      "name": "AndroidLaunchAppearance",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "platform",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "told",
+          "type": "ThemeChoice",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "AndroidLaunchAppearance",
+          "parameters": [],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "follow",
+          "parameters": [
+            {
+              "name": "choice",
+              "type": "ThemeChoice"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "realization",
+          "target": "ILaunchAppearance",
+          "targetType": "ILaunchAppearance",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "FR-18"
+      ],
+      "invariant": null,
+      "summary": "Tells Android 12 or later the theme of the app, which the system keeps for the splash screen of the next start; it tells each choice once."
+    },
+    {
       "name": "GameFeedback",
       "kind": "class",
       "stereotypes": [],
@@ -37406,12 +37754,22 @@
           "type": "bool Function()",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "device",
+          "type": "IHapticDevice",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
         {
           "name": "PhoneVibration",
           "parameters": [
+            {
+              "name": "device",
+              "type": "IHapticDevice"
+            },
             {
               "name": "hapticsOn",
               "type": "bool Function()"
@@ -37459,6 +37817,15 @@
           "label": null,
           "multiplicity": null,
           "role": null,
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "IHapticDevice",
+          "targetType": "IHapticDevice",
+          "label": null,
+          "multiplicity": "1",
+          "role": "device",
           "bindings": null
         }
       ],
@@ -37979,6 +38346,18 @@
           "type": "SyncAnnouncer",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "haptics",
+          "type": "IHapticDevice",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "launchAppearance",
+          "type": "ILaunchAppearance",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -38032,6 +38411,14 @@
             {
               "name": "showsSplash",
               "type": "bool"
+            },
+            {
+              "name": "haptics",
+              "type": "IHapticDevice"
+            },
+            {
+              "name": "launchAppearance",
+              "type": "ILaunchAppearance"
             }
           ],
           "returns": null,
@@ -38080,6 +38467,34 @@
           "name": "soundRuns",
           "parameters": [],
           "returns": "Map<String, List<String>>",
+          "visibility": "public",
+          "static": true,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "deviceHaptics",
+          "parameters": [
+            {
+              "name": "platform",
+              "type": "TargetPlatform"
+            }
+          ],
+          "returns": "IHapticDevice",
+          "visibility": "public",
+          "static": true,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "deviceLaunchAppearance",
+          "parameters": [
+            {
+              "name": "platform",
+              "type": "TargetPlatform"
+            }
+          ],
+          "returns": "ILaunchAppearance",
           "visibility": "public",
           "static": true,
           "abstract": false,
@@ -38308,6 +38723,24 @@
           "label": "uses",
           "multiplicity": null,
           "role": null,
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "IHapticDevice",
+          "targetType": "IHapticDevice",
+          "label": null,
+          "multiplicity": "1",
+          "role": "haptics",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ILaunchAppearance",
+          "targetType": "ILaunchAppearance",
+          "label": null,
+          "multiplicity": "1",
+          "role": "launchAppearance",
           "bindings": null
         }
       ],
@@ -43401,6 +43834,11 @@
       "name": "Listenable",
       "from": "`package:flutter/foundation.dart`",
       "usedBy": "the effect animators of the game screen"
+    },
+    {
+      "name": "TargetPlatform",
+      "from": "`package:flutter` (foundation)",
+      "usedBy": "`CompositionRoot`: which haptics and launch screen the device has"
     }
   ]
 }

@@ -17,6 +17,7 @@ import 'package:hexablock_app/game/stage_effects.dart';
 import 'package:hexablock_app/game/stage_painter.dart';
 import 'package:hexablock_app/l10n/app_strings.dart';
 import 'package:hexablock_app/screen_keys.dart';
+import 'package:hexablock_app/theme/hexablock_theme.dart';
 import 'package:hexablock_app/theme/onix_motion.dart';
 import 'package:hexablock_application/hexablock_application.dart';
 import 'package:hexablock_engine/hexablock_engine.dart';
@@ -309,6 +310,22 @@ class AppTestApi {
       hapticsOn,
     );
     return this;
+  }
+
+  /// The phone shows everything with [brightness].
+  AppTestApi givenAPhoneIn(Brightness brightness) {
+    _tester.platformDispatcher.platformBrightnessTestValue = brightness;
+    addTearDown(_tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    return this;
+  }
+
+  /// The loading screen is painted with the background of the [theme].
+  void thenTheLoadingScreenUses(Brightness theme) {
+    final splash = _tester.widget<Material>(find.byKey(ScreenKeys.splash));
+    expect(
+      splash.color,
+      DesignColors(theme == Brightness.dark ? 'dark' : 'light').color('bg'),
+    );
   }
 
   /// The player asked the phone for less motion.
@@ -611,6 +628,34 @@ class AppTestApi {
     final rect = _tester.getRect(card);
     final screen = _tester.getRect(find.byKey(ScreenKeys.homeCarousel));
     return rect.left >= screen.left && rect.right <= screen.right;
+  }
+
+  /// The card of [gameId] rests in the middle of the carousel.
+  void thenTheCardIsCentred(String gameId) => expect(
+    _tester.getCenter(find.byKey(ScreenKeys.gameCard(gameId))).dx,
+    moreOrLessEquals(
+      _tester.getCenter(find.byKey(ScreenKeys.homeCarousel)).dx,
+      epsilon: 1,
+    ),
+  );
+
+  /// The status bar was left readable over the [theme] by what came before.
+  AppTestApi givenTheStatusBarReadableOver(Brightness theme) {
+    SystemChrome.setSystemUIOverlayStyle(
+      theme == Brightness.dark
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
+    );
+    return this;
+  }
+
+  /// The status bar draws its icons to be read over the [theme].
+  void thenTheStatusBarIsReadableOver(Brightness theme) {
+    final style = SystemChrome.latestStyle!;
+    final icons = theme == Brightness.dark ? Brightness.light : Brightness.dark;
+    // Android takes the brightness of the icons; iOS, the one of the bar.
+    expect(style.statusBarIconBrightness, icons);
+    expect(style.statusBarBrightness, theme);
   }
 
   /// The player picks the language of [languageCode].
