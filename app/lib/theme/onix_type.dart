@@ -53,6 +53,36 @@ abstract final class OnixType {
     fontFeatures: tabular,
   );
 
+  /// The heading of a group of rows.
+  static const TextStyle groupTitle = TextStyle(
+    fontFamily: family,
+    leadingDistribution: TextLeadingDistribution.even,
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
+    height: 1.45,
+    letterSpacing: 0,
+  );
+
+  /// The second line of a row.
+  static const TextStyle rowDetail = TextStyle(
+    fontFamily: family,
+    leadingDistribution: TextLeadingDistribution.even,
+    fontSize: 13,
+    fontWeight: FontWeight.w400,
+    height: 1.35,
+    letterSpacing: 0,
+  );
+
+  /// An option of a segmented selector.
+  static const TextStyle segment = TextStyle(
+    fontFamily: family,
+    leadingDistribution: TextLeadingDistribution.even,
+    fontSize: 14,
+    fontWeight: FontWeight.w400,
+    height: 1.2,
+    letterSpacing: 0,
+  );
+
   /// The title of an anchored sheet (spec §6.7).
   static const TextStyle dockTitle = TextStyle(
     fontFamily: family,

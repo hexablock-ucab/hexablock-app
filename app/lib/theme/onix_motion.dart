@@ -323,6 +323,9 @@ abstract final class OnixMotion {
   /// Stagger per step from the middle as an entry board comes in (60 ms).
   static const Duration entryStep = Duration(milliseconds: 60);
 
+  /// The thumb of a segmented selector slides (200 ms).
+  static const Duration segment = Duration(milliseconds: 200);
+
   /// The selected level rises (150 ms).
   static const Duration levelLift = Duration(milliseconds: 150);
 

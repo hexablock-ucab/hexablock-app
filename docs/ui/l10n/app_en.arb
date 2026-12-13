@@ -265,5 +265,10 @@
   "levelBestFit": "Best: {moves} moves · {time}",
   "levelBestSort": "Best: {score} points · {moves} moves",
   "levelNoBest": "Not completed yet",
-  "starsOf": "{n} of 3 stars"
+  "starsOf": "{n} of 3 stars",
+  "licensesTitle": "Licenses",
+  "licensesGame": "In the game",
+  "licensesPackages": "Flutter and its packages",
+  "licensesOne": "1 license",
+  "licensesMany": "{n} licenses"
 }

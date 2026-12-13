@@ -102,6 +102,13 @@ abstract final class ScreenKeys {
   /// The button that starts the selected level.
   static const levelPlay = ValueKey<String>('level-select.play');
 
+  /// The screen of the open-source licenses.
+  static const licenses = ValueKey<String>('screen.licenses');
+
+  /// The row of [package] on the licenses screen.
+  static ValueKey<String> license(String package) =>
+      ValueKey<String>('licenses.$package');
+
   /// The button that starts a game from its entry.
   static const entryPlay = ValueKey<String>('entry.play');
 

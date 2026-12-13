@@ -1588,10 +1588,28 @@ class AppTestApi {
     );
   }
 
-  /// Flutter's page of open-source licenses is on top.
+  /// The screen of the open-source licenses is on top.
   void thenTheLicensesAreShown() {
-    expect(find.byType(LicensePage), findsOneWidget);
+    expect(find.byKey(ScreenKeys.licenses), findsOneWidget);
   }
+
+  /// The list reaches each of the [packages] the license registry holds.
+  Future<void> thenThePackagesAreListed(List<String> packages) async {
+    for (final package in packages) {
+      await _scrollTo(ScreenKeys.licenses, ScreenKeys.license(package));
+      expect(find.byKey(ScreenKeys.license(package)), findsOneWidget);
+    }
+  }
+
+  /// The player opens the license of [package].
+  Future<void> whenThePlayerOpensTheLicenseOf(String package) async {
+    await _scrollTo(ScreenKeys.licenses, ScreenKeys.license(package));
+    await _tap(ScreenKeys.license(package));
+  }
+
+  /// [text] is on the screen.
+  void thenTheTextIsShown(String text) =>
+      expect(find.text(text), findsOneWidget);
 
   /// The level select of a level game is on top.
   void thenTheLevelSelectIsShown() {

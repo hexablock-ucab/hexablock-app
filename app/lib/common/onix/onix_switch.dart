@@ -76,15 +76,19 @@ class OnixSwitchLine extends StatelessWidget {
     onTap: () => context.switched(onChanged)(!value),
     child: _SheetLine(
       label: label,
-      trailing: _Track(value),
+      trailing: OnixSwitchTrack(value),
       onTap: () => context.switched(onChanged)(!value),
     ),
   );
 }
 
-class _Track extends StatelessWidget {
-  const _Track(this.on);
+/// The track and knob of a switch (spec §2.4): 46 × 28, the 22 knob slides
+/// 18 in 180 ms easeOutCubic over a track that turns gold.
+class OnixSwitchTrack extends StatelessWidget {
+  /// The track, [on] or off.
+  const OnixSwitchTrack(this.on, {super.key});
 
+  /// Whether it is on.
   final bool on;
 
   @override

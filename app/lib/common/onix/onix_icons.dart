@@ -84,6 +84,24 @@ abstract final class OnixIcons {
         '6.38L2.8 9.25l6.45-.75z',
   ];
 
+  /// The light theme: a sun.
+  static const List<String> sun = [
+    'M8.4 12a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0 -7.2 0M12 3.4v1.8M12 18.8v1.8'
+        'M3.4 12h1.8M18.8 12h1.8M5.9 5.9l1.3 1.3M16.8 16.8l1.3 1.3'
+        'M5.9 18.1l1.3-1.3M16.8 7.2l1.3-1.3',
+  ];
+
+  /// The dark theme: a moon.
+  static const List<String> moon = [
+    'M19.5 14.2A8 8 0 0 1 9.8 4.5a8 8 0 1 0 9.7 9.7Z',
+  ];
+
+  /// The theme of the system: a screen.
+  static const List<String> display = [
+    'M4.5 5h15a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 '
+        '1 3 15.5v-9A1.5 1.5 0 0 1 4.5 5ZM9 20.5h6',
+  ];
+
   /// A locked level: a padlock.
   static const List<String> lock = [
     'M7.5 10.5V8a4.5 4.5 0 0 1 9 0v2.5M6.5 10.5h11a1.5 1.5 0 0 1 1.5 1.5v6'
