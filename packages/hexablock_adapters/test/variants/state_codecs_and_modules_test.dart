@@ -154,9 +154,16 @@ void main() {
         final codec = FitStateMapper(hexTopology);
         final payload = codec.encodeSession(
           before,
-          elapsed: factory.elapsed,
-          past: factory.pastSnapshots,
-          future: factory.futureSnapshots,
+          elapsed: (assembled.capabilities.timer! as GameStopwatch<FitState>)
+              .elapsed,
+          past:
+              (assembled.capabilities.redoable!
+                      as RedoableSnapshotHistory<FitState, FitSnapshot>)
+                  .past,
+          future:
+              (assembled.capabilities.redoable!
+                      as RedoableSnapshotHistory<FitState, FitSnapshot>)
+                  .future,
         );
         final decoded = codec.decodeSession(payload);
         final restored = decoded.state;

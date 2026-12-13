@@ -3829,6 +3829,24 @@
           "static": false,
           "abstract": false,
           "kind": "query"
+        },
+        {
+          "name": "redoable",
+          "parameters": [],
+          "returns": "IRedoable",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "timer",
+          "parameters": [],
+          "returns": "ITimed",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -7086,18 +7104,6 @@
           "type": "List<FitSnapshot>",
           "visibility": "private",
           "static": false
-        },
-        {
-          "name": "history",
-          "type": "RedoableSnapshotHistory<FitState, FitSnapshot>",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "stopwatch",
-          "type": "GameStopwatch<FitState>",
-          "visibility": "private",
-          "static": false
         }
       ],
       "operations": [
@@ -7206,33 +7212,6 @@
           "exceptions": [
             "InvalidValueError"
           ]
-        },
-        {
-          "name": "elapsed",
-          "parameters": [],
-          "returns": "Duration",
-          "visibility": "public",
-          "static": false,
-          "abstract": false,
-          "kind": "query"
-        },
-        {
-          "name": "pastSnapshots",
-          "parameters": [],
-          "returns": "List<FitSnapshot>",
-          "visibility": "public",
-          "static": false,
-          "abstract": false,
-          "kind": "query"
-        },
-        {
-          "name": "futureSnapshots",
-          "parameters": [],
-          "returns": "List<FitSnapshot>",
-          "visibility": "public",
-          "static": false,
-          "abstract": false,
-          "kind": "query"
         }
       ],
       "literals": [],
@@ -28171,6 +28150,24 @@
           "static": false,
           "abstract": false,
           "kind": "query"
+        },
+        {
+          "name": "sessionCodec",
+          "parameters": [
+            {
+              "name": "mapper",
+              "type": "FitStateMapper"
+            },
+            {
+              "name": "capabilities",
+              "type": "CapabilitySet"
+            }
+          ],
+          "returns": "FitSessionCodec",
+          "visibility": "private",
+          "static": true,
+          "abstract": false,
+          "kind": "command"
         }
       ],
       "literals": [],
@@ -28421,8 +28418,14 @@
           "static": false
         },
         {
-          "name": "factory",
-          "type": "HexaFitFactory",
+          "name": "history",
+          "type": "RedoableSnapshotHistory<FitState, FitSnapshot>",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "stopwatch",
+          "type": "GameStopwatch<FitState>",
           "visibility": "private",
           "static": false
         }
@@ -28436,8 +28439,12 @@
               "type": "FitStateMapper"
             },
             {
-              "name": "factory",
-              "type": "HexaFitFactory"
+              "name": "history",
+              "type": "RedoableSnapshotHistory<FitState, FitSnapshot>"
+            },
+            {
+              "name": "stopwatch",
+              "type": "GameStopwatch<FitState>"
             }
           ],
           "returns": null,
@@ -28505,11 +28512,20 @@
         },
         {
           "type": "association",
-          "target": "HexaFitFactory",
-          "targetType": "HexaFitFactory",
+          "target": "RedoableSnapshotHistory",
+          "targetType": "RedoableSnapshotHistory<FitState, FitSnapshot>",
           "label": null,
           "multiplicity": "1",
-          "role": "factory",
+          "role": "history",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "GameStopwatch",
+          "targetType": "GameStopwatch<FitState>",
+          "label": null,
+          "multiplicity": "1",
+          "role": "stopwatch",
           "bindings": null
         }
       ],
@@ -28802,6 +28818,34 @@
             }
           ],
           "returns": "ITopology",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "topologyIn",
+          "parameters": [
+            {
+              "name": "dto",
+              "type": "LevelDto"
+            }
+          ],
+          "returns": "ITopology",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "levelIn",
+          "parameters": [
+            {
+              "name": "dto",
+              "type": "LevelDto"
+            }
+          ],
+          "returns": "FitLevel",
           "visibility": "public",
           "static": false,
           "abstract": false,

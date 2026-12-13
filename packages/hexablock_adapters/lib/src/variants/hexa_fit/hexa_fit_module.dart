@@ -42,8 +42,8 @@ class HexaFitModule implements IVariantModule {
   @override
   IPlayableSession startSession(String levelDocument, int seed) {
     final dto = _levels.parse(levelDocument);
-    final level = _levelMapper.toLevel(levelDocument);
-    final codec = FitStateMapper(_levelMapper.topologyOf(levelDocument));
+    final level = _levelMapper.levelIn(dto);
+    final codec = FitStateMapper(_levelMapper.topologyIn(dto));
     final factory = HexaFitFactory(level, _clock);
     final assembled = const GameAssembler().newGame(factory);
     return GameSession<int, FitMove, FitState>(
@@ -53,15 +53,15 @@ class HexaFitModule implements IVariantModule {
       assembled.capabilities,
       assembled.progressModel,
       _presenter.forLevel(level),
-      FitSessionCodec(codec, factory),
+      _sessionCodec(codec, assembled.capabilities),
     );
   }
 
   @override
   IPlayableSession resumeSession(SavedGame saved, [String levelDocument = '']) {
     final dto = _levels.parse(levelDocument);
-    final level = _levelMapper.toLevel(levelDocument);
-    final codec = FitStateMapper(_levelMapper.topologyOf(levelDocument));
+    final level = _levelMapper.levelIn(dto);
+    final codec = FitStateMapper(_levelMapper.topologyIn(dto));
     final decoded = codec.decodeSession(saved.payload);
     final factory = HexaFitFactory.resumed(
       level,
@@ -78,9 +78,23 @@ class HexaFitModule implements IVariantModule {
       assembled.capabilities,
       assembled.progressModel,
       _presenter.forLevel(level),
-      FitSessionCodec(codec, factory),
+      _sessionCodec(codec, assembled.capabilities),
     );
   }
+
+  // The session saves, with the state, the time and the undo and redo stacks
+  // of the game that was assembled.
+  static FitSessionCodec _sessionCodec(
+    FitStateMapper mapper,
+    CapabilitySet capabilities,
+  ) => switch ((capabilities.redoable, capabilities.timer)) {
+    (
+      final RedoableSnapshotHistory<FitState, FitSnapshot> history,
+      final GameStopwatch<FitState> stopwatch,
+    ) =>
+      FitSessionCodec(mapper, history, stopwatch),
+    _ => throw StateError('Hexa Fit needs its history and its stopwatch'),
+  };
 
   @override
   bool checkLevel(String document) {
@@ -108,22 +122,27 @@ class HexaFitModule implements IVariantModule {
 }
 
 /// The codec of one Fit session: it saves, with the state, the time and the
-/// undo and redo stacks that the session's factory tracks (FR-16, FIT-5).
+/// undo and redo stacks of the game (FR-16, FIT-5).
 class FitSessionCodec implements IStateCodec<FitState> {
-  /// The codec over [mapper] for the game [factory] assembled.
-  const FitSessionCodec(FitStateMapper mapper, HexaFitFactory factory)
-    : _mapper = mapper,
-      _factory = factory;
+  /// The codec over [mapper] of the game with [history] and [stopwatch].
+  const FitSessionCodec(
+    FitStateMapper mapper,
+    RedoableSnapshotHistory<FitState, FitSnapshot> history,
+    GameStopwatch<FitState> stopwatch,
+  ) : _mapper = mapper,
+      _history = history,
+      _stopwatch = stopwatch;
 
   final FitStateMapper _mapper;
-  final HexaFitFactory _factory;
+  final RedoableSnapshotHistory<FitState, FitSnapshot> _history;
+  final GameStopwatch<FitState> _stopwatch;
 
   @override
   String encode(FitState state) => _mapper.encodeSession(
     state,
-    elapsed: _factory.elapsed,
-    past: _factory.pastSnapshots,
-    future: _factory.futureSnapshots,
+    elapsed: _stopwatch.elapsed,
+    past: _history.past,
+    future: _history.future,
   );
 
   @override
