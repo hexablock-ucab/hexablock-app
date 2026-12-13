@@ -1078,6 +1078,38 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 
 - **Impact on productivity and quality:** TODO.
 
+## Reflections of each team member
+
+### Eduard Velasco
+
+_To be written by Eduard Velasco, in the first person._
+
+### Valentina Maza
+
+**What I asked the AI to do.** In the app I used the AI as a programmer for my interface ideas, as a design assistant and as a reviewer:
+
+- **My interface ideas:** turning them into code and design: the high-fidelity mockups of every screen in both themes, the ARB strings in Spanish and English, and the Ónix interface blocks (tokens and Geist type, tiles and trays drawn from sprites, the home screen and HUD, gestures and animations). It also proposed colors, curves, timings and sounds, which I compared against the prototype.
+- **Reviews:** for example the offline-sync ADR (#28) checked against the domain model (#30), with port and use-case names, the `IProgressRepository` extension and where the level-format checks live.
+
+**What it did well.** It was especially useful for the repetitive and measurable parts: comparing colors and timings value by value and generating screenshots side by side at 390 and 360 px. Precise prompts, with the files, the steps, the rules and where to stop, gave consistent answers.
+
+**Where it was wrong, and how I detected it.**
+
+- **Interface design:** it drew the Merge swipe arrows pointing sideways and example boards for Sort and Lines that are impossible under the game rules.
+- **Tile placement:** it did not fully understand how the tiles had to be placed on the hexagonal board. I detected this when I ran the app on the iPhone simulator and the board did not behave as the rules say. The tests passed, but the real interaction was wrong.
+
+The lesson is that passing tests are not enough for an interface: I have to run it and look at it.
+
+**What I would do differently.** I would run the app on a device earlier, instead of trusting only the screenshots and the tests.
+
+**My estimate of the share of AI-assisted code in my work here:** about 95 %. I decided what to build, reviewed and tested it, and corrected it; the AI wrote most of the code and the documents.
+
+_Based on Valentina Maza's own answers in Spanish; the AI translated and organised them, and Valentina reviewed and approved the final text._
+
+### Ali Dahouk
+
+_To be written by Ali Dahouk, in the first person._
+
 ## Effective prompts
 
 Prompts that produced the best results, kept as reusable examples.
