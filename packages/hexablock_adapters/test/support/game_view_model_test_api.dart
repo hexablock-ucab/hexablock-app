@@ -77,7 +77,7 @@ class GameViewModelTestApi {
       ),
       RetryGameUseCase(sessions, startGame),
       PlayNextLevelUseCase(sessions, LevelCatalogs(levels), startGame),
-      LeaveGameUseCase(sessions, savedGames),
+      LeaveGameUseCase(sessions, savedGames, GameKeeper(sessions, savedGames)),
       ApplyMoveUseCase(
         sessions,
         results,
@@ -90,7 +90,7 @@ class GameViewModelTestApi {
       PreviewRowsUseCase(sessions),
       UndoMoveUseCase(sessions),
       RedoMoveUseCase(sessions),
-      PauseGameUseCase(sessions, savedGames),
+      PauseGameUseCase(sessions, GameKeeper(sessions, savedGames)),
       ResumeGameUseCase(sessions),
       sync: _sync,
     );

@@ -84,7 +84,11 @@ class ApplyMoveTestApi {
       LevelCatalogs(levels),
       startGame,
     );
-    leaveGame = LeaveGameUseCase(sessions, savedGames);
+    leaveGame = LeaveGameUseCase(
+      sessions,
+      savedGames,
+      GameKeeper(sessions, savedGames),
+    );
     applyMove = ApplyMoveUseCase(
       sessions,
       results,
@@ -96,7 +100,7 @@ class ApplyMoveTestApi {
     canApplyMove = CanApplyMoveUseCase(sessions);
     undoMove = UndoMoveUseCase(sessions);
     redoMove = RedoMoveUseCase(sessions);
-    pauseGame = PauseGameUseCase(sessions, savedGames);
+    pauseGame = PauseGameUseCase(sessions, GameKeeper(sessions, savedGames));
     resumeGame = ResumeGameUseCase(sessions);
   }
 

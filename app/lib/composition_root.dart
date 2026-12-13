@@ -274,7 +274,11 @@ class CompositionRoot {
         LevelCatalogs(levels),
         startGame,
       ),
-      leaveGame: LeaveGameUseCase(sessionManager, savedGames),
+      leaveGame: LeaveGameUseCase(
+        sessionManager,
+        savedGames,
+        GameKeeper(sessionManager, savedGames),
+      ),
       applyMove: ApplyMoveUseCase(
         sessionManager,
         results,
@@ -287,7 +291,10 @@ class CompositionRoot {
       previewRows: PreviewRowsUseCase(sessionManager),
       undoMove: UndoMoveUseCase(sessionManager),
       redoMove: RedoMoveUseCase(sessionManager),
-      pauseGame: PauseGameUseCase(sessionManager, savedGames),
+      pauseGame: PauseGameUseCase(
+        sessionManager,
+        GameKeeper(sessionManager, savedGames),
+      ),
       resumeGame: ResumeGameUseCase(sessionManager),
       syncWithServer: syncWithServer,
       register: RegisterUseCase(accountGateway, player, syncWithServer),

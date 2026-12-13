@@ -392,8 +392,15 @@ void main() {
           sessions,
           startGame,
         );
-        final leaveGame = LeaveGameUseCase(sessions, savedGames);
-        final pauseGame = PauseGameUseCase(sessions, savedGames);
+        final leaveGame = LeaveGameUseCase(
+          sessions,
+          savedGames,
+          GameKeeper(sessions, savedGames),
+        );
+        final pauseGame = PauseGameUseCase(
+          sessions,
+          GameKeeper(sessions, savedGames),
+        );
         final applyMove = ApplyMoveUseCase(
           sessions,
           results,

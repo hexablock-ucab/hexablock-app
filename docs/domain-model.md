@@ -1743,9 +1743,9 @@ application · `hexablock_application` · `use_cases` · Traces: FR-16, FR-19, C
 
 When the player has made a move (SessionManager.hasProgress()), remembers the game as the last played (FR-19) and saves it if its variant can (IPlayableSession.canBeSaved(), FR-16); discards the saved game when the game is over, and closes the active session. The saved game belongs to whoever opened the game (SessionManager.owner(), ADR-0009 §6).
 
-- **Attributes:** `-sessions: SessionManager`, `-savedGames: ISavedGameRepository`
-- **Operations:** `+LeaveGameUseCase(sessions : SessionManager, savedGames : ISavedGameRepository)`, `+execute() : Future<void>`
-- **Relations:** realization `ILeaveGameUseCase`; association `SessionManager` [1] sessions; association `ISavedGameRepository` [1] savedGames
+- **Attributes:** `-sessions: SessionManager`, `-savedGames: ISavedGameRepository`, `-keeper: GameKeeper`
+- **Operations:** `+LeaveGameUseCase(sessions : SessionManager, savedGames : ISavedGameRepository, keeper : GameKeeper)`, `+execute() : Future<void>`
+- **Relations:** realization `ILeaveGameUseCase`; association `SessionManager` [1] sessions; association `ISavedGameRepository` [1] savedGames; association `GameKeeper` [1] keeper
 
 #### `ApplyMoveUseCase` — use case
 
@@ -1803,9 +1803,9 @@ application · `hexablock_application` · `use_cases` · Traces: FIT-5, FIT-6, F
 
 Pauses the game and, when it is in progress and the player has made a move (SessionManager.hasProgress()), remembers it as the last played (FR-19) and saves it if its variant can (IPlayableSession.canBeSaved()), so an app closed in the background loses nothing (FR-16); the saved game belongs to whoever opened the game (SessionManager.owner(), ADR-0009 §6). The view of a paused timed game hides the board when the variant asks (FIT-6).
 
-- **Attributes:** `-sessions: SessionManager`, `-savedGames: ISavedGameRepository`
-- **Operations:** `+PauseGameUseCase(sessions : SessionManager, savedGames : ISavedGameRepository)`, `+execute() : Future<void>`
-- **Relations:** realization `IPauseGameUseCase`; association `SessionManager` [1] sessions; association `ISavedGameRepository` [1] savedGames
+- **Attributes:** `-sessions: SessionManager`, `-keeper: GameKeeper`
+- **Operations:** `+PauseGameUseCase(sessions : SessionManager, keeper : GameKeeper)`, `+execute() : Future<void>`
+- **Relations:** realization `IPauseGameUseCase`; association `SessionManager` [1] sessions; association `GameKeeper` [1] keeper
 
 #### `ResumeGameUseCase` — use case
 
@@ -1929,6 +1929,16 @@ Who plays, for every use case that needs it (one place for the rule, DRY): signe
 - **Attributes:** `-sessions: ISessionStore`, `-clock: IClock`
 - **Operations:** `+CurrentPlayer(sessions : ISessionStore, clock : IClock)`, `+isSignedIn() : Future<bool>`, `+owner() : Future<ProgressOwner>`, `+session() : Future<AuthSession>`, `+keep(session : AuthSession) : Future<void>`, `+forget() : Future<void>`
 - **Relations:** association `ISessionStore` [1] sessions; association `IClock` [1] clock; association `ProgressOwner` (creates)
+
+#### `GameKeeper` — class
+
+application · `hexablock_application` · `services` · Traces: FR-16, FR-19
+
+Keeps the active game for Continue, saved if its variant can.
+
+- **Attributes:** `-sessions: SessionManager`, `-savedGames: ISavedGameRepository`
+- **Operations:** `+GameKeeper(sessions : SessionManager, savedGames : ISavedGameRepository)`, `+keep() : Future<void>`
+- **Relations:** association `SessionManager` [1] sessions; association `ISavedGameRepository` [1] savedGames
 
 #### `LevelCatalogs` — class
 

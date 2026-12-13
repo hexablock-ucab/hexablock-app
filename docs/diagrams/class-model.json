@@ -14194,6 +14194,12 @@
           "type": "ISavedGameRepository",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "keeper",
+          "type": "GameKeeper",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -14207,6 +14213,10 @@
             {
               "name": "savedGames",
               "type": "ISavedGameRepository"
+            },
+            {
+              "name": "keeper",
+              "type": "GameKeeper"
             }
           ],
           "returns": null,
@@ -14252,6 +14262,15 @@
           "label": null,
           "multiplicity": "1",
           "role": "savedGames",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "GameKeeper",
+          "targetType": "GameKeeper",
+          "label": null,
+          "multiplicity": "1",
+          "role": "keeper",
           "bindings": null
         }
       ],
@@ -15032,8 +15051,8 @@
           "static": false
         },
         {
-          "name": "savedGames",
-          "type": "ISavedGameRepository",
+          "name": "keeper",
+          "type": "GameKeeper",
           "visibility": "private",
           "static": false
         }
@@ -15047,8 +15066,8 @@
               "type": "SessionManager"
             },
             {
-              "name": "savedGames",
-              "type": "ISavedGameRepository"
+              "name": "keeper",
+              "type": "GameKeeper"
             }
           ],
           "returns": null,
@@ -15089,11 +15108,11 @@
         },
         {
           "type": "association",
-          "target": "ISavedGameRepository",
-          "targetType": "ISavedGameRepository",
+          "target": "GameKeeper",
+          "targetType": "GameKeeper",
           "label": null,
           "multiplicity": "1",
-          "role": "savedGames",
+          "role": "keeper",
           "bindings": null
         }
       ],
@@ -16897,6 +16916,88 @@
       ],
       "invariant": null,
       "summary": "Who plays, for every use case that needs it (one place for the rule, DRY): signed in only while the stored session's token is valid at the clock's time (AuthSession.isValidAt); an expired session is forgotten. owner() is the account of a valid session, or the guest (ProgressOwner.guest()), so progress never mixes accounts (ADR-0009 §5). session() answers only while isSignedIn()."
+    },
+    {
+      "name": "GameKeeper",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "application",
+      "port": null,
+      "package": "hexablock_application",
+      "folder": "services",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "sessions",
+          "type": "SessionManager",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "savedGames",
+          "type": "ISavedGameRepository",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "GameKeeper",
+          "parameters": [
+            {
+              "name": "sessions",
+              "type": "SessionManager"
+            },
+            {
+              "name": "savedGames",
+              "type": "ISavedGameRepository"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "keep",
+          "parameters": [],
+          "returns": "Future<void>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "association",
+          "target": "SessionManager",
+          "targetType": "SessionManager",
+          "label": null,
+          "multiplicity": "1",
+          "role": "sessions",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ISavedGameRepository",
+          "targetType": "ISavedGameRepository",
+          "label": null,
+          "multiplicity": "1",
+          "role": "savedGames",
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "FR-16",
+        "FR-19"
+      ],
+      "invariant": null,
+      "summary": "Keeps the active game for Continue, saved if its variant can."
     },
     {
       "name": "LevelCatalogs",
