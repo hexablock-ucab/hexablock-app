@@ -9,7 +9,7 @@ import zlib from 'node:zlib';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { generate, generateRepo, differences, pngDifferences, typeArgs, withPngText, pngText, indexedPng } from './generate.mjs';
-import { measureClass, relationLabels, renderClass, renderDiagram, renderRelation } from './uml.mjs';
+import { headerHeight, headerItems, measureClass, relationLabels, renderClass, renderDiagram, renderRelation } from './uml.mjs';
 import { layoutDiagram, drawnRelations, measureClasses, drawnStretches, linesThroughBoxes, linesThroughTitles, labelsOverBoxes, coveredLabels, assignTracks } from './layout.mjs';
 import { arrowsThroughBoxes, boxesWithoutLine, extensionPoints, layersFigure, extensibilityFigure, overlappingBoxes, renderFigureSvg } from './figures.mjs';
 import { drawioFile, classDiagramPage } from './drawio.mjs';
@@ -406,4 +406,13 @@ test('should_include_the_title_and_legend_when_rendering_the_whole_diagram', asy
   assert.match(svg, />Fixture diagram</);
   assert.match(svg, />Layer \(color and mark\)</);
   assert.match(svg, /class="band" data-layer="frameworks"/);
+});
+
+test('should_keep_every_bound_inside_the_header_when_the_list_grows', () => {
+  const bounds = Array.from({ length: 6 }, (_, i) => `Type${i}: T > IBound<T>`);
+
+  const items = headerItems({ bounds });
+
+  const lowest = Math.max(...items.filter((it) => it.type === 'text').map((it) => it.y));
+  assert.ok(lowest < headerHeight(0, bounds.length));
 });

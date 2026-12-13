@@ -93,7 +93,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-12 | [Saved games per account and guest](#2026-12-12--saved-games-per-account-and-guest-oddtasks0035-saved-games-per-ownermd-pr-61) |
 | 2026-12-12 | [Ónix UI: remaining screens, defeat, icon, loading screen and Merge colors](#2026-12-12--ónix-ui-remaining-screens-defeat-icon-loading-screen-and-merge-colors-oddtasks0037-onix-screensmd) |
 | 2026-12-13 | [The three diagrams follow the Ónix code](#2026-12-13--the-three-diagrams-follow-the-ónix-code-oddtasks0034-model-code-checkmd) |
-
+| 2026-12-13 | [Final delivery corrections](#2026-12-13--final-delivery-corrections-screenshots-productivity-note-forbidden-import-claim-and-diagram-legend-no-task-document) |
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
 
@@ -1203,6 +1203,17 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Added the same day:** the rate limit of sign-in and registration has its own message instead of the generic server error, and the ranking keeps what it last loaded of each game, level and account in memory, showing it with its time when the request fails and loading again when the connection returns. Test first; the class model caught a nullable record field and a connectivity test double that kept only one action was corrected.
 - **Second audit and play test, the same day:** the layers diagram names every presenter; which result replaces a stored one moved from the repository to the services (a test showed two games closed at once kept the worse one); the ranking invites a guest to the account. For a sound cut reported on an Android phone, the AI found that the audio package asked every played effect for its position at every frame and stopped it; the cut itself was not reproduced, so the cause is not confirmed.
 
+### 2026-12-13 — Final delivery corrections: screenshots, productivity note, forbidden-import claim and diagram legend (no task document)
+
+- **Author:** Eduard Velasco
+- **Tool / model:** Claude Code — Claude Sonnet 5.5.
+- **Prompt:** given by the orchestration session (Spanish): "una última PR en la app […] sustituir los mockups de juegos por capturas reales […] poner en inglés este texto aprobado por Eduard, sin añadir nada […] ADR-0003 y AGENTS.md dicen que un import prohibido «no compila»: verifica si es falso […] la franja amarilla tapa la cuarta línea de la leyenda de cotas; corrígelo en la fuente y regenera".
+- **Result:** screenshots of the app in the README; the productivity text translated; the import claim corrected in the README, `AGENTS.md` and ADR-0003; the diagram header grows with the list of bounds.
+- **Errors and corrections:** the earlier documents claimed that the compiler rejects a forbidden import. A probe file in the engine that imported the application layer compiled and ran; only the analyzer lint and `check-architecture.mjs` reported it.
+- **Team modifications:** pending the review of the pull request.
+- **Verification:** the probe above, the class-model check, the tool tests and the checks of the CI.
+- **Lessons:** a claim about what a tool prevents is verified by trying the forbidden case.
+
 ## Critical evaluation
 
 - **Share of code with AI assistance:** almost all of it. Measured on 2026-12-13 as in the API, with `git blame` and counting the lines of commits that carry an AI `Co-Authored-By` trailer: on `main`, 100 % of the Dart lines of `app/lib` and `packages/*/lib` (30316 of 30316, generated files excluded), of the tests (22667) and of `tool/` (2463), with 51 of its 52 commits carrying the trailer; on the branch that adds the screens and these fixes, 100 % of the production lines (35606 of 35623), 100 % of the tests and 99 % of `tool/`. The trailer marks commits made with AI assistance, not lines written without a person.
@@ -1252,7 +1263,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-10 | A record in the class model with a type variable it did not declare; two widget tests that tapped the board without picking a stack | The class-model generator; `flutter test` | Code / Tooling |
 | 2026-12-12 | Two tests that would also pass if the saved game were lost; a migration whose transaction covered only its last step | Rereading the tests before the red commit; the drift documentation on migrations | Testing / Code |
 
-- **Impact on productivity and quality:** TODO.
+- **Impact on productivity and quality:** AI had a very strong impact on productivity: by hand, the project would have taken months, or at least several more weeks, especially for the Dart and Flutter code and for resolving conflicts. On quality it helped and also made it necessary to watch it: when the work was reviewed against concrete standards it found real defects, but it also introduced errors that the tests did not detect, such as progress that was not downloaded after reinstalling, found by playing on a phone. Quality depended on the team's decisions and its controls: pull request review, CI, audits and tests on devices. The cost was the initial setup of agents and rules, the tokens, the price of the plan and the waits for quotas.
 
 ## Reflections of each team member
 

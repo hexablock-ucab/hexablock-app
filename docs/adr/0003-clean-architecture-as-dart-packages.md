@@ -24,7 +24,7 @@ hexablock-app/
 └── app/                         # Layer 4 — Flutter app: widgets, painters, navigation, storage and HTTP drivers, composition root.
 ```
 
-The `pubspec.yaml` of each package lists only the inner packages it may use. A forbidden import fails to compile. `tool/check-architecture.mjs` adds the rules a package boundary cannot express (no `dart:io`, no platform random generator or system clock in the domain, no variant names in the engine) and runs in CI.
+The `pubspec.yaml` of each package lists only the inner packages it may use. A forbidden import still compiles, because the packages of a pub workspace share one resolution, so two checks in CI reject it: the analyzer lint `depend_on_referenced_packages` (with `--fatal-infos`) reports a package that the `pubspec.yaml` does not list, and `tool/check-architecture.mjs` forbids the outer layers, Flutter, network and storage libraries by name, and also what a dependency list cannot express (no `dart:io`, no platform random generator in the domain, no system clock in the use cases, no variant names in the engine).
 
 **Where each interface lives.** An interface lives in the layer that calls it (the Dependency Rule):
 

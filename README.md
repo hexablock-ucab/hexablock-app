@@ -49,11 +49,17 @@ Stack: Flutter and Dart ([ADR-0002](docs/adr/0002-flutter-and-dart.md)). Progres
 
 ## Demo / Screenshots
 
-The four games as designed in the UI mockups ([docs/ui/](docs/ui/)), which the screens of the app follow.
+The app running on an iPhone, in its dark theme and Spanish locale.
 
 | Hexa Lines | Hexa Fit | Hexa Sort | Hexa Merge |
 |---|---|---|---|
-| <img src="docs/ui/png/05-hexa-lines.png" width="190" alt="Hexa Lines"> | <img src="docs/ui/png/06-hexa-fit.png" width="190" alt="Hexa Fit"> | <img src="docs/ui/png/07-hexa-sort.png" width="190" alt="Hexa Sort"> | <img src="docs/ui/png/08-hexa-merge.png" width="190" alt="Hexa Merge"> |
+| <img src="docs/screenshots/hexa-lines.jpg" width="190" alt="Hexa Lines"> | <img src="docs/screenshots/hexa-fit.jpg" width="190" alt="Hexa Fit"> | <img src="docs/screenshots/hexa-sort.jpg" width="190" alt="Hexa Sort"> | <img src="docs/screenshots/hexa-merge.jpg" width="190" alt="Hexa Merge"> |
+
+| Home | Level select | Victory | Defeat |
+|---|---|---|---|
+| <img src="docs/screenshots/home.jpg" width="190" alt="Home"> | <img src="docs/screenshots/level-select.jpg" width="190" alt="Level select"> | <img src="docs/screenshots/victory.jpg" width="190" alt="Victory"> | <img src="docs/screenshots/defeat.jpg" width="190" alt="Defeat"> |
+
+The UI mockups the screens follow are in [docs/ui/](docs/ui/).
 
 ## Architecture
 
@@ -80,7 +86,7 @@ Each ring depends only on the rings inside it:
 3. **Interface adapters** implement those ports: drift repositories, level mappers, the presenters of each variant and the view models of the screens.
 4. **Frameworks & drivers** are Flutter: the screens, the board renderer, the platform drivers (assets, preferences, secure storage, audio) and `CompositionRoot`, which wires everything.
 
-The project follows Clean Architecture (Martin, 2017): four concentric layers whose dependencies point inward only. Each layer is a separate Dart package, so the compiler enforces the rule ([ADR-0003](docs/adr/0003-clean-architecture-as-dart-packages.md)); `tool/check-architecture.mjs` checks the rest in CI.
+The project follows Clean Architecture (Martin, 2017): four concentric layers whose dependencies point inward only. Each layer is a separate Dart package with its own dependency list ([ADR-0003](docs/adr/0003-clean-architecture-as-dart-packages.md)). CI rejects an import that breaks the rule: the analyzer lint `depend_on_referenced_packages` and `tool/check-architecture.mjs`.
 
 | Layer | Package | Contents | Must not depend on |
 |---|---|---|---|
