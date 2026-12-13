@@ -47,12 +47,12 @@ class FitWave {
       _column[_key(cell)] = columns.indexOf(xOf(cell).round());
     }
     final last = reduced ? 0 : math.max(0, columns.length - 1);
-    duration =
+    _duration =
         OnixMotion.fWaitWin +
         (reduced
             ? OnixMotion.fReducedWave
             : OnixMotion.fWaveStep * last + OnixMotion.fWaveCell);
-    cues = [
+    _cues = [
       if (!reduced)
         for (var i = 0; i < columns.length; i++)
           (
@@ -72,11 +72,15 @@ class FitWave {
 
   final Map<String, int> _column = {};
 
+  late final Duration _duration;
+
   /// How long the wave plays, its first wait included.
-  late final Duration duration;
+  Duration get duration => _duration;
+
+  late final List<MotionCue> _cues;
 
   /// The moment each column starts to rise; none with reduced motion.
-  late final List<MotionCue> cues;
+  List<MotionCue> get cues => _cues;
 
   /// The [cell] [at] the wave's own time; still for a cell not in it.
   WaveCell cellAt(List<int> cell, Duration at) {

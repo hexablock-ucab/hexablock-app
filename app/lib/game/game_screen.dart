@@ -26,6 +26,7 @@ import 'defeat_message.dart';
 import 'defeat_motion.dart';
 import 'drag_control.dart';
 import 'dragged_piece.dart';
+import 'effects/effect_animator.dart';
 import 'fit_motion.dart';
 import 'game_hud.dart';
 import 'game_stage.dart';
@@ -34,11 +35,9 @@ import 'hint_plan.dart';
 import 'hud_clock.dart';
 import 'idle_hint.dart';
 import 'line_clear.dart';
-import 'merge_slide.dart';
 import 'motion_cue.dart';
 import 'result_sheet.dart';
 import 'seen_time.dart';
-import 'stack_cascade.dart';
 import 'stage_effects.dart';
 import 'stage_layout.dart';
 import 'stage_painter.dart';
@@ -59,6 +58,7 @@ class GameScreen extends StatefulWidget {
     required this.feedback,
     required this.renderer,
     required this.topology,
+    required this.animators,
     required this.gameId,
     required this.nameKey,
     required this.settings,
@@ -107,6 +107,9 @@ class GameScreen extends StatefulWidget {
   /// ADR-0004).
   final ITopology topology;
 
+  /// The motions a move can start.
+  final IAnimatorCatalog animators;
+
   /// How the game is played; shown from the header and pause menu (FR-17).
   final HowToPlay? howTo;
 
@@ -138,7 +141,8 @@ class GameScreen extends StatefulWidget {
 typedef _Ending = ({ResultSummary summary, MoveResult result, int seconds});
 
 class _GameScreenState extends State<GameScreen>
-    with TickerProviderStateMixin, SeenTimeTickers, WidgetsBindingObserver {
+    with TickerProviderStateMixin, SeenTimeTickers, WidgetsBindingObserver
+    implements IAnimationHost {
   late final DragControl _dragControl = DragControl(
     widget.topology,
     widget.viewModel.pieceFitsAt,
@@ -243,30 +247,6 @@ class _GameScreenState extends State<GameScreen>
     animationBehavior: AnimationBehavior.preserve,
     duration: OnixMotion.hover,
   );
-  late final AnimationController _cascadeController = AnimationController(
-    vsync: this,
-    animationBehavior: AnimationBehavior.preserve,
-  );
-
-  /// The Sort cascade being played after a drop (spec §7.2); null otherwise.
-  StackCascade? _cascade;
-  late final AnimationController _lineController = AnimationController(
-    vsync: this,
-    animationBehavior: AnimationBehavior.preserve,
-  );
-
-  /// The Lines placement being played after a drop (spec §7.3); null
-  /// otherwise.
-  LineClear? _lineClear;
-  late final AnimationController _labelController = AnimationController(
-    vsync: this,
-    animationBehavior: AnimationBehavior.preserve,
-  );
-
-  late final AnimationController _mergeController = AnimationController(
-    vsync: this,
-    animationBehavior: AnimationBehavior.preserve,
-  );
 
   /// How far the board is into the shake of a swipe that moves nothing.
   late final AnimationController _shakeController = AnimationController(
@@ -290,24 +270,6 @@ class _GameScreenState extends State<GameScreen>
 
   /// The tray piece turning (spec §7.4), or null.
   ({int slot, bool clockwise})? _turn;
-  late final AnimationController _sheenController = AnimationController(
-    vsync: this,
-    animationBehavior: AnimationBehavior.preserve,
-    duration: FitMotion.sheenLength,
-  );
-
-  /// The placed Fit piece the sheen crosses (spec §7.4), or null.
-  ({List<List<int>> cells, String fill})? _sheen;
-  late final AnimationController _waveController = AnimationController(
-    vsync: this,
-    animationBehavior: AnimationBehavior.preserve,
-  );
-
-  /// The wave of a completed Fit figure (spec §7.4), or null.
-  FitWave? _wave;
-
-  /// Ends with the wave being played.
-  Future<void> _waved = Future.value();
 
   /// The sequence of a lost game (spec §7.6).
   late final AnimationController _defeatController = AnimationController(
@@ -335,11 +297,6 @@ class _GameScreenState extends State<GameScreen>
   /// or its last move is still on screen.
   _Ending? _ending;
 
-  /// The Merge swipe being played (spec §7.5); null otherwise.
-  MergeSlide? _mergeSlide;
-
-  /// The combo label on screen (spec §7.3), or null.
-  ({String text, String? sub})? _label;
   String _hoverKey = '';
   Timer? _ticker;
   final HudClock _clock = HudClock();
@@ -349,6 +306,11 @@ class _GameScreenState extends State<GameScreen>
 
   /// Where the held piece is, so a drag moves only the layers that show it.
   final ValueNotifier<Offset> _heldAt = ValueNotifier(Offset.zero);
+
+  /// The motions a move can start, as the composition root registers them.
+  late final List<EffectAnimator> _animators = widget.animators.animatorsFor(
+    this,
+  );
 
   /// Everything that changes the moving layer of the stage between two
   /// builds of the screen: a tick paints that layer, and the rest of the
@@ -360,15 +322,11 @@ class _GameScreenState extends State<GameScreen>
     _returnController,
     _liftController,
     _hoverController,
-    _cascadeController,
-    _lineController,
-    _mergeController,
     _shakeController,
     _fadeController,
     _turnController,
-    _sheenController,
-    _waveController,
     _heldAt,
+    for (final animator in _animators) ...animator.motion,
   ]);
 
   /// Whether the player is leaving the game, and what it showed last: the
@@ -477,7 +435,7 @@ class _GameScreenState extends State<GameScreen>
         _drag != null ||
         _returning != null ||
         _resolving ||
-        _mergeSlide != null ||
+        _animators.any((animator) => animator.isSwiping) ||
         _turn != null ||
         _entryController.isAnimating) {
       return null;
@@ -538,21 +496,18 @@ class _GameScreenState extends State<GameScreen>
     _returnController.dispose();
     _liftController.dispose();
     _hoverController.dispose();
-    _cascadeController.dispose();
-    _lineController.dispose();
-    _mergeController.dispose();
     _fadeController.dispose();
     _shakeController.dispose();
     _turnController.dispose();
-    _sheenController.dispose();
-    _waveController.dispose();
-    _labelController.dispose();
     _defeatController.dispose();
     _waitController.dispose();
     _endingController.dispose();
     _entryController.dispose();
     _flyController.dispose();
     _stageController.dispose();
+    for (final animator in _animators) {
+      animator.dispose();
+    }
     _effects.dispose();
     _hint.dispose();
     _heldAt.dispose();
@@ -768,17 +723,14 @@ class _GameScreenState extends State<GameScreen>
   void _clearMotion() {
     _game++;
     for (final controller in [
-      _cascadeController,
-      _lineController,
-      _labelController,
-      _mergeController,
       _turnController,
-      _sheenController,
-      _waveController,
       _entryController,
       _flyController,
     ]) {
       controller.stop();
+    }
+    for (final animator in _animators) {
+      animator.stop();
     }
     _effects.clear();
     _figures.clear();
@@ -791,14 +743,7 @@ class _GameScreenState extends State<GameScreen>
     _entry = null;
     _entering = const [];
     _flying = const {};
-    _cascade = null;
-    _lineClear = null;
-    _label = null;
-    _mergeSlide = null;
     _turn = null;
-    _sheen = null;
-    _wave = null;
-    _waved = Future.value();
     _hint.start();
   }
 
@@ -1133,7 +1078,13 @@ class _GameScreenState extends State<GameScreen>
     if (withPiece != null) {
       _givePlacedPoints(placed);
     }
-    await _playCascade(before);
+    final drop = DropShown(before, withPiece, placed, drag.piece.fill);
+    for (final animator in _animators) {
+      await animator.afterDrop(drop);
+      if (_isOver(game)) {
+        return;
+      }
+    }
     await Future.wait(_orbs);
     if (_isOver(game)) {
       return;
@@ -1142,11 +1093,6 @@ class _GameScreenState extends State<GameScreen>
     if (withPiece == null) {
       _figures.release(_move);
     }
-    await _playLineClear(withPiece, placed);
-    if (_isOver(game)) {
-      return;
-    }
-    _playFitSnap(placed, drag.piece.fill);
     await _playRefill();
     if (_isOver(game)) {
       return;
@@ -1274,9 +1220,10 @@ class _GameScreenState extends State<GameScreen>
     AnimationController controller,
     Duration length,
     List<MotionCue> cues,
+    ValueChanged<MotionCue> onCue,
   ) async {
     final track = CueTrack(cues);
-    void give() => track.upTo(length * controller.value).forEach(_onCue);
+    void give() => track.upTo(length * controller.value).forEach(onCue);
     controller
       ..duration = length
       ..value = 0
@@ -1290,140 +1237,128 @@ class _GameScreenState extends State<GameScreen>
     }
   }
 
-  /// What a moment of a motion gives off: particles where a tile leaves,
-  /// and points that float and go to the HUD (spec §7.2, §7.3, §7.5).
-  void _onCue(MotionCue cue) {
-    final board = _layout?.board;
-    if (board == null || !mounted) {
-      return;
-    }
-    final palette = BoardPalette.of(context);
-    final color = palette[cue.fill] ?? OnixColors.ivory;
-    final move = _move;
-    switch (cue.kind) {
-      case CueKind.tileLeaves:
-        final at = board.stackTileCentre(cue.cells.single, cue.level);
-        _effects.burst(_onLayer(at), color);
-        _feel(GameMoment.tileLeaves, step: cue.step, note: cue.step);
-      case CueKind.cellLeaves:
-        final at = board.centreOf(cue.cells.single);
-        _effects.burst(
-          _onLayer(at),
-          color,
-          count: 2,
-          speed: 70,
-          withIvory: false,
-        );
-      case CueKind.blockGone:
-        _feel(GameMoment.blockGone);
-        // Each block takes its share of the points of the move.
-        final points =
-            _gained * cue.amount ~/ _amountOf(StackCascade.removalKind);
-        final at = board.stackTileCentre(cue.cells.single, cue.level);
-        _effects.float(_onLayer(at.translate(0, -8)), '+$points');
-        _orbs.add(
-          _sendOrb(
-            at,
-            color,
-            () => _figures.add(move, points: points, goals: 1),
-          ),
-        );
-      case CueKind.linesGone:
-        final at =
-            cue.cells.fold(Offset.zero, (sum, c) => sum + board.centreOf(c)) /
-            cue.cells.length.toDouble();
-        _effects.float(
-          _onLayer(at),
-          '+$_gained',
-          size: 19,
-          color: OnixColors.gold,
-        );
-        unawaited(
-          _sendOrb(
-            at,
-            palette[_orbOfLines] ?? OnixColors.ivory,
-            () => _figures.release(move),
-          ),
-        );
-      case CueKind.tileMerges:
-        final great = cue.amount >= MergeSlide.great;
-        _feel(
-          great ? GameMoment.greatMerge : GameMoment.merge,
-          note: cue.amount,
-        );
-        if (great) {
-          _effects.sparks(
-            _onLayer(
-              board
-                  .centreOf(cue.cells.single)
-                  .translate(0, -board.cellSize * .2),
-            ),
-            board.cellSize,
-            OnixColors.highlight(color),
-          );
-        }
-      case CueKind.tilesMerged:
-        _giveMergedPoints(cue, color, move);
-      case CueKind.pieceEnters:
-        if (cue.step == 0) {
-          _feel(GameMoment.refill);
-        }
-        _feel(GameMoment.trayPiece, step: cue.step);
-      case CueKind.tileLands:
-        // The first tiles of a stack share the lowest note.
-        _feel(GameMoment.tileLands, step: cue.step, note: cue.level - 3);
-      case CueKind.linesStruck:
-        final combo = cue.amount >= 2 || _streak > 1;
-        _feel(combo ? GameMoment.combo : GameMoment.line, note: cue.amount);
-      case CueKind.ringLeaves:
-        _feel(GameMoment.ringLeaves, note: cue.step, streak: _streak);
-      case CueKind.columnRises:
-        _feel(GameMoment.columnRises, note: cue.step);
-      case CueKind.tileSpawns:
-        _feel(GameMoment.spawn);
-    }
-  }
-
-  /// The tile color of the orb of a line clear, which may mix several: bone.
-  static const String _orbOfLines = 'yellow';
-
-  /// Floats the value of each merged tile and sends the orb of the greatest
-  /// one (spec §7.5).
-  void _giveMergedPoints(MotionCue cue, Color color, int move) {
-    final board = _layout!.board;
-    final labels = {
-      for (final cell in widget.viewModel.view?.board.cells ?? <CellView>[])
-        DragControl.cellKey(cell.position): cell.label,
-    };
-    for (final cell in cue.cells) {
-      _effects.float(
-        _onLayer(board.centreOf(cell).translate(0, -board.cellSize * .9)),
-        '+${labels[DragControl.cellKey(cell)]}',
-        size: 15,
-      );
-    }
-    setState(() => _noticeWaits = false);
-    if (_effectsOfMove.any((e) => e.kind == _goalKind)) {
-      _feel(GameMoment.goal);
-    }
-    unawaited(
-      _sendOrb(
-        board.centreOf(cue.cells.last).translate(0, -board.cellSize * .3),
-        color,
-        () => _figures.release(move),
-        time: OnixMotion.orbMerge,
-      ),
-    );
-  }
-
-  /// The effect of a move that reaches the target of the game.
-  static final String _goalKind = EffectKind.targetReached.id;
-
   void _feel(GameMoment moment, {int step = 0, int note = 0, int streak = 1}) =>
       widget.feedback.give(moment, step: step, note: note, streak: streak);
 
   /// The streak that sounds: 1 until a second clearing move in a row.
   int get _streak => math.max(widget.viewModel.view?.streak ?? 0, 1);
+
+  /// Sounds the pieces that refill the tray.
+  void _onEntryCue(MotionCue cue) {
+    if (_layout == null || !mounted || cue.kind != CueKind.pieceEnters) {
+      return;
+    }
+    if (cue.step == 0) {
+      _feel(GameMoment.refill);
+    }
+    _feel(GameMoment.trayPiece, step: cue.step);
+  }
+
+  @override
+  TickerProvider get vsync => this;
+
+  @override
+  BuildContext get screenContext => context;
+
+  @override
+  bool get isShown => mounted;
+
+  @override
+  bool get reducedMotion => MediaQuery.disableAnimationsOf(context);
+
+  @override
+  SessionView? get gameView => widget.viewModel.view;
+
+  @override
+  ITopology get topology => widget.topology;
+
+  @override
+  IBoardRenderer? get board => _layout?.board;
+
+  @override
+  List<Effect> get effects => _effectsOfMove;
+
+  @override
+  int get gained => _gained;
+
+  @override
+  int get move => _move;
+
+  @override
+  int get streak => _streak;
+
+  @override
+  void burst(
+    Offset at,
+    Color color, {
+    int count = 3,
+    double speed = 90,
+    bool withIvory = true,
+  }) => _effects.burst(
+    at,
+    color,
+    count: count,
+    speed: speed,
+    withIvory: withIvory,
+  );
+
+  @override
+  void sparks(Offset at, double radius, Color color) =>
+      _effects.sparks(at, radius, color);
+
+  @override
+  void floatText(
+    Offset at,
+    String text, {
+    double size = 17,
+    Color color = OnixColors.ivory,
+  }) => _effects.float(at, text, size: size, color: color);
+
+  @override
+  void addToFigures(int move, {int points = 0, int goals = 0}) =>
+      _figures.add(move, points: points, goals: goals);
+
+  @override
+  void releaseFigures(int move) => _figures.release(move);
+
+  @override
+  Color colorOf(String fill) =>
+      BoardPalette.of(context)[fill] ?? OnixColors.ivory;
+
+  @override
+  Offset onLayer(Offset onStage) => _onLayer(onStage);
+
+  @override
+  Future<void> sendOrb(
+    Offset from,
+    Color color,
+    VoidCallback then, {
+    Duration time = OnixMotion.orb,
+  }) => _sendOrb(from, color, then, time: time);
+
+  @override
+  void waitFor(Future<void> orb) => _orbs.add(orb);
+
+  @override
+  void feel(GameMoment moment, {int step = 0, int note = 0, int streak = 1}) =>
+      _feel(moment, step: step, note: note, streak: streak);
+
+  @override
+  void showNotice() => setState(() => _noticeWaits = false);
+
+  @override
+  Future<void> pause(Duration time) => _wait(time);
+
+  @override
+  void redraw(VoidCallback change) => setState(change);
+
+  @override
+  Future<void> play(
+    AnimationController controller,
+    Duration length,
+    List<MotionCue> cues,
+    ValueChanged<MotionCue> onCue,
+  ) => _playMotion(controller, length, cues, onCue);
 
   /// Whether [game] was left or played again while one of its animations ran.
   bool _isOver(int game) => !mounted || game != _game;
@@ -1449,7 +1384,12 @@ class _GameScreenState extends State<GameScreen>
         _entry = entry;
         _entering = fresh;
       });
-      await _playMotion(_entryController, entry.duration, entry.cues);
+      await _playMotion(
+        _entryController,
+        entry.duration,
+        entry.cues,
+        _onEntryCue,
+      );
     }
     if (mounted) {
       setState(() {
@@ -1647,7 +1587,7 @@ class _GameScreenState extends State<GameScreen>
     if (view.phase != PhaseKind.playing) {
       return;
     }
-    _finishSlide();
+    _finishSwipes();
     final before = view.board;
     _holdFigures(view);
     _noticeWaits = true;
@@ -1661,51 +1601,36 @@ class _GameScreenState extends State<GameScreen>
     _countGained(view);
     final after = widget.viewModel.view?.board;
     final effects = _effectsOfMove;
-    final plays = after != null && MergeSlide.plays(effects);
-    if (!plays || _gained == 0) {
+    final animator = after == null
+        ? null
+        : _animators.where((a) => a.playsSwipe(effects)).firstOrNull;
+    if (animator == null || _gained == 0) {
       setState(() {
         _noticeWaits = false;
         _figures.release(_move);
       });
     }
-    if (!plays) {
+    if (animator == null || after == null) {
       if (effects.any((effect) => effect.kind == _refusedKind)) {
         _shakeBoard();
       }
       await _concludeOnceShown();
       return;
     }
-    final slide = MergeSlide(
-      before,
-      after,
-      effects,
-      reduced: MediaQuery.disableAnimationsOf(context),
-    );
-    setState(() => _mergeSlide = slide);
-    _feel(GameMoment.slide);
-    await _playMotion(_mergeController, slide.duration, slide.cues);
-    if (!mounted || _mergeSlide != slide) {
-      return;
+    if (await animator.playSwipe(before, after)) {
+      await _concludeOnceShown();
     }
-    setState(() => _mergeSlide = null);
-    if (widget.viewModel.view?.phase == PhaseKind.lost && !slide.reduced) {
-      await _wait(OnixMotion.mLoseWait);
+  }
+
+  /// Ends the swipes that play: the next one starts at once.
+  void _finishSwipes() {
+    for (final animator in _animators) {
+      animator.finishNow();
     }
-    await _concludeOnceShown();
   }
 
   /// The effect of a move the rules refuse.
   static final String _refusedKind = EffectKind.moveRejected.id;
-
-  /// Ends the swipe that plays, if any, as if its time had passed: the next
-  /// one starts at once and no gesture is lost.
-  void _finishSlide() {
-    if (_mergeSlide == null) {
-      return;
-    }
-    _mergeController.value = 1;
-    _mergeSlide = null;
-  }
 
   /// Answers a swipe that moves nothing; with reduced motion, only the
   /// notice does.
@@ -1718,7 +1643,7 @@ class _GameScreenState extends State<GameScreen>
   /// Opens the result once the wave of a completed figure, if any, has
   /// passed.
   Future<void> _concludeOnceShown() async {
-    await _waved;
+    await Future.wait([for (final animator in _animators) animator.settled]);
     if (mounted) {
       await _conclude();
     }
@@ -1755,49 +1680,6 @@ class _GameScreenState extends State<GameScreen>
         180;
   }
 
-  /// After a Fit piece snaps: the sheen across it and, when the figure is
-  /// complete, the wave (spec §7.4).
-  void _playFitSnap(List<List<int>> placed, String fill) {
-    final view = widget.viewModel.view;
-    if (view == null ||
-        view.trayUse != TrayUse.pickAndRotate ||
-        placed.isEmpty ||
-        !mounted) {
-      return;
-    }
-    final reduced = MediaQuery.disableAnimationsOf(context);
-    if (!reduced) {
-      setState(() => _sheen = (cells: placed, fill: fill));
-      _sheenController.forward(from: 0).whenCompleteOrCancel(() {
-        if (mounted) {
-          setState(() => _sheen = null);
-        }
-      });
-    }
-    if (view.phase != PhaseKind.won) {
-      return;
-    }
-    final renderer = _layout?.board;
-    if (renderer == null) {
-      return;
-    }
-    final wave = FitWave(
-      [
-        for (final cell in view.board.cells)
-          if (cell.fills.isNotEmpty) cell.position,
-      ],
-      (cell) => renderer.centreOf(cell).dx,
-      reduced: reduced,
-    );
-    setState(() => _wave = wave);
-    _waved = _playMotion(_waveController, wave.duration, wave.cues).then((_) {
-      if (mounted) {
-        _feel(GameMoment.figureDone);
-        setState(() => _wave = null);
-      }
-    });
-  }
-
   /// Undoes the last move: on a board without a tray (Merge) the board fades
   /// out in 100 ms and back with the state before (spec §7.5); with one, the
   /// pieces that moved fly back to where they were (§7.4).
@@ -1805,7 +1687,7 @@ class _GameScreenState extends State<GameScreen>
     if (_resolving) {
       return;
     }
-    _finishSlide();
+    _finishSwipes();
     if (view.trayUse != TrayUse.none) {
       await _fly(widget.viewModel.undo);
       return;
@@ -1890,12 +1772,6 @@ class _GameScreenState extends State<GameScreen>
     };
   }
 
-  /// The frame of the Merge swipe being played, or null.
-  MergeFrame? get _mergeFrame {
-    final slide = _mergeSlide;
-    return slide?.frameAt(slide.duration * _mergeController.value);
-  }
-
   String _subtitle(AppStrings strings) {
     final level = _levelNumber;
     return level == 0
@@ -1969,121 +1845,9 @@ class _GameScreenState extends State<GameScreen>
     ]);
   }
 
-  /// Plays the seat and the line clear of the last move, then its combo
-  /// label (spec §7.3).
-  Future<void> _playLineClear(BoardView? before, List<List<int>> placed) async {
-    if (before == null || !mounted) {
-      return;
-    }
-    final reduced = MediaQuery.disableAnimationsOf(context);
-    final clear = LineClear(
-      before,
-      placed,
-      _effectsOfMove,
-      widget.topology,
-      reduced: reduced,
-    );
-    if (clear.duration > Duration.zero) {
-      setState(() => _lineClear = clear);
-      await _playMotion(_lineController, clear.duration, clear.cues);
-      if (!mounted) {
-        return;
-      }
-      setState(() => _lineClear = null);
-    }
-    _showLineLabel(clear.lines);
-  }
-
-  /// Shows «Combo ×L» when a move cleared two or more lines, with the
-  /// streak under it, or the streak alone (spec §7.3).
-  void _showLineLabel(int lines) {
-    final view = widget.viewModel.view;
-    if (lines <= 0 || view == null || !mounted) {
-      return;
-    }
-    final strings = AppStrings.of(context);
-    // A streak counts from its second clearing move (spec §6.3).
-    final streakText = view.streak < 2
-        ? null
-        : '${strings.text('hudStreak')} ×${view.streak}';
-    final combo = lines >= 2 || streakText != null;
-    if (!combo) {
-      return;
-    }
-    setState(() {
-      _label = lines >= 2
-          ? (
-              text: strings.text('labelCombo', {'lines': lines}),
-              sub: streakText,
-            )
-          : (text: streakText!, sub: null);
-    });
-    _labelController
-      ..duration = LineClear.labelLength
-      ..forward(from: 0).whenCompleteOrCancel(() {
-        if (mounted) {
-          setState(() => _label = null);
-        }
-      });
-  }
-
   static bool _same(List<int> a, List<int> b) =>
       a.length == b.length &&
       [for (var i = 0; i < a.length; i++) a[i] == b[i]].every((x) => x);
-
-  /// Plays the stack cascade of the last move, if it had one (spec §7.2).
-  Future<void> _playCascade(BoardView? before) async {
-    final effects = _effectsOfMove;
-    if (before == null || !mounted || !StackCascade.plays(effects)) {
-      return;
-    }
-    final cascade = StackCascade(
-      before,
-      effects,
-      reduced: MediaQuery.disableAnimationsOf(context),
-    );
-    setState(() => _cascade = cascade);
-    await _playMotion(_cascadeController, cascade.duration, cascade.cues);
-    if (mounted) {
-      setState(() => _cascade = null);
-    }
-  }
-
-  /// The frame of the cascade being played, or null.
-  StackFrame? get _cascadeFrame {
-    final cascade = _cascade;
-    return cascade?.frameAt(cascade.duration * _cascadeController.value);
-  }
-
-  /// The frame of the Lines placement being played, or null.
-  LineFrame? get _lineFrame {
-    final clear = _lineClear;
-    return clear?.frameAt(clear.duration * _lineController.value);
-  }
-
-  /// The tiles a Lines placement draws apart from the board, as a frame of
-  /// the stage.
-  static StackFrame? _looseFrameOf(LineFrame? line) {
-    if (line == null) {
-      return null;
-    }
-    return (
-      board: line.board,
-      flights: const <FlyingTile>[],
-      loose: [
-        for (final c in line.cells)
-          (
-            fill: c.fill,
-            at: c.at,
-            level: 0,
-            // The prototype adds the Lines tile at .4 of the flash.
-            light: .4 * c.light,
-            scale: c.scale,
-            opacity: c.opacity,
-          ),
-      ],
-    );
-  }
 
   /// [board] without the pieces drawn apart from it, or the board a move
   /// keeps on screen until it starts to play.
@@ -2248,7 +2012,6 @@ class _GameScreenState extends State<GameScreen>
     );
     final palette = BoardPalette.of(context);
     final symbols = widget.settings.current.tileSymbols;
-    final label = _label;
     return Stack(
       key: _stageKey,
       clipBehavior: Clip.none,
@@ -2287,7 +2050,7 @@ class _GameScreenState extends State<GameScreen>
                 _floatingPiece(layout, palette, symbols: symbols) ??
                 const SizedBox.shrink(),
           ),
-        if (label != null) _comboLabel(label, layout),
+        for (final animator in _animators) ?animator.overlay(layout.labelY),
         HintLayer(
           _hint,
           renderer: layout.board,
@@ -2323,33 +2086,24 @@ class _GameScreenState extends State<GameScreen>
     Map<String, Color> palette, {
     required bool symbols,
   }) {
-    final line = _lineFrame;
-    final loose = _cascadeFrame ?? _looseFrameOf(line);
-    final merge = _mergeFrame;
-    final sheen = _sheen;
-    final wave = _wave;
+    final frame = StageFrame();
+    for (final animator in _animators) {
+      animator.paint(frame);
+    }
     return StagePainter(
       layout: layout,
-      board: loose?.board ?? merge?.board ?? _boardAtRest(view.board),
+      board: frame.board ?? _boardAtRest(view.board),
       palette: palette,
       symbols: symbols,
       tray: [for (final piece in view.tray) _lookOf(piece, view)],
       flights: _flights(view),
       preview: _preview,
-      cascade: loose,
-      merge: merge,
-      sheen: sheen == null
-          ? null
-          : (
-              cells: sheen.cells,
-              fill: sheen.fill,
-              progress: FitMotion.sheenAt(
-                FitMotion.sheenLength * _sheenController.value,
-              ),
-            ),
-      wave: wave,
-      waveAt: (wave?.duration ?? Duration.zero) * _waveController.value,
-      shake: line?.shake ?? stageShakeAt(_shakeController.value),
+      cascade: frame.stack,
+      merge: frame.merge,
+      sheen: frame.sheen,
+      wave: frame.wave,
+      waveAt: frame.waveAt,
+      shake: frame.shake ?? stageShakeAt(_shakeController.value),
       spentAt: view.phase != PhaseKind.lost
           ? null
           : (position) => _defeat.spentAt(
@@ -2446,78 +2200,6 @@ class _GameScreenState extends State<GameScreen>
       shadow: false,
     );
   }
-
-  /// The combo label with its first line on the label height of the stage
-  /// (spec §7.3, the prototype's `label`).
-  Widget _comboLabel(({String text, String? sub}) label, StageLayout layout) {
-    final reduced = MediaQuery.disableAnimationsOf(context);
-    return AnimatedBuilder(
-      animation: _labelController,
-      builder: (context, text) {
-        final frame = LineClear.labelAt(
-          LineClear.labelLength * _labelController.value,
-          reduced: reduced,
-        );
-        return Positioned(
-          left: 0,
-          right: 0,
-          top: layout.labelY - _labelRoom - frame.rise,
-          child: RepaintBoundary(
-            child: Opacity(
-              opacity: frame.opacity.clamp(0, 1),
-              child: Transform.scale(scale: frame.scale, child: text),
-            ),
-          ),
-        );
-      },
-      child: IgnorePointer(
-        child: Baseline(
-          baseline: _labelRoom,
-          baselineType: TextBaseline.alphabetic,
-          child: SizedBox(
-            width: double.infinity,
-            child: Column(
-              key: ScreenKeys.comboLabel,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  label.text,
-                  style: const TextStyle(
-                    fontFamily: OnixType.family,
-                    fontSize: 34,
-                    fontWeight: FontWeight.w600,
-                    height: 1,
-                    letterSpacing: 0,
-                    color: OnixColors.ivory,
-                    shadows: [
-                      Shadow(color: Color(0x80000000), offset: Offset(0, 2)),
-                    ],
-                  ),
-                ),
-                if (label.sub != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Text(
-                      label.sub!,
-                      style: const TextStyle(
-                        fontFamily: OnixType.family,
-                        fontSize: 16,
-                        height: 1,
-                        letterSpacing: 0,
-                        color: OnixColors.gold,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// The room over the first line of the combo label.
-  static const double _labelRoom = 40;
 
   /// Where the notice goes: 124 under the safe area (spec §2.4).
   static const double _noticeTop = 124;

@@ -9,6 +9,7 @@ import 'account/account_screen.dart';
 import 'common/onix/onix_route.dart';
 import 'common/onix/sync_icon.dart';
 import 'common/touch_feedback.dart';
+import 'game/effects/effect_animator.dart';
 import 'game/game_screen.dart';
 import 'game/level_select_screen.dart';
 import 'game/level_tile_look.dart';
@@ -38,6 +39,7 @@ class HexaBlockApp extends StatefulWidget {
     this.leaderboard,
     required this.renderer,
     required this.topology,
+    required this.animators,
     required this.sounds,
     this.renderers = const {},
     this.variants = const {},
@@ -78,6 +80,9 @@ class HexaBlockApp extends StatefulWidget {
 
   /// The geometry of the board.
   final ITopology topology;
+
+  /// The motions of the game screen.
+  final IAnimatorCatalog animators;
 
   /// The sounds of the controls and the games (FR-09).
   final GameSounds sounds;
@@ -189,6 +194,7 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
         feedback: _feedback,
         renderer: _rendererOf(gameId),
         topology: widget.topology,
+        animators: widget.animators,
         gameId: gameId,
         nameKey: nameKey,
         levelId: levelId,

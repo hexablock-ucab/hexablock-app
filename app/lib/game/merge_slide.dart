@@ -81,9 +81,9 @@ class MergeSlide {
       bumpsEnd = math.max(bumpsEnd, start + _bumpMs);
     }
     _spawnStart = bumpsEnd + OnixMotion.mSpawnDelay.inMilliseconds;
-    cues = [..._cuesOf(order, labels, bumpsEnd)];
+    _cues = [..._cuesOf(order, labels, bumpsEnd)];
     final end = _spawn == null ? bumpsEnd : _spawnStart + _spawnMs;
-    duration = _time(end);
+    _duration = _time(end);
   }
 
   Iterable<MotionCue> _cuesOf(
@@ -135,12 +135,16 @@ class MergeSlide {
   String? _spawn;
   late final double _spawnStart;
 
+  late final Duration _duration;
+
   /// How long the whole swipe plays.
-  late final Duration duration;
+  Duration get duration => _duration;
+
+  late final List<MotionCue> _cues;
 
   /// What happens along the swipe, oldest first: each merge, from the
   /// smallest, with its value.
-  late final List<MotionCue> cues;
+  List<MotionCue> get cues => _cues;
 
   /// The value a merge has to reach to be celebrated with a ring and sparks
   /// (spec §7.5).
