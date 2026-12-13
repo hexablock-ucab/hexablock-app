@@ -408,9 +408,16 @@ void main() {
         original.engine.submit(RotateFitPiece(1, 1));
         original.capabilities.undo();
         final savedState = original.engine.state;
-        final savedTime = originalFactory.elapsed;
-        final savedPast = originalFactory.pastSnapshots;
-        final savedFuture = originalFactory.futureSnapshots;
+        final savedTime =
+            (original.capabilities.timer! as GameStopwatch<FitState>).elapsed;
+        final savedPast =
+            (original.capabilities.redoable!
+                    as RedoableSnapshotHistory<FitState, FitSnapshot>)
+                .past;
+        final savedFuture =
+            (original.capabilities.redoable!
+                    as RedoableSnapshotHistory<FitState, FitSnapshot>)
+                .future;
 
         final resumedClock = FakeClock();
         final resumedFactory = HexaFitFactory.resumed(

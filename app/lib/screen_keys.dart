@@ -321,6 +321,15 @@ abstract final class ScreenKeys {
   /// The offline notice on the leaderboard screen.
   static const leaderboardOfflineCard = ValueKey<String>('leaderboard.offline');
 
+  /// The note saying the ranking shown is the one loaded before.
+  static const leaderboardStaleNote = Key('leaderboard-stale-note');
+
+  /// The note that invites a guest to sign in, over a ranking.
+  static const leaderboardSignInNote = Key('leaderboard-sign-in-note');
+
+  /// The button of that note.
+  static const leaderboardSignInButton = Key('leaderboard-sign-in-button');
+
   /// The pinned row of the signed-in player on the leaderboard screen.
   static const leaderboardMyRow = ValueKey<String>('leaderboard.my-row');
 

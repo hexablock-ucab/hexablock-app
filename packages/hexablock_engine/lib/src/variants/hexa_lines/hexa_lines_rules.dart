@@ -23,14 +23,14 @@ class HexaLinesRules implements IGameRules<TileColor, LinesMove, LinesState> {
   /// trays are drawn from (LINES-6).
   HexaLinesRules(
     IScoringPolicy<LinesState> scoring,
-    LineClearRule<TileColor> clearRule,
+    ILineClearRule<TileColor> clearRule,
     List<LinesPiece> catalog,
   ) : _scoring = scoring,
       _clearRule = clearRule,
       _catalog = List.unmodifiable(catalog);
 
   final IScoringPolicy<LinesState> _scoring;
-  final LineClearRule<TileColor> _clearRule;
+  final ILineClearRule<TileColor> _clearRule;
   final List<LinesPiece> _catalog;
 
   @override

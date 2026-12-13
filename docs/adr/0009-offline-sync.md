@@ -1,9 +1,9 @@
 # ADR-0009: Offline-first play, client synchronization, and incremental level download
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-28
 - **Proposed by:** Ali Dahouk, Eduard Velasco
-- **Deciders:** Pending (Eduard Velasco, Ali Dahouk, Valentina Maza)
+- **Deciders:** Eduard Velasco, Ali Dahouk, Valentina Maza, through the review of the pull request that sets this status
 - **Amended:** 2026-12-12 (task 0035): §6, saved games belong to an owner. It completes §1 and §5, which scoped only the progress.
 - **Requirements:** C-05, C-22, C-24, C-26, FR-04, FR-08, FR-11, FR-12, FR-14, FR-15, FR-16, FR-19, FR-20, FR-21, FR-23, NFR-02, NFR-03, NFR-05, NFR-06
 

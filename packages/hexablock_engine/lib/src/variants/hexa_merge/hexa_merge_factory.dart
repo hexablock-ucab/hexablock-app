@@ -13,7 +13,6 @@ import '../../core/progress/scoring_policy.dart';
 import '../../core/random/random_source.dart';
 import '../../core/rules/slide_merge_rule.dart';
 import 'hexa_merge_rules.dart';
-import 'merge_scoring_policy.dart';
 import 'merge_state.dart';
 import 'number_tile.dart';
 import 'tile_spawn.dart';
@@ -23,7 +22,7 @@ import 'tile_spawn_recipe.dart';
 /// GoF Builder: director; FR-60, FR-66, MERGE-4, NFR-01, NFR-05, C-20, C-21).
 ///
 /// Builds a regular board of the configured radius through [BoardBuilder],
-/// the rules with [MergeScoringPolicy] and [SlideMergeRule], the initial state
+/// the rules with the scoring policy and slide rule it is given, the initial state
 /// with a [SeededPieceSource] over [TileSpawnRecipe], a single-step
 /// [SnapshotHistory] for undo without redo or timer (FR-66, MERGE-4), and
 /// [HighScoreProgress].
@@ -36,13 +35,17 @@ class HexaMergeFactory
     int seed,
     IRandomSource random,
     ITopology topology,
-    int radius, {
+    int radius,
+    IScoringPolicy<MergeState> scoring,
+    ISlideMergeRule<NumberTile> slideRule, {
     this._target,
     this._fourPerHundred = 10,
   }) : _seed = seed,
        _random = random,
        _topology = topology,
-       _radius = radius;
+       _radius = radius,
+       _scoring = scoring,
+       _slideRule = slideRule;
 
   static const int _undoLimit = 1;
 
@@ -50,6 +53,8 @@ class HexaMergeFactory
   final IRandomSource _random;
   final ITopology _topology;
   final int _radius;
+  final IScoringPolicy<MergeState> _scoring;
+  final ISlideMergeRule<NumberTile> _slideRule;
   final NumberTile? _target;
   final int _fourPerHundred;
 
@@ -59,7 +64,7 @@ class HexaMergeFactory
 
   @override
   IGameRules<NumberTile, MergeMove, MergeState> createRules() =>
-      HexaMergeRules(_createScoringPolicy(), SlideMergeRule<NumberTile>());
+      HexaMergeRules(_scoring, _slideRule);
 
   @override
   MergeState createInitialState(Board<NumberTile> board) =>
@@ -85,9 +90,6 @@ class HexaMergeFactory
 
   @override
   IProgressModel createProgressModel() => const HighScoreProgress();
-
-  IScoringPolicy<MergeState> _createScoringPolicy() =>
-      const MergeScoringPolicy();
 
   IPieceSource<TileSpawn> _createPieceSource() => SeededPieceSource(
     _random.seeded(_seed),

@@ -41,6 +41,19 @@ void main() {
     expect(phone.played, ['lift.wav']);
   });
 
+  // The package asks a playing player for its position at every frame, and in
+  // low latency mode a sound never says it ended: every one played would be
+  // asked for ever.
+  test('should_not_follow_the_position_of_an_effect_when_it_loads', () async {
+    final phone = _Phone();
+
+    AudioplayersEffectsPlayer(newPlayer: phone.newPlayer)
+        .prepare({'lift.wav', 'drop.wav'});
+    await pumpEventQueue();
+
+    expect(phone.followed, 0);
+  });
+
   test('should_forget_the_sounds_that_wait_when_it_is_silenced', () async {
     final phone = _Phone()..busy = Completer();
     final effects = AudioplayersEffectsPlayer(newPlayer: phone.newPlayer)
@@ -101,7 +114,13 @@ class _Phone {
   final List<String> played = [];
   int disposed = 0;
 
-  AudioPlayer newPlayer() => _PhonePlayer(this);
+  /// The players whose position is asked at every frame, as a new one is.
+  int followed = 0;
+
+  AudioPlayer newPlayer() {
+    followed++;
+    return _PhonePlayer(this);
+  }
 }
 
 class _PhonePlayer extends Fake implements AudioPlayer {
@@ -109,6 +128,13 @@ class _PhonePlayer extends Fake implements AudioPlayer {
 
   final _Phone _phone;
   String _asset = '';
+
+  @override
+  set positionUpdater(PositionUpdater? updater) {
+    if (updater == null) {
+      _phone.followed--;
+    }
+  }
 
   @override
   Future<void> setPlayerMode(PlayerMode mode) async {}

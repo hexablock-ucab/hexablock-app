@@ -7,6 +7,7 @@ import 'package:hexablock_engine/hexablock_engine.dart';
 import 'package:test/test.dart';
 
 import '../support/disk_asset_reader.dart';
+import '../support/seed_progress.dart';
 
 /// Integration tests verifying offline-first sync end-to-end with real Drift
 /// repositories over `NativeDatabase.memory()`, real variant modules, real HTTP
@@ -49,7 +50,9 @@ void main() {
             random,
             topology,
             4,
-            LinesPresenter(topology),
+            const LinesScoringPolicy(),
+            LineClearRule<TileColor>(),
+            LinesPresenter(topology, LineClearRule<TileColor>()),
             LinesStateMapper(topology, random, linesCatalog),
           ),
         )
@@ -64,6 +67,8 @@ void main() {
           HexaSortModule(
             SortLevelMapper(topologies, levelMapper),
             random,
+            const SortScoringPolicy(),
+            const CascadeTransferRule(),
             const SortPresenter(),
           ),
         )
@@ -72,16 +77,14 @@ void main() {
             random,
             topology,
             2,
+            const MergeScoringPolicy(),
+            SlideMergeRule<NumberTile>(),
             const MergePresenter(),
             MergeStateMapper(topology, random),
           ),
         );
 
-      progress = DriftProgressRepository(
-        db,
-        const ProgressRowMapper(),
-        variants: variants,
-      );
+      progress = DriftProgressRepository(db, const ProgressRowMapper());
       levels = DriftLevelRepository(const DiskAssetReader(), db, levelMapper);
       secureStorage = _InMemorySecureStorage();
       sessions = SecureSessionStore(secureStorage);
@@ -92,17 +95,18 @@ void main() {
       accountGateway = HttpAccountGateway(httpClient, baseUrl, clock);
       progressGateway = HttpProgressGateway(httpClient, baseUrl);
       levelGateway = HttpLevelGateway(httpClient, baseUrl, levelMapper);
-      sync = SyncWithServerUseCase(
-        levels,
-        levelGateway,
+      final serverSync = ServerSync(
+        LevelDownloader(levels, levelGateway, variants),
+        GuestProgressMigration(progress, variants),
+        GameProgressSync(progress, progressGateway),
         progress,
-        progressGateway,
         variants,
         player,
         connectivity,
         SyncAnnouncer(),
       );
-      signIn = SignInUseCase(accountGateway, player, sync);
+      sync = SyncWithServerUseCase(serverSync);
+      signIn = SignInUseCase(accountGateway, player, serverSync);
     });
 
     tearDown(() async {
@@ -324,9 +328,10 @@ void main() {
 
       final status = await sync.execute();
       final listed = await ListLevelsUseCase(
-        levels,
+        LevelCatalogs(levels),
         progress,
         player,
+        savedGames: DriftSavedGameRepository(db),
       ).execute('hexa-fit');
 
       expect(status, SyncStatus.synced);

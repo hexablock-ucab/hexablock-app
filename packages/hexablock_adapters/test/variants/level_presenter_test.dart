@@ -16,6 +16,8 @@ void main() {
     final module = HexaSortModule(
       LevelFileMother.sortMapper(),
       RandomMother.seeded(),
+      const SortScoringPolicy(),
+      const CascadeTransferRule(),
       presenter,
     );
     final document = LevelFileMother.bundled(

@@ -2367,6 +2367,20 @@
           "target": "IMergeable",
           "targetType": "IMergeable<TCell>",
           "label": "uses"
+        },
+        {
+          "type": "realization",
+          "target": "ISlideMergeRule",
+          "targetType": "ISlideMergeRule<TCell>",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": [
+            {
+              "parameter": "TCell",
+              "argument": "TCell"
+            }
+          ]
         }
       ],
       "patterns": [],
@@ -2381,6 +2395,92 @@
       ],
       "invariant": null,
       "summary": "The merge-on-collision rule of §1.5, reusable by any variant whose cells merge. compact moves every content to the edge in one of the board's directions without merging. mergeCollisions merges each pair of equal contents that touch along that direction, once per content and nearest to the edge first (MERGE-2), and compacts again; it answers the board and each merged content keyed by the cell where it now lies. changes says whether a swipe would move or merge anything; canSlide whether any direction would."
+    },
+    {
+      "name": "ISlideMergeRule",
+      "kind": "interface",
+      "stereotypes": [
+        "interface"
+      ],
+      "layer": "domain",
+      "port": null,
+      "package": "hexablock_engine",
+      "folder": "core/rules",
+      "scope": "generic",
+      "typeParameters": [
+        {
+          "name": "TCell",
+          "bound": "IMergeable<TCell>",
+          "boundReason": "The rule merges two colliding cells; it can only ask canMergeWith and mergedWith of a content that implements IMergeable (assignment §3.1, C-19f)."
+        }
+      ],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "slide",
+          "parameters": [
+            {
+              "name": "board",
+              "type": "Board<TCell>"
+            },
+            {
+              "name": "towards",
+              "type": "int"
+            }
+          ],
+          "returns": "MergedBoard<TCell>",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        },
+        {
+          "name": "changes",
+          "parameters": [
+            {
+              "name": "board",
+              "type": "Board<TCell>"
+            },
+            {
+              "name": "towards",
+              "type": "int"
+            }
+          ],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        },
+        {
+          "name": "canSlide",
+          "parameters": [
+            {
+              "name": "board",
+              "type": "Board<TCell>"
+            }
+          ],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [],
+      "patterns": [
+        {
+          "pattern": "Strategy",
+          "role": "Strategy"
+        }
+      ],
+      "traces": [
+        "NFR-01",
+        "NFR-04"
+      ],
+      "invariant": null,
+      "summary": "What the rules of a variant use to resolve a move; another rule is one new class."
     },
     {
       "name": "LineClearRule",
@@ -2422,6 +2522,24 @@
           "static": false,
           "abstract": false,
           "kind": "query"
+        },
+        {
+          "name": "rowsFilledBy",
+          "parameters": [
+            {
+              "name": "board",
+              "type": "Board<TCell>"
+            },
+            {
+              "name": "placed",
+              "type": "Set<Coordinate>"
+            }
+          ],
+          "returns": "List<List<Coordinate>>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -2431,6 +2549,20 @@
           "target": "Board",
           "targetType": "Board<TCell>",
           "label": "uses"
+        },
+        {
+          "type": "realization",
+          "target": "ILineClearRule",
+          "targetType": "ILineClearRule<TCell>",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": [
+            {
+              "parameter": "TCell",
+              "argument": "TCell"
+            }
+          ]
         }
       ],
       "patterns": [],
@@ -2442,6 +2574,74 @@
       ],
       "invariant": null,
       "summary": "Finds the full rows of a board along every axis of its topology and empties them in one step; a cell on two full rows is cleared once. TCell has no bound: the rule only asks whether a cell is empty."
+    },
+    {
+      "name": "ILineClearRule",
+      "kind": "interface",
+      "stereotypes": [
+        "interface"
+      ],
+      "layer": "domain",
+      "port": null,
+      "package": "hexablock_engine",
+      "folder": "core/rules",
+      "scope": "generic",
+      "typeParameters": [
+        {
+          "name": "TCell",
+          "bound": null,
+          "boundReason": null
+        }
+      ],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "clearFullRows",
+          "parameters": [
+            {
+              "name": "board",
+              "type": "Board<TCell>"
+            }
+          ],
+          "returns": "ClearedRows<TCell>",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        },
+        {
+          "name": "rowsFilledBy",
+          "parameters": [
+            {
+              "name": "board",
+              "type": "Board<TCell>"
+            },
+            {
+              "name": "placed",
+              "type": "Set<Coordinate>"
+            }
+          ],
+          "returns": "List<List<Coordinate>>",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [],
+      "patterns": [
+        {
+          "pattern": "Strategy",
+          "role": "Strategy"
+        }
+      ],
+      "traces": [
+        "NFR-01",
+        "NFR-04"
+      ],
+      "invariant": null,
+      "summary": "What the rules of a variant use to resolve a move; another rule is one new class."
     },
     {
       "name": "GamePhase",
@@ -3625,6 +3825,24 @@
           "name": "hidesBoardWhilePaused",
           "parameters": [],
           "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "redoable",
+          "parameters": [],
+          "returns": "IRedoable",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "timer",
+          "parameters": [],
+          "returns": "ITimed",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -5457,6 +5675,18 @@
           "type": "int",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "scoring",
+          "type": "IScoringPolicy<LinesState>",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "clearRule",
+          "type": "ILineClearRule<TileColor>",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -5482,6 +5712,14 @@
             {
               "name": "radius",
               "type": "int"
+            },
+            {
+              "name": "scoring",
+              "type": "IScoringPolicy<LinesState>"
+            },
+            {
+              "name": "clearRule",
+              "type": "ILineClearRule<TileColor>"
             }
           ],
           "returns": null,
@@ -5541,15 +5779,6 @@
           "parameters": [],
           "returns": "IProgressModel",
           "visibility": "public",
-          "static": false,
-          "abstract": false,
-          "kind": "query"
-        },
-        {
-          "name": "createScoringPolicy",
-          "parameters": [],
-          "returns": "IScoringPolicy<LinesState>",
-          "visibility": "private",
           "static": false,
           "abstract": false,
           "kind": "query"
@@ -5647,29 +5876,29 @@
         },
         {
           "type": "association",
-          "target": "LinesScoringPolicy",
-          "targetType": "LinesScoringPolicy",
-          "label": "creates",
-          "multiplicity": null,
-          "role": null,
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "LineClearRule",
-          "targetType": "LineClearRule<TileColor>",
-          "label": "creates",
-          "multiplicity": null,
-          "role": null,
-          "bindings": null
-        },
-        {
-          "type": "association",
           "target": "BoardBuilder",
           "targetType": "BoardBuilder<TileColor>",
           "label": "directs",
           "multiplicity": null,
           "role": null,
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "IScoringPolicy",
+          "targetType": "IScoringPolicy<LinesState>",
+          "label": null,
+          "multiplicity": "1",
+          "role": "scoring",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ILineClearRule",
+          "targetType": "ILineClearRule<TileColor>",
+          "label": null,
+          "multiplicity": "1",
+          "role": "clearRule",
           "bindings": null
         }
       ],
@@ -6415,7 +6644,7 @@
         },
         {
           "name": "clearRule",
-          "type": "LineClearRule<TileColor>",
+          "type": "ILineClearRule<TileColor>",
           "visibility": "private",
           "static": false
         },
@@ -6436,7 +6665,7 @@
             },
             {
               "name": "clearRule",
-              "type": "LineClearRule<TileColor>"
+              "type": "ILineClearRule<TileColor>"
             },
             {
               "name": "catalog",
@@ -6576,15 +6805,6 @@
           "bindings": null
         },
         {
-          "type": "association",
-          "target": "LineClearRule",
-          "targetType": "LineClearRule<TileColor>",
-          "label": null,
-          "multiplicity": "1",
-          "role": "clearRule",
-          "bindings": null
-        },
-        {
           "type": "aggregation",
           "target": "LinesPiece",
           "targetType": "LinesPiece",
@@ -6598,6 +6818,15 @@
           "target": "LinesCleared",
           "targetType": "LinesCleared",
           "label": "creates"
+        },
+        {
+          "type": "association",
+          "target": "ILineClearRule",
+          "targetType": "ILineClearRule<TileColor>",
+          "label": null,
+          "multiplicity": "1",
+          "role": "clearRule",
+          "bindings": null
         }
       ],
       "patterns": [
@@ -6701,7 +6930,14 @@
       "folder": "variants/hexa_lines",
       "scope": "hexa-lines",
       "typeParameters": [],
-      "attributes": [],
+      "attributes": [
+        {
+          "name": "kindName",
+          "type": "String",
+          "visibility": "private",
+          "static": true
+        }
+      ],
       "operations": [
         {
           "name": "LinesCleared",
@@ -6723,6 +6959,15 @@
           "returns": "String",
           "visibility": "public",
           "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "kindName",
+          "parameters": [],
+          "returns": "String",
+          "visibility": "public",
+          "static": true,
           "abstract": false,
           "kind": "query"
         }
@@ -6859,18 +7104,6 @@
           "type": "List<FitSnapshot>",
           "visibility": "private",
           "static": false
-        },
-        {
-          "name": "history",
-          "type": "RedoableSnapshotHistory<FitState, FitSnapshot>",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "stopwatch",
-          "type": "GameStopwatch<FitState>",
-          "visibility": "private",
-          "static": false
         }
       ],
       "operations": [
@@ -6979,33 +7212,6 @@
           "exceptions": [
             "InvalidValueError"
           ]
-        },
-        {
-          "name": "elapsed",
-          "parameters": [],
-          "returns": "Duration",
-          "visibility": "public",
-          "static": false,
-          "abstract": false,
-          "kind": "query"
-        },
-        {
-          "name": "pastSnapshots",
-          "parameters": [],
-          "returns": "List<FitSnapshot>",
-          "visibility": "public",
-          "static": false,
-          "abstract": false,
-          "kind": "query"
-        },
-        {
-          "name": "futureSnapshots",
-          "parameters": [],
-          "returns": "List<FitSnapshot>",
-          "visibility": "public",
-          "static": false,
-          "abstract": false,
-          "kind": "query"
         }
       ],
       "literals": [],
@@ -8961,6 +9167,18 @@
           "type": "IRandomSource",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "scoring",
+          "type": "IScoringPolicy<SortState>",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "cascade",
+          "type": "ICascadeRule",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -8974,6 +9192,14 @@
             {
               "name": "random",
               "type": "IRandomSource"
+            },
+            {
+              "name": "scoring",
+              "type": "IScoringPolicy<SortState>"
+            },
+            {
+              "name": "cascade",
+              "type": "ICascadeRule"
             }
           ],
           "returns": null,
@@ -9094,23 +9320,26 @@
         },
         {
           "type": "association",
-          "target": "CascadeTransferRule",
-          "targetType": "CascadeTransferRule",
-          "label": "creates"
-        },
-        {
-          "type": "association",
           "target": "SortLevelProgress",
           "targetType": "SortLevelProgress",
           "label": "creates"
         },
         {
           "type": "association",
-          "target": "SortScoringPolicy",
-          "targetType": "SortScoringPolicy",
-          "label": "creates",
-          "multiplicity": null,
-          "role": null,
+          "target": "IScoringPolicy",
+          "targetType": "IScoringPolicy<SortState>",
+          "label": null,
+          "multiplicity": "1",
+          "role": "scoring",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ICascadeRule",
+          "targetType": "ICascadeRule",
+          "label": null,
+          "multiplicity": "1",
+          "role": "cascade",
           "bindings": null
         }
       ],
@@ -10240,7 +10469,7 @@
         },
         {
           "name": "cascade",
-          "type": "CascadeTransferRule",
+          "type": "ICascadeRule",
           "visibility": "private",
           "static": false
         },
@@ -10261,7 +10490,7 @@
             },
             {
               "name": "cascade",
-              "type": "CascadeTransferRule"
+              "type": "ICascadeRule"
             },
             {
               "name": "scoring",
@@ -10393,15 +10622,6 @@
         },
         {
           "type": "association",
-          "target": "CascadeTransferRule",
-          "targetType": "CascadeTransferRule",
-          "label": null,
-          "multiplicity": "1",
-          "role": "cascade",
-          "bindings": null
-        },
-        {
-          "type": "association",
           "target": "IScoringPolicy",
           "targetType": "IScoringPolicy<SortState>",
           "label": null,
@@ -10416,6 +10636,15 @@
           "label": null,
           "multiplicity": "1",
           "role": "level",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ICascadeRule",
+          "targetType": "ICascadeRule",
+          "label": null,
+          "multiplicity": "1",
+          "role": "cascade",
           "bindings": null
         }
       ],
@@ -10493,6 +10722,15 @@
           "target": "BlockRemoved",
           "targetType": "BlockRemoved",
           "label": "creates"
+        },
+        {
+          "type": "realization",
+          "target": "ICascadeRule",
+          "targetType": "ICascadeRule",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
         }
       ],
       "patterns": [],
@@ -10506,6 +10744,54 @@
       ],
       "invariant": null,
       "summary": "The resolution rule of Hexa Sort (§1.5, \"cascade transfer\"; SORT-1..4): top blocks of the same color move toward the stack with more of that color (tie: SORT-2), in the order of SORT-3 (the pair that touches the stack changed last, smallest neighbor first; a tie follows Board.inFixedOrder), until nothing moves; a block of 10 or more is removed (SORT-4). Answers the board, the removed blocks and the events in order."
+    },
+    {
+      "name": "ICascadeRule",
+      "kind": "interface",
+      "stereotypes": [
+        "interface"
+      ],
+      "layer": "domain",
+      "port": null,
+      "package": "hexablock_engine",
+      "folder": "variants/hexa_sort",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "resolveFrom",
+          "parameters": [
+            {
+              "name": "board",
+              "type": "Board<ColorStack>"
+            },
+            {
+              "name": "placedAt",
+              "type": "Coordinate"
+            }
+          ],
+          "returns": "Cascade",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [],
+      "patterns": [
+        {
+          "pattern": "Strategy",
+          "role": "Strategy"
+        }
+      ],
+      "traces": [
+        "NFR-01",
+        "NFR-04"
+      ],
+      "invariant": null,
+      "summary": "What the rules of a variant use to resolve a move; another rule is one new class."
     },
     {
       "name": "StackRecipe",
@@ -10830,7 +11116,14 @@
       "folder": "variants/hexa_sort",
       "scope": "hexa-sort",
       "typeParameters": [],
-      "attributes": [],
+      "attributes": [
+        {
+          "name": "kindName",
+          "type": "String",
+          "visibility": "private",
+          "static": true
+        }
+      ],
       "operations": [
         {
           "name": "StackTransferred",
@@ -10860,6 +11153,15 @@
           "returns": "String",
           "visibility": "public",
           "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "kindName",
+          "parameters": [],
+          "returns": "String",
+          "visibility": "public",
+          "static": true,
           "abstract": false,
           "kind": "query"
         }
@@ -11057,6 +11359,18 @@
           "type": "int",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "scoring",
+          "type": "IScoringPolicy<MergeState>",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "slideRule",
+          "type": "ISlideMergeRule<NumberTile>",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -11078,6 +11392,14 @@
             {
               "name": "radius",
               "type": "int"
+            },
+            {
+              "name": "scoring",
+              "type": "IScoringPolicy<MergeState>"
+            },
+            {
+              "name": "slideRule",
+              "type": "ISlideMergeRule<NumberTile>"
             },
             {
               "name": "target",
@@ -11145,15 +11467,6 @@
           "parameters": [],
           "returns": "IProgressModel",
           "visibility": "public",
-          "static": false,
-          "abstract": false,
-          "kind": "query"
-        },
-        {
-          "name": "createScoringPolicy",
-          "parameters": [],
-          "returns": "IScoringPolicy<MergeState>",
-          "visibility": "private",
           "static": false,
           "abstract": false,
           "kind": "query"
@@ -11245,12 +11558,6 @@
         },
         {
           "type": "association",
-          "target": "SlideMergeRule",
-          "targetType": "SlideMergeRule<NumberTile>",
-          "label": "creates"
-        },
-        {
-          "type": "association",
           "target": "SnapshotHistory",
           "targetType": "SnapshotHistory<MergeState, MergeSnapshot>",
           "label": "creates"
@@ -11263,20 +11570,29 @@
         },
         {
           "type": "association",
-          "target": "MergeScoringPolicy",
-          "targetType": "MergeScoringPolicy",
-          "label": "creates",
+          "target": "BoardBuilder",
+          "targetType": "BoardBuilder<NumberTile>",
+          "label": "directs",
           "multiplicity": null,
           "role": null,
           "bindings": null
         },
         {
           "type": "association",
-          "target": "BoardBuilder",
-          "targetType": "BoardBuilder<NumberTile>",
-          "label": "directs",
-          "multiplicity": null,
-          "role": null,
+          "target": "IScoringPolicy",
+          "targetType": "IScoringPolicy<MergeState>",
+          "label": null,
+          "multiplicity": "1",
+          "role": "scoring",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ISlideMergeRule",
+          "targetType": "ISlideMergeRule<NumberTile>",
+          "label": null,
+          "multiplicity": "1",
+          "role": "slideRule",
           "bindings": null
         }
       ],
@@ -11907,7 +12223,7 @@
         },
         {
           "name": "slideRule",
-          "type": "SlideMergeRule<NumberTile>",
+          "type": "ISlideMergeRule<NumberTile>",
           "visibility": "private",
           "static": false
         }
@@ -11922,7 +12238,7 @@
             },
             {
               "name": "slideRule",
-              "type": "SlideMergeRule<NumberTile>"
+              "type": "ISlideMergeRule<NumberTile>"
             }
           ],
           "returns": null,
@@ -12059,15 +12375,6 @@
         },
         {
           "type": "association",
-          "target": "SlideMergeRule",
-          "targetType": "SlideMergeRule<NumberTile>",
-          "label": null,
-          "multiplicity": "1",
-          "role": "slideRule",
-          "bindings": null
-        },
-        {
-          "type": "association",
           "target": "TilesMerged",
           "targetType": "TilesMerged",
           "label": "creates"
@@ -12089,6 +12396,15 @@
           "target": "TilesSlid",
           "targetType": "TilesSlid",
           "label": "creates"
+        },
+        {
+          "type": "association",
+          "target": "ISlideMergeRule",
+          "targetType": "ISlideMergeRule<NumberTile>",
+          "label": null,
+          "multiplicity": "1",
+          "role": "slideRule",
+          "bindings": null
         }
       ],
       "patterns": [
@@ -12371,7 +12687,14 @@
       "folder": "variants/hexa_merge",
       "scope": "hexa-merge",
       "typeParameters": [],
-      "attributes": [],
+      "attributes": [
+        {
+          "name": "kindName",
+          "type": "String",
+          "visibility": "private",
+          "static": true
+        }
+      ],
       "operations": [
         {
           "name": "TilesSlid",
@@ -12393,6 +12716,15 @@
           "returns": "String",
           "visibility": "public",
           "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "kindName",
+          "parameters": [],
+          "returns": "String",
+          "visibility": "public",
+          "static": true,
           "abstract": false,
           "kind": "query"
         }
@@ -12544,7 +12876,14 @@
       "folder": "variants/hexa_merge",
       "scope": "hexa-merge",
       "typeParameters": [],
-      "attributes": [],
+      "attributes": [
+        {
+          "name": "kindName",
+          "type": "String",
+          "visibility": "private",
+          "static": true
+        }
+      ],
       "operations": [
         {
           "name": "TargetReached",
@@ -12566,6 +12905,15 @@
           "returns": "String",
           "visibility": "public",
           "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "kindName",
+          "parameters": [],
+          "returns": "String",
+          "visibility": "public",
+          "static": true,
           "abstract": false,
           "kind": "query"
         }
@@ -12822,12 +13170,6 @@
       "typeParameters": [],
       "attributes": [
         {
-          "name": "levels",
-          "type": "ILevelRepository",
-          "visibility": "private",
-          "static": false
-        },
-        {
           "name": "progress",
           "type": "IProgressRepository",
           "visibility": "private",
@@ -12844,6 +13186,12 @@
           "type": "ISavedGameRepository",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "catalogs",
+          "type": "LevelCatalogs",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -12851,8 +13199,8 @@
           "name": "ListLevelsUseCase",
           "parameters": [
             {
-              "name": "levels",
-              "type": "ILevelRepository"
+              "name": "catalogs",
+              "type": "LevelCatalogs"
             },
             {
               "name": "progress",
@@ -12901,15 +13249,6 @@
         },
         {
           "type": "association",
-          "target": "ILevelRepository",
-          "targetType": "ILevelRepository",
-          "label": null,
-          "multiplicity": "1",
-          "role": "levels",
-          "bindings": null
-        },
-        {
-          "type": "association",
           "target": "IProgressRepository",
           "targetType": "IProgressRepository",
           "label": null,
@@ -12951,6 +13290,15 @@
           "label": null,
           "multiplicity": "1",
           "role": "savedGames",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "LevelCatalogs",
+          "targetType": "LevelCatalogs",
+          "label": null,
+          "multiplicity": "1",
+          "role": "catalogs",
           "bindings": null
         }
       ],
@@ -13029,50 +13377,8 @@
       "typeParameters": [],
       "attributes": [
         {
-          "name": "registry",
-          "type": "VariantRegistry",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "levels",
-          "type": "ILevelRepository",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "progress",
-          "type": "IProgressRepository",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "savedGames",
-          "type": "ISavedGameRepository",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "clock",
-          "type": "IClock",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "player",
-          "type": "CurrentPlayer",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "sessions",
-          "type": "SessionManager",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "results",
-          "type": "BestResults",
+          "name": "starter",
+          "type": "GameStarter",
           "visibility": "private",
           "static": false
         }
@@ -13082,36 +13388,8 @@
           "name": "StartGameUseCase",
           "parameters": [
             {
-              "name": "registry",
-              "type": "VariantRegistry"
-            },
-            {
-              "name": "levels",
-              "type": "ILevelRepository"
-            },
-            {
-              "name": "progress",
-              "type": "IProgressRepository"
-            },
-            {
-              "name": "results",
-              "type": "BestResults"
-            },
-            {
-              "name": "savedGames",
-              "type": "ISavedGameRepository"
-            },
-            {
-              "name": "clock",
-              "type": "IClock"
-            },
-            {
-              "name": "player",
-              "type": "CurrentPlayer"
-            },
-            {
-              "name": "sessions",
-              "type": "SessionManager"
+              "name": "starter",
+              "type": "GameStarter"
             }
           ],
           "returns": null,
@@ -13156,92 +13434,11 @@
         },
         {
           "type": "association",
-          "target": "VariantRegistry",
-          "targetType": "VariantRegistry",
+          "target": "GameStarter",
+          "targetType": "GameStarter",
           "label": null,
           "multiplicity": "1",
-          "role": "registry",
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "ILevelRepository",
-          "targetType": "ILevelRepository",
-          "label": null,
-          "multiplicity": "1",
-          "role": "levels",
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "IProgressRepository",
-          "targetType": "IProgressRepository",
-          "label": null,
-          "multiplicity": "1",
-          "role": "progress",
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "ISavedGameRepository",
-          "targetType": "ISavedGameRepository",
-          "label": null,
-          "multiplicity": "1",
-          "role": "savedGames",
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "IClock",
-          "targetType": "IClock",
-          "label": null,
-          "multiplicity": "1",
-          "role": "clock",
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "CurrentPlayer",
-          "targetType": "CurrentPlayer",
-          "label": null,
-          "multiplicity": "1",
-          "role": "player",
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "SessionManager",
-          "targetType": "SessionManager",
-          "label": null,
-          "multiplicity": "1",
-          "role": "sessions",
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "LevelCatalog",
-          "targetType": "LevelCatalog",
-          "label": "uses",
-          "multiplicity": null,
-          "role": null,
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "BestResults",
-          "targetType": "BestResults",
-          "label": null,
-          "multiplicity": "1",
-          "role": "results",
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "StartResult",
-          "targetType": "StartResult",
-          "label": "creates",
-          "multiplicity": null,
-          "role": null,
+          "role": "starter",
           "bindings": null
         }
       ],
@@ -13345,8 +13542,14 @@
           "static": false
         },
         {
-          "name": "startGame",
-          "type": "IStartGameUseCase",
+          "name": "catalogs",
+          "type": "LevelCatalogs",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "starter",
+          "type": "GameStarter",
           "visibility": "private",
           "static": false
         }
@@ -13364,6 +13567,10 @@
               "type": "ILevelRepository"
             },
             {
+              "name": "catalogs",
+              "type": "LevelCatalogs"
+            },
+            {
               "name": "registry",
               "type": "VariantRegistry"
             },
@@ -13376,8 +13583,8 @@
               "type": "SessionManager"
             },
             {
-              "name": "startGame",
-              "type": "IStartGameUseCase"
+              "name": "starter",
+              "type": "GameStarter"
             }
           ],
           "returns": null,
@@ -13463,20 +13670,29 @@
         },
         {
           "type": "association",
-          "target": "IStartGameUseCase",
-          "targetType": "IStartGameUseCase",
-          "label": null,
-          "multiplicity": "1",
-          "role": "startGame",
-          "bindings": null
-        },
-        {
-          "type": "association",
           "target": "StartResult",
           "targetType": "StartResult",
           "label": "creates",
           "multiplicity": null,
           "role": null,
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "LevelCatalogs",
+          "targetType": "LevelCatalogs",
+          "label": null,
+          "multiplicity": "1",
+          "role": "catalogs",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "GameStarter",
+          "targetType": "GameStarter",
+          "label": null,
+          "multiplicity": "1",
+          "role": "starter",
           "bindings": null
         }
       ],
@@ -13548,8 +13764,8 @@
           "static": false
         },
         {
-          "name": "startGame",
-          "type": "IStartGameUseCase",
+          "name": "starter",
+          "type": "GameStarter",
           "visibility": "private",
           "static": false
         }
@@ -13563,8 +13779,8 @@
               "type": "SessionManager"
             },
             {
-              "name": "startGame",
-              "type": "IStartGameUseCase"
+              "name": "starter",
+              "type": "GameStarter"
             }
           ],
           "returns": null,
@@ -13610,11 +13826,11 @@
         },
         {
           "type": "association",
-          "target": "IStartGameUseCase",
-          "targetType": "IStartGameUseCase",
+          "target": "GameStarter",
+          "targetType": "GameStarter",
           "label": null,
           "multiplicity": "1",
-          "role": "startGame",
+          "role": "starter",
           "bindings": null
         }
       ],
@@ -13686,14 +13902,14 @@
           "static": false
         },
         {
-          "name": "levels",
-          "type": "ILevelRepository",
+          "name": "catalogs",
+          "type": "LevelCatalogs",
           "visibility": "private",
           "static": false
         },
         {
-          "name": "startGame",
-          "type": "IStartGameUseCase",
+          "name": "starter",
+          "type": "GameStarter",
           "visibility": "private",
           "static": false
         }
@@ -13707,12 +13923,12 @@
               "type": "SessionManager"
             },
             {
-              "name": "levels",
-              "type": "ILevelRepository"
+              "name": "catalogs",
+              "type": "LevelCatalogs"
             },
             {
-              "name": "startGame",
-              "type": "IStartGameUseCase"
+              "name": "starter",
+              "type": "GameStarter"
             }
           ],
           "returns": null,
@@ -13758,29 +13974,29 @@
         },
         {
           "type": "association",
-          "target": "ILevelRepository",
-          "targetType": "ILevelRepository",
-          "label": null,
-          "multiplicity": "1",
-          "role": "levels",
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "IStartGameUseCase",
-          "targetType": "IStartGameUseCase",
-          "label": null,
-          "multiplicity": "1",
-          "role": "startGame",
-          "bindings": null
-        },
-        {
-          "type": "association",
           "target": "LevelCatalog",
           "targetType": "LevelCatalog",
           "label": "uses",
           "multiplicity": null,
           "role": null,
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "LevelCatalogs",
+          "targetType": "LevelCatalogs",
+          "label": null,
+          "multiplicity": "1",
+          "role": "catalogs",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "GameStarter",
+          "targetType": "GameStarter",
+          "label": null,
+          "multiplicity": "1",
+          "role": "starter",
           "bindings": null
         }
       ],
@@ -13851,6 +14067,12 @@
           "type": "ISavedGameRepository",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "keeper",
+          "type": "GameKeeper",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -13864,6 +14086,10 @@
             {
               "name": "savedGames",
               "type": "ISavedGameRepository"
+            },
+            {
+              "name": "keeper",
+              "type": "GameKeeper"
             }
           ],
           "returns": null,
@@ -13909,6 +14135,15 @@
           "label": null,
           "multiplicity": "1",
           "role": "savedGames",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "GameKeeper",
+          "targetType": "GameKeeper",
+          "label": null,
+          "multiplicity": "1",
+          "role": "keeper",
           "bindings": null
         }
       ],
@@ -14009,6 +14244,44 @@
       "summary": "Answers whether a player intent fits and would be accepted by the active game right now without applying it."
     },
     {
+      "name": "IPreviewRowsUseCase",
+      "kind": "interface",
+      "stereotypes": [
+        "interface"
+      ],
+      "layer": "application",
+      "port": "input",
+      "package": "hexablock_application",
+      "folder": "ports/input",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "execute",
+          "parameters": [
+            {
+              "name": "cells",
+              "type": "List<List<int>>"
+            }
+          ],
+          "returns": "List<List<List<int>>>",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [],
+      "patterns": [],
+      "traces": [
+        "FR-33"
+      ],
+      "invariant": null,
+      "summary": "Answers which rows occupying some cells would clear, without playing."
+    },
+    {
       "name": "ApplyMoveUseCase",
       "kind": "class",
       "stereotypes": [
@@ -14028,32 +14301,8 @@
           "static": false
         },
         {
-          "name": "results",
-          "type": "BestResults",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "savedGames",
-          "type": "ISavedGameRepository",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "levels",
-          "type": "ILevelRepository",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "player",
-          "type": "CurrentPlayer",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "clock",
-          "type": "IClock",
+          "name": "closing",
+          "type": "GameClosing",
           "visibility": "private",
           "static": false
         }
@@ -14067,24 +14316,8 @@
               "type": "SessionManager"
             },
             {
-              "name": "results",
-              "type": "BestResults"
-            },
-            {
-              "name": "savedGames",
-              "type": "ISavedGameRepository"
-            },
-            {
-              "name": "levels",
-              "type": "ILevelRepository"
-            },
-            {
-              "name": "player",
-              "type": "CurrentPlayer"
-            },
-            {
-              "name": "clock",
-              "type": "IClock"
+              "name": "closing",
+              "type": "GameClosing"
             }
           ],
           "returns": null,
@@ -14130,65 +14363,20 @@
         },
         {
           "type": "association",
-          "target": "BestResults",
-          "targetType": "BestResults",
-          "label": null,
-          "multiplicity": "1",
-          "role": "results",
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "ISavedGameRepository",
-          "targetType": "ISavedGameRepository",
-          "label": null,
-          "multiplicity": "1",
-          "role": "savedGames",
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "ILevelRepository",
-          "targetType": "ILevelRepository",
-          "label": null,
-          "multiplicity": "1",
-          "role": "levels",
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "CurrentPlayer",
-          "targetType": "CurrentPlayer",
-          "label": null,
-          "multiplicity": "1",
-          "role": "player",
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "IClock",
-          "targetType": "IClock",
-          "label": null,
-          "multiplicity": "1",
-          "role": "clock",
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "LevelCatalog",
-          "targetType": "LevelCatalog",
-          "label": "uses",
-          "multiplicity": null,
-          "role": null,
-          "bindings": null
-        },
-        {
-          "type": "association",
           "target": "MoveResult",
           "targetType": "MoveResult",
           "label": "creates",
           "multiplicity": null,
           "role": null,
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "GameClosing",
+          "targetType": "GameClosing",
+          "label": null,
+          "multiplicity": "1",
+          "role": "closing",
           "bindings": null
         }
       ],
@@ -14292,6 +14480,84 @@
       ],
       "invariant": null,
       "summary": "Queries the active session whether a player intent would be accepted right now, without mutating state or emitting effects."
+    },
+    {
+      "name": "PreviewRowsUseCase",
+      "kind": "class",
+      "stereotypes": [
+        "Use Case"
+      ],
+      "layer": "application",
+      "port": null,
+      "package": "hexablock_application",
+      "folder": "use_cases",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "sessions",
+          "type": "SessionManager",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "PreviewRowsUseCase",
+          "parameters": [
+            {
+              "name": "sessions",
+              "type": "SessionManager"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "execute",
+          "parameters": [
+            {
+              "name": "cells",
+              "type": "List<List<int>>"
+            }
+          ],
+          "returns": "List<List<List<int>>>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "realization",
+          "target": "IPreviewRowsUseCase",
+          "targetType": "IPreviewRowsUseCase",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "SessionManager",
+          "targetType": "SessionManager",
+          "label": null,
+          "multiplicity": "1",
+          "role": "sessions",
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "FR-33"
+      ],
+      "invariant": null,
+      "summary": "Asks the active game for the rows a held piece would clear."
     },
     {
       "name": "IUndoMoveUseCase",
@@ -14573,8 +14839,8 @@
           "static": false
         },
         {
-          "name": "savedGames",
-          "type": "ISavedGameRepository",
+          "name": "keeper",
+          "type": "GameKeeper",
           "visibility": "private",
           "static": false
         }
@@ -14588,8 +14854,8 @@
               "type": "SessionManager"
             },
             {
-              "name": "savedGames",
-              "type": "ISavedGameRepository"
+              "name": "keeper",
+              "type": "GameKeeper"
             }
           ],
           "returns": null,
@@ -14630,11 +14896,11 @@
         },
         {
           "type": "association",
-          "target": "ISavedGameRepository",
-          "targetType": "ISavedGameRepository",
+          "target": "GameKeeper",
+          "targetType": "GameKeeper",
           "label": null,
           "multiplicity": "1",
-          "role": "savedGames",
+          "role": "keeper",
           "bindings": null
         }
       ],
@@ -14814,50 +15080,8 @@
       "typeParameters": [],
       "attributes": [
         {
-          "name": "levels",
-          "type": "ILevelRepository",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "levelGateway",
-          "type": "ILevelGateway",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "progress",
-          "type": "IProgressRepository",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "progressGateway",
-          "type": "IProgressGateway",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "registry",
-          "type": "VariantRegistry",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "player",
-          "type": "CurrentPlayer",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "connectivity",
-          "type": "IConnectivity",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "listener",
-          "type": "ISyncListener",
+          "name": "sync",
+          "type": "ServerSync",
           "visibility": "private",
           "static": false
         }
@@ -14867,36 +15091,8 @@
           "name": "SyncWithServerUseCase",
           "parameters": [
             {
-              "name": "levels",
-              "type": "ILevelRepository"
-            },
-            {
-              "name": "levelGateway",
-              "type": "ILevelGateway"
-            },
-            {
-              "name": "progress",
-              "type": "IProgressRepository"
-            },
-            {
-              "name": "progressGateway",
-              "type": "IProgressGateway"
-            },
-            {
-              "name": "registry",
-              "type": "VariantRegistry"
-            },
-            {
-              "name": "player",
-              "type": "CurrentPlayer"
-            },
-            {
-              "name": "connectivity",
-              "type": "IConnectivity"
-            },
-            {
-              "name": "listener",
-              "type": "ISyncListener"
+              "name": "sync",
+              "type": "ServerSync"
             }
           ],
           "returns": null,
@@ -14933,74 +15129,11 @@
         },
         {
           "type": "association",
-          "target": "ILevelRepository",
-          "targetType": "ILevelRepository",
+          "target": "ServerSync",
+          "targetType": "ServerSync",
           "label": null,
           "multiplicity": "1",
-          "role": "levels",
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "ILevelGateway",
-          "targetType": "ILevelGateway",
-          "label": null,
-          "multiplicity": "1",
-          "role": "levelGateway",
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "IProgressRepository",
-          "targetType": "IProgressRepository",
-          "label": null,
-          "multiplicity": "1",
-          "role": "progress",
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "IProgressGateway",
-          "targetType": "IProgressGateway",
-          "label": null,
-          "multiplicity": "1",
-          "role": "progressGateway",
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "VariantRegistry",
-          "targetType": "VariantRegistry",
-          "label": null,
-          "multiplicity": "1",
-          "role": "registry",
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "CurrentPlayer",
-          "targetType": "CurrentPlayer",
-          "label": null,
-          "multiplicity": "1",
-          "role": "player",
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "IConnectivity",
-          "targetType": "IConnectivity",
-          "label": null,
-          "multiplicity": "1",
-          "role": "connectivity",
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "ISyncListener",
-          "targetType": "ISyncListener",
-          "label": null,
-          "multiplicity": "1",
-          "role": "listener",
+          "role": "sync",
           "bindings": null
         }
       ],
@@ -15046,7 +15179,7 @@
               "type": "int"
             }
           ],
-          "returns": "Future<List<LeaderboardEntry>>",
+          "returns": "Future<LeaderboardSnapshot>",
           "visibility": "public",
           "static": false,
           "abstract": true,
@@ -15096,6 +15229,18 @@
           "type": "int",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "clock",
+          "type": "IClock",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "memory",
+          "type": "LeaderboardMemory",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -15109,6 +15254,14 @@
             {
               "name": "player",
               "type": "CurrentPlayer"
+            },
+            {
+              "name": "clock",
+              "type": "IClock"
+            },
+            {
+              "name": "memory",
+              "type": "LeaderboardMemory"
             },
             {
               "name": "pageSize",
@@ -15140,7 +15293,7 @@
               "type": "int"
             }
           ],
-          "returns": "Future<List<LeaderboardEntry>>",
+          "returns": "Future<LeaderboardSnapshot>",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -15174,6 +15327,24 @@
           "label": null,
           "multiplicity": "1",
           "role": "player",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "IClock",
+          "targetType": "IClock",
+          "label": null,
+          "multiplicity": "1",
+          "role": "clock",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "LeaderboardMemory",
+          "targetType": "LeaderboardMemory",
+          "label": null,
+          "multiplicity": "1",
+          "role": "memory",
           "bindings": null
         }
       ],
@@ -15257,7 +15428,7 @@
         },
         {
           "name": "sync",
-          "type": "ISyncWithServerUseCase",
+          "type": "ServerSync",
           "visibility": "private",
           "static": false
         }
@@ -15276,7 +15447,7 @@
             },
             {
               "name": "sync",
-              "type": "ISyncWithServerUseCase"
+              "type": "ServerSync"
             }
           ],
           "returns": null,
@@ -15331,20 +15502,20 @@
         },
         {
           "type": "association",
-          "target": "ISyncWithServerUseCase",
-          "targetType": "ISyncWithServerUseCase",
-          "label": null,
-          "multiplicity": "1",
-          "role": "sync",
-          "bindings": null
-        },
-        {
-          "type": "association",
           "target": "AccountView",
           "targetType": "AccountView",
           "label": "creates",
           "multiplicity": null,
           "role": null,
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ServerSync",
+          "targetType": "ServerSync",
+          "label": null,
+          "multiplicity": "1",
+          "role": "sync",
           "bindings": null
         }
       ],
@@ -15426,7 +15597,7 @@
         },
         {
           "name": "sync",
-          "type": "ISyncWithServerUseCase",
+          "type": "ServerSync",
           "visibility": "private",
           "static": false
         }
@@ -15445,7 +15616,7 @@
             },
             {
               "name": "sync",
-              "type": "ISyncWithServerUseCase"
+              "type": "ServerSync"
             }
           ],
           "returns": null,
@@ -15500,20 +15671,20 @@
         },
         {
           "type": "association",
-          "target": "ISyncWithServerUseCase",
-          "targetType": "ISyncWithServerUseCase",
-          "label": null,
-          "multiplicity": "1",
-          "role": "sync",
-          "bindings": null
-        },
-        {
-          "type": "association",
           "target": "AccountView",
           "targetType": "AccountView",
           "label": "creates",
           "multiplicity": null,
           "role": null,
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ServerSync",
+          "targetType": "ServerSync",
+          "label": null,
+          "multiplicity": "1",
+          "role": "sync",
           "bindings": null
         }
       ],
@@ -16259,7 +16430,7 @@
             },
             {
               "name": "session",
-              "type": "IPlayableSession"
+              "type": "IScoredSession"
             },
             {
               "name": "result",
@@ -16286,7 +16457,7 @@
         },
         {
           "type": "association",
-          "target": "IPlayableSession",
+          "target": "IScoredSession",
           "targetType": "IPlayableSession",
           "label": "uses",
           "multiplicity": null,
@@ -16440,6 +16611,1177 @@
       "summary": "Who plays, for every use case that needs it (one place for the rule, DRY): signed in only while the stored session's token is valid at the clock's time (AuthSession.isValidAt); an expired session is forgotten. owner() is the account of a valid session, or the guest (ProgressOwner.guest()), so progress never mixes accounts (ADR-0009 §5). session() answers only while isSignedIn()."
     },
     {
+      "name": "LeaderboardMemory",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "application",
+      "port": null,
+      "package": "hexablock_application",
+      "folder": "services",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "pages",
+          "type": "Map<(ProgressOwner, String, String, int), LeaderboardSnapshot>",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "LeaderboardMemory",
+          "parameters": [],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "keep",
+          "parameters": [
+            {
+              "name": "owner",
+              "type": "ProgressOwner"
+            },
+            {
+              "name": "gameId",
+              "type": "String"
+            },
+            {
+              "name": "levelId",
+              "type": "String"
+            },
+            {
+              "name": "page",
+              "type": "int"
+            },
+            {
+              "name": "snapshot",
+              "type": "LeaderboardSnapshot"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "has",
+          "parameters": [
+            {
+              "name": "owner",
+              "type": "ProgressOwner"
+            },
+            {
+              "name": "gameId",
+              "type": "String"
+            },
+            {
+              "name": "levelId",
+              "type": "String"
+            },
+            {
+              "name": "page",
+              "type": "int"
+            }
+          ],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "recall",
+          "parameters": [
+            {
+              "name": "owner",
+              "type": "ProgressOwner"
+            },
+            {
+              "name": "gameId",
+              "type": "String"
+            },
+            {
+              "name": "levelId",
+              "type": "String"
+            },
+            {
+              "name": "page",
+              "type": "int"
+            }
+          ],
+          "returns": "LeaderboardSnapshot",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "association",
+          "target": "ProgressOwner",
+          "targetType": "ProgressOwner",
+          "label": "keys by",
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "FR-13"
+      ],
+      "invariant": null,
+      "summary": "The last ranking pages loaded while the app is open, apart for each player."
+    },
+    {
+      "name": "ServerSync",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "application",
+      "port": null,
+      "package": "hexablock_application",
+      "folder": "services",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "levels",
+          "type": "LevelDownloader",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "migration",
+          "type": "GuestProgressMigration",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "games",
+          "type": "GameProgressSync",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "progress",
+          "type": "IProgressRepository",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "registry",
+          "type": "VariantRegistry",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "player",
+          "type": "CurrentPlayer",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "connectivity",
+          "type": "IConnectivity",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "listener",
+          "type": "ISyncListener",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "ServerSync",
+          "parameters": [
+            {
+              "name": "levels",
+              "type": "LevelDownloader"
+            },
+            {
+              "name": "migration",
+              "type": "GuestProgressMigration"
+            },
+            {
+              "name": "games",
+              "type": "GameProgressSync"
+            },
+            {
+              "name": "progress",
+              "type": "IProgressRepository"
+            },
+            {
+              "name": "registry",
+              "type": "VariantRegistry"
+            },
+            {
+              "name": "player",
+              "type": "CurrentPlayer"
+            },
+            {
+              "name": "connectivity",
+              "type": "IConnectivity"
+            },
+            {
+              "name": "listener",
+              "type": "ISyncListener"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "run",
+          "parameters": [
+            {
+              "name": "includeAllGames",
+              "type": "bool"
+            }
+          ],
+          "returns": "Future<SyncStatus>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "association",
+          "target": "IProgressRepository",
+          "targetType": "IProgressRepository",
+          "label": null,
+          "multiplicity": "1",
+          "role": "progress",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "VariantRegistry",
+          "targetType": "VariantRegistry",
+          "label": null,
+          "multiplicity": "1",
+          "role": "registry",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "CurrentPlayer",
+          "targetType": "CurrentPlayer",
+          "label": null,
+          "multiplicity": "1",
+          "role": "player",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "IConnectivity",
+          "targetType": "IConnectivity",
+          "label": null,
+          "multiplicity": "1",
+          "role": "connectivity",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ISyncListener",
+          "targetType": "ISyncListener",
+          "label": null,
+          "multiplicity": "1",
+          "role": "listener",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "LevelDownloader",
+          "targetType": "LevelDownloader",
+          "label": null,
+          "multiplicity": "1",
+          "role": "levels",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "GuestProgressMigration",
+          "targetType": "GuestProgressMigration",
+          "label": null,
+          "multiplicity": "1",
+          "role": "migration",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "GameProgressSync",
+          "targetType": "GameProgressSync",
+          "label": null,
+          "multiplicity": "1",
+          "role": "games",
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "ADR-0009",
+        "FR-12"
+      ],
+      "invariant": null,
+      "summary": "Synchronizes levels and progress with the server."
+    },
+    {
+      "name": "GameStarter",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "application",
+      "port": null,
+      "package": "hexablock_application",
+      "folder": "services",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "registry",
+          "type": "VariantRegistry",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "levels",
+          "type": "ILevelRepository",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "progress",
+          "type": "IProgressRepository",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "savedGames",
+          "type": "ISavedGameRepository",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "clock",
+          "type": "IClock",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "player",
+          "type": "CurrentPlayer",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "sessions",
+          "type": "SessionManager",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "results",
+          "type": "BestResults",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "catalogs",
+          "type": "LevelCatalogs",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "GameStarter",
+          "parameters": [
+            {
+              "name": "registry",
+              "type": "VariantRegistry"
+            },
+            {
+              "name": "levels",
+              "type": "ILevelRepository"
+            },
+            {
+              "name": "catalogs",
+              "type": "LevelCatalogs"
+            },
+            {
+              "name": "progress",
+              "type": "IProgressRepository"
+            },
+            {
+              "name": "results",
+              "type": "BestResults"
+            },
+            {
+              "name": "savedGames",
+              "type": "ISavedGameRepository"
+            },
+            {
+              "name": "clock",
+              "type": "IClock"
+            },
+            {
+              "name": "player",
+              "type": "CurrentPlayer"
+            },
+            {
+              "name": "sessions",
+              "type": "SessionManager"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "start",
+          "parameters": [
+            {
+              "name": "gameId",
+              "type": "String"
+            },
+            {
+              "name": "levelId",
+              "type": "String"
+            },
+            {
+              "name": "output",
+              "type": "ISessionListener"
+            }
+          ],
+          "returns": "Future<StartResult>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "association",
+          "target": "VariantRegistry",
+          "targetType": "VariantRegistry",
+          "label": null,
+          "multiplicity": "1",
+          "role": "registry",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ILevelRepository",
+          "targetType": "ILevelRepository",
+          "label": null,
+          "multiplicity": "1",
+          "role": "levels",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "IProgressRepository",
+          "targetType": "IProgressRepository",
+          "label": null,
+          "multiplicity": "1",
+          "role": "progress",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ISavedGameRepository",
+          "targetType": "ISavedGameRepository",
+          "label": null,
+          "multiplicity": "1",
+          "role": "savedGames",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "IClock",
+          "targetType": "IClock",
+          "label": null,
+          "multiplicity": "1",
+          "role": "clock",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "CurrentPlayer",
+          "targetType": "CurrentPlayer",
+          "label": null,
+          "multiplicity": "1",
+          "role": "player",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "SessionManager",
+          "targetType": "SessionManager",
+          "label": null,
+          "multiplicity": "1",
+          "role": "sessions",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "LevelCatalog",
+          "targetType": "LevelCatalog",
+          "label": "uses",
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "BestResults",
+          "targetType": "BestResults",
+          "label": null,
+          "multiplicity": "1",
+          "role": "results",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "StartResult",
+          "targetType": "StartResult",
+          "label": "creates",
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "LevelCatalogs",
+          "targetType": "LevelCatalogs",
+          "label": null,
+          "multiplicity": "1",
+          "role": "catalogs",
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "FR-03",
+        "RANK-4"
+      ],
+      "invariant": null,
+      "summary": "Starts a new game of any variant and records the score of the one it replaces."
+    },
+    {
+      "name": "GameClosing",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "application",
+      "port": null,
+      "package": "hexablock_application",
+      "folder": "services",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "sessions",
+          "type": "SessionManager",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "results",
+          "type": "BestResults",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "savedGames",
+          "type": "ISavedGameRepository",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "catalogs",
+          "type": "LevelCatalogs",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "player",
+          "type": "CurrentPlayer",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "clock",
+          "type": "IClock",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "GameClosing",
+          "parameters": [
+            {
+              "name": "sessions",
+              "type": "SessionManager"
+            },
+            {
+              "name": "results",
+              "type": "BestResults"
+            },
+            {
+              "name": "savedGames",
+              "type": "ISavedGameRepository"
+            },
+            {
+              "name": "catalogs",
+              "type": "LevelCatalogs"
+            },
+            {
+              "name": "player",
+              "type": "CurrentPlayer"
+            },
+            {
+              "name": "clock",
+              "type": "IClock"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "close",
+          "parameters": [
+            {
+              "name": "session",
+              "type": "IPlayableSession"
+            }
+          ],
+          "returns": "Future<MoveResult>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "association",
+          "target": "SessionManager",
+          "targetType": "SessionManager",
+          "label": null,
+          "multiplicity": "1",
+          "role": "sessions",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "BestResults",
+          "targetType": "BestResults",
+          "label": null,
+          "multiplicity": "1",
+          "role": "results",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ISavedGameRepository",
+          "targetType": "ISavedGameRepository",
+          "label": null,
+          "multiplicity": "1",
+          "role": "savedGames",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "LevelCatalogs",
+          "targetType": "LevelCatalogs",
+          "label": null,
+          "multiplicity": "1",
+          "role": "catalogs",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "CurrentPlayer",
+          "targetType": "CurrentPlayer",
+          "label": null,
+          "multiplicity": "1",
+          "role": "player",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "IClock",
+          "targetType": "IClock",
+          "label": null,
+          "multiplicity": "1",
+          "role": "clock",
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "FR-06",
+        "FR-08",
+        "LEVEL-1"
+      ],
+      "invariant": null,
+      "summary": "What happens when a game ends: saved state, best result and next level."
+    },
+    {
+      "name": "GameKeeper",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "application",
+      "port": null,
+      "package": "hexablock_application",
+      "folder": "services",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "sessions",
+          "type": "SessionManager",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "savedGames",
+          "type": "ISavedGameRepository",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "GameKeeper",
+          "parameters": [
+            {
+              "name": "sessions",
+              "type": "SessionManager"
+            },
+            {
+              "name": "savedGames",
+              "type": "ISavedGameRepository"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "keep",
+          "parameters": [],
+          "returns": "Future<void>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "association",
+          "target": "SessionManager",
+          "targetType": "SessionManager",
+          "label": null,
+          "multiplicity": "1",
+          "role": "sessions",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ISavedGameRepository",
+          "targetType": "ISavedGameRepository",
+          "label": null,
+          "multiplicity": "1",
+          "role": "savedGames",
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "FR-16",
+        "FR-19"
+      ],
+      "invariant": null,
+      "summary": "Keeps the active game for Continue, saved if its variant can."
+    },
+    {
+      "name": "LevelCatalogs",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "application",
+      "port": null,
+      "package": "hexablock_application",
+      "folder": "services",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "levels",
+          "type": "ILevelRepository",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "LevelCatalogs",
+          "parameters": [
+            {
+              "name": "levels",
+              "type": "ILevelRepository"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "of",
+          "parameters": [
+            {
+              "name": "gameId",
+              "type": "String"
+            }
+          ],
+          "returns": "Future<LevelCatalog>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "association",
+          "target": "ILevelRepository",
+          "targetType": "ILevelRepository",
+          "label": null,
+          "multiplicity": "1",
+          "role": "levels",
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "FR-14",
+        "ADR-0012"
+      ],
+      "invariant": null,
+      "summary": "The levels of a game as the player sees them."
+    },
+    {
+      "name": "GameProgressSync",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "application",
+      "port": null,
+      "package": "hexablock_application",
+      "folder": "services",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "progress",
+          "type": "IProgressRepository",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "gateway",
+          "type": "IProgressGateway",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "GameProgressSync",
+          "parameters": [
+            {
+              "name": "progress",
+              "type": "IProgressRepository"
+            },
+            {
+              "name": "gateway",
+              "type": "IProgressGateway"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "sync",
+          "parameters": [
+            {
+              "name": "module",
+              "type": "IVariantModule"
+            },
+            {
+              "name": "account",
+              "type": "ProgressOwner"
+            },
+            {
+              "name": "session",
+              "type": "AuthSession"
+            }
+          ],
+          "returns": "Future<GameSyncOutcome>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "association",
+          "target": "IProgressRepository",
+          "targetType": "IProgressRepository",
+          "label": null,
+          "multiplicity": "1",
+          "role": "progress",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "IProgressGateway",
+          "targetType": "IProgressGateway",
+          "label": null,
+          "multiplicity": "1",
+          "role": "gateway",
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "ADR-0009"
+      ],
+      "invariant": null,
+      "summary": "Synchronizes the progress of one game of an account."
+    },
+    {
+      "name": "GuestProgressMigration",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "application",
+      "port": null,
+      "package": "hexablock_application",
+      "folder": "services",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "progress",
+          "type": "IProgressRepository",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "registry",
+          "type": "VariantRegistry",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "GuestProgressMigration",
+          "parameters": [
+            {
+              "name": "progress",
+              "type": "IProgressRepository"
+            },
+            {
+              "name": "registry",
+              "type": "VariantRegistry"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "migrateTo",
+          "parameters": [
+            {
+              "name": "account",
+              "type": "ProgressOwner"
+            }
+          ],
+          "returns": "Future<void>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "association",
+          "target": "IProgressRepository",
+          "targetType": "IProgressRepository",
+          "label": null,
+          "multiplicity": "1",
+          "role": "progress",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "VariantRegistry",
+          "targetType": "VariantRegistry",
+          "label": null,
+          "multiplicity": "1",
+          "role": "registry",
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "ADR-0009"
+      ],
+      "invariant": null,
+      "summary": "Moves the progress of the guest into the account that signs in."
+    },
+    {
+      "name": "LevelDownloader",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "application",
+      "port": null,
+      "package": "hexablock_application",
+      "folder": "services",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "levels",
+          "type": "ILevelRepository",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "gateway",
+          "type": "ILevelGateway",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "registry",
+          "type": "VariantRegistry",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "LevelDownloader",
+          "parameters": [
+            {
+              "name": "levels",
+              "type": "ILevelRepository"
+            },
+            {
+              "name": "gateway",
+              "type": "ILevelGateway"
+            },
+            {
+              "name": "registry",
+              "type": "VariantRegistry"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "download",
+          "parameters": [],
+          "returns": "Future<void>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "association",
+          "target": "ILevelRepository",
+          "targetType": "ILevelRepository",
+          "label": null,
+          "multiplicity": "1",
+          "role": "levels",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ILevelGateway",
+          "targetType": "ILevelGateway",
+          "label": null,
+          "multiplicity": "1",
+          "role": "gateway",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "VariantRegistry",
+          "targetType": "VariantRegistry",
+          "label": null,
+          "multiplicity": "1",
+          "role": "registry",
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "ADR-0009"
+      ],
+      "invariant": null,
+      "summary": "Downloads the levels published since the last download."
+    },
+    {
       "name": "IConnectivity",
       "kind": "interface",
       "stereotypes": [
@@ -16564,7 +17906,7 @@
           "kind": "query"
         },
         {
-          "name": "save",
+          "name": "saveWhen",
           "parameters": [
             {
               "name": "owner",
@@ -16573,9 +17915,13 @@
             {
               "name": "record",
               "type": "ProgressRecord"
+            },
+            {
+              "name": "replaces",
+              "type": "bool Function(ProgressRecord)"
             }
           ],
-          "returns": "Future<void>",
+          "returns": "Future<bool>",
           "visibility": "public",
           "static": false,
           "abstract": true,
@@ -16664,7 +18010,7 @@
         "NFR-02"
       ],
       "invariant": null,
-      "summary": "Local store of the best result per owner, game and level (ADR-0009 §1): the owner is the account or the guest, so accounts sharing a device never mix. save marks the game pending sync for that owner; clearPending removes the mark; replaceAll stores the reconciled progress of a game; discardAll empties the guest's results of a game once they moved to an account. bestOf answers only where hasBest."
+      "summary": "Local store of the best result per owner, game and level (ADR-0009 §1): the owner is the account or the guest, so accounts sharing a device never mix. saveWhen marks the game pending sync for that owner; clearPending removes the mark; replaceAll stores the reconciled progress of a game; discardAll empties the guest's results of a game once they moved to an account. bestOf answers only where hasBest."
     },
     {
       "name": "ILevelRepository",
@@ -17077,7 +18423,7 @@
           "abstract": true,
           "kind": "command",
           "exceptions": [
-            "RemoteError"
+            "ProgressRejected"
           ]
         }
       ],
@@ -17468,6 +18814,24 @@
           "static": false,
           "abstract": true,
           "kind": "query"
+        },
+        {
+          "name": "rowsFilledBy",
+          "parameters": [
+            {
+              "name": "state",
+              "type": "TState"
+            },
+            {
+              "name": "cells",
+              "type": "List<List<int>>"
+            }
+          ],
+          "returns": "List<List<List<int>>>",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -17672,6 +19036,20 @@
           "static": false,
           "abstract": true,
           "kind": "query"
+        },
+        {
+          "name": "headlineOf",
+          "parameters": [
+            {
+              "name": "records",
+              "type": "List<GameResult>"
+            }
+          ],
+          "returns": "int",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -17756,6 +19134,20 @@
           "static": false,
           "abstract": false,
           "kind": "query"
+        },
+        {
+          "name": "has",
+          "parameters": [
+            {
+              "name": "gameId",
+              "type": "String"
+            }
+          ],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -17794,91 +19186,9 @@
       "attributes": [],
       "operations": [
         {
-          "name": "gameId",
-          "parameters": [],
-          "returns": "String",
-          "visibility": "public",
-          "static": false,
-          "abstract": true,
-          "kind": "query"
-        },
-        {
-          "name": "levelId",
-          "parameters": [],
-          "returns": "String",
-          "visibility": "public",
-          "static": false,
-          "abstract": true,
-          "kind": "query"
-        },
-        {
           "name": "view",
           "parameters": [],
           "returns": "SessionView",
-          "visibility": "public",
-          "static": false,
-          "abstract": true,
-          "kind": "query"
-        },
-        {
-          "name": "isOver",
-          "parameters": [],
-          "returns": "bool",
-          "visibility": "public",
-          "static": false,
-          "abstract": true,
-          "kind": "query"
-        },
-        {
-          "name": "hasMoves",
-          "parameters": [],
-          "returns": "bool",
-          "visibility": "public",
-          "static": false,
-          "abstract": true,
-          "kind": "query"
-        },
-        {
-          "name": "canBeSaved",
-          "parameters": [],
-          "returns": "bool",
-          "visibility": "public",
-          "static": false,
-          "abstract": true,
-          "kind": "query"
-        },
-        {
-          "name": "earnsResult",
-          "parameters": [],
-          "returns": "bool",
-          "visibility": "public",
-          "static": false,
-          "abstract": true,
-          "kind": "query"
-        },
-        {
-          "name": "resultAt",
-          "parameters": [
-            {
-              "name": "at",
-              "type": "DateTime"
-            }
-          ],
-          "returns": "GameResult",
-          "visibility": "public",
-          "static": false,
-          "abstract": true,
-          "kind": "query"
-        },
-        {
-          "name": "beats",
-          "parameters": [
-            {
-              "name": "best",
-              "type": "GameResult"
-            }
-          ],
-          "returns": "bool",
           "visibility": "public",
           "static": false,
           "abstract": true,
@@ -17949,15 +19259,6 @@
           "kind": "command"
         },
         {
-          "name": "save",
-          "parameters": [],
-          "returns": "SavedGame",
-          "visibility": "public",
-          "static": false,
-          "abstract": true,
-          "kind": "query"
-        },
-        {
           "name": "addListener",
           "parameters": [
             {
@@ -17970,10 +19271,43 @@
           "static": false,
           "abstract": true,
           "kind": "command"
+        },
+        {
+          "name": "rowsFilledBy",
+          "parameters": [
+            {
+              "name": "cells",
+              "type": "List<List<int>>"
+            }
+          ],
+          "returns": "List<List<List<int>>>",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
         }
       ],
       "literals": [],
-      "relations": [],
+      "relations": [
+        {
+          "type": "generalization",
+          "target": "ISavableSession",
+          "targetType": "ISavableSession",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        },
+        {
+          "type": "generalization",
+          "target": "IScoredSession",
+          "targetType": "IScoredSession",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        }
+      ],
       "patterns": [
         {
           "pattern": "Adapter",
@@ -17989,6 +19323,210 @@
       ],
       "invariant": null,
       "summary": "A running game seen without its types (Adapter: target): it takes neutral intents and gives a neutral view. The use cases tell it what to do and never take its parts: earnsResult, resultAt and beats delegate to its progress model (with the time of the timer, when it has one), undo and redo to its capabilities, hasMoves says whether the player made a move since it opened, undone or not, and canBeSaved whether save can be called (only when its variant saves games). levelId is empty for an endless game."
+    },
+    {
+      "name": "IScoredSession",
+      "kind": "interface",
+      "stereotypes": [
+        "interface"
+      ],
+      "layer": "application",
+      "port": "output",
+      "package": "hexablock_application",
+      "folder": "variants",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "earnsResult",
+          "parameters": [],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        },
+        {
+          "name": "resultAt",
+          "parameters": [
+            {
+              "name": "at",
+              "type": "DateTime"
+            }
+          ],
+          "returns": "GameResult",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        },
+        {
+          "name": "beats",
+          "parameters": [
+            {
+              "name": "best",
+              "type": "GameResult"
+            }
+          ],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        },
+        {
+          "name": "end",
+          "parameters": [],
+          "returns": "GameEnd",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "generalization",
+          "target": "ISessionIdentity",
+          "targetType": "ISessionIdentity",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "C-20",
+        "C-21",
+        "C-22",
+        "FR-03",
+        "FR-16"
+      ],
+      "invariant": null,
+      "summary": "A part of a running game for the callers that need only it."
+    },
+    {
+      "name": "ISavableSession",
+      "kind": "interface",
+      "stereotypes": [
+        "interface"
+      ],
+      "layer": "application",
+      "port": "output",
+      "package": "hexablock_application",
+      "folder": "variants",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "isOver",
+          "parameters": [],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        },
+        {
+          "name": "hasMoves",
+          "parameters": [],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        },
+        {
+          "name": "canBeSaved",
+          "parameters": [],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        },
+        {
+          "name": "save",
+          "parameters": [],
+          "returns": "SavedGame",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "generalization",
+          "target": "ISessionIdentity",
+          "targetType": "ISessionIdentity",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "C-20",
+        "C-21",
+        "C-22",
+        "FR-03",
+        "FR-16"
+      ],
+      "invariant": null,
+      "summary": "A part of a running game for the callers that need only it."
+    },
+    {
+      "name": "ISessionIdentity",
+      "kind": "interface",
+      "stereotypes": [
+        "interface"
+      ],
+      "layer": "application",
+      "port": "output",
+      "package": "hexablock_application",
+      "folder": "variants",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "gameId",
+          "parameters": [],
+          "returns": "String",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        },
+        {
+          "name": "levelId",
+          "parameters": [],
+          "returns": "String",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [],
+      "patterns": [],
+      "traces": [
+        "C-20",
+        "C-21",
+        "C-22",
+        "FR-03",
+        "FR-16"
+      ],
+      "invariant": null,
+      "summary": "A part of a running game for the callers that need only it."
     },
     {
       "name": "GameSession",
@@ -18308,6 +19846,29 @@
           "parameters": [],
           "returns": "GameOutcome",
           "visibility": "private",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "rowsFilledBy",
+          "parameters": [
+            {
+              "name": "cells",
+              "type": "List<List<int>>"
+            }
+          ],
+          "returns": "List<List<List<int>>>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "end",
+          "parameters": [],
+          "returns": "GameEnd",
+          "visibility": "public",
           "static": false,
           "abstract": false,
           "kind": "query"
@@ -19499,8 +21060,8 @@
           "static": false
         },
         {
-          "name": "best",
-          "type": "Map<String, int>",
+          "name": "headline",
+          "type": "int",
           "visibility": "private",
           "static": false
         },
@@ -19548,8 +21109,8 @@
               "type": "bool"
             },
             {
-              "name": "best",
-              "type": "Map<String, int>"
+              "name": "headline",
+              "type": "int"
             },
             {
               "name": "hasSavedGame",
@@ -19616,9 +21177,9 @@
           "kind": "query"
         },
         {
-          "name": "best",
+          "name": "headline",
           "parameters": [],
-          "returns": "Map<String, int>",
+          "returns": "int",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -21175,6 +22736,118 @@
       "summary": "What the last sync achieved, for the indicator of ADR-0009 §1: everything synced, results still pending, or no network."
     },
     {
+      "name": "GameSyncOutcome",
+      "kind": "enum",
+      "stereotypes": [],
+      "layer": "application",
+      "port": null,
+      "package": "hexablock_application",
+      "folder": "services",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [],
+      "literals": [
+        "synced",
+        "pending",
+        "offline",
+        "unauthorized"
+      ],
+      "relations": [],
+      "patterns": [],
+      "traces": [
+        "FR-15",
+        "FR-12"
+      ],
+      "invariant": null,
+      "summary": "How the synchronization of one game ended."
+    },
+    {
+      "name": "EffectKind",
+      "kind": "enum",
+      "stereotypes": [],
+      "layer": "application",
+      "port": null,
+      "package": "hexablock_application",
+      "folder": "session",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "id",
+          "type": "String",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "id",
+          "parameters": [],
+          "returns": "String",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [
+        "moveApplied",
+        "moveRejected",
+        "stateRestored",
+        "gameWon",
+        "gameLost",
+        "linesCleared",
+        "tilesSlid",
+        "targetReached",
+        "stackTransferred"
+      ],
+      "relations": [
+        {
+          "type": "association",
+          "target": "LinesCleared",
+          "targetType": "LinesCleared",
+          "label": "uses",
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "TilesSlid",
+          "targetType": "TilesSlid",
+          "label": "uses",
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "TargetReached",
+          "targetType": "TargetReached",
+          "label": "uses",
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "StackTransferred",
+          "targetType": "StackTransferred",
+          "label": "uses",
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "FR-07"
+      ],
+      "invariant": null,
+      "summary": "The names of the effects a session reports."
+    },
+    {
       "name": "LevelDto",
       "kind": "class",
       "stereotypes": [
@@ -21722,12 +23395,6 @@
           "type": "ProgressRowMapper",
           "visibility": "private",
           "static": false
-        },
-        {
-          "name": "variants",
-          "type": "VariantRegistry",
-          "visibility": "private",
-          "static": false
         }
       ],
       "operations": [
@@ -21741,10 +23408,6 @@
             {
               "name": "mapper",
               "type": "ProgressRowMapper"
-            },
-            {
-              "name": "variants",
-              "type": "VariantRegistry"
             }
           ],
           "returns": null,
@@ -21816,7 +23479,7 @@
           "kind": "query"
         },
         {
-          "name": "save",
+          "name": "saveWhen",
           "parameters": [
             {
               "name": "owner",
@@ -21825,9 +23488,13 @@
             {
               "name": "record",
               "type": "ProgressRecord"
+            },
+            {
+              "name": "replaces",
+              "type": "bool Function(ProgressRecord)"
             }
           ],
-          "returns": "Future<void>",
+          "returns": "Future<bool>",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -21934,15 +23601,6 @@
           "multiplicity": "1",
           "role": "database",
           "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "VariantRegistry",
-          "targetType": "VariantRegistry",
-          "label": null,
-          "multiplicity": "1",
-          "role": "variants",
-          "bindings": null
         }
       ],
       "patterns": [
@@ -21957,7 +23615,7 @@
         "ADR-0007"
       ],
       "invariant": null,
-      "summary": "Progress per owner, game and level, and the pending-sync marks, in the drift database (SQLite, ADR-0007, ADR-0009 §1). Adapter of AppDatabase to IProgressRepository. save never worsens a stored best: it asks the variant's module in the registry, whose order is the engine's progress model (RANK-1)."
+      "summary": "Progress per owner, game and level, and the pending-sync marks, in the drift database (SQLite, ADR-0007, ADR-0009 §1). Adapter of AppDatabase to IProgressRepository. saveWhen reads, asks its caller whether the new result replaces the stored one and writes, in one transaction."
     },
     {
       "name": "DriftSavedGameRepository",
@@ -22870,7 +24528,7 @@
           "abstract": false,
           "kind": "command",
           "exceptions": [
-            "RemoteError"
+            "ProgressRejected"
           ]
         }
       ],
@@ -24098,6 +25756,12 @@
           "type": "bool",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "previewRows",
+          "type": "IPreviewRowsUseCase",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -24131,6 +25795,10 @@
             {
               "name": "canApplyMove",
               "type": "ICanApplyMoveUseCase"
+            },
+            {
+              "name": "previewRows",
+              "type": "IPreviewRowsUseCase"
             },
             {
               "name": "undoMove",
@@ -24417,6 +26085,20 @@
           "static": false,
           "abstract": false,
           "kind": "command"
+        },
+        {
+          "name": "rowsFilledBy",
+          "parameters": [
+            {
+              "name": "cells",
+              "type": "List<List<int>>"
+            }
+          ],
+          "returns": "List<List<List<int>>>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -24546,6 +26228,15 @@
           "multiplicity": "1",
           "role": "sync",
           "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "IPreviewRowsUseCase",
+          "targetType": "IPreviewRowsUseCase",
+          "label": null,
+          "multiplicity": "1",
+          "role": "previewRows",
+          "bindings": null
         }
       ],
       "patterns": [
@@ -24671,6 +26362,18 @@
           "type": "int",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "isStale",
+          "type": "bool",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "loadedAt",
+          "type": "DateTime",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -24680,6 +26383,10 @@
             {
               "name": "getLeaderboard",
               "type": "IGetLeaderboardUseCase"
+            },
+            {
+              "name": "gameId",
+              "type": "String"
             },
             {
               "name": "listLevels",
@@ -24888,6 +26595,33 @@
               "type": "bool"
             }
           ],
+          "returns": "Future<void>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "isStale",
+          "parameters": [],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "loadedAt",
+          "parameters": [],
+          "returns": "DateTime",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "refreshIfOutdated",
+          "parameters": [],
           "returns": "Future<void>",
           "visibility": "public",
           "static": false,
@@ -25863,6 +27597,18 @@
           "type": "IStateCodec<LinesState>",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "scoring",
+          "type": "IScoringPolicy<LinesState>",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "clearRule",
+          "type": "ILineClearRule<TileColor>",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -25884,6 +27630,14 @@
             {
               "name": "radius",
               "type": "int"
+            },
+            {
+              "name": "scoring",
+              "type": "IScoringPolicy<LinesState>"
+            },
+            {
+              "name": "clearRule",
+              "type": "ILineClearRule<TileColor>"
             },
             {
               "name": "presenter",
@@ -26012,6 +27766,20 @@
           "static": false,
           "abstract": false,
           "kind": "query"
+        },
+        {
+          "name": "headlineOf",
+          "parameters": [
+            {
+              "name": "records",
+              "type": "List<GameResult>"
+            }
+          ],
+          "returns": "int",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -26060,6 +27828,24 @@
           "multiplicity": "1",
           "role": "codec",
           "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "IScoringPolicy",
+          "targetType": "IScoringPolicy<LinesState>",
+          "label": null,
+          "multiplicity": "1",
+          "role": "scoring",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ILineClearRule",
+          "targetType": "ILineClearRule<TileColor>",
+          "label": null,
+          "multiplicity": "1",
+          "role": "clearRule",
+          "bindings": null
         }
       ],
       "patterns": [],
@@ -26087,6 +27873,12 @@
           "type": "ITopology",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "clearRule",
+          "type": "ILineClearRule<TileColor>",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -26096,6 +27888,10 @@
             {
               "name": "topology",
               "type": "ITopology"
+            },
+            {
+              "name": "clearRule",
+              "type": "ILineClearRule<TileColor>"
             }
           ],
           "returns": null,
@@ -26171,6 +27967,24 @@
           "static": false,
           "abstract": false,
           "kind": "query"
+        },
+        {
+          "name": "rowsFilledBy",
+          "parameters": [
+            {
+              "name": "state",
+              "type": "LinesState"
+            },
+            {
+              "name": "cells",
+              "type": "List<List<int>>"
+            }
+          ],
+          "returns": "List<List<List<int>>>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -26213,6 +28027,15 @@
           "target": "HudFigure",
           "targetType": "HudFigure",
           "label": "uses"
+        },
+        {
+          "type": "association",
+          "target": "ILineClearRule",
+          "targetType": "ILineClearRule<TileColor>",
+          "label": null,
+          "multiplicity": "1",
+          "role": "clearRule",
+          "bindings": null
         }
       ],
       "patterns": [
@@ -26636,6 +28459,38 @@
           "static": false,
           "abstract": false,
           "kind": "query"
+        },
+        {
+          "name": "headlineOf",
+          "parameters": [
+            {
+              "name": "records",
+              "type": "List<GameResult>"
+            }
+          ],
+          "returns": "int",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "sessionCodec",
+          "parameters": [
+            {
+              "name": "mapper",
+              "type": "FitStateMapper"
+            },
+            {
+              "name": "capabilities",
+              "type": "CapabilitySet"
+            }
+          ],
+          "returns": "FitSessionCodec",
+          "visibility": "private",
+          "static": true,
+          "abstract": false,
+          "kind": "command"
         }
       ],
       "literals": [],
@@ -26886,8 +28741,14 @@
           "static": false
         },
         {
-          "name": "factory",
-          "type": "HexaFitFactory",
+          "name": "history",
+          "type": "RedoableSnapshotHistory<FitState, FitSnapshot>",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "stopwatch",
+          "type": "GameStopwatch<FitState>",
           "visibility": "private",
           "static": false
         }
@@ -26901,8 +28762,12 @@
               "type": "FitStateMapper"
             },
             {
-              "name": "factory",
-              "type": "HexaFitFactory"
+              "name": "history",
+              "type": "RedoableSnapshotHistory<FitState, FitSnapshot>"
+            },
+            {
+              "name": "stopwatch",
+              "type": "GameStopwatch<FitState>"
             }
           ],
           "returns": null,
@@ -26970,11 +28835,20 @@
         },
         {
           "type": "association",
-          "target": "HexaFitFactory",
-          "targetType": "HexaFitFactory",
+          "target": "RedoableSnapshotHistory",
+          "targetType": "RedoableSnapshotHistory<FitState, FitSnapshot>",
           "label": null,
           "multiplicity": "1",
-          "role": "factory",
+          "role": "history",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "GameStopwatch",
+          "targetType": "GameStopwatch<FitState>",
+          "label": null,
+          "multiplicity": "1",
+          "role": "stopwatch",
           "bindings": null
         }
       ],
@@ -27103,6 +28977,24 @@
             }
           ],
           "returns": "Notice",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "rowsFilledBy",
+          "parameters": [
+            {
+              "name": "state",
+              "type": "FitState"
+            },
+            {
+              "name": "cells",
+              "type": "List<List<int>>"
+            }
+          ],
+          "returns": "List<List<List<int>>>",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -27253,6 +29145,34 @@
           "static": false,
           "abstract": false,
           "kind": "query"
+        },
+        {
+          "name": "topologyIn",
+          "parameters": [
+            {
+              "name": "dto",
+              "type": "LevelDto"
+            }
+          ],
+          "returns": "ITopology",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "levelIn",
+          "parameters": [
+            {
+              "name": "dto",
+              "type": "LevelDto"
+            }
+          ],
+          "returns": "FitLevel",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -27339,6 +29259,18 @@
           "type": "LevelMapper",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "scoring",
+          "type": "IScoringPolicy<SortState>",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "cascade",
+          "type": "ICascadeRule",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -27352,6 +29284,14 @@
             {
               "name": "random",
               "type": "IRandomSource"
+            },
+            {
+              "name": "scoring",
+              "type": "IScoringPolicy<SortState>"
+            },
+            {
+              "name": "cascade",
+              "type": "ICascadeRule"
             },
             {
               "name": "presenter",
@@ -27480,6 +29420,20 @@
           "static": false,
           "abstract": false,
           "kind": "query"
+        },
+        {
+          "name": "headlineOf",
+          "parameters": [
+            {
+              "name": "records",
+              "type": "List<GameResult>"
+            }
+          ],
+          "returns": "int",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -27545,6 +29499,24 @@
           "label": null,
           "multiplicity": "1",
           "role": "levels",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "IScoringPolicy",
+          "targetType": "IScoringPolicy<SortState>",
+          "label": null,
+          "multiplicity": "1",
+          "role": "scoring",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ICascadeRule",
+          "targetType": "ICascadeRule",
+          "label": null,
+          "multiplicity": "1",
+          "role": "cascade",
           "bindings": null
         }
       ],
@@ -27950,6 +29922,24 @@
           "static": false,
           "abstract": false,
           "kind": "query"
+        },
+        {
+          "name": "rowsFilledBy",
+          "parameters": [
+            {
+              "name": "state",
+              "type": "SortState"
+            },
+            {
+              "name": "cells",
+              "type": "List<List<int>>"
+            }
+          ],
+          "returns": "List<List<List<int>>>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -28183,6 +30173,18 @@
           "type": "int",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "scoring",
+          "type": "IScoringPolicy<MergeState>",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "slideRule",
+          "type": "ISlideMergeRule<NumberTile>",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -28200,6 +30202,14 @@
             {
               "name": "radius",
               "type": "int"
+            },
+            {
+              "name": "scoring",
+              "type": "IScoringPolicy<MergeState>"
+            },
+            {
+              "name": "slideRule",
+              "type": "ISlideMergeRule<NumberTile>"
             },
             {
               "name": "presenter",
@@ -28332,6 +30342,20 @@
           "static": false,
           "abstract": false,
           "kind": "query"
+        },
+        {
+          "name": "headlineOf",
+          "parameters": [
+            {
+              "name": "records",
+              "type": "List<GameResult>"
+            }
+          ],
+          "returns": "int",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -28379,6 +30403,24 @@
           "label": null,
           "multiplicity": "1",
           "role": "codec",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "IScoringPolicy",
+          "targetType": "IScoringPolicy<MergeState>",
+          "label": null,
+          "multiplicity": "1",
+          "role": "scoring",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ISlideMergeRule",
+          "targetType": "ISlideMergeRule<NumberTile>",
+          "label": null,
+          "multiplicity": "1",
+          "role": "slideRule",
           "bindings": null
         }
       ],
@@ -28475,6 +30517,24 @@
             }
           ],
           "returns": "Notice",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "rowsFilledBy",
+          "parameters": [
+            {
+              "name": "state",
+              "type": "MergeState"
+            },
+            {
+              "name": "cells",
+              "type": "List<List<int>>"
+            }
+          ],
+          "returns": "List<List<List<int>>>",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -28768,12 +30828,6 @@
           "static": false
         },
         {
-          "name": "framesRows",
-          "type": "bool",
-          "visibility": "private",
-          "static": false
-        },
-        {
           "name": "syncLook",
           "type": "SyncLook Function()",
           "visibility": "private",
@@ -28853,10 +30907,6 @@
             {
               "name": "best",
               "type": "int"
-            },
-            {
-              "name": "framesRows",
-              "type": "bool"
             },
             {
               "name": "syncLook",
@@ -29142,18 +31192,6 @@
       "typeParameters": [],
       "attributes": [
         {
-          "name": "howTo",
-          "type": "Map<String, HowToPlay>",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "timedGameIds",
-          "type": "Set<String>",
-          "visibility": "private",
-          "static": false
-        },
-        {
           "name": "settings",
           "type": "SettingsViewModel",
           "visibility": "private",
@@ -29202,32 +31240,8 @@
           "static": false
         },
         {
-          "name": "levelSelects",
-          "type": "Map<String, LevelSelectLook>",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "rowGameIds",
-          "type": "Set<String>",
-          "visibility": "private",
-          "static": false
-        },
-        {
           "name": "renderers",
           "type": "Map<String, IBoardRenderer>",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "entryBoards",
-          "type": "Map<String, BoardView>",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "miniatures",
-          "type": "Map<String, IGameMiniature>",
           "visibility": "private",
           "static": false
         },
@@ -29238,20 +31252,14 @@
           "static": false
         },
         {
-          "name": "defeats",
-          "type": "Map<String, DefeatWords>",
-          "visibility": "private",
-          "static": false
-        },
-        {
           "name": "sounds",
           "type": "GameSounds",
           "visibility": "private",
           "static": false
         },
         {
-          "name": "previews",
-          "type": "Map<String, BoardView>",
+          "name": "variants",
+          "type": "Map<String, VariantPresentation>",
           "visibility": "private",
           "static": false
         }
@@ -29301,40 +31309,12 @@
               "type": "Map<String, IBoardRenderer>"
             },
             {
-              "name": "previews",
-              "type": "Map<String, BoardView>"
-            },
-            {
-              "name": "entryBoards",
-              "type": "Map<String, BoardView>"
-            },
-            {
-              "name": "miniatures",
-              "type": "Map<String, IGameMiniature>"
-            },
-            {
-              "name": "defeats",
-              "type": "Map<String, DefeatWords>"
+              "name": "variants",
+              "type": "Map<String, VariantPresentation>"
             },
             {
               "name": "showsSplash",
               "type": "bool"
-            },
-            {
-              "name": "levelSelects",
-              "type": "Map<String, LevelSelectLook>"
-            },
-            {
-              "name": "howTo",
-              "type": "Map<String, HowToPlay>"
-            },
-            {
-              "name": "timedGameIds",
-              "type": "Set<String>"
-            },
-            {
-              "name": "rowGameIds",
-              "type": "Set<String>"
             }
           ],
           "returns": null,
@@ -29497,15 +31477,6 @@
         },
         {
           "type": "association",
-          "target": "IGameMiniature",
-          "targetType": "IGameMiniature",
-          "label": null,
-          "multiplicity": "*",
-          "role": "miniatures",
-          "bindings": null
-        },
-        {
-          "type": "association",
           "target": "GameEntryScreen",
           "targetType": "GameEntryScreen",
           "label": "opens",
@@ -29530,6 +31501,15 @@
           "multiplicity": "*",
           "role": "renderers",
           "bindings": null
+        },
+        {
+          "type": "aggregation",
+          "target": "VariantPresentation",
+          "targetType": "VariantPresentation",
+          "label": null,
+          "multiplicity": "*",
+          "role": "variants",
+          "bindings": null
         }
       ],
       "patterns": [
@@ -29546,6 +31526,241 @@
       ],
       "invariant": null,
       "summary": "The root widget and the navigation between screens: it opens each screen with the view model the composition root wired and the callbacks that lead to the next one, so no screen knows another. Observer of SettingsViewModel: a new language or theme applies to every screen at once (FR-10, FR-18)."
+    },
+    {
+      "name": "VariantPresentation",
+      "kind": "class",
+      "stereotypes": [
+        "DTO"
+      ],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "variants",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "howTo",
+          "type": "HowToPlay",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "preview",
+          "type": "BoardView",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "miniature",
+          "type": "IGameMiniature",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "soundRuns",
+          "type": "List<String>",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "tileLook",
+          "type": "ITileLook",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "entryBoard",
+          "type": "BoardView",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "defeat",
+          "type": "DefeatWords",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "levelSelect",
+          "type": "LevelSelectLook",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "timed",
+          "type": "bool",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "VariantPresentation",
+          "parameters": [
+            {
+              "name": "howTo",
+              "type": "HowToPlay"
+            },
+            {
+              "name": "preview",
+              "type": "BoardView"
+            },
+            {
+              "name": "miniature",
+              "type": "IGameMiniature"
+            },
+            {
+              "name": "soundRuns",
+              "type": "List<String>"
+            },
+            {
+              "name": "tileLook",
+              "type": "ITileLook"
+            },
+            {
+              "name": "entryBoard",
+              "type": "BoardView"
+            },
+            {
+              "name": "defeat",
+              "type": "DefeatWords"
+            },
+            {
+              "name": "levelSelect",
+              "type": "LevelSelectLook"
+            },
+            {
+              "name": "timed",
+              "type": "bool"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "howTo",
+          "parameters": [],
+          "returns": "HowToPlay",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "preview",
+          "parameters": [],
+          "returns": "BoardView",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "miniature",
+          "parameters": [],
+          "returns": "IGameMiniature",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "soundRuns",
+          "parameters": [],
+          "returns": "List<String>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "tileLook",
+          "parameters": [],
+          "returns": "ITileLook",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "entryBoard",
+          "parameters": [],
+          "returns": "BoardView",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "defeat",
+          "parameters": [],
+          "returns": "DefeatWords",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "levelSelect",
+          "parameters": [],
+          "returns": "LevelSelectLook",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "timed",
+          "parameters": [],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "association",
+          "target": "IGameMiniature",
+          "targetType": "IGameMiniature",
+          "label": null,
+          "multiplicity": "1",
+          "role": "miniature",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ITileLook",
+          "targetType": "ITileLook",
+          "label": null,
+          "multiplicity": "1",
+          "role": "tileLook",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "BoardView",
+          "targetType": "BoardView",
+          "label": null,
+          "multiplicity": "1",
+          "role": "preview",
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "NFR-01",
+        "C-12"
+      ],
+      "invariant": null,
+      "summary": "Everything the screens need to show one variant; a new variant adds one."
     },
     {
       "name": "HomeScreen",
@@ -30091,6 +32306,18 @@
           "type": "Set<String>",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "isSignedIn",
+          "type": "bool Function()",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "onOpenAccount",
+          "type": "Future<void> Function()",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -30120,6 +32347,14 @@
             {
               "name": "initialGameId",
               "type": "String"
+            },
+            {
+              "name": "isSignedIn",
+              "type": "bool Function()"
+            },
+            {
+              "name": "onOpenAccount",
+              "type": "Future<void> Function()"
             }
           ],
           "returns": null,
@@ -33165,6 +35400,15 @@
           "static": false,
           "abstract": false,
           "kind": "query"
+        },
+        {
+          "name": "soundRuns",
+          "parameters": [],
+          "returns": "Map<String, List<String>>",
+          "visibility": "public",
+          "static": true,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -33375,38 +35619,20 @@
         },
         {
           "type": "association",
-          "target": "StackTileLook",
-          "targetType": "StackTileLook",
-          "label": "creates",
-          "multiplicity": "1",
-          "role": null,
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "NumberTileLook",
-          "targetType": "NumberTileLook",
-          "label": "creates",
-          "multiplicity": "1",
-          "role": null,
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "OutlineTileLook",
-          "targetType": "OutlineTileLook",
-          "label": "creates",
-          "multiplicity": "1",
-          "role": null,
-          "bindings": null
-        },
-        {
-          "type": "association",
           "target": "SyncAnnouncer",
           "targetType": "SyncAnnouncer",
           "label": null,
           "multiplicity": "1",
           "role": "syncs",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "VariantPresentation",
+          "targetType": "VariantPresentation",
+          "label": "uses",
+          "multiplicity": null,
+          "role": null,
           "bindings": null
         }
       ],
@@ -33503,6 +35729,7 @@
         "validation",
         "notFound",
         "conflict",
+        "tooManyRequests",
         "server"
       ],
       "relations": [],
@@ -33615,6 +35842,15 @@
           "static": false,
           "abstract": false,
           "kind": "query"
+        },
+        {
+          "name": "isUnreachable",
+          "parameters": [],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -33628,6 +35864,63 @@
       ],
       "invariant": null,
       "summary": "Application error raised by remote gateways when an API call returns an FR-25 error envelope or fails at the transport layer."
+    },
+    {
+      "name": "ProgressRejected",
+      "kind": "class",
+      "stereotypes": [
+        "Error"
+      ],
+      "layer": "application",
+      "port": null,
+      "package": "hexablock_application",
+      "folder": "session",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "levelIds",
+          "type": "Set<String>",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "ProgressRejected",
+          "parameters": [
+            {
+              "name": "levelIds",
+              "type": "Set<String>"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "levelIds",
+          "parameters": [],
+          "returns": "Set<String>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [],
+      "patterns": [],
+      "traces": [
+        "FR-11",
+        "FR-15",
+        "FR-25",
+        "ADR-0009"
+      ],
+      "invariant": null,
+      "summary": "The server refused these entries of an upload for good."
     },
     {
       "name": "HttpTransportFailure",
@@ -38035,7 +40328,7 @@
     },
     {
       "name": "ApplicationGraph",
-      "fields": "({IApplyMoveUseCase applyMove, ICanApplyMoveUseCase canApplyMove, IConnectivity connectivity, IContinueGameUseCase continueGame, AppDatabase database, IGetAccountUseCase getAccount, IGetLeaderboardUseCase getLeaderboard, ILeaveGameUseCase leaveGame, ILevelRepository levels, IListGamesUseCase listGames, IListLevelsUseCase listLevels, IPauseGameUseCase pauseGame, IPlayNextLevelUseCase playNextLevel, CurrentPlayer player, IProgressRepository progress, IRedoMoveUseCase redoMove, IRegisterUseCase register, IResumeGameUseCase resumeGame, IRetryGameUseCase retryGame, ISavedGameRepository savedGames, SessionManager sessionManager, ISessionStore sessions, ISignInUseCase signIn, ISignOutUseCase signOut, IStartGameUseCase startGame, ISyncWithServerUseCase syncWithServer, IUndoMoveUseCase undoMove, VariantRegistry variants})",
+      "fields": "({IApplyMoveUseCase applyMove, ICanApplyMoveUseCase canApplyMove, IConnectivity connectivity, IContinueGameUseCase continueGame, AppDatabase database, IGetAccountUseCase getAccount, IGetLeaderboardUseCase getLeaderboard, ILeaveGameUseCase leaveGame, ILevelRepository levels, IListGamesUseCase listGames, IListLevelsUseCase listLevels, IPauseGameUseCase pauseGame, IPlayNextLevelUseCase playNextLevel, CurrentPlayer player, IPreviewRowsUseCase previewRows, IProgressRepository progress, IRedoMoveUseCase redoMove, IRegisterUseCase register, IResumeGameUseCase resumeGame, IRetryGameUseCase retryGame, ISavedGameRepository savedGames, SessionManager sessionManager, ISessionStore sessions, ISignInUseCase signIn, ISignOutUseCase signOut, IStartGameUseCase startGame, ISyncWithServerUseCase syncWithServer, IUndoMoveUseCase undoMove, VariantRegistry variants})",
       "layer": "frameworks",
       "package": "app",
       "folder": "lib",
@@ -38124,6 +40417,19 @@
       "summary": "A recorded tile: its image and where that image goes around the anchor.",
       "traces": [
         "NFR-07"
+      ]
+    },
+    {
+      "name": "LeaderboardSnapshot",
+      "fields": "({List<LeaderboardEntry> entries, DateTime loadedAt, bool isStale})",
+      "layer": "application",
+      "package": "hexablock_application",
+      "folder": "session",
+      "scope": "generic",
+      "checkedBy": "`GetLeaderboardUseCase.execute`",
+      "summary": "One loaded ranking page, when the server gave it and whether it is the remembered one.",
+      "traces": [
+        "FR-13"
       ]
     }
   ],

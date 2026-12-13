@@ -52,15 +52,16 @@ class ApplyMoveTestApi {
       player: player,
     );
     listLevels = ListLevelsUseCase(
-      levels,
+      LevelCatalogs(levels),
       progress,
       player,
       savedGames: savedGames,
     );
     final results = BestResults(progress);
-    startGame = StartGameUseCase(
+    final starter = GameStarter(
       registry,
       levels,
+      LevelCatalogs(levels),
       progress,
       results,
       savedGames,
@@ -68,29 +69,42 @@ class ApplyMoveTestApi {
       player,
       sessions,
     );
+    startGame = StartGameUseCase(starter);
     continueGame = ContinueGameUseCase(
       savedGames,
       levels,
+      LevelCatalogs(levels),
       registry,
       player,
       sessions,
-      startGame,
+      starter,
     );
-    retryGame = RetryGameUseCase(sessions, startGame);
-    playNextLevel = PlayNextLevelUseCase(sessions, levels, startGame);
-    leaveGame = LeaveGameUseCase(sessions, savedGames);
+    retryGame = RetryGameUseCase(sessions, starter);
+    playNextLevel = PlayNextLevelUseCase(
+      sessions,
+      LevelCatalogs(levels),
+      starter,
+    );
+    leaveGame = LeaveGameUseCase(
+      sessions,
+      savedGames,
+      GameKeeper(sessions, savedGames),
+    );
     applyMove = ApplyMoveUseCase(
       sessions,
-      results,
-      savedGames,
-      levels,
-      player,
-      clock,
+      GameClosing(
+        sessions,
+        results,
+        savedGames,
+        LevelCatalogs(levels),
+        player,
+        clock,
+      ),
     );
     canApplyMove = CanApplyMoveUseCase(sessions);
     undoMove = UndoMoveUseCase(sessions);
     redoMove = RedoMoveUseCase(sessions);
-    pauseGame = PauseGameUseCase(sessions, savedGames);
+    pauseGame = PauseGameUseCase(sessions, GameKeeper(sessions, savedGames));
     resumeGame = ResumeGameUseCase(sessions);
   }
 
@@ -470,7 +484,14 @@ class ApplyMoveTestApi {
   /// A Hexa Merge session whose codec gives an empty payload.
   IPlayableSession mergeSessionWithAnEmptyCodec() {
     final assembled = const GameAssembler().newGame(
-      HexaMergeFactory(1, TestRandomSource(1), HexTopology(), 1),
+      HexaMergeFactory(
+        1,
+        TestRandomSource(1),
+        HexTopology(),
+        1,
+        const MergeScoringPolicy(),
+        SlideMergeRule<NumberTile>(),
+      ),
     );
     return GameSession<NumberTile, MergeMove, MergeState>(
       'hexa-merge',
@@ -590,6 +611,10 @@ class _FitTestPresenter implements IVariantPresenter<FitMove, FitState> {
   @override
   Notice noticeOf(List<GameEvent> events, FitState state) =>
       (key: '', args: const {});
+
+  @override
+  List<List<List<int>>> rowsFilledBy(FitState state, List<List<int>> cells) =>
+      const [];
 }
 
 class _SortTestPresenter implements IVariantPresenter<SortMove, SortState> {
@@ -649,6 +674,10 @@ class _SortTestPresenter implements IVariantPresenter<SortMove, SortState> {
   @override
   Notice noticeOf(List<GameEvent> events, SortState state) =>
       (key: '', args: const {});
+
+  @override
+  List<List<List<int>>> rowsFilledBy(SortState state, List<List<int>> cells) =>
+      const [];
 }
 
 class _LinesTestPresenter implements IVariantPresenter<LinesMove, LinesState> {
@@ -701,6 +730,10 @@ class _LinesTestPresenter implements IVariantPresenter<LinesMove, LinesState> {
   @override
   Notice noticeOf(List<GameEvent> events, LinesState state) =>
       (key: '', args: const {});
+
+  @override
+  List<List<List<int>>> rowsFilledBy(LinesState state, List<List<int>> cells) =>
+      const [];
 }
 
 class _MergeTestPresenter implements IVariantPresenter<MergeMove, MergeState> {
@@ -750,6 +783,10 @@ class _MergeTestPresenter implements IVariantPresenter<MergeMove, MergeState> {
   @override
   Notice noticeOf(List<GameEvent> events, MergeState state) =>
       (key: '', args: const {});
+
+  @override
+  List<List<List<int>>> rowsFilledBy(MergeState state, List<List<int>> cells) =>
+      const [];
 }
 
 /// Real-engine Hexa Fit test module.
@@ -843,6 +880,10 @@ class FitTestModule implements IVariantModule {
   bool checkLevel(String document) => document.startsWith('fit-');
 
   @override
+  int headlineOf(List<GameResult> records) =>
+      records.fold(0, (sum, record) => sum + record.stats.stars);
+
+  @override
   bool isBetter(GameResult candidate, GameResult best) =>
       FitLevelProgress.outranks(candidate, best);
 }
@@ -885,7 +926,12 @@ class SortTestModule implements IVariantModule {
     final isLose = levelDocument == 'sort-lose';
     final header = ProgressMother.levelHeader(gameId, isLose ? 2 : 1);
     final level = _level(levelDocument, seed);
-    final factory = HexaSortFactory(level, TestRandomSource(seed));
+    final factory = HexaSortFactory(
+      level,
+      TestRandomSource(seed),
+      const SortScoringPolicy(),
+      const CascadeTransferRule(),
+    );
     const c = TileColor.values;
     final source = isLose
         ? FixedPieceSource<ColorStack>([
@@ -915,7 +961,12 @@ class SortTestModule implements IVariantModule {
     final restored = _codec.decode(saved.payload);
     final level = _level(levelDocument, 0);
     final assembled = const GameAssembler().resumeGame(
-      HexaSortFactory(level, TestRandomSource(0)),
+      HexaSortFactory(
+        level,
+        TestRandomSource(0),
+        const SortScoringPolicy(),
+        const CascadeTransferRule(),
+      ),
       restored,
     );
     return GameSession<ColorStack, SortMove, SortState>(
@@ -931,6 +982,10 @@ class SortTestModule implements IVariantModule {
 
   @override
   bool checkLevel(String document) => document.startsWith('sort-');
+
+  @override
+  int headlineOf(List<GameResult> records) =>
+      records.fold(0, (sum, record) => sum + record.stats.stars);
 
   @override
   bool isBetter(GameResult candidate, GameResult best) =>
@@ -981,7 +1036,15 @@ class LinesTestModule implements IVariantModule {
             }, topology),
             TileColor.red,
           );
-    return HexaLinesFactory([piece], seed, TestRandomSource(seed), topology, 1);
+    return HexaLinesFactory(
+      [piece],
+      seed,
+      TestRandomSource(seed),
+      topology,
+      1,
+      const LinesScoringPolicy(),
+      LineClearRule<TileColor>(),
+    );
   }
 
   @override
@@ -1015,6 +1078,9 @@ class LinesTestModule implements IVariantModule {
 
   @override
   bool checkLevel(String document) => false;
+
+  @override
+  int headlineOf(List<GameResult> records) => records.first.stats.score;
 
   @override
   bool isBetter(GameResult candidate, GameResult best) =>
@@ -1040,8 +1106,14 @@ class MergeTestModule implements IVariantModule {
   @override
   bool get savesGames => true;
 
-  HexaMergeFactory _factory(int seed) =>
-      HexaMergeFactory(seed, TestRandomSource(seed), HexTopology(), 1);
+  HexaMergeFactory _factory(int seed) => HexaMergeFactory(
+    seed,
+    TestRandomSource(seed),
+    HexTopology(),
+    1,
+    const MergeScoringPolicy(),
+    SlideMergeRule<NumberTile>(),
+  );
 
   @override
   IPlayableSession startSession(String levelDocument, int seed) {
@@ -1074,6 +1146,9 @@ class MergeTestModule implements IVariantModule {
 
   @override
   bool checkLevel(String document) => false;
+
+  @override
+  int headlineOf(List<GameResult> records) => records.first.stats.score;
 
   @override
   bool isBetter(GameResult candidate, GameResult best) =>

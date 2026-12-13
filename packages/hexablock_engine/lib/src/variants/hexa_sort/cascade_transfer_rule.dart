@@ -12,6 +12,13 @@ typedef Cascade = ({
   List<GameEvent> events,
 });
 
+/// What a placed stack sets off (GoF Strategy; NFR-01): another way of
+/// resolving a placement is one new class.
+abstract interface class ICascadeRule {
+  /// Runs the cascade after a stack was placed at [placedAt].
+  Cascade resolveFrom(Board<ColorStack> board, Coordinate placedAt);
+}
+
 /// The resolution rule of Hexa Sort (§1.5 "cascade transfer"; FR-52, FR-53,
 /// SORT-1 to SORT-4).
 ///
@@ -19,11 +26,11 @@ typedef Cascade = ({
 /// block (a tie goes to the stack changed last, else to the lower cell), in
 /// the order of SORT-3, until nothing moves. A top block of 10 or more tiles
 /// is removed at once (SORT-4).
-class CascadeTransferRule {
+class CascadeTransferRule implements ICascadeRule {
   /// The rule; it holds no state.
   const CascadeTransferRule();
 
-  /// Runs the cascade after a stack was placed at [placedAt].
+  @override
   Cascade resolveFrom(Board<ColorStack> board, Coordinate placedAt) {
     final order = {for (final (i, at) in board.coordinates.indexed) at: i};
     final removed = <TopBlock>[];

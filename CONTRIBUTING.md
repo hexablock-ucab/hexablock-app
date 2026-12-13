@@ -54,6 +54,7 @@ Every rule below is a check that fails the build, so it does not depend on anyon
 | Formatting | `dart format` | `pre-commit` hook, CI |
 | Static analysis with zero infos and warnings, strict type modes | `flutter analyze` + `analysis_options.yaml` | CI |
 | Clean Architecture import rules and no variant-specific code in the engine | `tool/check-architecture.mjs` + `tool/architecture-rules.json` | `pre-push` hook, CI |
+| README excerpts, links and paths match the repository | `tool/check-readme.mjs` | CI |
 | Test names `should_<expected_result>_when_<condition>` | `tool/check-test-names.mjs` | `pre-push` hook, CI |
 | The class model and its diagrams follow the UML rules and match each other | `tool/class-model/generate.mjs --check` | CI |
 | The class model and the Dart code say the same, in both directions | `tool/model_check` (Dart analyzer) | `pre-push` hook, CI |

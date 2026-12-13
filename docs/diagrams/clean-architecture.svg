@@ -289,11 +289,9 @@
 <text x="2003.89" y="1607.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Repository</text>
 <path d="M2143.7,1579 L2079.89,1579" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
 <path d="M2079.89,1579 L2095.89,1587 L2095.89,1571 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
-<rect x="1737.89" y="1525" width="152" height="108" rx="5" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
-<text x="1813.89" y="1544.71" font-size="15" text-anchor="middle" fill="#3E2370">«Use Case»</text>
-<text x="1813.89" y="1568.71" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">PlayNext</text>
-<text x="1813.89" y="1594.67" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Level</text>
-<text x="1813.89" y="1620.63" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
+<rect x="1737.89" y="1547" width="152" height="64" rx="5" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
+<text x="1813.89" y="1572.84" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Level</text>
+<text x="1813.89" y="1598.8" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Catalogs</text>
 <path d="M1889.89,1579 L1927.89,1579" fill="none" stroke="#333333" stroke-width="2"/>
 <path d="M1915.89,1573 L1927.89,1579 L1915.89,1585" fill="none" stroke="#333333" stroke-width="2"/>
 <rect x="2107.08" y="1638" width="152" height="90" rx="5" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>
@@ -448,19 +446,20 @@
 <text x="1234.5" y="1515.04" font-size="17" text-anchor="middle" fill="#1A1A1A">HexaFitRules</text>
 <text x="1234.5" y="1535.1" font-size="17" text-anchor="middle" fill="#1A1A1A">FitState</text>
 <text x="1234.5" y="1555.16" font-size="17" text-anchor="middle" fill="#1A1A1A">FitLevelProgress</text>
-<rect x="1118" y="2133" width="198" height="108" rx="5" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>
-<text x="1217" y="2160.19" font-size="22" font-weight="bold" text-anchor="middle" fill="#163D6B">Hexa Fit</text>
-<text x="1217" y="2183.45" font-size="19" text-anchor="middle" fill="#1A1A1A">HexaFitModule</text>
-<text x="1217" y="2205.87" font-size="19" text-anchor="middle" fill="#1A1A1A">FitStateMapper</text>
-<text x="1217" y="2228.29" font-size="19" text-anchor="middle" fill="#1A1A1A">FitSessionCodec</text>
+<rect x="1118" y="2133" width="198" height="130" rx="5" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>
+<text x="1217" y="2159.98" font-size="22" font-weight="bold" text-anchor="middle" fill="#163D6B">Hexa Fit</text>
+<text x="1217" y="2183.24" font-size="19" text-anchor="middle" fill="#1A1A1A">HexaFitModule</text>
+<text x="1217" y="2205.66" font-size="19" text-anchor="middle" fill="#1A1A1A">FitPresenter</text>
+<text x="1217" y="2228.08" font-size="19" text-anchor="middle" fill="#1A1A1A">FitStateMapper</text>
+<text x="1217" y="2250.5" font-size="19" text-anchor="middle" fill="#1A1A1A">FitSessionCodec</text>
 <path d="M1234.5,1449 L1234.5,1419" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
 <path d="M1234.5,1419 L1226.5,1435 L1242.5,1435 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
 <path d="M1234.5,1567 L1234.5,1625" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
 <path d="M1234.5,1625 L1242.5,1609 L1226.5,1609 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
 <path d="M1217,2133 L1217,2081" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
 <path d="M1217,2081 L1209,2097 L1225,2097 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
-<path d="M1296,2437 L1217,2241" fill="none" stroke="#333333" stroke-width="2"/>
-<path d="M1215.92,2254.37 L1217,2241 L1227.05,2249.89" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M1296,2437 L1217,2263" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M1216.5,2276.41 L1217,2263 L1227.42,2271.45" fill="none" stroke="#333333" stroke-width="2"/>
 <rect x="1325" y="1449" width="165" height="138" rx="5" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
 <text x="1407.5" y="1474.05" font-size="20" font-weight="bold" text-anchor="middle" fill="#5C4500">Hexa Sort</text>
 <text x="1407.5" y="1494.95" font-size="17" text-anchor="middle" fill="#1A1A1A">HexaSortFactory</text>
@@ -468,18 +467,19 @@
 <text x="1407.5" y="1535.07" font-size="17" text-anchor="middle" fill="#1A1A1A">SortState</text>
 <text x="1407.5" y="1555.13" font-size="17" text-anchor="middle" fill="#1A1A1A">SortScoringPolicy</text>
 <text x="1407.5" y="1575.19" font-size="17" text-anchor="middle" fill="#1A1A1A">SortLevelProgress</text>
-<rect x="1326" y="2133" width="198" height="85" rx="5" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>
-<text x="1425" y="2159.9" font-size="22" font-weight="bold" text-anchor="middle" fill="#163D6B">Hexa Sort</text>
-<text x="1425" y="2183.16" font-size="19" text-anchor="middle" fill="#1A1A1A">HexaSortModule</text>
-<text x="1425" y="2205.58" font-size="19" text-anchor="middle" fill="#1A1A1A">SortStateMapper</text>
+<rect x="1326" y="2133" width="198" height="108" rx="5" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>
+<text x="1425" y="2160.19" font-size="22" font-weight="bold" text-anchor="middle" fill="#163D6B">Hexa Sort</text>
+<text x="1425" y="2183.45" font-size="19" text-anchor="middle" fill="#1A1A1A">HexaSortModule</text>
+<text x="1425" y="2205.87" font-size="19" text-anchor="middle" fill="#1A1A1A">SortPresenter</text>
+<text x="1425" y="2228.29" font-size="19" text-anchor="middle" fill="#1A1A1A">SortStateMapper</text>
 <path d="M1407.5,1449 L1407.5,1419" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
 <path d="M1407.5,1419 L1399.5,1435 L1415.5,1435 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
 <path d="M1407.5,1587 L1407.5,1625" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
 <path d="M1407.5,1625 L1415.5,1609 L1399.5,1609 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
 <path d="M1425,2133 L1425,2081" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
 <path d="M1425,2081 L1417,2097 L1433,2097 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
-<path d="M1346,2437 L1425,2218" fill="none" stroke="#333333" stroke-width="2"/>
-<path d="M1415.28,2227.25 L1425,2218 L1426.57,2231.32" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M1346,2437 L1425,2241" fill="none" stroke="#333333" stroke-width="2"/>
+<path d="M1414.95,2249.89 L1425,2241 L1426.08,2254.37" fill="none" stroke="#333333" stroke-width="2"/>
 <rect x="1498" y="1449" width="165" height="118" rx="5" fill="#FFF1B8" stroke="#A67C00" stroke-width="1.6"/>
 <text x="1580.5" y="1474.08" font-size="20" font-weight="bold" text-anchor="middle" fill="#5C4500">Hexa Merge</text>
 <text x="1580.5" y="1494.98" font-size="17" text-anchor="middle" fill="#1A1A1A">HexaMergeFactory</text>

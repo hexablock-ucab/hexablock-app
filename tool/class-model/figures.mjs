@@ -183,7 +183,7 @@ const RIGHT = [
   { y: -54, adapter: 'HttpAccountGateway', ports: ['IAccountGateway'], client: 'RegisterUseCase' },
   { y: 50, adapter: 'DriftProgressRepository', ports: ['IProgressRepository'] },
   { y: 154, adapter: 'DriftSavedGameRepository', ports: ['ISavedGameRepository'], client: 'LeaveGameUseCase' },
-  { y: 258, adapter: 'DriftLevelRepository', ports: ['ILevelRepository'], client: 'PlayNextLevelUseCase' },
+  { y: 258, adapter: 'DriftLevelRepository', ports: ['ILevelRepository'], client: 'LevelCatalogs' },
   { y: 362, adapter: 'SecureSessionStore', ports: ['ISessionStore'], client: 'CurrentPlayer' },
   { y: 466, adapter: 'KeyValuePreferencesRepository', ports: ['IPreferencesRepository'] },
   { y: 570, framework: 'FlutterSecureStore', adapter: 'ISecureStorage', ports: [] },
@@ -335,7 +335,9 @@ export function layersFigure(classes, { title = 'HexaBlock Suite — Clean Archi
     const h = heightOf(lines) + 14;
     add({ type: 'box', id, x: cx + x - w / 2, y: cy + y, w, h, rx: 5, fill: st.fill, stroke: st.stroke, strokeWidth: 1.6, lines });
   };
-  const realizers = (scope, ports) => ports.flatMap((p) => classes.filter((c) => c.scope === scope && (c.relations || []).some((r) => r.type === 'realization' && r.target === p)).map((c) => c.name));
+  // A class realizes a port directly or through an interface that specializes it.
+  const specialized = (port) => [port, ...classes.filter((c) => c.kind === 'interface' && (c.relations || []).some((r) => r.type === 'generalization' && r.target === port)).map((c) => c.name)];
+  const realizers = (scope, ports) => ports.flatMap((p) => classes.filter((c) => c.scope === scope && (c.relations || []).some((r) => r.type === 'realization' && specialized(p).includes(r.target))).map((c) => c.name));
   variants.forEach((v, i) => {
     const at = i - (variants.length - 1) / 2;
     const state = classes.filter((c) => c.scope === v && c.layer === 'domain' && c.name.endsWith('State')).map((c) => c.name);
@@ -407,6 +409,9 @@ const POINT_PURPOSE = {
   IGameFactory: 'builds the objects of the variant',
   IGameRules: 'validates, applies, resolves and evaluates a move',
   IScoringPolicy: 'gives the points of a move',
+  ICascadeRule: 'resolves a placed stack',
+  ILineClearRule: 'clears the full rows',
+  ISlideMergeRule: 'slides and merges the tiles',
   IPieceRecipe: 'draws a random piece',
   IProgressModel: 'decides the stars or the best score',
   GameEvent: 'says what happened in a move',

@@ -44,7 +44,7 @@ When the assignment is ambiguous, or a choice affects grading and is not the tea
 
 ## 3. Architecture rules (Clean Architecture)
 
-> **Decision status.** The assignment fixes Clean Architecture and the Dependency Rule (C-05). The team accepted Flutter and Dart (ADR-0002), one Dart package per layer (ADR-0003), the grid-topology extension point (ADR-0004), the board and level builders (ADR-0006), local data with drift and view models in plain Dart (ADR-0007), the iOS installation from a Mac (ADR-0008) and a client without value objects (ADR-0010). All of these are binding. ADR-0011 (proposed) moves the generator's implementation to the adapters and ADR-0012 (proposed) puts every repository in the adapters layer; the rules below already follow them.
+> **Decision status.** The assignment fixes Clean Architecture and the Dependency Rule (C-05). The team accepted Flutter and Dart (ADR-0002), one Dart package per layer (ADR-0003), the grid-topology extension point (ADR-0004), the board and level builders (ADR-0006), local data with drift and view models in plain Dart (ADR-0007), the iOS installation from a Mac (ADR-0008) a client without value objects (ADR-0010), offline-first play and synchronization (ADR-0009), the generator's implementation as an adapter (ADR-0011) and every repository in the adapters layer (ADR-0012). All of these are binding.
 
 Four concentric layers. Source code dependencies point inward only (the Dependency Rule).
 
@@ -173,6 +173,7 @@ flutter analyze --fatal-infos               # static analysis (CI fails on any f
 flutter test --coverage                     # tests of the current package
 node tool/check-architecture.mjs            # Clean Architecture import rules
 node tool/check-test-names.mjs              # should_<result>_when_<condition>
+node tool/check-readme.mjs                  # README excerpts, links and paths match the repository
 node tool/check-coverage.mjs                # 90% minimum in domain and use cases
 node tool/class-model/generate.mjs [--check] # the three diagrams (SVG, PNG, .drawio), and D1 tables from class-model.json; --check also enforces the model rules
 dart run tool/model_check/bin/check.dart    # class-model.json and the Dart code say the same, both ways (after flutter pub get)

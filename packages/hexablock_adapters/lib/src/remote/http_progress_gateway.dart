@@ -16,6 +16,8 @@ class HttpProgressGateway implements IProgressGateway {
   }) : _client = client,
        _baseUrl = baseUrl;
 
+  static final RegExp _levelPath = RegExp(r'^levels\[(\d+)\]');
+
   final IHttpClient _client;
   final Uri _baseUrl;
   final Duration _timeout;
@@ -48,8 +50,31 @@ class HttpProgressGateway implements IProgressGateway {
       return (authorized: false, merged: const <ProgressRecord>[]);
     }
 
-    final data = parseSuccessData(response, expectedStatuses: const {200});
+    final Map<String, Object?> data;
+    try {
+      data = parseSuccessData(response, expectedStatuses: const {200});
+    } on RemoteError catch (error) {
+      final rejected = _rejectedLevels(error, local);
+      if (rejected.isEmpty) {
+        rethrow;
+      }
+      throw ProgressRejected(rejected);
+    }
     return (authorized: true, merged: _decodeGameProgress(gameId, data));
+  }
+
+  // The API names a refused entry by its path in the body, `levels[3]…`.
+  Set<String> _rejectedLevels(RemoteError error, List<ProgressRecord> sent) {
+    if (error.kind != RemoteErrorKind.validation &&
+        error.kind != RemoteErrorKind.notFound) {
+      return const {};
+    }
+    return {
+      for (final detail in error.details)
+        if (_levelPath.firstMatch(detail.field) case final match?)
+          if (int.parse(match.group(1)!) < sent.length)
+            sent[int.parse(match.group(1)!)].levelId,
+    };
   }
 
   Map<String, Object?> _encodeRequest(

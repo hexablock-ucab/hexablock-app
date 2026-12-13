@@ -34,6 +34,8 @@ void main() {
         random,
         hexTopology,
         4,
+        const LinesScoringPolicy(),
+        LineClearRule<TileColor>(),
       );
       final original = const GameAssembler().newGame(factory);
       final initial = original.engine.state;
@@ -83,7 +85,14 @@ void main() {
 
     test('should_round_trip_merge_state_and_random_sequence_when_encoded_and_decoded', () {
       final random = Mulberry32(42);
-      final factory = HexaMergeFactory(42, random, hexTopology, 2);
+      final factory = HexaMergeFactory(
+        42,
+        random,
+        hexTopology,
+        2,
+        const MergeScoringPolicy(),
+        SlideMergeRule<NumberTile>(),
+      );
       final original = const GameAssembler().newGame(factory);
       for (var dir = 0; dir < hexTopology.directionCount; dir++) {
         original.engine.submit((direction: dir));
@@ -145,9 +154,16 @@ void main() {
         final codec = FitStateMapper(hexTopology);
         final payload = codec.encodeSession(
           before,
-          elapsed: factory.elapsed,
-          past: factory.pastSnapshots,
-          future: factory.futureSnapshots,
+          elapsed: (assembled.capabilities.timer! as GameStopwatch<FitState>)
+              .elapsed,
+          past:
+              (assembled.capabilities.redoable!
+                      as RedoableSnapshotHistory<FitState, FitSnapshot>)
+                  .past,
+          future:
+              (assembled.capabilities.redoable!
+                      as RedoableSnapshotHistory<FitState, FitSnapshot>)
+                  .future,
         );
         final decoded = codec.decodeSession(payload);
         final restored = decoded.state;
@@ -244,7 +260,12 @@ void main() {
           levelMapper,
         ).toLevel(readBundledLevel('hexa-sort', 1));
         final random = Mulberry32(0);
-        final factory = HexaSortFactory(level, random);
+        final factory = HexaSortFactory(
+          level,
+          random,
+          const SortScoringPolicy(),
+          const CascadeTransferRule(),
+        );
         final original = const GameAssembler().newGame(factory);
         original.engine.submit((
           slot: 0,
@@ -307,7 +328,9 @@ void main() {
               random,
               hexTopology,
               4,
-              LinesPresenter(hexTopology),
+              const LinesScoringPolicy(),
+              LineClearRule<TileColor>(),
+              LinesPresenter(hexTopology, LineClearRule<TileColor>()),
               LinesStateMapper(hexTopology, random, linesCatalog),
             ),
           )
@@ -322,6 +345,8 @@ void main() {
             HexaSortModule(
               SortLevelMapper(topologies, levelMapper),
               random,
+              const SortScoringPolicy(),
+              const CascadeTransferRule(),
               const SortPresenter(),
             ),
           )
@@ -330,6 +355,8 @@ void main() {
               random,
               hexTopology,
               2,
+              const MergeScoringPolicy(),
+              SlideMergeRule<NumberTile>(),
               const MergePresenter(),
               MergeStateMapper(hexTopology, random),
             ),
@@ -341,20 +368,17 @@ void main() {
           levelMapper,
         );
         final savedGames = DriftSavedGameRepository(db);
-        final progress = DriftProgressRepository(
-          db,
-          const ProgressRowMapper(),
-          variants: registry,
-        );
+        final progress = DriftProgressRepository(db, const ProgressRowMapper());
         final player = CurrentPlayer(
           SecureSessionStore(_InMemorySecureStorage()),
           clock,
         );
         final sessions = SessionManager();
         final results = BestResults(progress);
-        final startGame = StartGameUseCase(
+        final starter = GameStarter(
           registry,
           levels,
+          LevelCatalogs(levels),
           progress,
           results,
           savedGames,
@@ -362,23 +386,35 @@ void main() {
           player,
           sessions,
         );
+        final startGame = StartGameUseCase(starter);
         final continueGame = ContinueGameUseCase(
           savedGames,
           levels,
+          LevelCatalogs(levels),
           registry,
           player,
           sessions,
-          startGame,
+          starter,
         );
-        final leaveGame = LeaveGameUseCase(sessions, savedGames);
-        final pauseGame = PauseGameUseCase(sessions, savedGames);
+        final leaveGame = LeaveGameUseCase(
+          sessions,
+          savedGames,
+          GameKeeper(sessions, savedGames),
+        );
+        final pauseGame = PauseGameUseCase(
+          sessions,
+          GameKeeper(sessions, savedGames),
+        );
         final applyMove = ApplyMoveUseCase(
           sessions,
-          results,
-          savedGames,
-          levels,
-          player,
-          clock,
+          GameClosing(
+            sessions,
+            results,
+            savedGames,
+            LevelCatalogs(levels),
+            player,
+            clock,
+          ),
         );
         final listGames = ListGamesUseCase(
           registry,
@@ -387,7 +423,7 @@ void main() {
           player: player,
         );
         final listLevels = ListLevelsUseCase(
-          levels,
+          LevelCatalogs(levels),
           progress,
           player,
           savedGames: savedGames,
@@ -480,6 +516,8 @@ void main() {
         final sortModule = HexaSortModule(
           SortLevelMapper(topologies, levelMapper),
           Mulberry32(0),
+          const SortScoringPolicy(),
+          const CascadeTransferRule(),
           const SortPresenter(),
         );
 
@@ -569,6 +607,8 @@ void main() {
       final module = HexaSortModule(
         SortLevelMapper(topologies, levelMapper),
         Mulberry32(0),
+        const SortScoringPolicy(),
+        const CascadeTransferRule(),
         const SortPresenter(),
       );
       final progress = SortLevelProgress(

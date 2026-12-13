@@ -83,7 +83,7 @@ class MergePresenter implements IVariantPresenter<MergeMove, MergeState> {
       ? (key: 'mergeReachedTitle', args: {'target': state.target.value})
       : (key: '', args: const {});
 
-  static const String _targetReached = 'target-reached';
+  static final String _targetReached = EffectKind.targetReached.id;
 
   // The highest tile on the board, 0 on an empty board.
   static int _highest(Board<NumberTile> board) => board.coordinates
@@ -93,4 +93,8 @@ class MergePresenter implements IVariantPresenter<MergeMove, MergeState> {
   static List<int> _numbers(Coordinate at) => [
     for (var i = 0; i < at.dimension; i++) at.component(i),
   ];
+
+  @override
+  List<List<List<int>>> rowsFilledBy(MergeState state, List<List<int>> cells) =>
+      const [];
 }

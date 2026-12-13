@@ -68,17 +68,18 @@ Hexa Fill (assignment §3.1): paint cells under constraints. Say its cell holds 
 
 **Configure** (additions only):
 
-- `app/lib/composition_root.dart`: register the module in `VariantRegistry` (one line), add its entry to the How to play map (`_howTo`: step keys, stars key, whether it stops a clock) and, for a level game, its level-select look (`levelSelects`: the hint and how its levels are drawn).
+- `app/lib/composition_root.dart`: register the module in `VariantRegistry`, with the scoring policy and resolution rule it is built with.
+- `app/lib/variants/fill_presentation.dart` (new) and one line in `variant_presentations.dart`: everything the screens need to show it — How to play, the thumbnail of its card, its ranking miniature, its sounds, its renderer if it draws tiles its own way, the sample board of its entry or the look of its level select, what it says when it is lost, and whether its ranking is timed (`VariantPresentation`). No screen changes.
 - `app/pubspec.yaml`: for a level game, declare its folder `assets/levels/hexa-fill/` under `flutter: assets:` (Flutter bundles only the folders listed there, one level deep). Nothing else names its levels: `DriftLevelRepository` lists that folder.
 - `app/lib/rendering/board_palette.dart`: only if the presenter emits a fill key that is not a tile color, `piece-<id>` or `merge-<value>`.
-- Audio: the sounds of one pitch play for any variant. If it needs a run of pitches (`land`, `pop`, `merge`), one line in `CompositionRoot.soundRuns` has them ready when the game opens.
+- Audio: the sounds of one pitch play for any variant. If it needs a run of pitches (`land`, `pop`, `merge`), the `soundRuns` of its presentation entry has them ready when the game opens.
 - Idle hint (FR-70): a variant whose pieces are picked from the tray, or that is played by swipes, has it with no code: `HintPlan` finds a valid first move by asking which moves the rules accept.
 
 **An endless fifth variant** follows the same steps without a level entity, level mapper, level folder or level-select hint. Any variant (endless or level-based) that saves games in progress (FR-16) adds a codec `implements IStateCodec<TState>` in `variants/<id>/` and answers `savesGames` true; Continue, pausing, leaving and background saves then work through `ContinueGameUseCase`, `PauseGameUseCase` and `LeaveGameUseCase` unchanged. Its configuration (a radius, a target) is a value the composition root passes to its module.
 
 **Do not change:** everything in *The engine never changes*, the other variants, `GameScreen` and `GameViewModel` (they render the neutral `SessionView`, the `Notice` of each `SessionUpdate` and the game and level each `StartResult` names), `DriftLevelRepository` and the use cases (they reach the variant only through `IVariantModule` and `IPlayableSession`).
 
-**A new kind of result needs no new field (P-1).** A finished game reports its statistics as key → value pairs (`GameOutcome`, `GameResult`, `MoveResult`, `LevelSummary`); the core never reads a key, only the variant's progress model does, and the screen shows each statistic with the label of its key. So a variant that measures something new (cells painted, a combo) adds a key and a label: `GameOutcome`, `GameResult`, the response models and the progress repository stay as they are.
+**A new kind of result needs no new field (P-1).** A finished game reports its statistics as key → value pairs (`GameOutcome`, `GameResult`, `MoveResult`, `LevelSummary`). Its progress model decides what they are worth, and its module says which figure the game card shows (`IVariantModule.headlineOf`). The screens and use cases know only the four names of `StatFigures` (stars, moves, score, seconds); a variant that measures something new (cells painted, a combo) adds its key, a getter there if a screen shows it apart, and a label. `GameOutcome`, `GameResult`, the response models and the progress repository stay as they are.
 
 **What reaches outside the variant, and only as an addition:**
 - A gesture that is not a tap, a drop, a swipe, a rotate or a lift adds a `Gesture` literal and a named constructor of `PlayerIntent` (layer 2), and its recognition in `GameScreen` (layer 4). It touches no class of the engine: a gesture is user interface, and the changes the assignment lists for the defense (§3.1: board size, scoring, piece shape) do not include one. The five gestures cover the four variants and Hexa Fill (decision P-2 of 2026-12-02). The other presenters do not understand the new gesture, so they are untouched (`docs/domain-model.md` §10).
@@ -90,9 +91,10 @@ Hexa Fill (assignment §3.1): paint cells under constraints. Say its cell holds 
 | Change | Where | What changes | What does not |
 |---|---|---|---|
 | A new board size | `CompositionRoot` (the `radius` of `HexaLinesModule` or `HexaMergeModule`) or the level file (`board` of Fit or Sort) | one value of configuration | every class |
-| A different scoring policy | a new class `implements IScoringPolicy<LinesState>` (or another state) in `variants/<id>/` | one line in that variant's factory (`createScoringPolicy`) | the rules, the engine, the use cases |
+| A different scoring policy | a new class `implements IScoringPolicy<LinesState>` (or another state) in `variants/<id>/` | one line in `CompositionRoot`, the argument of that variant's module | the factory, the rules, the engine, the use cases |
 | A new piece shape | Lines: a new entry `{"color": "<tile color>", "cells": [[q, r], …]}` in `app/assets/catalogs/hexa-lines.json` (LINES-5; `AssetLinesCatalog` refuses a shape outside 1–5 cells or an unknown color when the app starts); Fit: the level file | data only | every class |
-| A new spawn rule in Merge | a new `IPieceRecipe<TileSpawn>` | one line in `HexaMergeFactory` (`createPieceSource`) | `SeededPieceSource`, `MergeState` |
+| Another resolution rule (clearing, merging, cascade) | a new `implements ILineClearRule<TileColor>`, `ISlideMergeRule<NumberTile>` or `ICascadeRule` | one line in `CompositionRoot`, the argument of that variant's module | the factory, the rules class, the engine, the use cases |
+| A new spawn rule in Merge | a new `IPieceRecipe<TileSpawn>` | one line in `HexaMergeFactory` (`_createPieceSource`) | `SeededPieceSource`, `MergeState` |
 
 ## 3. Change a low-level detail (C-31, NFR-02)
 

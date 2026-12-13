@@ -10,7 +10,10 @@ class StackTransferred extends GameEvent {
     : super([from, to], amount: tiles);
 
   @override
-  String get kind => 'stack-transferred';
+  String get kind => kindName;
+
+  /// The [kind] of every event of this class.
+  static const String kindName = 'stack-transferred';
 }
 
 /// A block of 10 or more tiles left the board (FR-53, SORT-4); the cell is

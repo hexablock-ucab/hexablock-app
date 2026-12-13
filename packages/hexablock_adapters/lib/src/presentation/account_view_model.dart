@@ -218,6 +218,8 @@ class AccountViewModel extends ViewModel {
       case RemoteErrorKind.offline:
       case RemoteErrorKind.timeout:
         _generalErrorKey = 'accountOfflineError';
+      case RemoteErrorKind.tooManyRequests:
+        _generalErrorKey = 'accountTooManyAttempts';
       case RemoteErrorKind.validation:
         for (final detail in error.details) {
           if (detail.field == 'email') {

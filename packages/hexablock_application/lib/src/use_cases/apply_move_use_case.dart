@@ -1,79 +1,24 @@
-import 'package:hexablock_engine/hexablock_engine.dart';
-
 import '../ports/input/apply_move_use_case.dart';
-import '../ports/output/level_repository.dart';
-import '../ports/output/saved_game_repository.dart';
-import '../services/best_results.dart';
-import '../services/current_player.dart';
+import '../services/game_closing.dart';
 import '../services/session_manager.dart';
 import '../session/move_result.dart';
 import '../session/player_intent.dart';
 
-/// Submits a move to the active session and records progress on end-of-game
+/// Submits a move to the active session and closes the game when it ends
 /// (assignment §3.4, §3.5; FR-06, FR-08, FR-16, LEVEL-1, RANK-1).
 class ApplyMoveUseCase implements IApplyMoveUseCase {
   /// Creates the use case.
-  ApplyMoveUseCase(
-    SessionManager sessions,
-    BestResults results,
-    ISavedGameRepository savedGames,
-    ILevelRepository levels,
-    CurrentPlayer player,
-    IClock clock,
-  ) : _sessions = sessions,
-      _results = results,
-      _savedGames = savedGames,
-      _levels = levels,
-      _player = player,
-      _clock = clock;
+  ApplyMoveUseCase(SessionManager sessions, GameClosing closing)
+    : _sessions = sessions,
+      _closing = closing;
 
   final SessionManager _sessions;
-  final BestResults _results;
-  final ISavedGameRepository _savedGames;
-  final ILevelRepository _levels;
-  final CurrentPlayer _player;
-  final IClock _clock;
+  final GameClosing _closing;
 
   @override
   Future<MoveResult> execute(PlayerIntent intent) async {
     final session = _sessions.active;
     session.submit(intent);
-    if (!session.isOver) {
-      return MoveResult.ongoing();
-    }
-
-    final player = _sessions.owner;
-    await _savedGames.discard(player, session.gameId);
-    await _savedGames.rememberLastPlayed(player, (
-      gameId: session.gameId,
-      levelId: session.levelId,
-    ));
-
-    final end = session.view.phase == PhaseKind.won
-        ? GameEnd.won
-        : GameEnd.lost;
-    var isNewBest = false;
-    var stats = const <String, int>{};
-
-    if (session.earnsResult) {
-      final result = session.resultAt(_clock.now);
-      stats = result.stats;
-      isNewBest = await _results.keepIfBest(
-        await _player.owner(),
-        session,
-        result,
-      );
-    }
-
-    var nextLevelId = '';
-    if (session.levelId.isNotEmpty && end == GameEnd.won) {
-      final catalog = (await _levels.bundled(session.gameId))
-          .mergedWith(await _levels.downloaded(session.gameId));
-      if (catalog.hasNextAfter(session.levelId)) {
-        nextLevelId = catalog.nextAfter(session.levelId).id;
-      }
-    }
-
-    return MoveResult(end, stats, isNewBest, nextLevelId);
+    return session.isOver ? _closing.close(session) : MoveResult.ongoing();
   }
 }

@@ -36,6 +36,8 @@ class LeaderboardScreen extends StatefulWidget {
     this.levelTiles = const {},
     this.timedGameIds = const {},
     this.initialGameId,
+    this.isSignedIn,
+    this.onOpenAccount,
     super.key,
   });
 
@@ -57,6 +59,13 @@ class LeaderboardScreen extends StatefulWidget {
 
   /// Optional initially selected game id; defaults to the first registered.
   final String? initialGameId;
+
+  /// Whether the player has a signed-in account; asked at each build.
+  final bool Function()? isSignedIn;
+
+  /// Opens the account, and ends when the player comes back; null where the
+  /// game has no accounts.
+  final Future<void> Function()? onOpenAccount;
 
   @override
   State<LeaderboardScreen> createState() => _LeaderboardScreenState();
@@ -92,6 +101,16 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
   void _select(GameSummary game) => unawaited(
     widget.viewModel.selectGame(game.gameId, hasLevels: game.hasLevels),
   );
+
+  // What the player did in the account changes the invitation and whose row is
+  // marked as theirs.
+  Future<void> _openAccount(Future<void> Function() open) async {
+    await open();
+    if (mounted) {
+      setState(() {});
+      await widget.viewModel.retry();
+    }
+  }
 
   LevelSummary? get _level {
     final vm = widget.viewModel;
@@ -220,6 +239,9 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     );
   }
 
+  static String _clockTime(DateTime local) =>
+      '${'${local.hour}'.padLeft(2, '0')}:${'${local.minute}'.padLeft(2, '0')}';
+
   static String _shortDate(DateTime utc) =>
       '${'${utc.day}'.padLeft(2, '0')}/${'${utc.month}'.padLeft(2, '0')}';
 
@@ -261,6 +283,21 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                 children: [
+                  if (vm.isStale)
+                    Semantics(
+                      liveRegion: true,
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Text(
+                          strings.text('leaderboardStale', {
+                            'time': _clockTime(vm.loadedAt.toLocal()),
+                          }),
+                          key: ScreenKeys.leaderboardStaleNote,
+                          textAlign: TextAlign.center,
+                          style: note,
+                        ),
+                      ),
+                    ),
                   ..._body(strings, columns),
                   const SizedBox(height: 16),
                   Text(
@@ -276,6 +313,31 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                 key: ScreenKeys.leaderboardMyRow,
                 entry: mine,
                 columns: columns,
+              ),
+            // A guest has no row of their own: its place invites them in.
+            if (widget.onOpenAccount case final open?
+                when !(widget.isSignedIn?.call() ?? false))
+              Padding(
+                key: ScreenKeys.leaderboardSignInNote,
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                child: Row(
+                  spacing: 12,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        strings.text('leaderboardSignInPrompt'),
+                        style: note,
+                      ),
+                    ),
+                    OnixButton(
+                      key: ScreenKeys.leaderboardSignInButton,
+                      expand: false,
+                      label: strings.text('accountSignIn'),
+                      kind: OnixButtonKind.secondary,
+                      onPressed: () => unawaited(_openAccount(open)),
+                    ),
+                  ],
+                ),
               ),
           ],
         ),

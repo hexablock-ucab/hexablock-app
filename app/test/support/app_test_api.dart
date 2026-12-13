@@ -231,6 +231,35 @@ class AppTestApi {
     return this;
   }
 
+  /// The network stops answering while the app stays open.
+  void givenTheNetworkDrops() => _rankingDown = true;
+
+  /// The network answers again and the device notices it.
+  Future<void> whenTheNetworkReturns() async {
+    _rankingDown = false;
+    (_connectivity as _StaticConnectivity).returns();
+    await _tester.pumpAndSettle();
+  }
+
+  /// The ranking says it is the one loaded before, or not.
+  void thenTheRankingSaysItIsOld({required bool old}) => expect(
+    find.byKey(ScreenKeys.leaderboardStaleNote),
+    old ? findsOneWidget : findsNothing,
+  );
+
+  /// The ranking offers to sign in, or not.
+  void thenTheRankingInvitesToSignIn({required bool invited}) => expect(
+    find.byKey(ScreenKeys.leaderboardSignInNote),
+    invited ? findsOneWidget : findsNothing,
+  );
+
+  Future<void> whenThePlayerAnswersTheInvitation() async {
+    await _tester.tap(find.byKey(ScreenKeys.leaderboardSignInButton));
+    await _tester.pumpAndSettle();
+  }
+
+  bool _rankingDown = false;
+
   /// The server answers again and the device notices its connection.
   Future<void> whenTheConnectionReturns() async {
     _serverReachable = true;
@@ -2092,6 +2121,12 @@ class AppTestApi {
   AppTestApi givenARankingOf({required int players, int failures = 0}) {
     var left = failures;
     return givenBackend((request) async {
+      if (_rankingDown) {
+        throw const HttpTransportException(
+          HttpTransportFailure.offline,
+          'Network down',
+        );
+      }
       final levels = request.uri.path.endsWith('/levels');
       if (!levels && request.uri.path.contains('/leaderboards/')) {
         if (left > 0) {
@@ -2159,6 +2194,21 @@ class AppTestApi {
         findsOneWidget,
       );
     }
+  }
+
+  /// Scrolls the ranking until the row of [rank] is on screen.
+  Future<void> whenThePlayerScrollsToRank(int rank) async {
+    await _tester.scrollUntilVisible(
+      find.byKey(ScreenKeys.leaderboardRow(rank)),
+      80,
+      scrollable: find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await _tester.pumpAndSettle();
   }
 
   /// The first row of the table is the one of [rank].
@@ -2280,10 +2330,14 @@ class _StaticConnectivity implements IConnectivity {
   final bool _online;
   @override
   Future<bool> isOnline() async => _online;
-  void Function()? _action;
+  final List<void Function()> _actions = [];
 
   @override
-  void whenOnline(void Function() action) => _action = action;
+  void whenOnline(void Function() action) => _actions.add(action);
 
-  void returns() => _action?.call();
+  void returns() {
+    for (final action in _actions) {
+      action();
+    }
+  }
 }

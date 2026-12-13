@@ -1131,9 +1131,22 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Found on a device afterwards:** the levels of an account did not show until a level was played. Cause, already on `main`: outside sign-in only the games with pending items were synced. Fixed with tests first.
 - **Open:** the team approves the Merge color scale in the pull request.
 
+### 2026-12-13 — Fixes of the pre-delivery audit ([odd/tasks/0038-audit-fixes.md](odd/tasks/0038-audit-fixes.md))
+
+- **Author:** Eduard Velasco
+- **Tool / model:** Claude Code (Sonnet 5.5), one session, no sub-agents.
+- **Task:** fix the findings of the audit of 2026-12-13 in the app (A2, B1, B2, B3, B5, C1–C4, D1–D7, D9–D12), one commit per finding or group, without new coupling.
+- **Prompts (faithful paraphrase; original in Spanish):** "Fix the audit findings in the app, quality first and without breaking anything: production API by default; inject scoring and rules behind interfaces; a presentation registry per variant; keep the API error format inside the adapter; the architecture findings D1 to D12; the README excerpts, the ADR statuses and the layer table; the share of AI-assisted code. Keep the model and the diagrams in step with every class change and do not weaken any check."
+- **Result:** the commits listed in the task document; `tool/check-readme.mjs`, ported from the API, runs in CI.
+- **Team modifications:** pending the review of the pull request.
+- **Errors and corrections:** the first test of the injected scoring called only the rules and failed for the wrong reason (it now plays through the engine); the architecture check refused a renderer built outside the composition root; an empty interface in the first split of the session broke the rule against empty classes.
+- **Verification:** each commit passed the model checks, format, analyze, the architecture and test-name checks and the tests; the three golden images that only match on Linux were left to CI. Not checked on a device.
+- **Added the same day:** the rate limit of sign-in and registration has its own message instead of the generic server error, and the ranking keeps what it last loaded of each game, level and account in memory, showing it with its time when the request fails and loading again when the connection returns. Test first; the class model caught a nullable record field and a connectivity test double that kept only one action was corrected.
+- **Second audit and play test, the same day:** the layers diagram names every presenter; which result replaces a stored one moved from the repository to the services (a test showed two games closed at once kept the worse one); the ranking invites a guest to the account. For a sound cut reported on an Android phone, the AI found that the audio package asked every played effect for its position at every frame and stopped it; the cut itself was not reproduced, so the cause is not confirmed.
+
 ## Critical evaluation
 
-- **Approximate share of code with AI assistance:** TODO (updated at the end of the project).
+- **Share of code with AI assistance:** almost all of it. Measured on 2026-12-13 as in the API, with `git blame` and counting the lines of commits that carry an AI `Co-Authored-By` trailer: on `main`, 100 % of the Dart lines of `app/lib` and `packages/*/lib` (30316 of 30316, generated files excluded), of the tests (22667) and of `tool/` (2463), with 51 of its 52 commits carrying the trailer; on the branch that adds the screens and these fixes, 100 % of the production lines (35606 of 35623), 100 % of the tests and 99 % of `tool/`. The trailer marks commits made with AI assistance, not lines written without a person.
 - **Cases where the AI was wrong or suboptimal, and how we detected them:** the *Errors and corrections* field of each entry has the details. The table below collects them and is updated at every milestone, not only at the end.
 
 | Date | What the AI got wrong | How it was detected | Category |

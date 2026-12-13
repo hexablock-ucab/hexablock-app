@@ -1,6 +1,5 @@
 import 'package:drift/drift.dart';
 import 'package:hexablock_application/hexablock_application.dart';
-import 'package:hexablock_engine/hexablock_engine.dart';
 
 import 'app_database.dart';
 import 'progress_dto.dart';
@@ -9,24 +8,16 @@ import 'progress_row_mapper.dart';
 /// Drift SQLite implementation of [IProgressRepository] (ADR-0007, ADR-0009,
 /// ADR-0012, FR-08, RANK-1).
 ///
-/// Enforces "never worsen" semantics on [save]: if a stored record already
-/// exists for the same `(owner, gameId, levelId)` and the incoming result is
-/// not strictly better under the variant's RANK-1 order, the stored best is
-/// preserved untouched. The order is the one of the variant's module, which
-/// takes it from the variant's progress model in the engine.
+/// Which result is better is not decided here: [saveWhen] asks its caller,
+/// inside the transaction that writes.
 class DriftProgressRepository implements IProgressRepository {
-  /// Creates the repository over [database] and [mapper]; [variants] gives
-  /// the RANK-1 order of each game for [save].
-  DriftProgressRepository(
-    AppDatabase database,
-    ProgressRowMapper mapper, {
-    required this._variants,
-  }) : _database = database,
-       _mapper = mapper;
+  /// Creates the repository over [database] and [mapper].
+  DriftProgressRepository(AppDatabase database, ProgressRowMapper mapper)
+    : _database = database,
+      _mapper = mapper;
 
   final AppDatabase _database;
   final ProgressRowMapper _mapper;
-  final VariantRegistry _variants;
 
   @override
   Future<bool> hasBest(
@@ -93,9 +84,13 @@ class DriftProgressRepository implements IProgressRepository {
   }
 
   @override
-  Future<void> save(ProgressOwner owner, ProgressRecord record) async {
+  Future<bool> saveWhen(
+    ProgressOwner owner,
+    ProgressRecord record,
+    bool Function(ProgressRecord stored) replaces,
+  ) {
     final dto = _mapper.toDto(owner, record);
-    await _database.transaction(() async {
+    return _database.transaction(() async {
       final existing = await _database
           .customSelect(
             'SELECT owner_id, game_id, level_id, stats, achieved_at '
@@ -108,11 +103,8 @@ class DriftProgressRepository implements IProgressRepository {
             ],
           )
           .getSingleOrNull();
-      if (existing != null) {
-        final stored = _rowToRecord(existing);
-        if (!_improves(record.gameId, record.best, stored.best)) {
-          return;
-        }
+      if (existing != null && !replaces(_rowToRecord(existing))) {
+        return false;
       }
       await _database.customStatement(
         'INSERT OR REPLACE INTO progress '
@@ -124,6 +116,7 @@ class DriftProgressRepository implements IProgressRepository {
         'INSERT OR IGNORE INTO pending_sync (owner_id, game_id) VALUES (?, ?)',
         [dto.ownerId, dto.gameId],
       );
+      return true;
     });
   }
 
@@ -197,7 +190,4 @@ class DriftProgressRepository implements IProgressRepository {
       achievedAt: row.read<String>('achieved_at'),
     ),
   );
-
-  bool _improves(String gameId, GameResult candidate, GameResult best) =>
-      _variants.moduleFor(gameId).isBetter(candidate, best);
 }

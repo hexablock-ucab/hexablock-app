@@ -13,6 +13,10 @@ class OtherLevelPresenter<TLevel, TMove, TState>
   final String _hint;
 
   @override
+  List<List<List<int>>> rowsFilledBy(TState state, List<List<int>> cells) =>
+      const [];
+
+  @override
   IVariantPresenter<TMove, TState> forLevel(TLevel level) =>
       OtherLevelPresenter(_tell, _tell(level));
 

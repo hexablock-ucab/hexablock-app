@@ -31,6 +31,10 @@ abstract interface class IVariantModule {
   /// Checks whether a downloaded level [document] is valid for this variant.
   bool checkLevel(String document);
 
+  /// The figure the card of the game shows, from the best results the player
+  /// keeps in it, which are never none (FR-08).
+  int headlineOf(List<GameResult> records);
+
   /// Whether [candidate] is better than [best] under this variant's RANK-1
   /// order.
   bool isBetter(GameResult candidate, GameResult best);

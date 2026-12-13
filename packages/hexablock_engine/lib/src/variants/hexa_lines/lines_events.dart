@@ -10,5 +10,8 @@ class LinesCleared extends GameEvent {
     : super({for (final line in lines) ...line}.toList(), amount: lines.length);
 
   @override
-  String get kind => 'lines-cleared';
+  String get kind => kindName;
+
+  /// The [kind] of every event of this class.
+  static const String kindName = 'lines-cleared';
 }

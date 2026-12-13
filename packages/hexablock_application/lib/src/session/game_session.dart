@@ -4,6 +4,7 @@ import '../ports/output/session_listener.dart';
 import '../ports/output/state_codec.dart';
 import '../ports/output/variant_presenter.dart';
 import '../variants/playable_session.dart';
+import 'effect_kinds.dart';
 import 'player_intent.dart';
 import 'saved_game.dart';
 import 'session_update.dart';
@@ -89,6 +90,13 @@ class GameSession<TCell, TMove, TState>
   }
 
   @override
+  GameEnd get end => switch (_engine.phase) {
+    PhaseKind.won => GameEnd.won,
+    PhaseKind.lost => GameEnd.lost,
+    _ => GameEnd.ongoing,
+  };
+
+  @override
   bool get isOver =>
       _engine.phase == PhaseKind.won || _engine.phase == PhaseKind.lost;
 
@@ -136,6 +144,10 @@ class GameSession<TCell, TMove, TState>
     _hasMoves = _hasMoves || accepted;
     return accepted;
   }
+
+  @override
+  List<List<List<int>>> rowsFilledBy(List<List<int>> cells) =>
+      _presenter.rowsFilledBy(_engine.state, cells);
 
   @override
   bool accepts(PlayerIntent intent) {
@@ -187,17 +199,29 @@ class GameSession<TCell, TMove, TState>
           amount: event.amount,
         ),
       if (change.cause == ChangeCause.moveApplied)
-        (kind: 'move-applied', cells: const <List<int>>[], amount: 0),
+        (
+          kind: EffectKind.moveApplied.id,
+          cells: const <List<int>>[],
+          amount: 0,
+        ),
       if (change.cause == ChangeCause.restored)
-        (kind: 'state-restored', cells: const <List<int>>[], amount: 0),
+        (
+          kind: EffectKind.stateRestored.id,
+          cells: const <List<int>>[],
+          amount: 0,
+        ),
       if (change.cause == ChangeCause.moveRejected)
-        (kind: 'move-rejected', cells: const <List<int>>[], amount: 0),
+        (
+          kind: EffectKind.moveRejected.id,
+          cells: const <List<int>>[],
+          amount: 0,
+        ),
       if (change.cause == ChangeCause.moveApplied &&
           change.phase == PhaseKind.won)
-        (kind: 'game-won', cells: const <List<int>>[], amount: 0),
+        (kind: EffectKind.gameWon.id, cells: const <List<int>>[], amount: 0),
       if (change.cause == ChangeCause.moveApplied &&
           change.phase == PhaseKind.lost)
-        (kind: 'game-lost', cells: const <List<int>>[], amount: 0),
+        (kind: EffectKind.gameLost.id, cells: const <List<int>>[], amount: 0),
     ];
     final update = SessionUpdate(
       view,
