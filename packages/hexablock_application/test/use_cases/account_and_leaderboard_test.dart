@@ -212,7 +212,13 @@ void main() {
           false,
         ),
       ];
-      final useCase = GetLeaderboardUseCase(gateway, player, 25);
+      final useCase = GetLeaderboardUseCase(
+        gateway,
+        player,
+        clock,
+        LeaderboardMemory(),
+        25,
+      );
 
       final page = await useCase.execute('hexa-lines', '', 1);
 
@@ -222,19 +228,115 @@ void main() {
         limit: 25,
         offset: 25,
       ));
-      expect(page.map((e) => e.isMine), [false, true]);
+      expect(page.entries.map((e) => e.isMine), [false, true]);
+      expect(page.isStale, isFalse);
     });
+
+    final offline = RemoteError(
+      RemoteErrorKind.offline,
+      'OFFLINE',
+      'No connection',
+    );
+
+    LeaderboardEntry row(String userId) => LeaderboardEntry(
+      1,
+      userId,
+      'andrea',
+      9000,
+      0,
+      0,
+      0,
+      0,
+      DateTime.utc(2026, 12, 1),
+      false,
+    );
+
+    test(
+      'should_answer_the_last_ranking_marked_stale_when_the_request_fails',
+      () async {
+        final useCase = GetLeaderboardUseCase(
+          gateway,
+          player,
+          clock,
+          LeaderboardMemory(),
+          25,
+        );
+        gateway.entries = [row('u-1')];
+        final loadedAt = clock.now;
+        await useCase.execute('hexa-lines', '', 0);
+        clock.advance(const Duration(minutes: 10));
+        gateway.error = offline;
+
+        final remembered = await useCase.execute('hexa-lines', '', 0);
+
+        expect(remembered.entries.single.userId, 'u-1');
+        expect(remembered.isStale, isTrue);
+        expect(remembered.loadedAt, loadedAt);
+        expect(
+          () => useCase.execute('hexa-fit', 'hexa-fit-001', 0),
+          throwsA(isA<RemoteError>()),
+        );
+      },
+    );
+
+    test(
+      'should_not_answer_the_ranking_of_an_account_when_it_has_signed_out',
+      () async {
+        final useCase = GetLeaderboardUseCase(
+          gateway,
+          player,
+          clock,
+          LeaderboardMemory(),
+          25,
+        );
+        await sessions.keep(
+          AuthSession(
+            'u-1',
+            'andrea',
+            'tok',
+            clock.now.add(const Duration(days: 1)),
+          ),
+        );
+        gateway.entries = [row('u-1')];
+        await useCase.execute('hexa-lines', '', 0);
+        await sessions.clear();
+        gateway.error = offline;
+
+        expect(
+          () => useCase.execute('hexa-lines', '', 0),
+          throwsA(isA<RemoteError>()),
+        );
+      },
+    );
 
     test('should_reject_invalid_page_size_or_negative_page_when_fetching_leaderboard', () {
       expect(
-        () => GetLeaderboardUseCase(gateway, player, 0),
+        () => GetLeaderboardUseCase(
+          gateway,
+          player,
+          clock,
+          LeaderboardMemory(),
+          0,
+        ),
         throwsA(isA<InvalidValueError>()),
       );
       expect(
-        () => GetLeaderboardUseCase(gateway, player, 101),
+        () => GetLeaderboardUseCase(
+          gateway,
+          player,
+          clock,
+          LeaderboardMemory(),
+          101,
+        ),
         throwsA(isA<InvalidValueError>()),
       );
-      final useCase = GetLeaderboardUseCase(gateway, player, 50);
+      final useCase = GetLeaderboardUseCase(
+        gateway,
+        player,
+        clock,
+        LeaderboardMemory(),
+        50,
+      );
       expect(
         () => useCase.execute('hexa-fit', 'hexa-fit-001', -1),
         throwsA(isA<InvalidValueError>()),

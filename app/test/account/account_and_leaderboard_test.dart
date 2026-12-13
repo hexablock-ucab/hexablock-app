@@ -212,6 +212,30 @@ void main() {
     },
   );
 
+  testWidgets(
+    'should_show_the_ranking_loaded_before_with_its_time_when_offline',
+    (tester) async {
+      final api = AppTestApi(tester)
+        ..givenASmallPhone()
+        ..givenARankingOf(players: 3);
+      await api.whenThePlayerStartsTheApp();
+      await api.whenThePlayerOpensTheLeaderboard();
+      api.thenTheRankingSaysItIsOld(old: false);
+
+      api.givenTheNetworkDrops();
+      await api.whenThePlayerPicksLeaderboardGame('hexa-merge');
+      expect(find.byKey(ScreenKeys.leaderboardOfflineCard), findsOneWidget);
+      await api.whenThePlayerPicksLeaderboardGame('hexa-lines');
+
+      api.thenTheRankingSaysItIsOld(old: true);
+      expect(find.byKey(ScreenKeys.leaderboardOfflineCard), findsNothing);
+      api.thenNothingOverflows();
+
+      await api.whenTheNetworkReturns();
+      api.thenTheRankingSaysItIsOld(old: false);
+    },
+  );
+
   testWidgets('should_show_the_password_when_the_player_asks_to_see_it', (
     tester,
   ) async {

@@ -450,6 +450,7 @@ Every group of values without behavior is a named record (a Dart `typedef` with 
 | `LevelSelectLook` | `({String hintKey, String bestKey, ILevelTileLook tile})` | frameworks · `game` | Nothing to check: the composition root builds it | How the level select of one game draws and describes its levels. | FR-02, C-31 |
 | `MergeTile` | `({Color color, int lap, double numberSize})` | frameworks · `rendering/onix` | OnixColors, which derives it | The face of a numbered tile: its color, how many times the color cycle repeated and the size of its number. | FR-60 |
 | `TileSprite` | `({Image image, Rect box})` | frameworks · `rendering/onix` | TileSpriteCache, which records it | A recorded tile: its image and where that image goes around the anchor. | NFR-07 |
+| `LeaderboardSnapshot` | `({List<LeaderboardEntry> entries, DateTime loadedAt, bool isStale})` | application · `session` | `GetLeaderboardUseCase.execute` | One loaded ranking page, when the server gave it and whether it is the remembered one. | FR-13 |
 
 <!-- END GENERATED RECORDS -->
 
@@ -1629,7 +1630,7 @@ application · `hexablock_application` · `ports/input` · Traces: FR-13, FR-22,
 
 See the global leaderboard of a game, or of one level of a level-based game (§3.5: GetLeaderboardUseCase).
 
-- **Operations:** `+execute(gameId : String, levelId : String, page : int) : Future<List<LeaderboardEntry>>`
+- **Operations:** `+execute(gameId : String, levelId : String, page : int) : Future<LeaderboardSnapshot>`
 
 #### `IRegisterUseCase` — interface (input port)
 
@@ -1838,9 +1839,9 @@ application · `hexablock_application` · `use_cases` · Traces: FR-13, FR-22, R
 Reads one page (limit = pageSize, offset = page × pageSize) of the game's leaderboard, or of the level's when levelId is not empty, and marks the entry of the signed-in player (isMine), the one rule the screen needs that the API does not give.
 
 - **Invariant:** pageSize between 1 and 100 (the limit of the contract).
-- **Attributes:** `-gateway: ILeaderboardGateway`, `-player: CurrentPlayer`, `-pageSize: int`
-- **Operations:** `+GetLeaderboardUseCase(gateway : ILeaderboardGateway, player : CurrentPlayer, pageSize : int) {exception InvalidValueError}`, `+execute(gameId : String, levelId : String, page : int) : Future<List<LeaderboardEntry>>`
-- **Relations:** realization `IGetLeaderboardUseCase`; association `ILeaderboardGateway` [1] gateway; association `CurrentPlayer` [1] player
+- **Attributes:** `-gateway: ILeaderboardGateway`, `-player: CurrentPlayer`, `-pageSize: int`, `-clock: IClock`, `-memory: LeaderboardMemory`
+- **Operations:** `+GetLeaderboardUseCase(gateway : ILeaderboardGateway, player : CurrentPlayer, clock : IClock, memory : LeaderboardMemory, pageSize : int) {exception InvalidValueError}`, `+execute(gameId : String, levelId : String, page : int) : Future<LeaderboardSnapshot>`
+- **Relations:** realization `IGetLeaderboardUseCase`; association `ILeaderboardGateway` [1] gateway; association `CurrentPlayer` [1] player; association `IClock` [1] clock; association `LeaderboardMemory` [1] memory
 
 #### `RegisterUseCase` — use case
 
@@ -1933,6 +1934,16 @@ Who plays, for every use case that needs it (one place for the rule, DRY): signe
 - **Attributes:** `-sessions: ISessionStore`, `-clock: IClock`
 - **Operations:** `+CurrentPlayer(sessions : ISessionStore, clock : IClock)`, `+isSignedIn() : Future<bool>`, `+owner() : Future<ProgressOwner>`, `+session() : Future<AuthSession>`, `+keep(session : AuthSession) : Future<void>`, `+forget() : Future<void>`
 - **Relations:** association `ISessionStore` [1] sessions; association `IClock` [1] clock; association `ProgressOwner` (creates)
+
+#### `LeaderboardMemory` — class
+
+application · `hexablock_application` · `services` · Traces: FR-13
+
+The last ranking pages loaded while the app is open, apart for each player.
+
+- **Attributes:** `-pages: Map<(ProgressOwner, String, String, int), LeaderboardSnapshot>`
+- **Operations:** `+LeaderboardMemory()`, `+keep(owner : ProgressOwner, gameId : String, levelId : String, page : int, snapshot : LeaderboardSnapshot) : void`, `+has(owner : ProgressOwner, gameId : String, levelId : String, page : int) : bool`, `+recall(owner : ProgressOwner, gameId : String, levelId : String, page : int) : LeaderboardSnapshot`
+- **Relations:** association `ProgressOwner` (keys by)
 
 #### `ServerSync` — class
 
@@ -2720,8 +2731,8 @@ adapters · `hexablock_adapters` · `presentation` · Observer (concrete subject
 
 A leaderboard table by pages, the player's row highlighted (myEntry): the ranking of one game, or of one of its levels when it has them (selectGame, selectScope, selectLevel). A late answer never replaces a later selection.
 
-- **Attributes:** `-getLeaderboard: IGetLeaderboardUseCase`, `-entries: List<LeaderboardEntry>`, `-listLevels: IListLevelsUseCase`, `-pageSize: int`, `-availableLevels: List<LevelSummary>`, `-byLevel: bool`, `-gameId: String`, `-hasError: bool`, `-hasLevels: bool`, `-hasMore: bool`, `-isLoading: bool`, `-isOffline: bool`, `-latestRequest: int`, `-levelId: String`, `-page: int`
-- **Operations:** `+LeaderboardViewModel(getLeaderboard : IGetLeaderboardUseCase, gameId : String, listLevels : IListLevelsUseCase, pageSize : int)`, `+entries() : List<LeaderboardEntry>`, `+load(gameId : String, levelId : String, page : int) : Future<void>`, `+availableLevels() : List<LevelSummary>`, `+byLevel() : bool`, `+gameId() : String`, `+hasError() : bool`, `+hasLevels() : bool`, `+hasMore() : bool`, `+isLoading() : bool`, `+isOffline() : bool`, `+levelId() : String`, `+loadNextPage() : Future<void>`, `+myEntry() : LeaderboardEntry`, `+page() : int`, `+retry() : Future<void>`, `+selectGame(gameId : String, hasLevels : bool, preferByLevel : bool) : Future<void>`, `+selectLevel(levelId : String) : Future<void>`, `+selectScope(byLevel : bool) : Future<void>`
+- **Attributes:** `-getLeaderboard: IGetLeaderboardUseCase`, `-entries: List<LeaderboardEntry>`, `-listLevels: IListLevelsUseCase`, `-pageSize: int`, `-availableLevels: List<LevelSummary>`, `-byLevel: bool`, `-gameId: String`, `-hasError: bool`, `-hasLevels: bool`, `-hasMore: bool`, `-isLoading: bool`, `-isOffline: bool`, `-latestRequest: int`, `-levelId: String`, `-page: int`, `-isStale: bool`, `-loadedAt: DateTime`
+- **Operations:** `+LeaderboardViewModel(getLeaderboard : IGetLeaderboardUseCase, gameId : String, listLevels : IListLevelsUseCase, pageSize : int)`, `+entries() : List<LeaderboardEntry>`, `+load(gameId : String, levelId : String, page : int) : Future<void>`, `+availableLevels() : List<LevelSummary>`, `+byLevel() : bool`, `+gameId() : String`, `+hasError() : bool`, `+hasLevels() : bool`, `+hasMore() : bool`, `+isLoading() : bool`, `+isOffline() : bool`, `+levelId() : String`, `+loadNextPage() : Future<void>`, `+myEntry() : LeaderboardEntry`, `+page() : int`, `+retry() : Future<void>`, `+selectGame(gameId : String, hasLevels : bool, preferByLevel : bool) : Future<void>`, `+selectLevel(levelId : String) : Future<void>`, `+selectScope(byLevel : bool) : Future<void>`, `+isStale() : bool`, `+loadedAt() : DateTime`, `+refreshIfOutdated() : Future<void>`
 - **Relations:** generalization `ViewModel`; association `IGetLeaderboardUseCase` [1] getLeaderboard; association `IListLevelsUseCase` [1] listLevels
 
 #### `SettingsViewModel` — viewmodel

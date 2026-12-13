@@ -26,6 +26,8 @@ class LeaderboardViewModel extends ViewModel {
   List<LeaderboardEntry> _entries = const [];
   int _page = 0;
   bool _hasMore = false;
+  bool _isStale = false;
+  DateTime _loadedAt = DateTime.utc(1970);
   bool _isLoading = false;
   bool _isOffline = false;
   bool _hasError = false;
@@ -65,6 +67,13 @@ class LeaderboardViewModel extends ViewModel {
   /// Whether another page may be available.
   bool get hasMore => _hasMore;
 
+  /// Whether the rows on screen are the ones remembered because the server
+  /// could not be asked.
+  bool get isStale => _isStale;
+
+  /// When the rows on screen were loaded (UTC).
+  DateTime get loadedAt => _loadedAt;
+
   /// Whether a request is in flight.
   bool get isLoading => _isLoading;
 
@@ -87,18 +96,22 @@ class LeaderboardViewModel extends ViewModel {
     _hasError = false;
     if (page == 0) {
       _entries = const [];
+      _isStale = false;
     }
     notifyListeners();
 
     try {
-      final fetched = await _getLeaderboard.execute(gameId, levelId, page);
+      final loaded = await _getLeaderboard.execute(gameId, levelId, page);
       if (request != _latestRequest) {
         return;
       }
+      final fetched = loaded.entries;
       _entries = page == 0
           ? fetched
           : List.unmodifiable([..._entries, ...fetched]);
       _hasMore = fetched.length >= _pageSize;
+      _isStale = _isStale || loaded.isStale;
+      _loadedAt = loaded.loadedAt;
     } on RemoteError catch (e) {
       if (request != _latestRequest) {
         return;
@@ -125,6 +138,8 @@ class LeaderboardViewModel extends ViewModel {
   }) async {
     _gameId = gameId;
     _hasLevels = hasLevels;
+    _entries = const [];
+    _isStale = false;
     if (!hasLevels) {
       _availableLevels = const [];
       _byLevel = false;
@@ -169,6 +184,14 @@ class LeaderboardViewModel extends ViewModel {
       return;
     }
     await load(_gameId, _levelId, _page + 1);
+  }
+
+  /// Loads again what could not be loaded or is only remembered, for when the
+  /// connection returns.
+  Future<void> refreshIfOutdated() async {
+    if (_isStale || _isOffline || _hasError) {
+      await retry();
+    }
   }
 
   /// Retries loading the current selection from page 0.

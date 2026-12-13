@@ -139,6 +139,14 @@
   "accountOfflineError": "Could not connect to the server. Try again later.",
   "accountTooManyAttempts": "Too many attempts. Wait a minute and try again.",
   "accountSyncNow": "Sync now",
+  "leaderboardStale": "Offline, data from {time}",
+  "@leaderboardStale": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "leaderboardTitle": "Leaderboard",
   "leaderboardByLevel": "By level",
   "leaderboardGlobal": "Global",

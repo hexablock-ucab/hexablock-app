@@ -15179,7 +15179,7 @@
               "type": "int"
             }
           ],
-          "returns": "Future<List<LeaderboardEntry>>",
+          "returns": "Future<LeaderboardSnapshot>",
           "visibility": "public",
           "static": false,
           "abstract": true,
@@ -15229,6 +15229,18 @@
           "type": "int",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "clock",
+          "type": "IClock",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "memory",
+          "type": "LeaderboardMemory",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -15242,6 +15254,14 @@
             {
               "name": "player",
               "type": "CurrentPlayer"
+            },
+            {
+              "name": "clock",
+              "type": "IClock"
+            },
+            {
+              "name": "memory",
+              "type": "LeaderboardMemory"
             },
             {
               "name": "pageSize",
@@ -15273,7 +15293,7 @@
               "type": "int"
             }
           ],
-          "returns": "Future<List<LeaderboardEntry>>",
+          "returns": "Future<LeaderboardSnapshot>",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -15307,6 +15327,24 @@
           "label": null,
           "multiplicity": "1",
           "role": "player",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "IClock",
+          "targetType": "IClock",
+          "label": null,
+          "multiplicity": "1",
+          "role": "clock",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "LeaderboardMemory",
+          "targetType": "LeaderboardMemory",
+          "label": null,
+          "multiplicity": "1",
+          "role": "memory",
           "bindings": null
         }
       ],
@@ -16571,6 +16609,136 @@
       ],
       "invariant": null,
       "summary": "Who plays, for every use case that needs it (one place for the rule, DRY): signed in only while the stored session's token is valid at the clock's time (AuthSession.isValidAt); an expired session is forgotten. owner() is the account of a valid session, or the guest (ProgressOwner.guest()), so progress never mixes accounts (ADR-0009 §5). session() answers only while isSignedIn()."
+    },
+    {
+      "name": "LeaderboardMemory",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "application",
+      "port": null,
+      "package": "hexablock_application",
+      "folder": "services",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "pages",
+          "type": "Map<(ProgressOwner, String, String, int), LeaderboardSnapshot>",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "LeaderboardMemory",
+          "parameters": [],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "keep",
+          "parameters": [
+            {
+              "name": "owner",
+              "type": "ProgressOwner"
+            },
+            {
+              "name": "gameId",
+              "type": "String"
+            },
+            {
+              "name": "levelId",
+              "type": "String"
+            },
+            {
+              "name": "page",
+              "type": "int"
+            },
+            {
+              "name": "snapshot",
+              "type": "LeaderboardSnapshot"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "has",
+          "parameters": [
+            {
+              "name": "owner",
+              "type": "ProgressOwner"
+            },
+            {
+              "name": "gameId",
+              "type": "String"
+            },
+            {
+              "name": "levelId",
+              "type": "String"
+            },
+            {
+              "name": "page",
+              "type": "int"
+            }
+          ],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "recall",
+          "parameters": [
+            {
+              "name": "owner",
+              "type": "ProgressOwner"
+            },
+            {
+              "name": "gameId",
+              "type": "String"
+            },
+            {
+              "name": "levelId",
+              "type": "String"
+            },
+            {
+              "name": "page",
+              "type": "int"
+            }
+          ],
+          "returns": "LeaderboardSnapshot",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "association",
+          "target": "ProgressOwner",
+          "targetType": "ProgressOwner",
+          "label": "keys by",
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "FR-13"
+      ],
+      "invariant": null,
+      "summary": "The last ranking pages loaded while the app is open, apart for each player."
     },
     {
       "name": "ServerSync",
@@ -26205,6 +26373,18 @@
           "type": "int",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "isStale",
+          "type": "bool",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "loadedAt",
+          "type": "DateTime",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -26426,6 +26606,33 @@
               "type": "bool"
             }
           ],
+          "returns": "Future<void>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "isStale",
+          "parameters": [],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "loadedAt",
+          "parameters": [],
+          "returns": "DateTime",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "refreshIfOutdated",
+          "parameters": [],
           "returns": "Future<void>",
           "visibility": "public",
           "static": false,
@@ -40201,6 +40408,19 @@
       "summary": "A recorded tile: its image and where that image goes around the anchor.",
       "traces": [
         "NFR-07"
+      ]
+    },
+    {
+      "name": "LeaderboardSnapshot",
+      "fields": "({List<LeaderboardEntry> entries, DateTime loadedAt, bool isStale})",
+      "layer": "application",
+      "package": "hexablock_application",
+      "folder": "session",
+      "scope": "generic",
+      "checkedBy": "`GetLeaderboardUseCase.execute`",
+      "summary": "One loaded ranking page, when the server gave it and whether it is the remembered one.",
+      "traces": [
+        "FR-13"
       ]
     }
   ],

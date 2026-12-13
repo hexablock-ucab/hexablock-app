@@ -138,6 +138,9 @@ class FakeLeaderboardGateway implements ILeaderboardGateway {
   /// Entries returned by [fetch].
   List<LeaderboardEntry> entries = const [];
 
+  /// Failure thrown by [fetch] instead of answering.
+  RemoteError? error;
+
   @override
   Future<List<LeaderboardEntry>> fetch(
     String gameId,
@@ -146,6 +149,10 @@ class FakeLeaderboardGateway implements ILeaderboardGateway {
     int offset,
   ) async {
     calls.add((gameId: gameId, levelId: levelId, limit: limit, offset: offset));
+    final failure = error;
+    if (failure != null) {
+      throw failure;
+    }
     return entries;
   }
 }

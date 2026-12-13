@@ -87,6 +87,29 @@ void main() {
   });
 
   group('LeaderboardViewModel', () {
+    test(
+      'should_say_since_when_the_ranking_is_and_refresh_it_when_back_online',
+      () async {
+        final leaderboard = _StubGetLeaderboard()
+          ..staleSince = DateTime.utc(2026, 12, 13, 9, 30);
+        final vm = LeaderboardViewModel(
+          leaderboard,
+          gameId: 'hexa-lines',
+          listLevels: _StubListLevels(),
+        );
+        await vm.selectGame('hexa-lines', hasLevels: false);
+
+        expect(vm.isStale, isTrue);
+        expect(vm.loadedAt, DateTime.utc(2026, 12, 13, 9, 30));
+        expect(vm.isOffline, isFalse);
+
+        leaderboard.staleSince = null;
+        await vm.refreshIfOutdated();
+
+        expect(vm.isStale, isFalse);
+      },
+    );
+
     test('should_switch_games_scopes_and_levels_and_handle_offline_when_loading_leaderboard', () async {
       final leaderboard = _StubGetLeaderboard();
       final listLevels = _StubListLevels();
@@ -215,8 +238,11 @@ class _StubSync implements ISyncWithServerUseCase {
 class _StubGetLeaderboard implements IGetLeaderboardUseCase {
   List<LeaderboardEntry> next = const [];
   RemoteError? error;
+
+  /// When set, the answer is the one remembered from this moment.
+  DateTime? staleSince;
   @override
-  Future<List<LeaderboardEntry>> execute(
+  Future<LeaderboardSnapshot> execute(
     String gameId,
     String levelId,
     int page,
@@ -224,35 +250,43 @@ class _StubGetLeaderboard implements IGetLeaderboardUseCase {
     if (error != null) {
       throw error!;
     }
-    return next;
+    return (
+      entries: next,
+      loadedAt: staleSince ?? DateTime.utc(2026, 12, 13),
+      isStale: staleSince != null,
+    );
   }
 }
 
 /// Answers each game when the test says so.
 class _HeldLeaderboard implements IGetLeaderboardUseCase {
-  final Map<String, Completer<List<LeaderboardEntry>>> _pending = {};
+  final Map<String, Completer<LeaderboardSnapshot>> _pending = {};
 
   @override
-  Future<List<LeaderboardEntry>> execute(
+  Future<LeaderboardSnapshot> execute(
     String gameId,
     String levelId,
     int page,
   ) => (_pending[gameId] = Completer()).future;
 
-  void answer(String gameId, String username) => _pending[gameId]!.complete([
-    LeaderboardEntry(
-      1,
-      'u-1',
-      username,
-      10,
-      0,
-      0,
-      0,
-      0,
-      DateTime.utc(2026, 12, 1),
-      false,
-    ),
-  ]);
+  void answer(String gameId, String username) => _pending[gameId]!.complete((
+    loadedAt: DateTime.utc(2026, 12, 13),
+    isStale: false,
+    entries: [
+      LeaderboardEntry(
+        1,
+        'u-1',
+        username,
+        10,
+        0,
+        0,
+        0,
+        0,
+        DateTime.utc(2026, 12, 1),
+        false,
+      ),
+    ],
+  ));
 }
 
 class _StubListLevels implements IListLevelsUseCase {

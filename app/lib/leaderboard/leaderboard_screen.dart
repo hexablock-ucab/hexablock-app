@@ -220,6 +220,9 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     );
   }
 
+  static String _clockTime(DateTime local) =>
+      '${'${local.hour}'.padLeft(2, '0')}:${'${local.minute}'.padLeft(2, '0')}';
+
   static String _shortDate(DateTime utc) =>
       '${'${utc.day}'.padLeft(2, '0')}/${'${utc.month}'.padLeft(2, '0')}';
 
@@ -261,6 +264,21 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                 children: [
+                  if (vm.isStale)
+                    Semantics(
+                      liveRegion: true,
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Text(
+                          strings.text('leaderboardStale', {
+                            'time': _clockTime(vm.loadedAt.toLocal()),
+                          }),
+                          key: ScreenKeys.leaderboardStaleNote,
+                          textAlign: TextAlign.center,
+                          style: note,
+                        ),
+                      ),
+                    ),
                   ..._body(strings, columns),
                   const SizedBox(height: 16),
                   Text(

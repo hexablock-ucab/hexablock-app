@@ -306,7 +306,13 @@ class CompositionRoot {
       signIn: SignInUseCase(accountGateway, player, serverSync),
       signOut: SignOutUseCase(player),
       getAccount: GetAccountUseCase(player),
-      getLeaderboard: GetLeaderboardUseCase(leaderboardGateway, player, 50),
+      getLeaderboard: GetLeaderboardUseCase(
+        leaderboardGateway,
+        player,
+        _clock,
+        LeaderboardMemory(),
+        50,
+      ),
       connectivity: _connectivity,
     );
   }
@@ -334,6 +340,16 @@ class CompositionRoot {
       graph.syncWithServer,
       onStatusChanged: home.updateSyncStatus,
     ).start();
+
+    final leaderboard = LeaderboardViewModel(
+      graph.getLeaderboard,
+      gameId: graph.variants.all().first.gameId,
+      listLevels: graph.listLevels,
+    );
+    // A ranking shown from memory is asked again when the network returns.
+    graph.connectivity.whenOnline(
+      () => unawaited(leaderboard.refreshIfOutdated()),
+    );
 
     final variants = variantPresentations();
 
@@ -370,11 +386,7 @@ class CompositionRoot {
         graph.getAccount,
         sync: graph.syncWithServer,
       ),
-      leaderboard: LeaderboardViewModel(
-        graph.getLeaderboard,
-        gameId: graph.variants.all().first.gameId,
-        listLevels: graph.listLevels,
-      ),
+      leaderboard: leaderboard,
       variants: variants,
       showsSplash: showsSplash,
       sounds: GameSounds(_audio, runs: soundRuns),

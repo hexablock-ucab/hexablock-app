@@ -685,6 +685,15 @@
   "@accountSyncNow": {
     "description": "Button that triggers an on-demand sync."
   },
+  "leaderboardStale": "Sin conexión, datos de {time}",
+  "@leaderboardStale": {
+    "description": "Note over a ranking remembered from an earlier load; time is HH:MM.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "leaderboardTitle": "Ranking",
   "@leaderboardTitle": {
     "description": "Screen title."
