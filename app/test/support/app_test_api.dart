@@ -639,6 +639,25 @@ class AppTestApi {
     ),
   );
 
+  /// The status bar was left readable over the [theme] by what came before.
+  AppTestApi givenTheStatusBarReadableOver(Brightness theme) {
+    SystemChrome.setSystemUIOverlayStyle(
+      theme == Brightness.dark
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
+    );
+    return this;
+  }
+
+  /// The status bar draws its icons to be read over the [theme].
+  void thenTheStatusBarIsReadableOver(Brightness theme) {
+    final style = SystemChrome.latestStyle!;
+    final icons = theme == Brightness.dark ? Brightness.light : Brightness.dark;
+    // Android takes the brightness of the icons; iOS, the one of the bar.
+    expect(style.statusBarIconBrightness, icons);
+    expect(style.statusBarBrightness, theme);
+  }
+
   /// The player picks the language of [languageCode].
   Future<void> whenThePlayerPicksTheLanguage(String languageCode) =>
       _tap(ScreenKeys.language(languageCode));

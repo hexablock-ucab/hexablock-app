@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:hexablock_adapters/hexablock_adapters.dart';
 import 'package:hexablock_application/hexablock_application.dart';
 import 'package:hexablock_engine/hexablock_engine.dart';
@@ -309,11 +310,16 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
         ThemeChoice.dark => ThemeMode.dark,
         ThemeChoice.system => ThemeMode.system,
       },
-      builder: (context, child) => StringsScope(
-        strings: AppStrings(preferences.language),
-        child: FeedbackScope(
-          feedback: _feedback,
-          child: child ?? const SizedBox(),
+      // The screens without a top bar take the status bar from here, so it
+      // follows the chosen theme on every screen.
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: HexaBlockTheme.statusBar(Theme.of(context).brightness),
+        child: StringsScope(
+          strings: AppStrings(preferences.language),
+          child: FeedbackScope(
+            feedback: _feedback,
+            child: child ?? const SizedBox(),
+          ),
         ),
       ),
       home: _loading
