@@ -1132,7 +1132,17 @@ _Based on Valentina Maza's own answers in Spanish; the AI translated and organis
 
 ### Ali Dahouk
 
-_To be written by Ali Dahouk, in the first person._
+**What I asked the AI to do.** In the app I used the AI to draft the paired offline-sync ADR (`0009-offline-sync.md`), review pull requests, and help analyze issues found while testing the app on a physical iPhone.
+
+**What it did well.** It consistently produced well-structured code and outputs thanks to the organized structure of the prompts I gave it. The chats never lost context either because I used a dedicated chat per pull request and set up a `.agent` folder that kept the architecture and critical decisions present in every AI response.
+
+**Where it was wrong, and how I detected it.** Even though the automated tests passed, when I tested the app on my physical iPhone with two different accounts I detected that the second account still loaded the local saved games from the first account (and noticed initial sync gaps), which led to the fixes in PRs #61, #63, and #65.
+
+**What I would do differently.** Honestly nothing: I tried a new methodology to build the code while keeping my methodology for documentation, and it worked very well for me.
+
+**My estimate of the share of AI-assisted code in my work here:** about 99 %. The architecture and technical decisions were made by the team; the AI was used as a tool.
+
+_Based on Ali Dahouk's own answers in Spanish; the AI translated and organised them. Ali Dahouk reviewed and approved the final text._
 
 ## Effective prompts
 
