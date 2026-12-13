@@ -147,7 +147,7 @@ class LeaderboardViewModel extends ViewModel {
   }
 
   /// Toggles between per-level and global ranking on a level-based variant.
-  Future<void> setScope({required bool byLevel}) async {
+  Future<void> selectScope({required bool byLevel}) async {
     if (!_hasLevels || _byLevel == byLevel) {
       return;
     }

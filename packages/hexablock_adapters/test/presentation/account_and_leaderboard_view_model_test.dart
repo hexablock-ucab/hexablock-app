@@ -105,7 +105,7 @@ void main() {
       expect(vm.myEntry?.username, 'valen');
       expect(vm.hasMore, isTrue);
 
-      await vm.setScope(byLevel: false);
+      await vm.selectScope(byLevel: false);
       expect(vm.byLevel, isFalse);
       expect(vm.levelId, isEmpty);
 

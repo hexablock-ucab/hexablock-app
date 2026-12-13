@@ -64,12 +64,12 @@ typedef ApplicationGraph = ({
 /// management library (ADR-0003, ADR-0007, ADR-0012). Tests pass in-memory
 /// ports.
 class CompositionRoot {
-  /// Creates the root over [database], which each platform opens its own way;
+  /// Creates the root over the database, which each platform opens its own way;
   /// optional ports replace the device's defaults for tests.
   CompositionRoot({
-    required this.database,
-    this.store,
-    this.secureStorage,
+    required this._database,
+    this._store,
+    this._secureStorage,
     IAssetReader? assets,
     IGameAudio? audio,
     IClock? clock,
@@ -77,7 +77,7 @@ class CompositionRoot {
     IHttpClient? httpClient,
     IConnectivity? connectivity,
     Uri? apiBaseUrl,
-    this.deviceLanguage,
+    this._deviceLanguage,
     this.showsSplash = false,
   }) : _assets = assets ?? const FlutterAssetReader(),
        _audio = audio ?? const SilentAudioOutput(),
@@ -95,19 +95,19 @@ class CompositionRoot {
            );
 
   /// Where preferences are kept; null means the device's `shared_preferences`.
-  final IKeyValueStore? store;
+  final IKeyValueStore? _store;
 
   /// Where auth sessions are kept; null means `flutter_secure_storage`.
-  final ISecureStorage? secureStorage;
+  final ISecureStorage? _secureStorage;
 
   /// Local SQLite database.
-  final AppDatabase database;
+  final AppDatabase _database;
 
   /// Whether the app opens on its loading screen; a device does.
   final bool showsSplash;
 
   /// The phone's language code; null means the device's.
-  final String? deviceLanguage;
+  final String? _deviceLanguage;
 
   final IAssetReader _assets;
   final IGameAudio _audio;
@@ -408,14 +408,14 @@ class CompositionRoot {
         ),
       );
 
-    final levels = DriftLevelRepository(_assets, database, levelMapper);
-    final savedGames = DriftSavedGameRepository(database);
+    final levels = DriftLevelRepository(_assets, _database, levelMapper);
+    final savedGames = DriftSavedGameRepository(_database);
     final progress = DriftProgressRepository(
-      database,
+      _database,
       const ProgressRowMapper(),
       variants: registry,
     );
-    final sessions = SecureSessionStore(secureStorage ?? FlutterSecureStore());
+    final sessions = SecureSessionStore(_secureStorage ?? FlutterSecureStore());
     final player = CurrentPlayer(sessions, _clock);
     final sessionManager = SessionManager(const []);
 
@@ -452,7 +452,7 @@ class CompositionRoot {
     );
 
     return (
-      database: database,
+      database: _database,
       variants: registry,
       progress: progress,
       savedGames: savedGames,
@@ -511,7 +511,7 @@ class CompositionRoot {
   Future<Widget> buildApp() async {
     final device = WidgetsFlutterBinding.ensureInitialized().platformDispatcher;
     final preferences = KeyValuePreferencesRepository(
-      store ?? SharedPreferencesStore(SharedPreferencesAsync()),
+      _store ?? SharedPreferencesStore(SharedPreferencesAsync()),
     );
     final graph = await buildGraph();
     final home = HomeViewModel(
@@ -536,7 +536,7 @@ class CompositionRoot {
         GetPreferencesUseCase(
           preferences,
           _audio,
-          deviceLanguage ?? device.locale.languageCode,
+          _deviceLanguage ?? device.locale.languageCode,
         ),
         ChangePreferencesUseCase(preferences, _audio),
       ),

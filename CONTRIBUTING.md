@@ -55,10 +55,12 @@ Every rule below is a check that fails the build, so it does not depend on anyon
 | Static analysis with zero infos and warnings, strict type modes | `flutter analyze` + `analysis_options.yaml` | CI |
 | Clean Architecture import rules and no variant-specific code in the engine | `tool/check-architecture.mjs` + `tool/architecture-rules.json` | `pre-push` hook, CI |
 | Test names `should_<expected_result>_when_<condition>` | `tool/check-test-names.mjs` | `pre-push` hook, CI |
+| The class model and its diagrams follow the UML rules and match each other | `tool/class-model/generate.mjs --check` | CI |
+| The class model and the Dart code say the same, in both directions | `tool/model_check` (Dart analyzer) | `pre-push` hook, CI |
 | Tests pass | `flutter test` per package | CI |
 | Line coverage of at least 90% in the domain and the use cases (the total is reported, not enforced) | `tool/check-coverage.mjs` + `tool/quality-gates.json` | CI |
 
-Run them locally with `npm run check:architecture`, `npm run check:test-names` and, after `flutter test --coverage`, `npm run check:coverage`.
+Run them locally with `npm run check:architecture`, `npm run check:test-names`, `npm run check:class-model`, `npm run check:model-code` and, after `flutter test --coverage`, `npm run check:coverage`.
 
 ## Code review checklist
 

@@ -24,13 +24,16 @@ class LicenseGroups {
         if (ownPackages.contains(name) == own)
           (name: name, entries: byPackage[name]!),
     ];
-    game = pick(own: true);
-    packages = pick(own: false);
+    _game = pick(own: true);
+    _packages = pick(own: false);
   }
 
+  late final List<LicensedPackage> _game;
+  late final List<LicensedPackage> _packages;
+
   /// The packages of the game.
-  late final List<LicensedPackage> game;
+  List<LicensedPackage> get game => _game;
 
   /// Flutter and its packages.
-  late final List<LicensedPackage> packages;
+  List<LicensedPackage> get packages => _packages;
 }

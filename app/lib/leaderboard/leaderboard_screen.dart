@@ -292,7 +292,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
         Expanded(
           child: SegmentedSelector<bool>(
             selected: vm.byLevel,
-            onSelected: (byLevel) => unawaited(vm.setScope(byLevel: byLevel)),
+            onSelected: (byLevel) =>
+                unawaited(vm.selectScope(byLevel: byLevel)),
             segments: [
               (
                 value: true,
