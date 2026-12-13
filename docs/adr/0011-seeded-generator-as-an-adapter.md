@@ -1,9 +1,9 @@
 # ADR-0011: The seeded generator's implementation is an adapter
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-01
 - **Proposed by:** Eduard Velasco
-- **Deciders:** pending (the three members accept it in its pull request, ADR-0001)
+- **Deciders:** Eduard Velasco, Ali Dahouk, Valentina Maza, through the review of the pull request that sets this status
 - **Requirements:** C-05, C-14, NFR-02, NFR-05, SORT-6, SORT-8
 - **Supersedes in part:** ADR-0003 (the sentence "The domain holds its own pure random algorithm")
 
