@@ -68,5 +68,4 @@ VariantPresentation linesPresentation() => VariantPresentation(
     (3, 0): ['green'],
   }),
   defeat: const (titleKey: 'noMoves', reasonKey: 'linesOverLead'),
-  framesRows: true,
 );

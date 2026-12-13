@@ -20,7 +20,6 @@ class VariantPresentation {
     this.defeat,
     this.levelSelect,
     this.timed = false,
-    this.framesRows = false,
   });
 
   /// How the game is played (FR-17).
@@ -49,7 +48,4 @@ class VariantPresentation {
 
   /// Whether its level ranking shows the time.
   final bool timed;
-
-  /// Whether its board frames the rows a held piece would fill.
-  final bool framesRows;
 }

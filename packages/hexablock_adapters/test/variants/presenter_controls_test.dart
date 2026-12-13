@@ -137,7 +137,10 @@ void main() {
   test('should_let_the_player_pick_pieces_when_lines_is_presented', () {
     final game = _linesGame();
 
-    final view = LinesPresenter(HexTopology()).present(game.state, game.phase);
+    final view = LinesPresenter(
+      HexTopology(),
+      LineClearRule<TileColor>(),
+    ).present(game.state, game.phase);
 
     expect(view.trayUse, TrayUse.pick);
     expect(view.hintKeys, isEmpty);

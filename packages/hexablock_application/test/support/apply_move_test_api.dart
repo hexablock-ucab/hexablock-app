@@ -597,6 +597,10 @@ class _FitTestPresenter implements IVariantPresenter<FitMove, FitState> {
   @override
   Notice noticeOf(List<GameEvent> events, FitState state) =>
       (key: '', args: const {});
+
+  @override
+  List<List<List<int>>> rowsFilledBy(FitState state, List<List<int>> cells) =>
+      const [];
 }
 
 class _SortTestPresenter implements IVariantPresenter<SortMove, SortState> {
@@ -656,6 +660,10 @@ class _SortTestPresenter implements IVariantPresenter<SortMove, SortState> {
   @override
   Notice noticeOf(List<GameEvent> events, SortState state) =>
       (key: '', args: const {});
+
+  @override
+  List<List<List<int>>> rowsFilledBy(SortState state, List<List<int>> cells) =>
+      const [];
 }
 
 class _LinesTestPresenter implements IVariantPresenter<LinesMove, LinesState> {
@@ -708,6 +716,10 @@ class _LinesTestPresenter implements IVariantPresenter<LinesMove, LinesState> {
   @override
   Notice noticeOf(List<GameEvent> events, LinesState state) =>
       (key: '', args: const {});
+
+  @override
+  List<List<List<int>>> rowsFilledBy(LinesState state, List<List<int>> cells) =>
+      const [];
 }
 
 class _MergeTestPresenter implements IVariantPresenter<MergeMove, MergeState> {
@@ -757,6 +769,10 @@ class _MergeTestPresenter implements IVariantPresenter<MergeMove, MergeState> {
   @override
   Notice noticeOf(List<GameEvent> events, MergeState state) =>
       (key: '', args: const {});
+
+  @override
+  List<List<List<int>>> rowsFilledBy(MergeState state, List<List<int>> cells) =>
+      const [];
 }
 
 /// Real-engine Hexa Fit test module.

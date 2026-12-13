@@ -2522,6 +2522,24 @@
           "static": false,
           "abstract": false,
           "kind": "query"
+        },
+        {
+          "name": "rowsFilledBy",
+          "parameters": [
+            {
+              "name": "board",
+              "type": "Board<TCell>"
+            },
+            {
+              "name": "placed",
+              "type": "Set<Coordinate>"
+            }
+          ],
+          "returns": "List<List<Coordinate>>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -2586,6 +2604,24 @@
             }
           ],
           "returns": "ClearedRows<TCell>",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        },
+        {
+          "name": "rowsFilledBy",
+          "parameters": [
+            {
+              "name": "board",
+              "type": "Board<TCell>"
+            },
+            {
+              "name": "placed",
+              "type": "Set<Coordinate>"
+            }
+          ],
+          "returns": "List<List<Coordinate>>",
           "visibility": "public",
           "static": false,
           "abstract": true,
@@ -14278,6 +14314,44 @@
       "summary": "Answers whether a player intent fits and would be accepted by the active game right now without applying it."
     },
     {
+      "name": "IPreviewRowsUseCase",
+      "kind": "interface",
+      "stereotypes": [
+        "interface"
+      ],
+      "layer": "application",
+      "port": "input",
+      "package": "hexablock_application",
+      "folder": "ports/input",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "execute",
+          "parameters": [
+            {
+              "name": "cells",
+              "type": "List<List<int>>"
+            }
+          ],
+          "returns": "List<List<List<int>>>",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [],
+      "patterns": [],
+      "traces": [
+        "FR-33"
+      ],
+      "invariant": null,
+      "summary": "Answers which rows occupying some cells would clear, without playing."
+    },
+    {
       "name": "ApplyMoveUseCase",
       "kind": "class",
       "stereotypes": [
@@ -14561,6 +14635,84 @@
       ],
       "invariant": null,
       "summary": "Queries the active session whether a player intent would be accepted right now, without mutating state or emitting effects."
+    },
+    {
+      "name": "PreviewRowsUseCase",
+      "kind": "class",
+      "stereotypes": [
+        "Use Case"
+      ],
+      "layer": "application",
+      "port": null,
+      "package": "hexablock_application",
+      "folder": "use_cases",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "sessions",
+          "type": "SessionManager",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "PreviewRowsUseCase",
+          "parameters": [
+            {
+              "name": "sessions",
+              "type": "SessionManager"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "execute",
+          "parameters": [
+            {
+              "name": "cells",
+              "type": "List<List<int>>"
+            }
+          ],
+          "returns": "List<List<List<int>>>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "realization",
+          "target": "IPreviewRowsUseCase",
+          "targetType": "IPreviewRowsUseCase",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "SessionManager",
+          "targetType": "SessionManager",
+          "label": null,
+          "multiplicity": "1",
+          "role": "sessions",
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "FR-33"
+      ],
+      "invariant": null,
+      "summary": "Asks the active game for the rows a held piece would clear."
     },
     {
       "name": "IUndoMoveUseCase",
@@ -18017,6 +18169,24 @@
           "static": false,
           "abstract": true,
           "kind": "query"
+        },
+        {
+          "name": "rowsFilledBy",
+          "parameters": [
+            {
+              "name": "state",
+              "type": "TState"
+            },
+            {
+              "name": "cells",
+              "type": "List<List<int>>"
+            }
+          ],
+          "returns": "List<List<List<int>>>",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -18547,6 +18717,20 @@
           "static": false,
           "abstract": true,
           "kind": "command"
+        },
+        {
+          "name": "rowsFilledBy",
+          "parameters": [
+            {
+              "name": "cells",
+              "type": "List<List<int>>"
+            }
+          ],
+          "returns": "List<List<List<int>>>",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -18885,6 +19069,20 @@
           "parameters": [],
           "returns": "GameOutcome",
           "visibility": "private",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "rowsFilledBy",
+          "parameters": [
+            {
+              "name": "cells",
+              "type": "List<List<int>>"
+            }
+          ],
+          "returns": "List<List<List<int>>>",
+          "visibility": "public",
           "static": false,
           "abstract": false,
           "kind": "query"
@@ -24702,6 +24900,12 @@
           "type": "bool",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "previewRows",
+          "type": "IPreviewRowsUseCase",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -24735,6 +24939,10 @@
             {
               "name": "canApplyMove",
               "type": "ICanApplyMoveUseCase"
+            },
+            {
+              "name": "previewRows",
+              "type": "IPreviewRowsUseCase"
             },
             {
               "name": "undoMove",
@@ -25021,6 +25229,20 @@
           "static": false,
           "abstract": false,
           "kind": "command"
+        },
+        {
+          "name": "rowsFilledBy",
+          "parameters": [
+            {
+              "name": "cells",
+              "type": "List<List<int>>"
+            }
+          ],
+          "returns": "List<List<List<int>>>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -25149,6 +25371,15 @@
           "label": null,
           "multiplicity": "1",
           "role": "sync",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "IPreviewRowsUseCase",
+          "targetType": "IPreviewRowsUseCase",
+          "label": null,
+          "multiplicity": "1",
+          "role": "previewRows",
           "bindings": null
         }
       ],
@@ -26743,6 +26974,12 @@
           "type": "ITopology",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "clearRule",
+          "type": "ILineClearRule<TileColor>",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -26752,6 +26989,10 @@
             {
               "name": "topology",
               "type": "ITopology"
+            },
+            {
+              "name": "clearRule",
+              "type": "ILineClearRule<TileColor>"
             }
           ],
           "returns": null,
@@ -26827,6 +27068,24 @@
           "static": false,
           "abstract": false,
           "kind": "query"
+        },
+        {
+          "name": "rowsFilledBy",
+          "parameters": [
+            {
+              "name": "state",
+              "type": "LinesState"
+            },
+            {
+              "name": "cells",
+              "type": "List<List<int>>"
+            }
+          ],
+          "returns": "List<List<List<int>>>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -26869,6 +27128,15 @@
           "target": "HudFigure",
           "targetType": "HudFigure",
           "label": "uses"
+        },
+        {
+          "type": "association",
+          "target": "ILineClearRule",
+          "targetType": "ILineClearRule<TileColor>",
+          "label": null,
+          "multiplicity": "1",
+          "role": "clearRule",
+          "bindings": null
         }
       ],
       "patterns": [
@@ -27777,6 +28045,24 @@
           "static": false,
           "abstract": false,
           "kind": "query"
+        },
+        {
+          "name": "rowsFilledBy",
+          "parameters": [
+            {
+              "name": "state",
+              "type": "FitState"
+            },
+            {
+              "name": "cells",
+              "type": "List<List<int>>"
+            }
+          ],
+          "returns": "List<List<List<int>>>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -28672,6 +28958,24 @@
           "static": false,
           "abstract": false,
           "kind": "query"
+        },
+        {
+          "name": "rowsFilledBy",
+          "parameters": [
+            {
+              "name": "state",
+              "type": "SortState"
+            },
+            {
+              "name": "cells",
+              "type": "List<List<int>>"
+            }
+          ],
+          "returns": "List<List<List<int>>>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -29253,6 +29557,24 @@
           "static": false,
           "abstract": false,
           "kind": "query"
+        },
+        {
+          "name": "rowsFilledBy",
+          "parameters": [
+            {
+              "name": "state",
+              "type": "MergeState"
+            },
+            {
+              "name": "cells",
+              "type": "List<List<int>>"
+            }
+          ],
+          "returns": "List<List<List<int>>>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -29542,12 +29864,6 @@
           "static": false
         },
         {
-          "name": "framesRows",
-          "type": "bool",
-          "visibility": "private",
-          "static": false
-        },
-        {
           "name": "syncLook",
           "type": "SyncLook Function()",
           "visibility": "private",
@@ -29627,10 +29943,6 @@
             {
               "name": "best",
               "type": "int"
-            },
-            {
-              "name": "framesRows",
-              "type": "bool"
             },
             {
               "name": "syncLook",
@@ -30317,12 +30629,6 @@
           "type": "bool",
           "visibility": "private",
           "static": false
-        },
-        {
-          "name": "framesRows",
-          "type": "bool",
-          "visibility": "private",
-          "static": false
         }
       ],
       "operations": [
@@ -30363,10 +30669,6 @@
             },
             {
               "name": "timed",
-              "type": "bool"
-            },
-            {
-              "name": "framesRows",
               "type": "bool"
             }
           ],
@@ -30450,15 +30752,6 @@
         },
         {
           "name": "timed",
-          "parameters": [],
-          "returns": "bool",
-          "visibility": "public",
-          "static": false,
-          "abstract": false,
-          "kind": "query"
-        },
-        {
-          "name": "framesRows",
           "parameters": [],
           "returns": "bool",
           "visibility": "public",
@@ -39050,7 +39343,7 @@
     },
     {
       "name": "ApplicationGraph",
-      "fields": "({IApplyMoveUseCase applyMove, ICanApplyMoveUseCase canApplyMove, IConnectivity connectivity, IContinueGameUseCase continueGame, AppDatabase database, IGetAccountUseCase getAccount, IGetLeaderboardUseCase getLeaderboard, ILeaveGameUseCase leaveGame, ILevelRepository levels, IListGamesUseCase listGames, IListLevelsUseCase listLevels, IPauseGameUseCase pauseGame, IPlayNextLevelUseCase playNextLevel, CurrentPlayer player, IProgressRepository progress, IRedoMoveUseCase redoMove, IRegisterUseCase register, IResumeGameUseCase resumeGame, IRetryGameUseCase retryGame, ISavedGameRepository savedGames, SessionManager sessionManager, ISessionStore sessions, ISignInUseCase signIn, ISignOutUseCase signOut, IStartGameUseCase startGame, ISyncWithServerUseCase syncWithServer, IUndoMoveUseCase undoMove, VariantRegistry variants})",
+      "fields": "({IApplyMoveUseCase applyMove, ICanApplyMoveUseCase canApplyMove, IConnectivity connectivity, IContinueGameUseCase continueGame, AppDatabase database, IGetAccountUseCase getAccount, IGetLeaderboardUseCase getLeaderboard, ILeaveGameUseCase leaveGame, ILevelRepository levels, IListGamesUseCase listGames, IListLevelsUseCase listLevels, IPauseGameUseCase pauseGame, IPlayNextLevelUseCase playNextLevel, CurrentPlayer player, IPreviewRowsUseCase previewRows, IProgressRepository progress, IRedoMoveUseCase redoMove, IRegisterUseCase register, IResumeGameUseCase resumeGame, IRetryGameUseCase retryGame, ISavedGameRepository savedGames, SessionManager sessionManager, ISessionStore sessions, ISignInUseCase signIn, ISignOutUseCase signOut, IStartGameUseCase startGame, ISyncWithServerUseCase syncWithServer, IUndoMoveUseCase undoMove, VariantRegistry variants})",
       "layer": "frameworks",
       "package": "app",
       "folder": "lib",

@@ -138,6 +138,10 @@ class GameSession<TCell, TMove, TState>
   }
 
   @override
+  List<List<List<int>>> rowsFilledBy(List<List<int>> cells) =>
+      _presenter.rowsFilledBy(_engine.state, cells);
+
+  @override
   bool accepts(PlayerIntent intent) {
     if (!_presenter.understands(intent)) {
       return false;

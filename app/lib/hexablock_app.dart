@@ -201,7 +201,6 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
         onHowToShown: () => unawaited(widget.settings.markHowToSeen(gameId)),
         onOpenSettings: _openSettings,
         best: _bestScoreOf(gameId),
-        framesRows: widget.variants[gameId]?.framesRows ?? false,
         syncLook: () => syncLookOf(
           signedIn: widget.home.account.isSignedIn,
           syncing: widget.home.isSyncing,

@@ -323,7 +323,7 @@ void main() {
               4,
               const LinesScoringPolicy(),
               LineClearRule<TileColor>(),
-              LinesPresenter(hexTopology),
+              LinesPresenter(hexTopology, LineClearRule<TileColor>()),
               LinesStateMapper(hexTopology, random, linesCatalog),
             ),
           )

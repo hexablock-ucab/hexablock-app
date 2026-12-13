@@ -15,6 +15,13 @@ typedef ClearedRows<TCell> = ({
 abstract interface class ILineClearRule<TCell> {
   /// The full rows of [board] and the board with them emptied.
   ClearedRows<TCell> clearFullRows(Board<TCell> board);
+
+  /// The rows of [board] that would be cleared by occupying [placed], among
+  /// those the placement takes part in; nothing changes.
+  List<List<Coordinate>> rowsFilledBy(
+    Board<TCell> board,
+    Set<Coordinate> placed,
+  );
 }
 
 /// Finds the full rows of a board along every axis of its topology and
@@ -40,4 +47,15 @@ class LineClearRule<TCell> implements ILineClearRule<TCell> {
       cleared: Set.unmodifiable(cleared),
     );
   }
+
+  @override
+  List<List<Coordinate>> rowsFilledBy(
+    Board<TCell> board,
+    Set<Coordinate> placed,
+  ) => [
+    for (final row in board.rows)
+      if (row.any(placed.contains) &&
+          row.every((at) => placed.contains(at) || !board.isEmptyAt(at)))
+        row,
+  ];
 }

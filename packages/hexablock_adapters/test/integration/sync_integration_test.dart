@@ -51,7 +51,7 @@ void main() {
             4,
             const LinesScoringPolicy(),
             LineClearRule<TileColor>(),
-            LinesPresenter(topology),
+            LinesPresenter(topology, LineClearRule<TileColor>()),
             LinesStateMapper(topology, random, linesCatalog),
           ),
         )

@@ -93,4 +93,8 @@ class MergePresenter implements IVariantPresenter<MergeMove, MergeState> {
   static List<int> _numbers(Coordinate at) => [
     for (var i = 0; i < at.dimension; i++) at.component(i),
   ];
+
+  @override
+  List<List<List<int>>> rowsFilledBy(MergeState state, List<List<int>> cells) =>
+      const [];
 }

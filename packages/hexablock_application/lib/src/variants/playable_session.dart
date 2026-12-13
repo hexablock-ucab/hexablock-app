@@ -47,6 +47,9 @@ abstract interface class IPlayableSession {
   /// Answers whether [intent] would be accepted right now without applying it.
   bool accepts(PlayerIntent intent);
 
+  /// The rows that occupying [cells] would clear right now, without doing it.
+  List<List<List<int>>> rowsFilledBy(List<List<int>> cells);
+
   /// Submits a player [intent]; answers whether a valid move was applied.
   bool submit(PlayerIntent intent);
 

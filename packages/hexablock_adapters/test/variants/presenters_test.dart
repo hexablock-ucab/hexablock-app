@@ -122,7 +122,7 @@ Coordinate _firstFitFor(HexaFitEngine game, int slot) {
 
 void main() {
   group('LinesPresenter', () {
-    final presenter = LinesPresenter(HexTopology());
+    final presenter = LinesPresenter(HexTopology(), LineClearRule<TileColor>());
 
     test('should_understand_the_drop_when_the_player_plays_lines', () {
       final intent = PlayerIntent.drop(0, [0, 0]);
@@ -188,7 +188,10 @@ void main() {
   group('The end of an endless game', () {
     test('should_tell_the_best_score_when_no_lines_piece_fits', () {
       final game = _linesGame();
-      final presenter = LinesPresenter(HexTopology());
+      final presenter = LinesPresenter(
+        HexTopology(),
+        LineClearRule<TileColor>(),
+      );
 
       final summary = presenter.present(game.state, PhaseKind.lost).summary!;
 

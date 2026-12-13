@@ -70,7 +70,6 @@ class GameScreen extends StatefulWidget {
     this.onHowToShown,
     this.onOpenSettings,
     this.best = 0,
-    this.framesRows = false,
     this.syncLook,
     this.syncChanges,
     super.key,
@@ -127,10 +126,6 @@ class GameScreen extends StatefulWidget {
 
   /// The best score stored for this game, for the HUD's best figure.
   final int best;
-
-  /// Whether the rows a held piece would fill are framed (spec §7.1): the
-  /// games that clear whole rows.
-  final bool framesRows;
 
   /// What the sync icon of the game bar shows now; a guest's when null.
   final SyncLook Function()? syncLook;
@@ -582,7 +577,7 @@ class _GameScreenState extends State<GameScreen>
             view,
             widget.topology,
             fits: widget.viewModel.pieceFitsAt,
-            framesRows: widget.framesRows,
+            rowsFilled: widget.viewModel.rowsFilledBy,
           );
   }
 
@@ -1211,9 +1206,7 @@ class _GameScreenState extends State<GameScreen>
       drag
         ..snappedTarget = target
         ..previewCells = cells
-        ..filledRows = widget.framesRows
-            ? LineClear.rowsFilledBy(cells, view.board, widget.topology)
-            : const []
+        ..filledRows = widget.viewModel.rowsFilledBy(cells)
         ..fits = true
         ..isOutsideBoard = false
         ..isSameOrigin = sameAsOrigin(target);

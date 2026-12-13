@@ -78,6 +78,7 @@ class GameViewModelTestApi {
       LeaveGameUseCase(sessions, savedGames),
       ApplyMoveUseCase(sessions, results, savedGames, levels, player, _clock),
       CanApplyMoveUseCase(sessions),
+      PreviewRowsUseCase(sessions),
       UndoMoveUseCase(sessions),
       RedoMoveUseCase(sessions),
       PauseGameUseCase(sessions, savedGames),
