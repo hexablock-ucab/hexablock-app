@@ -84,6 +84,26 @@ abstract final class OnixIcons {
         '6.38L2.8 9.25l6.45-.75z',
   ];
 
+  static const String _eye =
+      'M2.8 12C2.8 12 6.2 5.8 12 5.8C17.8 5.8 21.2 12 21.2 12'
+      'C21.2 12 17.8 18.2 12 18.2C6.2 18.2 2.8 12 2.8 12Z'
+      'M9.4 12a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0';
+
+  /// Show what is hidden: an eye.
+  static const List<String> eye = [_eye];
+
+  /// Hide it again: the eye crossed out.
+  static const List<String> eyeOff = [_eye, 'M4.5 4.5l15 15'];
+
+  /// An email: an envelope.
+  static const List<String> mail = [
+    'M5.5 6h13a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V8a2 2 0 0 1 '
+        '2-2ZM4 7.5l8 6 8-6',
+  ];
+
+  /// Something went wrong: a triangle with a mark.
+  static const List<String> warn = ['M12 4.2 21 19.5H3ZM12 10v4.2M12 16.9v.1'];
+
   /// The light theme: a sun.
   static const List<String> sun = [
     'M8.4 12a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0 -7.2 0M12 3.4v1.8M12 18.8v1.8'

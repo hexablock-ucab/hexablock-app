@@ -211,4 +211,19 @@ void main() {
       api.thenNothingOverflows();
     },
   );
+
+  testWidgets('should_show_the_password_when_the_player_asks_to_see_it', (
+    tester,
+  ) async {
+    final api = AppTestApi(tester)..givenASmallPhone();
+    await api.whenThePlayerStartsTheApp();
+    await api.whenThePlayerOpensTheAccount();
+
+    await api.whenThePlayerShowsThePassword('a long secret phrase');
+
+    api
+      ..thenThePasswordIsReadable()
+      ..thenTheRosetteShows('')
+      ..thenNothingOverflows();
+  });
 }

@@ -323,6 +323,9 @@ abstract final class OnixMotion {
   /// Stagger per step from the middle as an entry board comes in (60 ms).
   static const Duration entryStep = Duration(milliseconds: 60);
 
+  /// One turn of the light around the account rosette (1.2 s).
+  static const Duration rosetteChase = Duration(milliseconds: 1200);
+
   /// Between the places of the podium as they appear (90 ms).
   static const Duration podiumStagger = Duration(milliseconds: 90);
 

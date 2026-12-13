@@ -5,9 +5,17 @@ import 'package:hexablock_application/hexablock_application.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../common/onix/onix_background.dart';
+import '../common/onix/onix_buttons.dart';
+import '../common/onix/onix_icons.dart';
+import '../common/onix/row_card.dart';
+import '../common/onix/segmented_selector.dart';
 import '../common/touch_feedback.dart';
 import '../l10n/app_strings.dart';
 import '../screen_keys.dart';
+import '../theme/hexablock_theme.dart';
+import '../theme/onix_type.dart';
+import 'account_field.dart';
+import 'account_rosette.dart';
 
 /// Account screen: sign in, create account, or manage the active session
 /// (FR-11, FR-12, NFR-06, NFR-07, mockups 20 and 21).
@@ -84,7 +92,6 @@ class _AccountScreenState extends State<AccountScreen> {
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
-    final theme = Theme.of(context);
     final vm = widget.viewModel;
 
     return OnixScaffold(
@@ -98,140 +105,163 @@ class _AccountScreenState extends State<AccountScreen> {
         title: Text(strings.text('accountTitle')),
       ),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            if (vm.account.isSignedIn)
-              _buildSignedInBody(context, strings, theme, vm)
-            else
-              _buildGuestForm(context, strings, theme, vm),
-          ],
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: constraints.maxHeight - 20,
+              ),
+              child: vm.account.isSignedIn
+                  ? _buildSignedInBody(strings, vm)
+                  : _buildGuestForm(strings, vm),
+            ),
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildSignedInBody(
-    BuildContext context,
-    AppStrings strings,
-    ThemeData theme,
-    AccountViewModel vm,
-  ) {
-    final syncLabel = switch (vm.syncStatus) {
-      SyncStatus.synced => strings.text('syncUpToDate'),
-      SyncStatus.pending => strings.text('syncFailed'),
-      SyncStatus.offline => strings.text('syncOffline'),
-    };
+  Widget _buildSignedInBody(AppStrings strings, AccountViewModel vm) {
+    final colors = DesignColors.of(context);
+    final muted = colors.color('text-muted');
+    final syncLabel = vm.isBusy
+        ? strings.text('syncSyncing')
+        : switch (vm.syncStatus) {
+            SyncStatus.synced => strings.text('syncUpToDate'),
+            SyncStatus.pending => strings.text('syncFailed'),
+            SyncStatus.offline => strings.text('syncOffline'),
+          };
+    final saved = vm.syncStatus == SyncStatus.synced;
+    final name = vm.account.username;
     return Column(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 24,
       children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  strings.text('accountSignedInAs', {
-                    'username': vm.account.username,
-                  }),
-                  style: theme.textTheme.titleLarge,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  strings.text('settingsAccountBody'),
-                  style: theme.textTheme.bodyMedium,
-                ),
-                const SizedBox(height: 12),
-                Chip(label: Text(syncLabel)),
-              ],
+        const SizedBox.shrink(),
+        Column(
+          children: [
+            AccountRosette(
+              radius: 44,
+              initial: name.isEmpty ? '' : name.characters.first.toUpperCase(),
+              full: true,
+              dim: !saved,
+              chasing: vm.isBusy,
             ),
-          ),
+            const SizedBox(height: 10),
+            Text(
+              strings.text('accountSignedInAs', {'username': ''}).trim(),
+              textAlign: TextAlign.center,
+              style: OnixType.body.copyWith(color: muted),
+            ),
+            Text(
+              name,
+              textAlign: TextAlign.center,
+              style: OnixType.brand.copyWith(color: colors.color('text')),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              strings.text('settingsAccountBody'),
+              textAlign: TextAlign.center,
+              style: OnixType.body.copyWith(color: muted),
+            ),
+          ],
         ),
-        const SizedBox(height: 16),
-        SizedBox(
-          height: 48,
-          child: FilledButton.icon(
-            key: ScreenKeys.accountSyncNowButton,
-            onPressed: context.tapped(
-              vm.isBusy ? null : () => unawaited(vm.syncNow()),
+        Column(
+          spacing: 8,
+          children: [
+            Semantics(
+              liveRegion: true,
+              child: OnixRowCard([
+                OnixRow(
+                  title: syncLabel,
+                  leading: StrokeIcon(
+                    vm.isBusy
+                        ? OnixIcons.syncing
+                        : saved
+                        ? OnixIcons.syncOk
+                        : OnixIcons.syncOff,
+                    size: 20,
+                    color: muted,
+                  ),
+                ),
+              ]),
             ),
-            icon: const Icon(Icons.sync),
-            label: Text(strings.text('accountSyncNow')),
-          ),
-        ),
-        const SizedBox(height: 12),
-        SizedBox(
-          height: 48,
-          child: OutlinedButton(
-            key: ScreenKeys.accountSignOutButton,
-            onPressed: context.tapped(
-              vm.isBusy ? null : () => unawaited(_signOut()),
+            const SizedBox.shrink(),
+            OnixButton(
+              key: ScreenKeys.accountSyncNowButton,
+              label: strings.text('accountSyncNow'),
+              onPressed: vm.isBusy ? null : () => unawaited(vm.syncNow()),
             ),
-            child: Text(strings.text('accountSignOut')),
-          ),
+            OnixButton(
+              key: ScreenKeys.accountSignOutButton,
+              label: strings.text('accountSignOut'),
+              kind: OnixButtonKind.secondary,
+              onPressed: vm.isBusy ? null : () => unawaited(_signOut()),
+            ),
+          ],
         ),
       ],
     );
   }
 
-  Widget _buildGuestForm(
-    BuildContext context,
-    AppStrings strings,
-    ThemeData theme,
-    AccountViewModel vm,
-  ) {
-    final colors = theme.colorScheme;
+  Widget _buildGuestForm(AppStrings strings, AccountViewModel vm) {
+    final colors = DesignColors.of(context);
+    final muted = colors.color('text-muted');
+    final danger = colors.color('danger');
     final passwordCount = _passwordController.text.length;
-    final showPasswordHint =
-        vm.isCreatingAccount || vm.passwordErrorKey != null;
+    final creating = vm.isCreatingAccount;
+    String error(String? key, [Map<String, Object>? args]) =>
+        key == null ? '' : strings.text(key, args ?? const {});
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
       children: [
+        Center(child: AccountRosette(radius: creating ? 22 : 30)),
         Text(
           strings.text('accountWhy'),
-          style: theme.textTheme.bodyMedium,
           textAlign: TextAlign.center,
+          style: OnixType.body.copyWith(color: muted),
         ),
-        const SizedBox(height: 16),
-        SegmentedButton<bool>(
+        SegmentedSelector<bool>(
+          selected: creating,
+          onSelected: (create) => vm.selectMode(createAccount: create),
           segments: [
-            ButtonSegment(
+            (
               value: false,
-              label: Text(
-                strings.text('accountSignIn'),
-                key: ScreenKeys.accountSignInTab,
-              ),
+              label: strings.text('accountSignIn'),
+              icon: const [],
+              key: ScreenKeys.accountSignInTab,
             ),
-            ButtonSegment(
+            (
               value: true,
-              label: Text(
-                strings.text('accountCreate'),
-                key: ScreenKeys.accountCreateTab,
-              ),
+              label: strings.text('accountCreate'),
+              icon: const [],
+              key: ScreenKeys.accountCreateTab,
             ),
           ],
-          selected: {vm.isCreatingAccount},
-          onSelectionChanged: context.chosen(
-            (picked) => vm.selectMode(createAccount: picked.first),
-          ),
         ),
-        const SizedBox(height: 20),
-        if (vm.generalErrorKey case final key?) ...[
-          Card(
-            color: colors.errorContainer,
-            child: Padding(
-              padding: const EdgeInsets.all(12),
+        if (vm.generalErrorKey case final key?)
+          Semantics(
+            liveRegion: true,
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: danger.withValues(alpha: .1),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: danger),
+              ),
               child: Row(
+                spacing: 12,
                 children: [
-                  Icon(Icons.warning_amber, color: colors.onErrorContainer),
-                  const SizedBox(width: 8),
+                  StrokeIcon(OnixIcons.warn, size: 20, color: danger),
                   Expanded(
                     child: Text(
                       strings.text(key),
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: colors.onErrorContainer,
+                      style: OnixType.body.copyWith(
+                        color: colors.color('text'),
                       ),
                     ),
                   ),
@@ -239,112 +269,70 @@ class _AccountScreenState extends State<AccountScreen> {
               ),
             ),
           ),
-          const SizedBox(height: 16),
-        ],
-        if (vm.isCreatingAccount) ...[
-          TextField(
-            key: ScreenKeys.accountUsernameField,
+        if (creating)
+          AccountField(
+            fieldKey: ScreenKeys.accountUsernameField,
+            label: strings.text('accountDisplayName'),
+            icon: OnixIcons.account,
             controller: _usernameController,
             enabled: !vm.isBusy,
             textInputAction: TextInputAction.next,
-            decoration: InputDecoration(
-              labelText: strings.text('accountDisplayName'),
-              prefixIcon: const Icon(Icons.person_outline),
-              border: const OutlineInputBorder(),
-              helperText: strings.text('accountUsernameInvalid'),
-              errorText: vm.usernameErrorKey == null
-                  ? null
-                  : strings.text(vm.usernameErrorKey!),
-            ),
+            hint: strings.text('accountUsernameInvalid'),
+            error: error(vm.usernameErrorKey),
           ),
-          const SizedBox(height: 16),
-        ],
-        TextField(
-          key: ScreenKeys.accountEmailField,
+        AccountField(
+          fieldKey: ScreenKeys.accountEmailField,
+          label: strings.text('accountEmail'),
+          icon: OnixIcons.mail,
           controller: _emailController,
           enabled: !vm.isBusy,
           keyboardType: TextInputType.emailAddress,
           textInputAction: TextInputAction.next,
-          decoration: InputDecoration(
-            labelText: strings.text('accountEmail'),
-            prefixIcon: const Icon(Icons.mail_outline),
-            border: const OutlineInputBorder(),
-            errorText: vm.emailErrorKey == null
-                ? null
-                : strings.text(vm.emailErrorKey!),
-          ),
+          error: error(vm.emailErrorKey),
         ),
-        const SizedBox(height: 16),
-        TextField(
-          key: ScreenKeys.accountPasswordField,
+        AccountField(
+          fieldKey: ScreenKeys.accountPasswordField,
+          label: strings.text('accountPassword'),
+          icon: OnixIcons.lock,
           controller: _passwordController,
           enabled: !vm.isBusy,
-          obscureText: _obscurePassword,
+          obscured: _obscurePassword,
           textInputAction: TextInputAction.done,
           onChanged: (_) => setState(() {}),
           onSubmitted: (_) => unawaited(_submit()),
-          decoration: InputDecoration(
-            labelText: strings.text('accountPassword'),
-            prefixIcon: const Icon(Icons.key_outlined),
-            suffixIcon: IconButton(
-              tooltip: strings.text('accountShowPassword'),
-              onPressed: context.tapped(
-                () => setState(() => _obscurePassword = !_obscurePassword),
-              ),
-              icon: Icon(
-                _obscurePassword ? Icons.visibility : Icons.visibility_off,
-              ),
-            ),
-            border: const OutlineInputBorder(),
-            helperText: showPasswordHint
-                ? strings.text('accountPasswordLength', {
-                    'count': passwordCount,
-                  })
-                : null,
-            helperMaxLines: 2,
-            errorText: vm.passwordErrorKey == null
-                ? null
-                : strings.text(vm.passwordErrorKey!, {'count': passwordCount}),
-            errorMaxLines: 2,
-          ),
-        ),
-        const SizedBox(height: 20),
-        SizedBox(
-          height: 48,
-          child: FilledButton(
-            key: ScreenKeys.accountSubmitButton,
+          hint: creating
+              ? strings.text('accountPasswordLength', {'count': passwordCount})
+              : '',
+          error: error(vm.passwordErrorKey, {'count': passwordCount}),
+          suffix: IconButton(
+            key: ScreenKeys.accountShowPassword,
+            tooltip: strings.text('accountShowPassword'),
             onPressed: context.tapped(
-              vm.isBusy ? null : () => unawaited(_submit()),
+              () => setState(() => _obscurePassword = !_obscurePassword),
             ),
-            child: vm.isBusy
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Text(
-                    strings.text(
-                      vm.isCreatingAccount ? 'accountCreate' : 'accountSignIn',
-                    ),
-                  ),
+            icon: StrokeIcon(
+              _obscurePassword ? OnixIcons.eye : OnixIcons.eyeOff,
+              size: 20,
+              color: muted,
+            ),
           ),
         ),
-        const SizedBox(height: 12),
-        SizedBox(
-          height: 48,
-          child: OutlinedButton(
-            key: ScreenKeys.accountGuestButton,
-            onPressed: context.tapped(
-              vm.isBusy ? null : () => Navigator.of(context).pop(),
-            ),
-            child: Text(strings.text('accountContinueGuest')),
-          ),
+        OnixButton(
+          key: ScreenKeys.accountSubmitButton,
+          label: strings.text(creating ? 'accountCreate' : 'accountSignIn'),
+          busy: vm.isBusy,
+          onPressed: () => unawaited(_submit()),
         ),
-        const SizedBox(height: 12),
+        OnixButton(
+          key: ScreenKeys.accountGuestButton,
+          label: strings.text('accountContinueGuest'),
+          kind: OnixButtonKind.secondary,
+          onPressed: vm.isBusy ? null : () => Navigator.of(context).pop(),
+        ),
         Text(
           strings.text('accountMergeNote'),
-          style: theme.textTheme.bodySmall,
           textAlign: TextAlign.center,
+          style: OnixType.rowDetail.copyWith(color: muted),
         ),
       ],
     );

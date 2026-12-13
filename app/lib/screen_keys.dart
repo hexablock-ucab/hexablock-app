@@ -265,6 +265,14 @@ abstract final class ScreenKeys {
   /// The email text field on the account screen.
   static const accountEmailField = ValueKey<String>('account.field.email');
 
+  /// The button that shows or hides the password.
+  static const accountShowPassword = ValueKey<String>('account.password.show');
+
+  /// The rosette of the account, with [initial] on its centre (empty for a
+  /// guest).
+  static ValueKey<String> accountRosette(String initial) =>
+      ValueKey<String>('account.rosette.$initial');
+
   /// The password text field on the account screen.
   static const accountPasswordField = ValueKey<String>(
     'account.field.password',

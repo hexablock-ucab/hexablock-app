@@ -2094,6 +2094,32 @@ class AppTestApi {
     ),
     findsOneWidget,
   );
+
+  /// The player types an email and a password and asks to see the password.
+  Future<void> whenThePlayerShowsThePassword(String password) async {
+    await _tester.enterText(
+      find.byKey(ScreenKeys.accountPasswordField),
+      password,
+    );
+    await _tap(ScreenKeys.accountShowPassword);
+  }
+
+  /// The password field shows what was typed.
+  void thenThePasswordIsReadable() => expect(
+    _tester
+        .widget<EditableText>(
+          find.descendant(
+            of: find.byKey(ScreenKeys.accountPasswordField),
+            matching: find.byType(EditableText),
+          ),
+        )
+        .obscureText,
+    isFalse,
+  );
+
+  /// The rosette of the account says who is on its centre tile.
+  void thenTheRosetteShows(String initial) =>
+      expect(find.byKey(ScreenKeys.accountRosette(initial)), findsOneWidget);
 }
 
 class _OfflineHttpClient implements IHttpClient {
