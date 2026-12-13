@@ -252,6 +252,7 @@ package "hexablock_adapters / presentation" {
     +levels() : List<LevelSummary>
     +load(gameId : String) : Future<void>
     +savedLevel() : LevelSummary
+    +refresh() : Future<void>
   }
   class GameViewModel << (●,#2F6DB5) ViewModel >> #DCEBFA {
     -view : SessionView
@@ -323,6 +324,13 @@ package "hexablock_adapters / controllers" {
     +SyncController(connectivity : IConnectivity, sync : ISyncWithServerUseCase, onStatusChanged : void Function(SyncStatus))
     +start() : void
   }
+  class SyncAnnouncer << (●,#2F6DB5) >> #DCEBFA {
+    -listeners : List<Function>
+    --
+    +SyncAnnouncer()
+    +addListener(listener : Function) : void
+    +onSyncEnded() : void
+  }
 }
 package "hexablock_adapters / variants" {
   interface ILevelPresenter<TLevel, TMove, TState> << (●,#2F6DB5) interface >> #DCEBFA {
@@ -355,6 +363,7 @@ package "hexablock_application / ports/output" {
   interface ILevelGateway << (►,#7E57C2) interface >> #ECE2F7
   interface ISessionListener << (►,#7E57C2) interface >> #ECE2F7
   interface IConnectivity << (►,#7E57C2) interface >> #ECE2F7
+  interface ISyncListener << (►,#7E57C2) interface >> #ECE2F7
   interface IVariantPresenter<TMove, TState> << (►,#7E57C2) interface >> #ECE2F7
 }
 package "hexablock_application / variants" {
@@ -430,6 +439,7 @@ hide ISignInUseCase members
 hide ISignOutUseCase members
 hide Credentials members
 hide IConnectivity members
+hide ISyncListener members
 hide IVariantPresenter members
 LevelMapper --> LevelDto : creates >
 LevelMapper --> LevelHeader : creates >
@@ -496,6 +506,7 @@ AccountViewModel --> Credentials : creates >
 AccountViewModel --> "1" ISyncWithServerUseCase : sync
 SyncController --> "1" IConnectivity : connectivity
 SyncController --> "1" ISyncWithServerUseCase : sync
+SyncAnnouncer ..|> ISyncListener
 ILevelPresenter --|> IVariantPresenter
 PackageHttpClient ..|> IHttpClient
 
@@ -516,6 +527,7 @@ note right of GameViewModel : Observer: concrete observer\nObserver: concrete su
 note right of LeaderboardViewModel : Observer: concrete subject
 note right of SettingsViewModel : Observer: concrete subject
 note right of AccountViewModel : Observer: concrete subject
+note right of SyncAnnouncer : Observer: concrete observer
 note right of ILevelPresenter : Strategy: strategy
 note right of PackageHttpClient : Adapter: adapter
 

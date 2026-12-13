@@ -6,23 +6,43 @@ import 'package:hexablock_application/hexablock_application.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../common/how_to_play.dart';
+import '../common/onix/anchored_sheet.dart';
 import '../common/onix/onix_background.dart';
-import '../common/touch_feedback.dart';
+import '../common/onix/onix_buttons.dart';
+import '../common/onix/onix_icons.dart';
+import '../common/onix/onix_number.dart';
 import '../l10n/app_strings.dart';
 import '../screen_keys.dart';
+import '../theme/hexablock_theme.dart';
+import '../theme/onix_type.dart';
+import 'level_board.dart';
+import 'level_tile_look.dart';
 
-/// The levels of a level game as a honeycomb of numbered hexagons (mockups
-/// 03 and 03b, FR-02, FR-04, LEVEL-1).
+/// What the level select of one game says and draws; the composition root
+/// gives one per level game (C-31).
+typedef LevelSelectLook = ({
+  String hintKey,
+  String bestKey,
+  ILevelTileLook tile,
+});
+
+/// Starts [level], or resumes its saved game when [continueSaved].
+typedef PlayLevel = void Function(
+  LevelSummary level, {
+  required bool continueSaved,
+});
+
+/// The levels of a level game as the cells of a board (spec §6.7, FR-02,
+/// FR-04, LEVEL-1): a tap selects, and the sheet at the foot plays.
 class LevelSelectScreen extends StatefulWidget {
   /// Creates the level selector for [gameId] backed by [viewModel].
   const LevelSelectScreen({
     required this.gameId,
     required this.nameKey,
-    required this.hintKey,
+    required this.look,
     required this.viewModel,
     required this.howTo,
     required this.onPlay,
-    this.onContinueSaved,
     this.settings,
     super.key,
   });
@@ -36,17 +56,14 @@ class LevelSelectScreen extends StatefulWidget {
   /// The translation key of the game's name.
   final String nameKey;
 
-  /// The translation key of the hint card.
-  final String hintKey;
+  /// How this game's levels are drawn and described.
+  final LevelSelectLook look;
 
   /// The view model loading the levels and progress.
   final LevelSelectViewModel viewModel;
 
-  /// Opens [level] when unlocked.
-  final void Function(LevelSummary level) onPlay;
-
-  /// Resumes the saved level in progress (FR-16).
-  final VoidCallback? onContinueSaved;
+  /// Opens an unlocked level.
+  final PlayLevel onPlay;
 
   /// The preferences, for the language picker of how to play.
   final SettingsViewModel? settings;
@@ -75,17 +92,39 @@ class _LevelSelectScreenState extends State<LevelSelectScreen> {
     }
   }
 
+  // A second tap on the selected level does what the main button does.
+  void _tap(LevelSummary level) {
+    final selected = widget.viewModel.selectedLevel;
+    if (level.unlocked && selected?.number == level.number) {
+      widget.onPlay(level, continueSaved: level.hasSavedGame);
+      return;
+    }
+    widget.viewModel.select(level.number);
+  }
+
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final colors = DesignColors.of(context);
     final levels = widget.viewModel.levels;
-    final savedLevel = widget.viewModel.savedLevel;
+    final selected = widget.viewModel.selectedLevel;
+    final muted = OnixType.subtitle.copyWith(color: colors.color('text-muted'));
     return OnixScaffold(
       key: ScreenKeys.levelSelect,
       appBar: AppBar(
-        title: Text(strings.text(widget.nameKey)),
+        title: Row(
+          spacing: 8,
+          children: [
+            Text(strings.text(widget.nameKey)),
+            Flexible(
+              child: Text(
+                strings.text('actionLevels'),
+                style: muted,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
         actions: [
           if (widget.howTo case final howTo?)
             HowToPlayButton(howTo, settings: widget.settings),
@@ -93,113 +132,68 @@ class _LevelSelectScreenState extends State<LevelSelectScreen> {
       ),
       body: SafeArea(
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (savedLevel != null && widget.onContinueSaved != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                child: Card(
-                  key: ScreenKeys.levelSelectContinueCard,
-                  color: colors.primaryContainer,
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    enableFeedback: false,
-                    onTap: context.tapped(widget.onContinueSaved),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Row(
-                        children: [
-                          Icon(Icons.play_arrow, color: colors.primary),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  strings.text('homeContinue'),
-                                  style: theme.textTheme.labelLarge,
-                                ),
-                                Text(
-                                  strings.text('levelNumber', {
-                                    'level': savedLevel.number,
-                                  }),
-                                  style: theme.textTheme.titleMedium,
-                                ),
-                              ],
-                            ),
-                          ),
-                          const Icon(Icons.chevron_right),
-                        ],
-                      ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 16,
+                children: [
+                  Expanded(
+                    child: _Total(
+                      label: strings.text('levelSelectProgress'),
+                      value: levels.isEmpty
+                          ? null
+                          : widget.viewModel.completedCount,
+                      of: levels.length,
+                      spoken: strings.text('levelSelectDone', {
+                        'done': widget.viewModel.completedCount,
+                        'total': levels.length,
+                      }),
+                      bar: true,
                     ),
                   ),
-                ),
+                  Expanded(
+                    child: _Total(
+                      label: strings.text('hudStars'),
+                      value: levels.isEmpty
+                          ? null
+                          : widget.viewModel.earnedStars,
+                      of: levels.length * 3,
+                      spoken: strings.text('levelSelectStars', {
+                        'earned': widget.viewModel.earnedStars,
+                        'total': levels.length * 3,
+                      }),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (widget.look.hintKey.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+                child: Text(strings.text(widget.look.hintKey), style: muted),
               ),
             Expanded(
-              child: widget.viewModel.isLoading && levels.isEmpty
+              child: levels.isEmpty
                   ? const SizedBox.shrink()
-                  : LayoutBuilder(
-                      builder: (context, constraints) {
-                        final size = math.min(
-                          104.0,
-                          (constraints.maxWidth - 32) / 3.2,
-                        );
-                        return SingleChildScrollView(
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          child: Center(
-                            child: Wrap(
-                              alignment: WrapAlignment.center,
-                              spacing: 8,
-                              runSpacing: 4,
-                              children: [
-                                for (final summary in levels)
-                                  _LevelHex(
-                                    summary: summary,
-                                    size: size,
-                                    label: strings.text('levelNumber', {
-                                      'level': summary.number,
-                                    }),
-                                    onTap: () {
-                                      if (summary.unlocked) {
-                                        widget.onPlay(summary);
-                                        return;
-                                      }
-                                      ScaffoldMessenger.of(context)
-                                          .showSnackBar(
-                                            SnackBar(
-                                              content: Text(
-                                                strings.text('levelLocked', {
-                                                  'level': summary.number,
-                                                  'required': math.max(
-                                                    1,
-                                                    summary.number - 1,
-                                                  ),
-                                                }),
-                                              ),
-                                            ),
-                                          );
-                                    },
-                                  ),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
+                  : LevelBoard(
+                      levels: levels,
+                      selected: selected?.number ?? 0,
+                      look: widget.look.tile,
+                      onTap: _tap,
                     ),
             ),
-            if (widget.hintKey.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Card(
-                  color: colors.surfaceContainerHigh,
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Text(
-                      strings.text(widget.hintKey),
-                      style: theme.textTheme.bodyLarge,
-                    ),
-                  ),
-                ),
+            AnchoredSheet(
+              key: ScreenKeys.levelDock,
+              content: selected?.number ?? 0,
+              child: _LevelDetail(
+                level: selected,
+                bestKey: widget.look.bestKey,
+                onPlay: widget.onPlay,
               ),
+            ),
           ],
         ),
       ),
@@ -207,122 +201,179 @@ class _LevelSelectScreenState extends State<LevelSelectScreen> {
   }
 }
 
-class _LevelHex extends StatelessWidget {
-  const _LevelHex({
-    required this.summary,
-    required this.size,
+// A total of the header: completed levels or stars, out of [of].
+class _Total extends StatelessWidget {
+  const _Total({
     required this.label,
-    required this.onTap,
+    required this.value,
+    required this.of,
+    required this.spoken,
+    this.bar = false,
   });
 
-  final LevelSummary summary;
-  final double size;
   final String label;
-  final VoidCallback onTap;
+  final int? value;
+  final int of;
+  final String spoken;
+  final bool bar;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final unlocked = summary.unlocked;
-    final stars = summary.best['stars'] ?? 0;
+    final colors = DesignColors.of(context);
+    final muted = colors.color('text-muted');
     return Semantics(
-      button: true,
-      enabled: unlocked,
-      label: label,
-      child: SizedBox(
-        width: size,
-        height: size * 1.1,
-        child: Material(
-          key: ScreenKeys.level(summary.number),
-          color: unlocked ? colors.surfaceContainerHigh : colors.surface,
-          shape: _HexBorder(
-            BorderSide(
-              color: unlocked ? colors.primary : colors.outline,
-              width: unlocked ? 2 : 1,
+      label: '$label: $spoken',
+      excludeSemantics: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: OnixType.label.copyWith(color: muted)),
+          Text.rich(
+            TextSpan(
+              text: value == null ? '—' : '$value',
+              style: OnixType.hudFigure.copyWith(color: colors.color('text')),
+              children: [
+                if (value != null)
+                  TextSpan(
+                    text: ' / $of',
+                    style: OnixType.subtitle.copyWith(color: muted),
+                  ),
+              ],
             ),
           ),
-          child: InkWell(
-            customBorder: const _HexBorder(BorderSide.none),
-            enableFeedback: false,
-            onTap: context.tapped(onTap),
-            child: Center(
-              child: unlocked
-                  ? Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          '${summary.number}',
-                          style: theme.textTheme.headlineMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
+          if (bar && of > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Row(
+                spacing: of > 30 ? 1 : 3,
+                children: [
+                  for (var i = 0; i < of; i++)
+                    Expanded(
+                      child: Container(
+                        height: 3,
+                        decoration: BoxDecoration(
+                          color: colors.color(
+                            i < (value ?? 0) ? 'secondary' : 'line-strong',
                           ),
+                          borderRadius: BorderRadius.circular(2),
                         ),
-                        if (summary.hasSavedGame)
-                          Icon(Icons.bookmark, size: 14, color: colors.primary),
-                        if (summary.hasBest && stars > 0)
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              for (var i = 1; i <= 3; i++)
-                                Icon(
-                                  i <= stars ? Icons.star : Icons.star_border,
-                                  size: 14,
-                                  color: i <= stars
-                                      ? colors.primary
-                                      : colors.outline,
-                                ),
-                            ],
-                          ),
-                      ],
-                    )
-                  : Icon(Icons.lock, color: colors.onSurfaceVariant),
+                      ),
+                    ),
+                ],
+              ),
             ),
-          ),
-        ),
+        ],
       ),
     );
   }
 }
 
-/// A pointy hexagon that fills its box.
-class _HexBorder extends ShapeBorder {
-  const _HexBorder(this.side);
+// What the sheet says about the selected level, with its buttons.
+class _LevelDetail extends StatelessWidget {
+  const _LevelDetail({
+    required this.level,
+    required this.bestKey,
+    required this.onPlay,
+  });
 
-  final BorderSide side;
+  final LevelSummary? level;
+  final String bestKey;
+  final PlayLevel onPlay;
 
   @override
-  EdgeInsetsGeometry get dimensions => EdgeInsets.all(side.width);
-
-  @override
-  Path getInnerPath(Rect rect, {TextDirection? textDirection}) =>
-      getOuterPath(rect.deflate(side.width), textDirection: textDirection);
-
-  @override
-  Path getOuterPath(Rect rect, {TextDirection? textDirection}) {
-    final path = Path();
-    final centre = rect.center;
-    final radius = math.min(rect.width / math.sqrt(3), rect.height / 2);
-    for (var i = 0; i < 6; i++) {
-      final angle = math.pi / 180 * (60 * i - 90);
-      final point =
-          centre + Offset(radius * math.cos(angle), radius * math.sin(angle));
-      if (i == 0) {
-        path.moveTo(point.dx, point.dy);
-      } else {
-        path.lineTo(point.dx, point.dy);
-      }
+  Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
+    final colors = DesignColors.of(context);
+    final level = this.level;
+    final play = OnixButton(
+      key: ScreenKeys.levelPlay,
+      label: strings.text('actionPlay'),
+      onPressed: level != null && level.unlocked
+          ? () => onPlay(level, continueSaved: false)
+          : null,
+    );
+    if (level == null) {
+      return Column(mainAxisSize: MainAxisSize.min, children: [play]);
     }
-    return path..close();
+    final stars = level.hasBest ? level.best['stars'] ?? 0 : 0;
+    final detail = !level.unlocked
+        ? strings.text('levelLocked', {
+            'level': level.number,
+            'required': math.max(1, level.number - 1),
+          })
+        : level.hasBest
+        ? strings.text(bestKey, {
+            'moves': onixNumber(level.best['moves'] ?? 0),
+            'score': onixNumber(level.best['score'] ?? 0),
+            'time': onixTime(level.best['seconds'] ?? 0),
+          })
+        : strings.text('levelNoBest');
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          spacing: 8,
+          children: [
+            AnchoredSheetTitle(
+              strings.text('levelNumber', {'level': level.number}),
+            ),
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: !level.unlocked
+                    ? const SizedBox.shrink()
+                    : level.hasSavedGame
+                    ? OnixChip(strings.text('savedGameBadge'))
+                    : level.hasBest
+                    ? const SizedBox.shrink()
+                    : OnixChip(strings.text('chipNew'), quiet: true),
+              ),
+            ),
+            if (level.unlocked)
+              Semantics(
+                label: strings.text('starsOf', {'n': stars}),
+                excludeSemantics: true,
+                child: OnixStars(stars),
+              )
+            else
+              StrokeIcon(OnixIcons.lock, size: 18, color: colors.color('text')),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 2, bottom: 14),
+          child: Text(
+            detail,
+            style: OnixType.subtitle.copyWith(
+              color: colors.color('text-muted'),
+              fontFeatures: OnixType.tabular,
+            ),
+          ),
+        ),
+        if (level.unlocked && level.hasSavedGame)
+          Row(
+            spacing: 8,
+            children: [
+              Expanded(
+                child: OnixButton(
+                  key: ScreenKeys.resumeNewGame,
+                  label: strings.text('resumeNewGame'),
+                  kind: OnixButtonKind.secondary,
+                  onPressed: () => onPlay(level, continueSaved: false),
+                ),
+              ),
+              Expanded(
+                child: OnixButton(
+                  key: ScreenKeys.resumeContinue,
+                  label: strings.text('resumeContinue'),
+                  onPressed: () => onPlay(level, continueSaved: true),
+                ),
+              ),
+            ],
+          )
+        else
+          play,
+      ],
+    );
   }
-
-  @override
-  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {
-    if (side.style == BorderStyle.none) {
-      return;
-    }
-    canvas.drawPath(getOuterPath(rect), side.toPaint());
-  }
-
-  @override
-  ShapeBorder scale(double t) => _HexBorder(side.scale(t));
 }

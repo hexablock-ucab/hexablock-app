@@ -115,14 +115,14 @@ const List<(int, String, String, double, bool, double)> _table32 = [
   (16, '#294f2e', '#f3eee4', 8.1, false, 0.6),
   (32, '#9c2f3f', '#f3eee4', 6.3, false, 0.6),
   (64, '#6b3f72', '#f3eee4', 7.0, false, 0.6),
-  (128, '#e2d6be', '#15161a', 12.6, true, 0.5),
-  (256, '#2a47a0', '#f3eee4', 7.2, true, 0.5),
-  (512, '#815611', '#f3eee4', 5.5, true, 0.5),
-  (1024, '#214826', '#f3eee4', 9.0, true, 0.41),
-  (2048, '#962636', '#f3eee4', 6.9, true, 0.41),
-  (4096, '#65356d', '#f3eee4', 8.0, true, 0.41),
-  (8192, '#e0d1b0', '#15161a', 12.0, true, 0.41),
-  (16384, '#213f9a', '#f3eee4', 8.1, true, 0.34),
+  (128, '#0a767c', '#f3eee4', 4.7, true, 0.5),
+  (256, '#2f5be0', '#f3eee4', 4.9, true, 0.5),
+  (512, '#b3206b', '#f3eee4', 5.4, true, 0.5),
+  (1024, '#0b7a43', '#f3eee4', 4.7, true, 0.41),
+  (2048, '#d9a62b', '#15161a', 8.1, true, 0.41),
+  (4096, '#b83f0d', '#f3eee4', 4.8, true, 0.41),
+  (8192, '#7a35d0', '#f3eee4', 5.6, true, 0.41),
+  (16384, '#f8f0da', '#15161a', 15.9, true, 0.34),
 ];
 
 String _hex(Color c) =>
@@ -187,38 +187,39 @@ void main() {
     expect(_hex(OnixColors.inkShadow(_token('tile-red'))), '#3e1319');
   });
 
-  test(
-    'should_cycle_and_darken_the_merge_tiles_of_table_3_2_when_a_value_doubles',
-    () {
-      for (final (value, color, ink, contrast, ring, size) in _table32) {
-        final tile = _colors.mergeTile(value);
+  test('should_color_the_merge_tiles_of_table_3_2_when_a_value_doubles', () {
+    for (final (value, color, ink, contrast, ring, size) in _table32) {
+      final tile = _colors.mergeTile(value);
 
-        expect(_hex(tile.color), color, reason: '$value');
-        expect(_hex(OnixColors.ink(tile.color)), ink, reason: '$value');
-        expect(
-          OnixColors.contrast(OnixColors.ink(tile.color), tile.color),
-          closeTo(contrast, 0.05),
-        );
-        expect(tile.lap >= 1, ring, reason: '$value');
-        expect(tile.numberSize, size, reason: '$value');
-        expect(
-          _hex(tile.color),
-          _hex(_token('merge-$value')),
-          reason: '$value',
-        );
-      }
-    },
-  );
+      expect(_hex(tile.color), color, reason: '$value');
+      expect(_hex(OnixColors.ink(tile.color)), ink, reason: '$value');
+      expect(
+        OnixColors.contrast(OnixColors.ink(tile.color), tile.color),
+        closeTo(contrast, 0.05),
+      );
+      expect(tile.lap >= 1, ring, reason: '$value');
+      expect(tile.numberSize, size, reason: '$value');
+      expect(_hex(tile.color), _hex(_token('merge-$value')), reason: '$value');
+    }
+  });
 
   test('should_keep_the_third_lap_when_an_endless_merge_game_passes_16384', () {
     final tile = _colors.mergeTile(32768);
 
     expect(tile.lap, 2);
-    expect(
-      _hex(tile.color),
-      _hex(OnixColors.shade(_token('tile-orange'), -0.06, 0.12)),
-    );
-    expect(tile.numberSize, 0.34);
+    expect(_hex(tile.color), _hex(_token('merge-128')));
+  });
+
+  test('should_stand_out_on_the_well_when_a_tile_is_128_or_more', () {
+    for (var value = 128; value <= 16384; value *= 2) {
+      final color = _colors.mergeTile(value).color;
+
+      expect(
+        OnixColors.contrast(color, const Color(0xFF0B0C0E)),
+        greaterThanOrEqualTo(3),
+        reason: '$value on the well',
+      );
+    }
   });
 
   test('should_group_thousands_with_a_thin_space_when_a_merge_value_reaches_ten_thousand', () {

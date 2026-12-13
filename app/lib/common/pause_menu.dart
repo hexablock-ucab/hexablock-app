@@ -11,56 +11,6 @@ import 'settings_builder.dart';
 /// What the player picks in the pause menu (CU-03, mockup 16).
 enum PauseChoice { resume, restart, howToPlay, settings, quit }
 
-/// What the player picks when opening a variant that has a saved game (FR-16).
-enum ResumeChoice { continueSaved, newGame }
-
-/// Offers "Continue" or "New game" when entering a variant with a saved game
-/// (FR-16). Answers null when dismissed without picking.
-Future<ResumeChoice?> showResumeOrNewDialog(
-  BuildContext context, {
-  required String gameName,
-  int? levelNumber,
-}) => showOnixSheet<ResumeChoice>(
-  context,
-  builder: (context) {
-    final strings = AppStrings.of(context);
-    final pop = Navigator.of(context).pop<ResumeChoice>;
-    return Column(
-      key: ScreenKeys.resumeDialog,
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        OnixSheetHeading(
-          strings.text('resumeTitle'),
-          lead: levelNumber == null
-              ? strings.text('resumeBody', {'game': gameName})
-              : strings.text('resumeLevelBody', {
-                  'game': gameName,
-                  'level': levelNumber,
-                }),
-        ),
-        OnixSheetActions([
-          [
-            OnixButton(
-              key: ScreenKeys.resumeContinue,
-              label: strings.text('resumeContinue'),
-              onPressed: () => pop(ResumeChoice.continueSaved),
-            ),
-          ],
-          [
-            OnixButton(
-              key: ScreenKeys.resumeNewGame,
-              label: strings.text('resumeNewGame'),
-              kind: OnixButtonKind.secondary,
-              onPressed: () => pop(ResumeChoice.newGame),
-            ),
-          ],
-        ]),
-      ],
-    );
-  },
-);
-
 /// Shows the pause menu in an Ónix sheet (spec §6.5); it knows no game, so
 /// every game screen uses it. [subtitle] goes under «Pausa»; an [opaque]
 /// veil hides the board (Fit, FIT-6). With [settings] it has the switches of

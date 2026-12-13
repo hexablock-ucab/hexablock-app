@@ -157,6 +157,87 @@ class AppTestApi {
     );
   });
 
+  bool _serverReachable = true;
+
+  /// The server holds the first [levels] levels of [gameId] as completed by
+  /// the account; while it is not [reachable], asking for them fails.
+  AppTestApi givenAnAccountThatCompleted(
+    String gameId, {
+    required int levels,
+    bool reachable = true,
+  }) {
+    _serverReachable = reachable;
+    return givenBackend((request) async {
+      final Map<String, Object?> data;
+      if (request.uri.path.endsWith('/levels')) {
+        data = {
+          'syncedAt': '2026-12-08T12:00:00.000Z',
+          'levels': const <Object>[],
+        };
+      } else {
+        if (!_serverReachable) {
+          throw const HttpTransportException(
+            HttpTransportFailure.timeout,
+            'The server is still waking up',
+          );
+        }
+        final asked =
+            (jsonDecode(request.body!) as Map<String, Object?>)['gameId']!
+                as String;
+        data = asked == 'hexa-fit' || asked == 'hexa-sort'
+            ? {
+                'gameId': asked,
+                'progressMode': 'LEVELS',
+                'levels': [
+                  if (asked == gameId)
+                    for (var i = 1; i <= levels; i++)
+                      {
+                        'levelId': '$asked-${'$i'.padLeft(3, '0')}',
+                        'stats': {'moves': 10, 'stars': 3, 'score': 100},
+                        'achievedAt': '2026-12-01T12:00:00.000Z',
+                      },
+                ],
+              }
+            : {
+                'gameId': asked,
+                'progressMode': 'ENDLESS',
+                'stats': null,
+                'achievedAt': null,
+              };
+      }
+      return (
+        statusCode: 200,
+        headers: const <String, String>{},
+        body: jsonEncode({
+          'success': true,
+          'data': data,
+          'meta': {'timestamp': '2026-12-08T12:00:00.000Z'},
+        }),
+      );
+    });
+  }
+
+  /// The device still holds a signed-in session.
+  AppTestApi givenAKeptSession() {
+    _secureStorage.write(
+      'auth.session',
+      jsonEncode({
+        'userId': 'ana',
+        'username': 'ana',
+        'accessToken': 'token',
+        'expiresAt': '2027-01-01T00:00:00.000Z',
+      }),
+    );
+    return this;
+  }
+
+  /// The server answers again and the device notices its connection.
+  Future<void> whenTheConnectionReturns() async {
+    _serverReachable = true;
+    (_connectivity as _StaticConnectivity).returns();
+    await _tester.pumpAndSettle();
+  }
+
   KeyValuePreferencesRepository get _preferences =>
       KeyValuePreferencesRepository(_store);
 
@@ -273,7 +354,7 @@ class AppTestApi {
   /// The app is open on level [level] of [gameId].
   Future<AppTestApi> givenTheLevelIsOpen(String gameId, int level) async {
     await givenTheLevelSelectIsOpen(gameId);
-    await whenThePlayerPicksTheLevel(level);
+    await whenThePlayerPlaysTheLevel(level);
     return this;
   }
 
@@ -317,8 +398,22 @@ class AppTestApi {
     return this;
   }
 
+  bool _withLoadingScreen = false;
+
+  /// The app opens on its loading screen, as on a device.
+  AppTestApi givenTheLoadingScreen() {
+    _withLoadingScreen = true;
+    return this;
+  }
+
   /// The player opens the app.
   Future<void> whenThePlayerStartsTheApp() async {
+    await whenThePlayerStartsTheAppWithoutWaiting();
+    await _tester.pumpAndSettle();
+  }
+
+  /// The player opens the app and sees its first frame.
+  Future<void> whenThePlayerStartsTheAppWithoutWaiting() async {
     _listenToTheHaptics();
     rootBundle.clear();
     final saved = _newToTheGames
@@ -344,10 +439,10 @@ class AppTestApi {
         clock: FixedClock(DateTime.utc(2026, 12, 8, 12)),
         deviceLanguage: 'es',
         audio: _audio,
+        showsSplash: _withLoadingScreen,
       ).buildApp(),
     );
     await _tester.pumpWidget(app!);
-    await _tester.pumpAndSettle();
   }
 
   /// The player taps the settings button of the home screen.
@@ -408,8 +503,30 @@ class AppTestApi {
 
   /// The player taps the card of [gameId], swiping the carousel to it.
   Future<void> whenThePlayerOpensTheGame(String gameId) async {
+    await whenThePlayerTapsTheCardOf(gameId);
+    // A game without levels asks to play first, unless one is saved.
+    if (find.byKey(ScreenKeys.entryPlay).evaluate().isNotEmpty) {
+      await whenThePlayerTapsPlayOnTheEntry();
+    }
+  }
+
+  /// The player taps the card of [gameId] on the home screen.
+  Future<void> whenThePlayerTapsTheCardOf(String gameId) async {
     await _showCard(gameId);
     await _tap(ScreenKeys.gameCard(gameId));
+  }
+
+  /// The player taps Play on the entry of a game.
+  Future<void> whenThePlayerTapsPlayOnTheEntry() => _tap(ScreenKeys.entryPlay);
+
+  /// The entry of a game is on top.
+  void thenTheGameEntryIsShown() =>
+      expect(find.byKey(ScreenKeys.gameEntry), findsOneWidget);
+
+  /// The entry offers to play and to read how to play.
+  void thenPlayAndHowToPlayAreOffered() {
+    expect(find.byKey(ScreenKeys.entryPlay), findsOneWidget);
+    expect(find.byKey(ScreenKeys.howToPlayButton), findsOneWidget);
   }
 
   /// The player taps Play on the card of [gameId].
@@ -423,7 +540,7 @@ class AppTestApi {
   Future<void> whenThePlayerPlaysTheFirstLevelOf(String gameId) async {
     await whenThePlayerOpensTheGame(gameId);
     if (find.byKey(ScreenKeys.level(1)).evaluate().isNotEmpty) {
-      await whenThePlayerPicksTheLevel(1);
+      await whenThePlayerPlaysTheLevel(1);
     }
   }
 
@@ -482,6 +599,45 @@ class AppTestApi {
   Future<void> whenThePlayerPicksTheLevel(int level) =>
       _tap(ScreenKeys.level(level));
 
+  /// The player selects level [level] and starts it, with the button unless
+  /// the level was already selected and the tap started it.
+  Future<void> whenThePlayerPlaysTheLevel(int level) async {
+    await whenThePlayerPicksTheLevel(level);
+    if (find.byKey(ScreenKeys.levelPlay).evaluate().isNotEmpty) {
+      await whenThePlayerTapsPlayOnTheLevels();
+    }
+  }
+
+  /// The player taps the Play button under the levels.
+  Future<void> whenThePlayerTapsPlayOnTheLevels() => _tap(ScreenKeys.levelPlay);
+
+  /// The sheet under the levels is about level [level].
+  void thenTheSelectedLevelIs(int level) => expect(
+    find.descendant(
+      of: find.byKey(ScreenKeys.levelDock),
+      matching: find.text(
+        AppStrings.of(_tester.element(find.byKey(ScreenKeys.levelDock)))
+            .text('levelNumber', {'level': level}),
+      ),
+    ),
+    findsOneWidget,
+  );
+
+  /// The sheet says level [level] opens after completing level [after].
+  void thenTheLevelIsAnnouncedLocked(int level, {required int after}) => expect(
+    find.text(
+      AppStrings.of(_tester.element(find.byKey(ScreenKeys.levelDock)))
+          .text('levelLocked', {'level': level, 'required': after}),
+    ),
+    findsOneWidget,
+  );
+
+  /// The sheet offers to continue the saved level or to start it again.
+  void thenContinueAndNewGameAreOffered() {
+    expect(find.byKey(ScreenKeys.resumeContinue), findsOneWidget);
+    expect(find.byKey(ScreenKeys.resumeNewGame), findsOneWidget);
+  }
+
   /// The player taps the Continue card on the home screen.
   Future<void> whenThePlayerContinuesTheLastGame() =>
       _tap(ScreenKeys.continueCard);
@@ -526,6 +682,15 @@ class AppTestApi {
 
   /// The player pauses the game.
   Future<void> whenThePlayerPauses() => _tap(ScreenKeys.pauseButton);
+
+  /// The player places the first tray stack on an empty cell.
+  Future<void> whenThePlayerFillsTheFirstCell() async {
+    await whenThePlayerPicksTrayPiece(0);
+    await whenThePlayerTapsTheMiddleOfTheBoard();
+  }
+
+  /// The player leaves the game with the back arrow.
+  Future<void> whenThePlayerLeavesTheGame() => _tap(ScreenKeys.backHome);
 
   /// The player leaves the game and [after] passes.
   Future<void> whenThePlayerLeavesTheGameAnd(Duration after) async {
@@ -1239,7 +1404,7 @@ class AppTestApi {
   }
 
   /// The player taps empty cells until the game ends.
-  Future<void> whenThePlayerFillsTheBoard() async {
+  Future<void> whenThePlayerFillsTheBoard({bool settlesAtTheEnd = true}) async {
     for (var tap = 0; tap < 200; tap++) {
       final view = _gameView;
       if (view.phase != PhaseKind.playing) {
@@ -1249,13 +1414,19 @@ class AppTestApi {
       if (view.trayUse == TrayUse.pick) {
         await whenThePlayerPicksTrayPiece(view.tray.first.slot);
       }
-      await _tapCell(empty.position);
+      final last = view.board.cells.where((c) => c.fills.isEmpty).length == 1;
+      await _tapCell(empty.position, settles: settlesAtTheEnd || !last);
+      if (last && !settlesAtTheEnd) {
+        // The move is applied; nothing that follows it has been waited for.
+        await _tester.pump();
+        return;
+      }
     }
   }
 
-  /// The player taps the Continue saved-level card on level select.
+  /// The player continues the saved level from the level select.
   Future<void> whenThePlayerContinuesTheSavedLevel() =>
-      _tap(ScreenKeys.levelSelectContinueCard);
+      _tap(ScreenKeys.resumeContinue);
 
   /// The player picks Continue in the resume-or-new-game dialog.
   Future<void> whenThePlayerResumesTheSavedGame() =>
@@ -1470,9 +1641,9 @@ class AppTestApi {
     expect(find.byKey(ScreenKeys.savedGameBadge(gameId)), findsNothing);
   }
 
-  /// The Continue saved-level card is shown on level select.
+  /// The level select offers to continue the saved level.
   void thenLevelSelectContinueIsShown() {
-    expect(find.byKey(ScreenKeys.levelSelectContinueCard), findsOneWidget);
+    expect(find.byKey(ScreenKeys.resumeContinue), findsOneWidget);
   }
 
   /// A saved game for [gameId] is persisted in the local SQLite database.
@@ -1480,16 +1651,6 @@ class AppTestApi {
     final db = _database!;
     final repo = DriftSavedGameRepository(db);
     expect(await repo.hasSaved(ProgressOwner.guest(), gameId), isTrue);
-  }
-
-  /// The resume-or-new-game dialog is shown.
-  void thenTheResumeDialogIsShown() {
-    expect(find.byKey(ScreenKeys.resumeDialog), findsOneWidget);
-  }
-
-  /// The resume-or-new-game dialog is not shown.
-  void thenTheResumeDialogIsHidden() {
-    expect(find.byKey(ScreenKeys.resumeDialog), findsNothing);
   }
 
   bool _isButtonEnabled(Key key) {
@@ -1528,10 +1689,28 @@ class AppTestApi {
     );
   }
 
-  /// Flutter's page of open-source licenses is on top.
+  /// The screen of the open-source licenses is on top.
   void thenTheLicensesAreShown() {
-    expect(find.byType(LicensePage), findsOneWidget);
+    expect(find.byKey(ScreenKeys.licenses), findsOneWidget);
   }
+
+  /// The list reaches each of the [packages] the license registry holds.
+  Future<void> thenThePackagesAreListed(List<String> packages) async {
+    for (final package in packages) {
+      await _scrollTo(ScreenKeys.licenses, ScreenKeys.license(package));
+      expect(find.byKey(ScreenKeys.license(package)), findsOneWidget);
+    }
+  }
+
+  /// The player opens the license of [package].
+  Future<void> whenThePlayerOpensTheLicenseOf(String package) async {
+    await _scrollTo(ScreenKeys.licenses, ScreenKeys.license(package));
+    await _tap(ScreenKeys.license(package));
+  }
+
+  /// [text] is on the screen.
+  void thenTheTextIsShown(String text) =>
+      expect(find.text(text), findsOneWidget);
 
   /// The level select of a level game is on top.
   void thenTheLevelSelectIsShown() {
@@ -1754,12 +1933,12 @@ class AppTestApi {
 
   /// No game screen is on top.
   void thenNoGameScreenIsShown() {
-    expect(find.byKey(ScreenKeys.gameEntry), findsNothing);
+    expect(find.byKey(ScreenKeys.game), findsNothing);
   }
 
   /// The screen of a game is on top.
   void thenTheGameScreenIsShown() {
-    expect(find.byKey(ScreenKeys.gameEntry), findsOneWidget);
+    expect(find.byKey(ScreenKeys.game), findsOneWidget);
   }
 
   /// One card per game, in [games] order, from left to right.
@@ -1907,6 +2086,177 @@ class AppTestApi {
   void thenTheLeaderboardScreenIsShown() {
     expect(find.byKey(ScreenKeys.leaderboard), findsOneWidget);
   }
+
+  /// A backend whose every ranking holds [players], after [failures] failed
+  /// answers.
+  AppTestApi givenARankingOf({required int players, int failures = 0}) {
+    var left = failures;
+    return givenBackend((request) async {
+      final levels = request.uri.path.endsWith('/levels');
+      if (!levels && request.uri.path.contains('/leaderboards/')) {
+        if (left > 0) {
+          left--;
+          return (
+            statusCode: 500,
+            headers: const <String, String>{},
+            body: jsonEncode({
+              'success': false,
+              'error': {'code': 'INTERNAL_ERROR', 'message': 'down'},
+              'meta': {'timestamp': '2026-12-08T12:00:00.000Z'},
+            }),
+          );
+        }
+      }
+      return (
+        statusCode: 200,
+        headers: const <String, String>{},
+        body: jsonEncode({
+          'success': true,
+          'data': levels
+              ? {
+                  'syncedAt': '2026-12-08T12:00:00.000Z',
+                  'levels': const <Object>[],
+                }
+              : {
+                  'gameId': request.uri.pathSegments.last,
+                  'entries': [
+                    for (var rank = 1; rank <= players; rank++)
+                      {
+                        'rank': rank,
+                        'userId':
+                            '550e8400-e29b-41d4-a716-${'$rank'.padLeft(12, '0')}',
+                        'username': 'player$rank',
+                        'stats': {
+                          'score': 1000 - rank,
+                          'stars': 3,
+                          'moves': 9,
+                          'seconds': 40,
+                          'levelsCompleted': 2,
+                        },
+                        'achievedAt': '2026-12-01T10:00:00.000Z',
+                      },
+                  ],
+                },
+          'meta': {
+            'timestamp': '2026-12-08T12:00:00.000Z',
+            'pagination': {'limit': 50, 'offset': 0, 'total': players},
+          },
+        }),
+      );
+    });
+  }
+
+  /// The podium holds exactly [names], from first to third place.
+  void thenThePodiumShows(List<String> names) {
+    for (var place = 1; place <= 3; place++) {
+      final found = find.byKey(ScreenKeys.podiumPlace(place));
+      if (place > names.length) {
+        expect(found, findsNothing);
+        continue;
+      }
+      expect(
+        find.descendant(of: found, matching: find.text(names[place - 1])),
+        findsOneWidget,
+      );
+    }
+  }
+
+  /// The first row of the table is the one of [rank].
+  void thenTheTableStartsAt(int rank) {
+    expect(find.byKey(ScreenKeys.leaderboardRow(rank)), findsOneWidget);
+    expect(find.byKey(ScreenKeys.leaderboardRow(rank - 1)), findsNothing);
+  }
+
+  /// No table is shown under the podium.
+  void thenThereIsNoTable() =>
+      expect(find.byKey(ScreenKeys.leaderboardTable), findsNothing);
+
+  /// The button that loads the next page is at the end of the list.
+  Future<void> thenMorePlayersAreOffered() async {
+    await _scrollTo(ScreenKeys.leaderboard, ScreenKeys.leaderboardLoadMore);
+    expect(find.byKey(ScreenKeys.leaderboardLoadMore), findsOneWidget);
+  }
+
+  /// The player asks for the ranking again after it failed.
+  Future<void> whenThePlayerRetriesTheLeaderboard() =>
+      _tap(ScreenKeys.leaderboardRetry);
+
+  /// The player opens the level picker and taps level [number].
+  Future<void> whenThePlayerPicksTheRankingLevel(int number) async {
+    await _tap(ScreenKeys.leaderboardLevelPicker);
+    await _tap(ScreenKeys.level(number));
+  }
+
+  /// The level button of the ranking names level [number].
+  void thenTheRankingLevelIs(int number) => expect(
+    find.descendant(
+      of: find.byKey(ScreenKeys.leaderboardLevelPicker),
+      matching: find.textContaining('$number'),
+    ),
+    findsOneWidget,
+  );
+
+  /// The player types an email and a password and asks to see the password.
+  Future<void> whenThePlayerShowsThePassword(String password) async {
+    await _tester.enterText(
+      find.byKey(ScreenKeys.accountPasswordField),
+      password,
+    );
+    await _tap(ScreenKeys.accountShowPassword);
+  }
+
+  /// The password field shows what was typed.
+  void thenThePasswordIsReadable() => expect(
+    _tester
+        .widget<EditableText>(
+          find.descendant(
+            of: find.byKey(ScreenKeys.accountPasswordField),
+            matching: find.byType(EditableText),
+          ),
+        )
+        .obscureText,
+    isFalse,
+  );
+
+  /// The rosette of the account says who is on its centre tile.
+  void thenTheRosetteShows(String initial) =>
+      expect(find.byKey(ScreenKeys.accountRosette(initial)), findsOneWidget);
+
+  /// [time] goes by, frame by frame.
+  Future<void> whenTimePasses(Duration time) => _pumpFor(time);
+
+  /// The board says [title] and [reason] while its tiles go dark.
+  void thenTheDefeatIsExplained({
+    required String title,
+    required String reason,
+  }) {
+    final message = find.byKey(ScreenKeys.defeatMessage);
+    for (final text in [title, reason]) {
+      expect(
+        find.descendant(of: message, matching: find.text(text)),
+        findsOneWidget,
+      );
+    }
+  }
+
+  /// The mark and the name are on screen, and the home screen is not.
+  void thenTheLoadingScreenIsShown() {
+    expect(find.byKey(ScreenKeys.splash), findsOneWidget);
+    expect(find.byKey(ScreenKeys.home), findsNothing);
+  }
+
+  /// The sheet of the result has not risen.
+  void thenNoSheetIsUpYet() =>
+      expect(find.byKey(ScreenKeys.resultPanel), findsNothing);
+
+  /// The player taps the board of a lost game.
+  Future<void> whenThePlayerTapsTheLostBoard() async {
+    final view = _gameView;
+    await _tapCell(view.board.cells.first.position, settles: false);
+  }
+
+  /// Everything that was moving stops.
+  Future<void> whenTheGameSettles() => _tester.pumpAndSettle();
 }
 
 class _OfflineHttpClient implements IHttpClient {
@@ -1930,6 +2280,10 @@ class _StaticConnectivity implements IConnectivity {
   final bool _online;
   @override
   Future<bool> isOnline() async => _online;
+  void Function()? _action;
+
   @override
-  void whenOnline(void Function() action) {}
+  void whenOnline(void Function() action) => _action = action;
+
+  void returns() => _action?.call();
 }

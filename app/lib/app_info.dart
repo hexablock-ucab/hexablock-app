@@ -5,6 +5,12 @@ import 'package:flutter/services.dart';
 /// of `app/pubspec.yaml` without the build number; a test keeps them equal.
 const String appVersion = '0.1.0';
 
+/// The packages whose license the app registers itself, with the name of the
+/// license; the licenses screen lists them apart from Flutter's.
+const Map<String, String> appLicensedPackages = {
+  'Geist': 'SIL Open Font License 1.1',
+};
+
 bool _licensesRegistered = false;
 
 /// Registers the bundled third-party asset licenses (Geist, SIL OFL 1.1) in

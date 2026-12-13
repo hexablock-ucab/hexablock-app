@@ -92,6 +92,10 @@ package "hexablock_application / ports/output" {
     --
     +onSessionUpdated(update : SessionUpdate) : void
   }
+  interface ISyncListener << (►,#7E57C2) interface >> #ECE2F7 {
+    --
+    +onSyncEnded() : void
+  }
   interface IVariantPresenter<TMove, TState> << (►,#7E57C2) interface >> #ECE2F7 {
     --
     +understands(intent : PlayerIntent) : bool
@@ -109,6 +113,7 @@ package "hexablock_application / ports/output" {
 
 note right of IAudioOutput : Facade: facade interface
 note right of ISessionListener : Observer: observer
+note right of ISyncListener : Observer: observer
 note right of IVariantPresenter : Strategy: strategy
 
 legend right

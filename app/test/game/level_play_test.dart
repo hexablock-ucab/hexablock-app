@@ -21,7 +21,7 @@ void main() {
       final app = AppTestApi(tester).givenAFreshInstallation();
       await app.whenThePlayerStartsTheApp();
       await app.whenThePlayerOpensTheGame('hexa-sort');
-      await app.whenThePlayerPicksTheLevel(1);
+      await app.whenThePlayerPlaysTheLevel(1);
       await app.whenThePlayerPicksTrayPiece(1);
 
       await app.whenThePlayerTapsTheMiddleOfTheBoard();
@@ -37,7 +37,7 @@ void main() {
     await app.whenThePlayerStartsTheApp();
     await app.whenThePlayerOpensTheGame('hexa-fit');
 
-    await app.whenThePlayerPicksTheLevel(1);
+    await app.whenThePlayerPlaysTheLevel(1);
 
     app
       ..thenTheGameScreenIsShown()
@@ -50,7 +50,7 @@ void main() {
     final app = AppTestApi(tester).givenAFreshInstallation();
     await app.whenThePlayerStartsTheApp();
     await app.whenThePlayerOpensTheGame('hexa-sort');
-    await app.whenThePlayerPicksTheLevel(1);
+    await app.whenThePlayerPlaysTheLevel(1);
 
     await app.whenThePlayerPausesAndQuits();
 

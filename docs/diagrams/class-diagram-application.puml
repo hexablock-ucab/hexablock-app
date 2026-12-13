@@ -172,7 +172,7 @@ package "hexablock_application / use_cases" {
   }
   class SyncWithServerUseCase << (■,#7E57C2) Use Case >> #ECE2F7 {
     --
-    +SyncWithServerUseCase(levels : ILevelRepository, levelGateway : ILevelGateway, progress : IProgressRepository, progressGateway : IProgressGateway, registry : VariantRegistry, player : CurrentPlayer, connectivity : IConnectivity)
+    +SyncWithServerUseCase(levels : ILevelRepository, levelGateway : ILevelGateway, progress : IProgressRepository, progressGateway : IProgressGateway, registry : VariantRegistry, player : CurrentPlayer, connectivity : IConnectivity, listener : ISyncListener)
     +execute() : Future<SyncStatus>
   }
   class GetLeaderboardUseCase << (■,#7E57C2) Use Case >> #ECE2F7 {
@@ -251,6 +251,7 @@ package "hexablock_application / ports/output" {
   interface ILevelGateway << (►,#7E57C2) interface >> #ECE2F7
   interface IProgressGateway << (►,#7E57C2) interface >> #ECE2F7
   interface IConnectivity << (►,#7E57C2) interface >> #ECE2F7
+  interface ISyncListener << (►,#7E57C2) interface >> #ECE2F7
   interface ILeaderboardGateway << (►,#7E57C2) interface >> #ECE2F7
   interface IAccountGateway << (►,#7E57C2) interface >> #ECE2F7
   interface IPreferencesRepository << (►,#7E57C2) interface >> #ECE2F7
@@ -286,6 +287,7 @@ hide MoveResult members
 hide ILevelGateway members
 hide IProgressGateway members
 hide IConnectivity members
+hide ISyncListener members
 hide ILeaderboardGateway members
 hide IAccountGateway members
 hide AccountView members
@@ -368,6 +370,7 @@ SyncWithServerUseCase --> "1" IProgressGateway : progressGateway
 SyncWithServerUseCase --> "1" VariantRegistry : registry
 SyncWithServerUseCase --> "1" CurrentPlayer : player
 SyncWithServerUseCase --> "1" IConnectivity : connectivity
+SyncWithServerUseCase --> "1" ISyncListener : listener
 GetLeaderboardUseCase ..|> IGetLeaderboardUseCase
 GetLeaderboardUseCase --> "1" ILeaderboardGateway : gateway
 GetLeaderboardUseCase --> "1" CurrentPlayer : player

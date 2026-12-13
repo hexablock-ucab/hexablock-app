@@ -35,6 +35,7 @@ export 'src/ports/output/saved_game_repository.dart';
 export 'src/ports/output/session_listener.dart';
 export 'src/ports/output/session_store.dart';
 export 'src/ports/output/state_codec.dart';
+export 'src/ports/output/sync_listener.dart';
 export 'src/ports/output/variant_presenter.dart';
 export 'src/services/best_results.dart';
 export 'src/services/current_player.dart';

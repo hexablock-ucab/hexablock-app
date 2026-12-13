@@ -71,7 +71,11 @@
   "trayPiece": "Pieza {n} de la bandeja",
   "@trayPiece": {
     "description": "A tray piece to pick or drag (accessibility label).",
-    "placeholders": {"n": {"type": "int"}}
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
   },
   "actionPause": "Pausa",
   "@actionPause": {
@@ -1276,5 +1280,17 @@
   "hexa-sort-slot-empty": "Ese hueco de la bandeja está vacío",
   "@hexa-sort-slot-empty": {
     "description": "Notice of a refused move: a move from an empty slot."
-  }
+  },
+  "levelBestFit": "Mejor: {moves} movimientos · {time}",
+  "levelBestSort": "Mejor: {score} puntos · {moves} movimientos",
+  "levelNoBest": "Todavía sin completar",
+  "starsOf": "{n} de 3 estrellas",
+  "licensesTitle": "Licencias",
+  "licensesGame": "Del juego",
+  "licensesPackages": "Flutter y sus paquetes",
+  "licensesOne": "1 licencia",
+  "licensesMany": "{n} licencias",
+  "podiumPlace": "Puesto {n}",
+  "noMoves": "No quedan movimientos",
+  "sortReason": "No quedan casillas libres."
 }

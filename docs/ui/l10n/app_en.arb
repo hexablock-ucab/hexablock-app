@@ -261,5 +261,17 @@
   "hexa-fit-not-placed": "That piece is not on the board",
   "hexa-fit-rotate-off-board": "A piece only turns in the tray",
   "hexa-sort-cell-taken": "That cell already holds a stack",
-  "hexa-sort-slot-empty": "That tray slot is empty"
+  "hexa-sort-slot-empty": "That tray slot is empty",
+  "levelBestFit": "Best: {moves} moves · {time}",
+  "levelBestSort": "Best: {score} points · {moves} moves",
+  "levelNoBest": "Not completed yet",
+  "starsOf": "{n} of 3 stars",
+  "licensesTitle": "Licenses",
+  "licensesGame": "In the game",
+  "licensesPackages": "Flutter and its packages",
+  "licensesOne": "1 license",
+  "licensesMany": "{n} licenses",
+  "podiumPlace": "Rank {n}",
+  "noMoves": "No moves left",
+  "sortReason": "There are no free cells left."
 }

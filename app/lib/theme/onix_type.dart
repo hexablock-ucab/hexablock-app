@@ -53,6 +53,109 @@ abstract final class OnixType {
     fontFeatures: tabular,
   );
 
+  /// The heading of a group of rows.
+  static const TextStyle groupTitle = TextStyle(
+    fontFamily: family,
+    leadingDistribution: TextLeadingDistribution.even,
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
+    height: 1.45,
+    letterSpacing: 0,
+  );
+
+  /// The second line of a row.
+  static const TextStyle rowDetail = TextStyle(
+    fontFamily: family,
+    leadingDistribution: TextLeadingDistribution.even,
+    fontSize: 13,
+    fontWeight: FontWeight.w400,
+    height: 1.35,
+    letterSpacing: 0,
+  );
+
+  /// An option of a segmented selector.
+  static const TextStyle segment = TextStyle(
+    fontFamily: family,
+    leadingDistribution: TextLeadingDistribution.even,
+    fontSize: 14,
+    fontWeight: FontWeight.w400,
+    height: 1.2,
+    letterSpacing: 0,
+  );
+
+  /// The name of a podium place.
+  static const TextStyle podiumName = TextStyle(
+    fontFamily: family,
+    leadingDistribution: TextLeadingDistribution.even,
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+    height: 1.3,
+    letterSpacing: 0,
+  );
+
+  /// The figure of a podium place.
+  static const TextStyle podiumFigure = TextStyle(
+    fontFamily: family,
+    leadingDistribution: TextLeadingDistribution.even,
+    fontSize: 20,
+    fontWeight: FontWeight.w600,
+    height: 1.25,
+    letterSpacing: 0,
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
+
+  /// The line under a podium figure.
+  static const TextStyle podiumDetail = TextStyle(
+    fontFamily: family,
+    leadingDistribution: TextLeadingDistribution.even,
+    fontSize: 12,
+    fontWeight: FontWeight.w400,
+    height: 1.35,
+    letterSpacing: 0,
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
+
+  /// A header of the ranking table.
+  static const TextStyle tableHeader = TextStyle(
+    fontFamily: family,
+    leadingDistribution: TextLeadingDistribution.even,
+    fontSize: 12,
+    fontWeight: FontWeight.w400,
+    height: 1.3,
+    letterSpacing: 0,
+  );
+
+  /// A cell of the ranking table.
+  static const TextStyle tableCell = TextStyle(
+    fontFamily: family,
+    leadingDistribution: TextLeadingDistribution.even,
+    fontSize: 15,
+    fontWeight: FontWeight.w400,
+    height: 1.3,
+    letterSpacing: 0,
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
+
+  /// Why a game is lost, over its board (spec §7.6).
+  static const TextStyle defeatTitle = TextStyle(
+    fontFamily: family,
+    leadingDistribution: TextLeadingDistribution.even,
+    fontSize: 26,
+    fontWeight: FontWeight.w600,
+    height: 1.15,
+    letterSpacing: -.52,
+  );
+
+  /// The title of an anchored sheet (spec §6.7).
+  static const TextStyle dockTitle = TextStyle(
+    fontFamily: family,
+    leadingDistribution: TextLeadingDistribution.even,
+    fontSize: 20,
+    fontWeight: FontWeight.w600,
+    height: 1.3,
+    letterSpacing: 20 * -0.02,
+  );
+
   /// «Combo ×L» and «Racha ×s» over the board, with a black shadow .5 two
   /// pixels below.
   static const TextStyle comboLabel = TextStyle(

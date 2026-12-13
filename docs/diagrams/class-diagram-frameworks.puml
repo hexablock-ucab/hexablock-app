@@ -20,8 +20,9 @@ title Frameworks and drivers — generic (app)
 
 package "app / game" {
   class GameScreen << (◆,#5F6B7A) >> #E6E9ED {
+    -defeat : DefeatWords
     --
-    +GameScreen(viewModel : GameViewModel, renderer : IBoardRenderer, topology : ITopology)
+    +GameScreen(viewModel : GameViewModel, renderer : IBoardRenderer, topology : ITopology, defeat : DefeatWords)
     +build(context : BuildContext) : Widget
   }
   class DraggedPiece << (◆,#5F6B7A) >> #E6E9ED {
@@ -31,6 +32,29 @@ package "app / game" {
     --
     +DraggedPiece(piece : PieceView, center : Offset, renderer : IBoardRenderer, palette : Map<String, Color>, symbols : bool)
     +build(context : BuildContext) : Widget
+  }
+  interface ILevelTileLook << (◆,#5F6B7A) interface >> #E6E9ED {
+    --
+    +paint(canvas : Canvas, at : Offset, radius : double, color : Color, stars : int) : Offset
+  }
+  class FlatLevelTileLook << (◆,#5F6B7A) >> #E6E9ED {
+    --
+    +FlatLevelTileLook()
+    +paint(canvas : Canvas, at : Offset, radius : double, color : Color, stars : int) : Offset
+  }
+  class StackLevelTileLook << (◆,#5F6B7A) >> #E6E9ED {
+    --
+    +StackLevelTileLook()
+    +paint(canvas : Canvas, at : Offset, radius : double, color : Color, stars : int) : Offset
+  }
+  class DefeatMotion << (◆,#5F6B7A) >> #E6E9ED {
+    -reduced : bool
+    --
+    +DefeatMotion(reduced : bool)
+    +spentAt(elapsed : Duration, position : List<int>) : double
+    +messageAt(elapsed : Duration) : double
+    +trayAt(elapsed : Duration) : double
+    +skippableAt(elapsed : Duration) : bool
   }
 }
 package "app / home" {
@@ -43,7 +67,7 @@ package "app / home" {
     -nameKey : String
     -howTo : HowToPlay
     --
-    +GameEntryScreen(nameKey : String, howTo : HowToPlay)
+    +GameEntryScreen(nameKey : String, howTo : HowToPlay, renderer : IBoardRenderer)
     +build(context : BuildContext) : Widget
   }
 }
@@ -65,6 +89,19 @@ package "app / settings" {
     +CreditsScreen()
     +build(context : BuildContext) : Widget
   }
+  class LicenseGroups << (◆,#5F6B7A) DTO >> #E6E9ED {
+    -game : List<LicensedPackage>
+    -packages : List<LicensedPackage>
+    --
+    +LicenseGroups(entries : Iterable<LicenseEntry>, ownPackages : Set<String>)
+    +game() : List<LicensedPackage>
+    +packages() : List<LicensedPackage>
+  }
+  class LicensesScreen << (◆,#5F6B7A) >> #E6E9ED {
+    --
+    +LicensesScreen()
+    +build(context : BuildContext) : Widget
+  }
 }
 package "app / account" {
   class AccountScreen << (◆,#5F6B7A) >> #E6E9ED {
@@ -76,8 +113,32 @@ package "app / account" {
 package "app / leaderboard" {
   class LeaderboardScreen << (◆,#5F6B7A) >> #E6E9ED {
     --
-    +LeaderboardScreen(viewModel : LeaderboardViewModel)
+    +LeaderboardScreen(viewModel : LeaderboardViewModel, miniatures : Map<String, IGameMiniature>, levelTiles : Map<String, ILevelTileLook>)
     +build(context : BuildContext) : Widget
+  }
+  interface IGameMiniature << (◆,#5F6B7A) interface >> #E6E9ED {
+    --
+    +paint(canvas : Canvas) : void
+  }
+  class RowMiniature << (◆,#5F6B7A) >> #E6E9ED {
+    --
+    +RowMiniature()
+    +paint(canvas : Canvas) : void
+  }
+  class PieceMiniature << (◆,#5F6B7A) >> #E6E9ED {
+    --
+    +PieceMiniature()
+    +paint(canvas : Canvas) : void
+  }
+  class PileMiniature << (◆,#5F6B7A) >> #E6E9ED {
+    --
+    +PileMiniature()
+    +paint(canvas : Canvas) : void
+  }
+  class GoalMiniature << (◆,#5F6B7A) >> #E6E9ED {
+    --
+    +GoalMiniature()
+    +paint(canvas : Canvas) : void
   }
 }
 package "app / rendering" {
@@ -95,6 +156,9 @@ package "app / rendering" {
     +centreOf(position : List<int>) : Offset
     +pieceCellOffset(piece : PieceView, cell : List<int>) : Offset
     +paintPreview(canvas : Canvas, cells : Iterable<List<int>>, valid : bool, palette : Map<String, Color>) : void
+    +paintSpentCell(canvas : Canvas, cell : CellView, amount : double) : void
+    +paintSpentPiece(canvas : Canvas, piece : PieceView, at : Offset, amount : double) : void
+    +plateOutline(board : BoardView) : Path
   }
   class HexBoardRenderer << (◆,#5F6B7A) >> #E6E9ED {
     -cellSize : double
@@ -113,6 +177,9 @@ package "app / rendering" {
     +centreOf(position : List<int>) : Offset
     +pieceCellOffset(piece : PieceView, cell : List<int>) : Offset
     +paintPreview(canvas : Canvas, cells : Iterable<List<int>>, valid : bool, palette : Map<String, Color>) : void
+    +paintSpentCell(canvas : Canvas, cell : CellView, amount : double) : void
+    +paintSpentPiece(canvas : Canvas, piece : PieceView, at : Offset, amount : double) : void
+    +plateOutline(board : BoardView) : Path
   }
   class BoardPalette << (◆,#5F6B7A) >> #E6E9ED {
     --
@@ -269,7 +336,7 @@ package "app / composition" {
     -topology : ITopology
     -apiBaseUrl : Uri
     --
-    +CompositionRoot(database : AppDatabase, store : IKeyValueStore, secureStorage : ISecureStorage, assets : IAssetReader, audio : IGameAudio, clock : IClock, random : IRandomSource, deviceLanguage : String, httpClient : IHttpClient, connectivity : IConnectivity, apiBaseUrl : Uri)
+    +CompositionRoot(database : AppDatabase, store : IKeyValueStore, secureStorage : ISecureStorage, assets : IAssetReader, audio : IGameAudio, clock : IClock, random : IRandomSource, deviceLanguage : String, httpClient : IHttpClient, connectivity : IConnectivity, apiBaseUrl : Uri, showsSplash : bool)
     +buildGraph() : Future<ApplicationGraph>
   }
 }
@@ -298,6 +365,24 @@ package "app / common" {
     -howTo : HowToPlay
     --
     +HowToPlayButton(howTo : HowToPlay)
+    +build(context : BuildContext) : Widget
+  }
+}
+package "app / launch" {
+  class SplashMotion << (◆,#5F6B7A) >> #E6E9ED {
+    -reduced : bool
+    --
+    +SplashMotion(reduced : bool)
+    +leftAt(elapsed : Duration) : double
+    +rightAt(elapsed : Duration) : double
+    +barAt(elapsed : Duration) : double
+    +nameAt(elapsed : Duration) : double
+    +isOver(elapsed : Duration, ready : bool) : bool
+  }
+  class SplashScreen << (◆,#5F6B7A) >> #E6E9ED {
+    -ready : Future<void>
+    --
+    +SplashScreen(ready : Future<void>, onSnap : Function, onDone : Function)
     +build(context : BuildContext) : Widget
   }
 }
@@ -392,16 +477,20 @@ GameScreen --> "1" GameViewModel : viewModel
 GameScreen --> "1" IBoardRenderer : renderer
 GameScreen --> "1" ITopology : topology
 GameScreen --> DraggedPiece : creates >
+GameScreen --> "1" DefeatMotion : motion
 DraggedPiece --> "1" IBoardRenderer : renderer
 DraggedPiece --> "1" PieceView : piece
 HomeScreen --> "1" HomeViewModel : viewModel
 HomeScreen --> "1" GameEntryScreen : opens >
 LevelSelectScreen --> "1" LevelSelectViewModel : viewModel
 LevelSelectScreen --> "1" HowToPlayButton : creates >
+LevelSelectScreen --> "1" ILevelTileLook : tiles
 SettingsScreen --> "1" SettingsViewModel : viewModel
 SettingsScreen --> "1" CreditsScreen : opens >
 AccountScreen --> "1" AccountViewModel : viewModel
 LeaderboardScreen --> "1" LeaderboardViewModel : viewModel
+LeaderboardScreen --> "*" IGameMiniature : miniatures
+LeaderboardScreen --> "*" ILevelTileLook : levelTiles
 HexBoardRenderer ..|> IBoardRenderer
 IGameAudio --|> IAudioOutput
 AudioManager ..|> IGameAudio
@@ -439,7 +528,17 @@ CompositionRoot --> GameSounds : creates >
 SilentAudioOutput ..|> IGameAudio
 BoardPalette --> "1" DesignColors : uses >
 GameEntryScreen --> "1" HowToPlayButton : creates >
+GameEntryScreen --> "1" IBoardRenderer : renderer
 CreditsScreen --> "1" AppStrings : uses >
+CreditsScreen --> "1" LicensesScreen : licenses
+FlatLevelTileLook ..|> ILevelTileLook
+StackLevelTileLook ..|> ILevelTileLook
+RowMiniature ..|> IGameMiniature
+PieceMiniature ..|> IGameMiniature
+PileMiniature ..|> IGameMiniature
+GoalMiniature ..|> IGameMiniature
+SplashScreen --> "1" SplashMotion : motion
+LicensesScreen --> "1" LicenseGroups : groups
 
 note right of GameScreen : Strategy: context\nObserver: concrete observer
 note right of HomeScreen : Observer: concrete observer
@@ -464,6 +563,14 @@ note right of SharedPreferencesStore : Adapter: adapter
 note right of FlutterSecureStore : Adapter: adapter
 note right of ConnectivityPlusMonitor : Adapter: adapter
 note right of SilentAudioOutput : Null Object: null object
+note right of ILevelTileLook : Strategy: strategy
+note right of FlatLevelTileLook : Strategy: concrete strategy
+note right of StackLevelTileLook : Strategy: concrete strategy
+note right of IGameMiniature : Strategy: strategy
+note right of RowMiniature : Strategy: concrete strategy
+note right of PieceMiniature : Strategy: concrete strategy
+note right of PileMiniature : Strategy: concrete strategy
+note right of GoalMiniature : Strategy: concrete strategy
 
 legend right
   <b>Layer</b> (docs/diagrams/README.md)

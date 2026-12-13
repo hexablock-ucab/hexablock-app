@@ -88,6 +88,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-10 | [Ónix UI Block A: design tokens, Geist font and motion constants](#2026-12-10--ónix-ui-block-a-design-tokens-geist-font-and-motion-constants-oddtasks0030-onix-block-amd) |
 | 2026-12-10 | [Hexa Sort offers three stacks in a generic tray](#2026-12-10--hexa-sort-offers-three-stacks-in-a-generic-tray-oddtasks0031-sort-three-stacksmd) |
 | 2026-12-12 | [Saved games per account and guest](#2026-12-12--saved-games-per-account-and-guest-oddtasks0035-saved-games-per-ownermd-pr-61) |
+| 2026-12-12 | [Ónix UI: remaining screens, defeat, icon, loading screen and Merge colors](#2026-12-12--ónix-ui-remaining-screens-defeat-icon-loading-screen-and-merge-colors-oddtasks0037-onix-screensmd) |
 
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
@@ -1075,6 +1076,16 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Errors and corrections:** the first version of two tests checked only that the new account did not see the game, so losing the game would also have passed; they now check that its owner keeps it. A test helper looked for a back button on the account screen, which closes with an ✕; the widget test failed and showed it. The first version of the migration protected only its last step with a transaction; the drift documentation showed that an upgrade from version 1 could still stop halfway, so one transaction now covers all of it.
 - **Verification:** the red commit comes before the code; every check of the CI ran locally; two deliberate faults (the repository ignoring the owner, the session not keeping it) make the new tests fail.
 - **Lessons:** a rule about who owns the data must name every table: the ADR named the progress, and the saved games stayed without an owner.
+
+### 2026-12-12 — Ónix UI: remaining screens, defeat, icon, loading screen and Merge colors ([odd/tasks/0037-onix-screens.md](odd/tasks/0037-onix-screens.md))
+
+- **Tool:** Claude Code (Sonnet 5.5), one session, no sub-agents.
+- **What it did:** programmed steps 21b, 21c and 21d of the implementation specification, test first, and the new Merge colors from 128; drew the icons and launch images with the painters of the app; updated the class model.
+- **Prompts:** paraphrased in the task document.
+- **Errors found and fixed:** a test with an interpolated name; license tests that hung on a real asset load; a test helper that tapped once more after the last move; a loading screen that failed to build for a color name that does not exist; a test name without its condition, stopped by the pre-push hook.
+- **Verification:** `flutter analyze --fatal-infos`, the app and package tests, the checks of `tool/`, and screenshots compared with the prototype. The golden image of the Merge tiles was rendered on a Linux runner. Not checked on a device.
+- **Found on a device afterwards:** the levels of an account did not show until a level was played. Cause, already on `main`: outside sign-in only the games with pending items were synced. Fixed with tests first.
+- **Open:** the team approves the Merge color scale in the pull request.
 
 ## Critical evaluation
 

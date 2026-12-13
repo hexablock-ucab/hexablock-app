@@ -100,6 +100,7 @@ void main() {
         variants,
         player,
         connectivity,
+        SyncAnnouncer(),
       );
       signIn = SignInUseCase(accountGateway, player, sync);
     });

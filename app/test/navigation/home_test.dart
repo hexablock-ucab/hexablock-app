@@ -31,6 +31,7 @@ void main() {
         .givenTheAppIsOpen();
 
     await app.whenThePlayerPlays('hexa-merge');
+    await app.whenThePlayerTapsPlayOnTheEntry();
 
     app.thenTheGameScreenIsShown();
   });
