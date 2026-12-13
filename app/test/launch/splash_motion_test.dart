@@ -13,7 +13,7 @@ void main() {
     expect(motion.nameAt(ms(0)), 0);
   });
 
-  test('should_bring_the_left_column_before_the_right_one', () {
+  test('should_bring_the_left_column_first_when_the_mark_comes_in', () {
     expect(motion.leftAt(ms(200)), greaterThan(motion.rightAt(ms(200))));
     expect(motion.leftAt(ms(340)), 1);
     expect(motion.rightAt(ms(430)), 1);
