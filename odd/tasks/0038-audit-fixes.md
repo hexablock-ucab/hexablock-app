@@ -33,6 +33,7 @@ The findings of the audit of 2026-12-13 about the app are fixed without changing
 - [x] **T7** C1–C3: README excerpts checked in CI, ADR-0009, 0011 and 0012 accepted through the review, the layer table. C4 needed no change on this base.
 - [x] **T8** The rate limit of sign-in and registration (429) shows its own message in both languages.
 - [x] **T9** The ranking keeps the last page loaded, in memory and per account, and shows it with its time without connection.
+- [x] **T10** B4: the streak and the level number reach the screen as view data; the drag rules are in `DragControl`; each motion is an `EffectAnimator` registered in the composition root. No change of behaviour.
 
 ## Verification
 
@@ -41,5 +42,5 @@ The findings of the audit of 2026-12-13 about the app are fixed without changing
 
 ## Open
 
-- B6 of the audit is not done, by decision of the team. B4 goes in its own pull request on top of this one.
+- B6 of the audit is not done, by decision of the team. B4 is in its own pull request on top of the fixes, so it can be dropped alone. Its animations and drag need a look on a device.
 - The team accepts ADR-0009, 0011 and 0012 in the review of the pull request.
