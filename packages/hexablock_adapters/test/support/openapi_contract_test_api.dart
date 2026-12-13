@@ -283,6 +283,11 @@ class OpenApiContractTestApi {
     expect(error.code, code);
   }
 
+  void thenLevelsWereRejected(Set<String> levelIds) {
+    expect(_caughtError, isA<ProgressRejected>());
+    expect((_caughtError! as ProgressRejected).levelIds, levelIds);
+  }
+
   void thenSchemaRejectedPayload() {
     expect(_rawValidationResult, isNotNull);
     expect(_rawValidationResult!.isValid, isFalse);
@@ -294,6 +299,8 @@ class OpenApiContractTestApi {
     try {
       await action();
     } on RemoteError catch (error) {
+      _caughtError = error;
+    } on ProgressRejected catch (error) {
       _caughtError = error;
     }
   }

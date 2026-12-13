@@ -176,7 +176,7 @@ void main() {
           method: 'post',
         );
         api.thenRemoteErrorWasThrown(
-          kind: RemoteErrorKind.server,
+          kind: RemoteErrorKind.tooManyRequests,
           code: 'TOO_MANY_REQUESTS',
         );
       },
@@ -200,7 +200,7 @@ void main() {
           method: 'post',
         );
         api.thenRemoteErrorWasThrown(
-          kind: RemoteErrorKind.server,
+          kind: RemoteErrorKind.tooManyRequests,
           code: 'TOO_MANY_REQUESTS',
         );
       },
@@ -380,7 +380,7 @@ void main() {
       );
     });
 
-    test('should_map_level_not_found_contract_example_when_progress_sync_returns_404', () async {
+    test('should_reject_the_named_level_when_progress_sync_returns_the_404_contract_example', () async {
       final api = OpenApiContractTestApi.create().givenContractResponseExample(
         path: '/progress/sync',
         method: 'put',
@@ -398,10 +398,7 @@ void main() {
         path: '/progress/sync',
         method: 'put',
       );
-      api.thenRemoteErrorWasThrown(
-        kind: RemoteErrorKind.notFound,
-        code: 'LEVEL_NOT_FOUND',
-      );
+      api.thenLevelsWereRejected({'hexa-fit-001'});
     });
     test('should_map_payload_too_large_contract_example_when_progress_sync_returns_413', () async {
       final api = OpenApiContractTestApi.create().givenContractResponseExample(
