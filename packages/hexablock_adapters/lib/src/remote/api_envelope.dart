@@ -181,6 +181,7 @@ String _defaultCodeForStatus(int statusCode) => switch (statusCode) {
   403 => 'FORBIDDEN',
   404 => 'NOT_FOUND',
   409 => 'CONFLICT',
+  429 => 'TOO_MANY_REQUESTS',
   503 => 'SERVICE_UNAVAILABLE',
   _ => 'INTERNAL_ERROR',
 };
@@ -202,6 +203,9 @@ RemoteErrorKind _kindFor(int statusCode, String code) {
   }
   if (statusCode == 400) {
     return RemoteErrorKind.validation;
+  }
+  if (statusCode == 429) {
+    return RemoteErrorKind.tooManyRequests;
   }
   if (statusCode == 404) {
     return RemoteErrorKind.notFound;

@@ -2430,7 +2430,7 @@ application · `hexablock_application` · `session` · Traces: FR-11, FR-15, FR-
 
 Categories of remote API and transport failures translated into domain outcomes.
 
-- **Literals:** `offline`, `timeout`, `unauthorized`, `invalidCredentials`, `emailTaken`, `usernameTaken`, `validation`, `notFound`, `conflict`, `server`
+- **Literals:** `offline`, `timeout`, `unauthorized`, `invalidCredentials`, `emailTaken`, `usernameTaken`, `validation`, `notFound`, `conflict`, `tooManyRequests`, `server`
 
 #### `RemoteError` — error
 

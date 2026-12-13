@@ -24,6 +24,8 @@ const Map<String, Map<String, String>> appStringsByLanguage = {
     'accountSignedInAs': "Sesión iniciada como {username}",
     'accountSyncNow': "Sincronizar ahora",
     'accountTitle': "Cuenta",
+    'accountTooManyAttempts':
+        "Demasiados intentos. Espera un minuto y vuelve a intentarlo.",
     'accountUsernameInvalid': "Usa de 3 a 30 letras, números o guion bajo.",
     'accountUsernameTaken': "Este nombre ya está en uso.",
     'accountWhy': "Inicia sesión para guardar tu progreso en la nube y aparecer en el ranking. Puedes jugar sin cuenta.",
@@ -311,6 +313,7 @@ const Map<String, Map<String, String>> appStringsByLanguage = {
     'accountSignedInAs': "Signed in as {username}",
     'accountSyncNow': "Sync now",
     'accountTitle': "Account",
+    'accountTooManyAttempts': "Too many attempts. Wait a minute and try again.",
     'accountUsernameInvalid': "Use 3 to 30 letters, numbers or underscores.",
     'accountUsernameTaken': "This username is already taken.",
     'accountWhy': "Sign in to save your progress in the cloud and appear on the leaderboard. You can play without an account.",

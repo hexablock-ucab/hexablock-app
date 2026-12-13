@@ -6,6 +6,32 @@ import 'package:test/test.dart';
 
 void main() {
   group('AccountViewModel', () {
+    test(
+      'should_say_there_were_too_many_attempts_when_signing_in_is_limited',
+      () async {
+        final signIn = _StubSignIn()
+          ..error = RemoteError(
+            RemoteErrorKind.tooManyRequests,
+            'TOO_MANY_REQUESTS',
+            'Too many requests',
+          );
+        final vm = AccountViewModel(
+          _StubRegister(),
+          signIn,
+          _StubSignOut(),
+          _StubGetAccount(),
+          sync: _StubSync(),
+        );
+
+        await vm.submitSignIn(
+          'player@example.com',
+          'correct horse battery staple',
+        );
+
+        expect(vm.generalErrorKey, 'accountTooManyAttempts');
+      },
+    );
+
     test('should_validate_credentials_and_map_remote_errors_when_registering_and_signing_in', () async {
       final register = _StubRegister();
       final signIn = _StubSignIn();

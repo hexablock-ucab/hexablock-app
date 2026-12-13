@@ -484,5 +484,22 @@ void main() {
         adapter.close();
       },
     );
+
+    test('should_report_too_many_attempts_when_server_returns_429', () async {
+      for (final body in [
+        '{"success":false,"error":{"code":"TOO_MANY_REQUESTS",'
+            '"message":"Too many requests","details":[]}}',
+        '',
+      ]) {
+        final error = parseErrorResponse((
+          statusCode: 429,
+          headers: const <String, String>{},
+          body: body,
+        ));
+
+        expect(error.kind, RemoteErrorKind.tooManyRequests);
+        expect(error.code, 'TOO_MANY_REQUESTS');
+      }
+    });
   });
 }

@@ -137,6 +137,7 @@
   "accountEmailInvalid": "Enter a valid email address.",
   "accountSessionExpired": "Your session expired. Sign in again to keep syncing.",
   "accountOfflineError": "Could not connect to the server. Try again later.",
+  "accountTooManyAttempts": "Too many attempts. Wait a minute and try again.",
   "accountSyncNow": "Sync now",
   "leaderboardTitle": "Leaderboard",
   "leaderboardByLevel": "By level",

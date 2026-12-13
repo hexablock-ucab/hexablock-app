@@ -35513,6 +35513,7 @@
         "validation",
         "notFound",
         "conflict",
+        "tooManyRequests",
         "server"
       ],
       "relations": [],

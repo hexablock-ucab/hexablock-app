@@ -677,6 +677,10 @@
   "@accountOfflineError": {
     "description": "Error shown when an auth request cannot reach the server."
   },
+  "accountTooManyAttempts": "Demasiados intentos. Espera un minuto y vuelve a intentarlo.",
+  "@accountTooManyAttempts": {
+    "description": "Error shown when the server limits sign-in or register attempts."
+  },
   "accountSyncNow": "Sincronizar ahora",
   "@accountSyncNow": {
     "description": "Button that triggers an on-demand sync."

@@ -28,6 +28,9 @@ enum RemoteErrorKind {
   /// Conflict other than email/username duplication (`409`).
   conflict,
 
+  /// Too many requests in a short time (`429`).
+  tooManyRequests,
+
   /// Unexpected server failure or unavailable dependency (`5xx`).
   server,
 }
