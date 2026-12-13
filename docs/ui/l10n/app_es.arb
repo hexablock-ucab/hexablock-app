@@ -1248,5 +1248,33 @@
     "placeholders": {
       "n": {}
     }
+  },
+  "hexa-merge-nothing-moves": "Nada se mueve hacia ahí",
+  "@hexa-merge-nothing-moves": {
+    "description": "Notice of a refused move: a swipe that moves no tile."
+  },
+  "hexa-lines-does-not-fit": "La pieza no cabe ahí",
+  "@hexa-lines-does-not-fit": {
+    "description": "Notice of a refused move: a piece over taken cells or off the board."
+  },
+  "hexa-fit-cannot-place": "La pieza no cabe ahí",
+  "@hexa-fit-cannot-place": {
+    "description": "Notice of a refused move: a piece over taken cells or off the figure."
+  },
+  "hexa-fit-not-placed": "Esa pieza no está en el tablero",
+  "@hexa-fit-not-placed": {
+    "description": "Notice of a refused move: taking back a piece that is in the tray."
+  },
+  "hexa-fit-rotate-off-board": "La pieza solo gira en la bandeja",
+  "@hexa-fit-rotate-off-board": {
+    "description": "Notice of a refused move: turning a placed piece."
+  },
+  "hexa-sort-cell-taken": "Esa casilla ya tiene una pila",
+  "@hexa-sort-cell-taken": {
+    "description": "Notice of a refused move: a stack on a taken cell."
+  },
+  "hexa-sort-slot-empty": "Ese hueco de la bandeja está vacío",
+  "@hexa-sort-slot-empty": {
+    "description": "Notice of a refused move: a move from an empty slot."
   }
 }

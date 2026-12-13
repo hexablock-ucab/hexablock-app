@@ -1016,6 +1016,54 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** `flutter analyze --fatal-infos`, `node tool/run-tests.mjs` (640 tests), `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, `node tool/generate-ui.mjs --check`, `node tool/check-coverage.mjs` (engine 98.1 %, application 97.1 %), `node tool/class-model/generate.mjs --check`, `node --test "tool/**/*.test.mjs"` (69). Each commit ran alone in a separate worktree. The diagram images were opened and read.
 - **Lessons:** Moving a type to the core first, with its own tests, let the Sort change touch only the variant, its mapper and its presenter.
 
+### 2026-12-12 — Ónix UI Block F: fixes from the play test on an iPhone ([odd/tasks/0036-onix-block-f.md](odd/tasks/0036-onix-block-f.md))
+
+- **Author:** Eduard Velasco, through an orchestrating Claude Code session
+- **Pull request:** `feat/onix-f` (targets `feat/onix-e`), paired with `fix/sort-cascade-order` of hexablock-api
+- **Tool / model:** Claude Code (desktop app), model Claude Opus 5.5
+- **Task:** Bring `main` into the pull requests of blocks A to E and fix what the play test found, each fault after a red test.
+- **Prompt (verbatim, Spanish):**
+  > Siguiente tanda en hexablock-app: conflictos de app#55 y correcciones tras la prueba en iPhone. Contexto completo en ../hexablock-workspace/docs/revision-previa/pendientes-12-12.md. Cuida el cupo, sin bajar calidad ni saltar hooks.
+  >
+  > 1) Resuelve los conflictos de app#55 (feat/onix-a contra main) y propaga a b, c, d, e con merges (sin rebase ni force push). Con CI verde, marca listos (no draft) #55, #57, #58, #59 y #62 para que puedan revisarlos. No fusiones nada. No toques el worktree hexablock-app-onix.
+  >
+  > 2) En una rama nueva feat/onix-f sobre feat/onix-e (PR propio), cada error con su prueba en rojo primero:
+  > - Pausa -> Ajustes: la pausa queda encima de Ajustes y cada toque apila otra copia. Debe verse Ajustes de inmediato, abrirse una sola vez y volver a la pausa.
+  > - Merge: el aviso muestra la clave hexa-merge-nothing-moves. Sacudida corta del tablero + "Nada se mueve hacia ahí" (ES/EN).
+  > - Merge: un gesto hecho durante la animación la termina al instante y se ejecuta; no se pierde.
+  > - Sort, regla SORT-3 (cambio decidido): entre los pares que tocan la pila cambiada más recientemente, tomar primero el del vecino con el bloque superior MÁS PEQUEÑO; empate, la casilla más baja. Motivo: el resultado depende de lo que se ve y no de la posición, y junta las fichas antes de moverlas (FR-52, NFR-05). Actualiza docs/game-rules.md con ejemplo, sin nombres de personas, pruebas, y revisa que los niveles de Sort sigan ganables y sus umbrales de estrellas (SORT-7).
+  > - Sort: la pila desaparece un instante antes de recibir fichas, sobre todo si el turno completa una o varias pilas.
+  > - Al volver a la app sin cerrarla suenan juntos varios sonidos anteriores. Y hay un fallo leve al salir y volver a entrar (sin más detalle; búscalo).
+  >
+  > 3) Respóndeme en tu informe, con archivo y línea: ¿las 3 fichas de la bandeja de Lines siempre caben?, ¿cuándo entra una partida de Lines/Merge al leaderboard?, ¿causa de los tirones en Sort y en combos de Lines? Sin cambiar eso todavía.
+  >
+  > No toques aún el guardado de partidas sin jugadas (depende de app#61).
+  >
+  > Follow-up (Spanish): «app#61 (partidas guardadas por usuario) ya está fusionado en main (a37a6e1) y api#54 en el main de la API (054a5bc). Al resolver los conflictos, trae el main nuevo a feat/onix-a y propágalo a toda la cadena, cuidando que no se pierda el guardado por cuenta/invitado. Con eso, agrega a feat/onix-f: una partida sin ninguna jugada no se guarda (ni aparece como continuar), con prueba en rojo primero.»
+  >
+  > Second follow-up (Spanish):
+  > Eduard aprobó dos cambios; agrégalos a app#63 (feat/onix-f), en commits separados, cuidando el cupo y sin bajar calidad:
+  > 1) Fluidez en Sort y en los combos de Lines: redibujar solo lo que se mueve (causas que reportaste), sin cambiar cómo se ve (las imágenes de referencia deben seguir igual). Mide antes y después y dilo en el PR, sin afirmar mejora en iPhone que no se haya probado.
+  > 2) Leaderboard en Lines y Merge: al descartar una partida guardada con jugadas (empezar otra o reintentar), registrar antes su puntaje como resultado terminado, con las mismas condiciones que al perder (supera la mejor marca, por cuenta o invitado, cola de envío sin conexión). Salir solo sigue guardando, sin enviar. No aplica a niveles sin ganar. Revisa si game-rules o requirements dicen cuándo termina una partida y actualízalos si hace falta (requirements idéntico en app y API). Pruebas en rojo primero.
+  >
+  > Third, fourth and fifth follow-ups (Spanish):
+  > Un cambio más en app#63, aprobado por Eduard (commit aparte, prueba en rojo primero): LINES-6. Cada bandeja nueva de Hexa Lines trae al menos una ficha que cabe en el tablero en ese momento, siempre que alguna del catálogo quepa; si no cabe ninguna del sorteo, se vuelve a sortear con el mismo generador (determinista con semilla y jugadas, NFR-05). La partida sigue terminando cuando ninguna ficha disponible cabe (FR-35). No se garantizan las tres.
+  > Condiciones de diseño: todo dentro del dominio, sin dependencias nuevas ni hacia capas externas; el sorteo no debe conocer las clases de tablero o reglas concretas, recibe solo un criterio "¿esta ficha cabe?" (función o interfaz pequeña del dominio) que le pasan las reglas; sin singletons ni azar no inyectado. Ojo con partidas guardadas y repetición: restaurar debe dar las mismas bandejas. Actualiza LINES-6 (regla y motivo, sin nombres), class-model.json y diagramas si cambia alguna firma, y revisa el efecto en el ranking y en niveles de Lines.
+  >
+  > app#55 ya está fusionado en main (86b788c, squash). Cuando termines los cambios en curso de app#63: cambia la base de app#57 a main, trae main a feat/onix-b y propaga por merges hasta feat/onix-f, sin rebase ni force push, y deja la CI en verde. No fusiones nada. Al informar, di qué commits de app#63 son posteriores a su aprobación.
+  >
+  > Agrega a app#63 un desacople (commit aparte): HexaSortModule y HexaFitModule dependen de las clases concretas SortPresenter y FitPresenter (vino en el bloque C). Deben depender de una abstracción: una interfaz pequeña y segregada (la del presentador de variante que además se especializa por nivel), sin que application conozca detalles de cada variante, sin comprobaciones de tipo ni casts. Revisa si el mismo patrón se repite en otros módulos, view models o pantallas que entraron con los bloques B a E y corrígelo igual, o di por qué es correcto (raíz de composición). Actualiza class-model.json y diagramas, con pruebas. Informa lo que cambiaste.
+  >
+  > Revisión de las capas internas de app#63: un punto por corregir. ApplyMoveUseCase y StartGameUseCase crean `BestResults(progress)` dentro del constructor. Inyéctalo desde la raíz de composición (con la abstracción que corresponda según el patrón del repo), sin que los casos de uso instancien su colaborador; quita la dependencia directa de IProgressRepository donde ya no haga falta. Actualiza class-model.json y diagramas, pruebas, incluidas las de tool/, y CI en verde. No fusiones #63.
+- **Result:** The settings open once and over the pause; a swipe of Merge that moves nothing shakes the board and says so, and one made during a slide is played; SORT-3 takes the neighbor with the smallest top block first; the stacks stay while the last move of a game is stored; animations, sounds and the saved game survive leaving the app and coming back. A game without a move is neither saved nor offered by Continue. The three questions are answered in the task document; two of the answers led to changes: the score of a discarded game of Lines or Merge counts (RANK-4), and a frame of an animation draws only the layer that moves. Later, each new tray of Hexa Lines brings a piece that fits (LINES-6), and the modules of the variants with levels depend on an interface of their presenter.
+- **Team modifications:** Pending review in the pull request. The new SORT-3, RANK-4 and LINES-6 are decisions of the team.
+- **Errors and corrections:**
+  - The first fix for a sound that starts late threw its player away; it is now muted, so the rotation of voices stays whole.
+  - The first test of the last move asked for the victory panel too early; the test now checks only the board.
+  - The first measurement ran with the screen reader of the browser on, which adds work to every build of the screen; the numbers of the pull request are without it.
+- **Verification:** see the task document; nothing was heard on a phone.
+- **Lessons:** A test whose storage answers at once hides what a player sees while a phone writes. The test storage can now answer late.
+
 ### 2026-12-12 — Saved games per account and guest ([odd/tasks/0035-saved-games-per-owner.md](odd/tasks/0035-saved-games-per-owner.md), PR #61)
 
 - **Author:** Eduard Velasco

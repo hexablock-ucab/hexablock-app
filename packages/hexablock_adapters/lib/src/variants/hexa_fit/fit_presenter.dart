@@ -3,6 +3,7 @@ import 'package:hexablock_engine/hexablock_engine.dart';
 
 import '../drop_anchor.dart';
 import '../hud_figure.dart';
+import '../level_presenter.dart';
 
 /// Hexa Fit for the game screen (C-20, FR-40 to FR-42, FR-44, FIT-2, FIT-8).
 ///
@@ -15,7 +16,7 @@ import '../hud_figure.dart';
 /// figure of the HUD; with its level ([forLevel]) the moves and the time
 /// show their pars and the stars still in play are shown (spec §6.3). The slot of a piece is its id. The middle of a piece is found on
 /// the [ITopology] it receives (C-31).
-class FitPresenter implements IVariantPresenter<FitMove, FitState> {
+class FitPresenter implements ILevelPresenter<FitLevel, FitMove, FitState> {
   /// The presenter on the board geometry [topology]; it holds no state.
   const FitPresenter(ITopology topology) : _topology = topology, _level = null;
 
@@ -26,8 +27,9 @@ class FitPresenter implements IVariantPresenter<FitMove, FitState> {
   final ITopology _topology;
   final FitLevel? _level;
 
-  /// The presenter of a game of [level].
-  FitPresenter forLevel(FitLevel level) => FitPresenter._(_topology, level);
+  @override
+  IVariantPresenter<FitMove, FitState> forLevel(FitLevel level) =>
+      FitPresenter._(_topology, level);
 
   static const Set<Gesture> _gestures = {
     Gesture.drop,

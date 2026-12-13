@@ -1,16 +1,20 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
+import 'package:drift/drift.dart' show ApplyInterceptor;
 import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock_adapters/hexablock_adapters.dart';
 import 'package:hexablock_app/app_info.dart';
 import 'package:hexablock_app/common/onix/onix_buttons.dart';
+import 'package:hexablock_app/common/onix/onix_toast.dart';
 import 'package:hexablock_app/composition_root.dart';
 import 'package:hexablock_app/game/dragged_piece.dart';
 import 'package:hexablock_app/game/game_screen.dart';
 import 'package:hexablock_app/game/game_stage.dart';
 import 'package:hexablock_app/game/stage_effects.dart';
+import 'package:hexablock_app/game/stage_painter.dart';
 import 'package:hexablock_app/l10n/app_strings.dart';
 import 'package:hexablock_app/screen_keys.dart';
 import 'package:hexablock_app/theme/onix_motion.dart';
@@ -22,6 +26,7 @@ import 'fixed_clock.dart';
 import 'in_memory_key_value_store.dart';
 import 'in_memory_secure_storage.dart';
 import 'recording_game_audio.dart';
+import 'slow_storage.dart';
 import 'test_level_asset_reader.dart';
 
 /// Testing API of the app (AGENTS.md §5): the only place in the widget and
@@ -35,6 +40,7 @@ class AppTestApi {
   final InMemorySecureStorage _secureStorage = InMemorySecureStorage();
   IHttpClient _httpClient = _OfflineHttpClient();
   IConnectivity _connectivity = _StaticConnectivity(online: false);
+  final SlowStorage _storage = SlowStorage();
   Preferences? _saved;
   bool _newToTheGames = false;
   Map<String, String> _testLevels = const {};
@@ -59,6 +65,30 @@ class AppTestApi {
       "stackSize": {"min": 1, "max": 1}
     },
     "moveThresholds": [16, 11]
+  }
+}
+''';
+
+  /// A Hexa Sort level won with [goal] blocks; with its seed, the first two
+  /// stacks have five red tiles each.
+  static String _sortLevelOfTwoStacks(int goal) =>
+      '''
+{
+  "formatVersion": 1,
+  "gameId": "hexa-sort",
+  "levelId": "hexa-sort-001",
+  "number": 1,
+  "version": 1,
+  "difficulty": 1,
+  "board": {"topology": "hex", "shape": {"kind": "regular", "radius": 1}},
+  "payload": {
+    "goal": $goal,
+    "tray": {
+      "seed": 342,
+      "colors": ["red", "cyan"],
+      "stackSize": {"min": 5, "max": 5}
+    },
+    "moveThresholds": [4, 2]
   }
 }
 ''';
@@ -195,6 +225,18 @@ class AppTestApi {
     return this;
   }
 
+  /// A Hexa Sort level whose two first stacks complete a block; it is won
+  /// with [goal] of them.
+  AppTestApi givenASortLevelOfTwoStacks({int goal = 1}) {
+    _testLevels = {
+      'assets/levels/hexa-sort/hexa-sort-001.json': _sortLevelOfTwoStacks(goal),
+    };
+    return this;
+  }
+
+  /// The storage of the phone answers late from now on.
+  void givenASlowStorage() => _storage.isSlow = true;
+
   /// A phone of [width] × [height] dp at density 1.
   AppTestApi givenAPhoneOf(double width, double height) {
     _tester.view.physicalSize = Size(width, height);
@@ -288,7 +330,7 @@ class AppTestApi {
     if (saved != null) {
       await _preferences.save(saved);
     }
-    final db = AppDatabase(NativeDatabase.memory());
+    final db = AppDatabase(NativeDatabase.memory().interceptWith(_storage));
     _database = db;
     addTearDown(db.close);
     final app = await _tester.runAsync(
@@ -463,6 +505,9 @@ class AppTestApi {
     await _tester.pump(const Duration(seconds: 1));
   }
 
+  /// The score the HUD shows.
+  String get scoreOfTheGame => _statValue('hudScore');
+
   /// The HUD shows the time [text].
   void thenTheClockShows(String text) => expect(_statValue('hudTime'), text);
 
@@ -481,6 +526,20 @@ class AppTestApi {
 
   /// The player pauses the game.
   Future<void> whenThePlayerPauses() => _tap(ScreenKeys.pauseButton);
+
+  /// The player leaves the game and [after] passes.
+  Future<void> whenThePlayerLeavesTheGameAnd(Duration after) async {
+    await _tester.tap(find.byKey(ScreenKeys.backHome).last);
+    await _tester.pump();
+    await _pumpFor(after);
+  }
+
+  /// The board is still drawn.
+  void thenTheBoardIsShown() => expect(find.byType(GameStage), findsOneWidget);
+
+  /// The player opens the settings from the pause.
+  Future<void> whenThePlayerOpensTheSettingsOfThePause() =>
+      _tap(ScreenKeys.pauseSettings);
 
   /// The player goes back to the game from the pause.
   Future<void> whenThePlayerContinues() => _tap(ScreenKeys.pauseResume);
@@ -703,6 +762,155 @@ class AppTestApi {
     }
   }
 
+  /// The player swipes the board in [direction] and [after] passes.
+  Future<void> _swipe(int direction, Duration after) async {
+    final board = _stage.layout.board;
+    final way = [
+      for (var i = 0; i < 6; i++) Offset.fromDirection(i * math.pi / 3, 40),
+    ].firstWhere((way) => board.directionOf(way) == direction);
+    final gesture = await _tester.startGesture(
+      _tester.getCenter(find.byKey(ScreenKeys.board)),
+    );
+    await gesture.moveBy(way);
+    await gesture.up();
+    await _tester.pump();
+    await _pumpFor(after);
+  }
+
+  // The first direction whose swipe moves the tiles, or does not.
+  int? _directionThat({required bool moves}) {
+    final game = _tester.widget<GameScreen>(find.byType(GameScreen)).viewModel;
+    return [
+      for (var i = 0; i < 6; i++)
+        if (game.swipeMoves(i) == moves) i,
+    ].firstOrNull;
+  }
+
+  /// The player swipes toward where no tile can go and [after] passes.
+  Future<void> whenThePlayerSwipesWhereNothingMovesAnd(Duration after) async {
+    for (var i = 0; i < 30; i++) {
+      final still = _directionThat(moves: false);
+      if (still != null) {
+        return _swipe(still, after);
+      }
+      await _swipe(_directionThat(moves: true)!, Duration.zero);
+      await _tester.pumpAndSettle();
+    }
+    fail('Every swipe moves a tile.');
+  }
+
+  String _tilesBefore = '';
+
+  String get _tiles =>
+      [for (final cell in _gameView.board.cells) cell.label].join(',');
+
+  /// The player swipes and, while the tiles still slide, swipes again.
+  Future<void> whenThePlayerSwipesAgainWhileTheTilesSlide() async {
+    await _swipe(
+      _directionThat(moves: true)!,
+      const Duration(milliseconds: 48),
+    );
+    _tilesBefore = _tiles;
+    await _swipe(
+      _directionThat(moves: true)!,
+      const Duration(milliseconds: 16),
+    );
+  }
+
+  /// The player swipes and, while the tiles still slide, takes it back.
+  Future<void> whenThePlayerUndoesWhileTheTilesSlide() async {
+    _tilesBefore = _tiles;
+    await _swipe(
+      _directionThat(moves: true)!,
+      const Duration(milliseconds: 48),
+    );
+    await _tester.tap(find.byKey(ScreenKeys.undoButton));
+    await _tester.pumpAndSettle();
+  }
+
+  /// The tiles are where they were before the swipe.
+  void thenTheTilesAreBack() => expect(_tiles, _tilesBefore);
+
+  /// The last swipe moved the tiles of the game.
+  void thenTheTilesMovedAgain() => expect(_tiles, isNot(_tilesBefore));
+
+  /// The notice over the board reads [text].
+  void thenTheNoticeReads(String text) => expect(
+    _tester.widget<OnixToast>(find.byKey(ScreenKeys.noticeBanner)).text,
+    text,
+  );
+
+  /// The board is out of its place, shaking.
+  void thenTheBoardShakes() => expect(_moving.shake, isNot(Offset.zero));
+
+  /// The board is in its place.
+  void thenTheBoardIsStill() => expect(_moving.shake, Offset.zero);
+
+  /// How many tiles each frame drew on the board since the last drop.
+  final List<int> _tilesPerFrame = [];
+
+  /// The builds of the screen while tiles flew, one per stage it made.
+  final Set<GameStage> _stagesInFlight = Set.identity();
+
+  /// The flying tiles moved over a screen that stayed as it was.
+  void thenOnlyTheTilesWereDrawnInFlight() =>
+      expect(_stagesInFlight, hasLength(1));
+
+  int get _tilesDrawn {
+    final frame = _moving.cascade;
+    return _moving.board.cells.fold(
+      (frame?.flights.length ?? 0) + (frame?.loose.length ?? 0),
+      (sum, cell) => sum + cell.fills.length,
+    );
+  }
+
+  /// The player places two stacks side by side and the frames after the
+  /// second one go by.
+  Future<void> whenTwoStacksMeet() async {
+    await whenThePlayerPicksTrayPiece(0);
+    await _tapCell(const [0, 0]);
+    givenASlowStorage();
+    await _tester.tap(find.byKey(ScreenKeys.traySlot(1)));
+    await _tester.pump();
+    await _tester.tapAt(_centreOfBoardCell(const [1, 0]));
+    for (var i = 0; i < 80; i++) {
+      await _tester.pump(const Duration(milliseconds: 16));
+      _tilesPerFrame.add(_tilesDrawn);
+      if (_moving.cascade?.flights.isNotEmpty ?? false) {
+        _stagesInFlight.add(_stage);
+      }
+    }
+    await _tester.pumpAndSettle();
+  }
+
+  /// The player places the stack that completes a block and leaves the app
+  /// for a minute while its tiles still fly.
+  Future<void> whenThePlayerLeavesTheAppDuringACascade() async {
+    await whenThePlayerPicksTrayPiece(0);
+    await _tapCell(const [0, 0]);
+    await _tester.tap(find.byKey(ScreenKeys.traySlot(1)));
+    await _tester.pump();
+    await _tester.tapAt(_centreOfBoardCell(const [1, 0]));
+    await _pumpFor(const Duration(milliseconds: 320));
+    givenThePhoneIsStill();
+    _tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    await _tester.pump(const Duration(minutes: 1));
+    _tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await _tester.pump(const Duration(milliseconds: 16));
+  }
+
+  /// The player hears at most [count] sounds at once.
+  void thenThePlayerHearsAtMost(int count) =>
+      expect(_audio.played.length, lessThanOrEqualTo(count));
+
+  /// No tile left the board until the ten of the full block did.
+  void thenTheStacksStayUntilTheBlockIsFull() {
+    final full = _tilesPerFrame.indexOf(10);
+
+    expect(full, isNonNegative);
+    expect(_tilesPerFrame.take(full), everyElement(5));
+  }
+
   /// How many cells tray piece [slot] has.
   int howManyCellsHasTrayPiece(int slot) =>
       _stage.tray.firstWhere((piece) => piece.slot == slot).cells.length;
@@ -787,7 +995,7 @@ class AppTestApi {
 
   /// Tray piece [slot] is in its slot, not yet opaque.
   void thenTrayPieceIsFadingIn(int slot) {
-    final look = _stage.painter.tray.firstWhere((l) => l.piece.slot == slot);
+    final look = _moving.tray.firstWhere((l) => l.piece.slot == slot);
     expect(look.drawn, isTrue);
     expect(look.entry.scale, 1);
     expect(look.entry.opacity, inExclusiveRange(0, 1));
@@ -893,6 +1101,11 @@ class AppTestApi {
 
   /// Where the finger of the last held drag is.
   Offset get finger => _finger;
+
+  /// The moving layer of the stage, as it is on screen.
+  StagePainter get _moving =>
+      _tester.widget<CustomPaint>(find.byKey(ScreenKeys.movingLayer)).painter!
+          as StagePainter;
 
   /// The stage of the game screen on top.
   GameStage get _stage => _tester.widget<GameStage>(find.byType(GameStage));
@@ -1174,7 +1387,7 @@ class AppTestApi {
   /// scale yet (spec §7.4).
   void thenOnePieceFliesBetweenTheBoardAndItsSlot() {
     final layout = _stage.layout;
-    final flight = _stage.painter.flights.single;
+    final flight = _moving.flights.single;
     expect(
       flight.scale,
       allOf(lessThan(1), greaterThan(layout.trayCell / layout.board.cellSize)),
@@ -1183,7 +1396,7 @@ class AppTestApi {
 
   /// No piece is in flight.
   void thenNoPieceFlies() {
-    expect(_stage.painter.flights, isEmpty);
+    expect(_moving.flights, isEmpty);
   }
 
   /// Tray piece [slot] is no longer in the tray.
@@ -1337,6 +1550,12 @@ class AppTestApi {
   /// How to play is closed.
   void thenHowToPlayIsClosed() {
     expect(find.byKey(ScreenKeys.howToPlay), findsNothing);
+  }
+
+  /// The settings are on top, with no pause over them.
+  void thenTheSettingsCoverThePause() {
+    expect(find.byKey(ScreenKeys.settings).hitTestable(), findsOneWidget);
+    expect(find.byKey(ScreenKeys.pauseMenu), findsNothing);
   }
 
   /// The pause menu is open.

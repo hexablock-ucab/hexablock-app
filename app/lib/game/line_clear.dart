@@ -6,6 +6,7 @@ import 'package:hexablock_engine/hexablock_engine.dart';
 
 import '../theme/onix_motion.dart';
 import 'motion_cue.dart';
+import 'stage_shake.dart';
 
 /// One tile drawn apart from the board while it seats or clears: [scale]
 /// around its cell, [light] 0 to 1 of the additive flash and [opacity].
@@ -288,16 +289,8 @@ class LineClear {
     if (reduced || _lines < 2) {
       return Offset.zero;
     }
-    final p =
-        (t - _flashStart.inMicroseconds / 1000) /
-        OnixMotion.shake.inMilliseconds;
-    if (p < 0 || p >= 1) {
-      return Offset.zero;
-    }
-    final a = OnixMotion.shakeAmp * (1 - p);
-    return Offset(
-      a * math.sin(p * math.pi * 7),
-      a * .6 * math.cos(p * math.pi * 9),
+    return stageShakeAt(
+      (t - _flashStart.inMicroseconds / 1000) / OnixMotion.shake.inMilliseconds,
     );
   }
 

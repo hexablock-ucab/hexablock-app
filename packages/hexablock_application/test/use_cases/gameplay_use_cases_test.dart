@@ -448,7 +448,7 @@ void main() {
 
     test('should_save_the_game_when_hexa_lines_is_paused', () async {
       final api = ApplyMoveTestApi();
-      await api.givenALinesGameOnePieceFromTheEnd();
+      await api.givenALinesPiecePlaced();
 
       await api.pauseGame.execute();
 

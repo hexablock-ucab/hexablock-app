@@ -14,6 +14,7 @@ import '../theme/hexablock_theme.dart';
 import '../theme/onix_motion.dart';
 import '../theme/onix_type.dart';
 import 'result_motion.dart';
+import 'seen_time.dart';
 
 /// The sheet at the end of a game (spec §6.5, §7.6; FR-06, FR-07, FR-08):
 /// what the variant's [ResultSummary] says, the stars earned, the score and
@@ -66,7 +67,7 @@ class ResultSheet extends StatefulWidget {
 }
 
 class _ResultSheetState extends State<ResultSheet>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, SeenTimeTickers {
   late final AnimationController _reveal = AnimationController(
     vsync: this,
     animationBehavior: AnimationBehavior.preserve,

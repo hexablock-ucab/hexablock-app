@@ -125,7 +125,6 @@ void main() {
       await app.whenThePlayerPausesAndQuits();
 
       await app.whenThePlayerPicksTheLevel(1);
-      await app.whenThePlayerStartsANewGame();
 
       app
         ..thenTheGameScreenIsShown()

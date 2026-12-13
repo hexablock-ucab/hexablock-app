@@ -176,7 +176,7 @@ package "hexablock_adapters / variants/hexa_fit" {
     -hasLevels : bool
     -clock : IClock
     --
-    +HexaFitModule(levelMapper : FitLevelMapper, clock : IClock, presenter : IVariantPresenter<FitMove, FitState>)
+    +HexaFitModule(levelMapper : FitLevelMapper, clock : IClock, presenter : ILevelPresenter<FitLevel, FitMove, FitState>)
     +gameId() : String
     +nameKey() : String
     +rulesKey() : String
@@ -205,7 +205,7 @@ package "hexablock_adapters / variants/hexa_fit" {
     -level : FitLevel
     --
     +FitPresenter(topology : ITopology)
-    +forLevel(level : FitLevel) : FitPresenter
+    +forLevel(level : FitLevel) : IVariantPresenter<FitMove, FitState>
     +understands(intent : PlayerIntent) : bool
     +toMove(intent : PlayerIntent, state : FitState) : FitMove
     +present(state : FitState, phase : PhaseKind) : SessionView
@@ -257,12 +257,12 @@ package "hexablock_application / session" {
   class GameSession<TCell, TMove, TState> << (■,#7E57C2) >> #ECE2F7
   class SessionView << (■,#7E57C2) Response Model >> #ECE2F7
 }
-package "hexablock_application / ports/output" {
-  interface IVariantPresenter<TMove, TState> << (►,#7E57C2) interface >> #ECE2F7
-  interface IStateCodec<TState> << (►,#7E57C2) interface >> #ECE2F7
-}
 package "hexablock_adapters / variants" {
+  interface ILevelPresenter<TLevel, TMove, TState> << (●,#2F6DB5) interface >> #DCEBFA
   class HudFigure << (●,#2F6DB5) >> #DCEBFA
+}
+package "hexablock_application / ports/output" {
+  interface IStateCodec<TState> << (►,#7E57C2) interface >> #ECE2F7
 }
 package "hexablock_adapters / levels" {
   class LevelMapper << (●,#2F6DB5) Mapper >> #DCEBFA
@@ -287,7 +287,7 @@ hide IProgressModel members
 hide IVariantModule members
 hide GameSession members
 hide GameAssembler members
-hide IVariantPresenter members
+hide ILevelPresenter members
 hide IStateCodec members
 hide SessionView members
 hide HudFigure members
@@ -331,7 +331,7 @@ HexaFitModule --> GameSession : creates >
 HexaFitModule --> GameAssembler : uses >
 HexaFitModule --> HexaFitFactory : creates >
 HexaFitModule --> "1" FitLevelMapper : levelMapper
-HexaFitModule --> "1" IVariantPresenter : presenter
+HexaFitModule --> "1" ILevelPresenter : presenter
 HexaFitModule --> FitStateMapper : creates >
 HexaFitModule --> FitSessionCodec : creates >
 FitStateMapper ..|> IStateCodec : <TState -> FitState>
@@ -339,7 +339,7 @@ FitStateMapper --> "1" ITopology : topology
 FitSessionCodec ..|> IStateCodec : <TState -> FitState>
 FitSessionCodec --> "1" FitStateMapper : mapper
 FitSessionCodec --> "1" HexaFitFactory : factory
-FitPresenter ..|> IVariantPresenter : <TMove -> FitMove, TState -> FitState>
+FitPresenter ..|> ILevelPresenter : <TLevel -> FitLevel, TMove -> FitMove, TState -> FitState>
 FitPresenter --> SessionView : creates >
 FitPresenter --> "1" ITopology : topology
 FitPresenter --> FitLevel : reads >

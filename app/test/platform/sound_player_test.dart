@@ -41,6 +41,38 @@ void main() {
     expect(phone.played, ['lift.wav']);
   });
 
+  test('should_forget_the_sounds_that_wait_when_it_is_silenced', () async {
+    final phone = _Phone()..busy = Completer();
+    final effects = AudioplayersEffectsPlayer(newPlayer: phone.newPlayer)
+      ..prepare({'land.wav', 'drop.wav'})
+      ..play('land.wav')
+      ..play('drop.wav');
+
+    effects.silence();
+    phone.busy.complete();
+    await pumpEventQueue();
+
+    expect(phone.played, isEmpty);
+  });
+
+  testWidgets('should_drop_a_sound_when_it_cannot_start_in_time', (
+    tester,
+  ) async {
+    final browser = _Phone()..asleep = Completer();
+    final effects = AudioplayersEffectsPlayer(newPlayer: browser.newPlayer)
+      ..prepare({'orb.wav'});
+    await tester.pump();
+
+    effects.play('orb.wav');
+    await tester.pump(const Duration(seconds: 1));
+    browser.asleep!.complete();
+    browser.asleep = null;
+    effects.play('orb.wav');
+    await tester.pump();
+
+    expect(browser.played, ['orb.wav']);
+  });
+
   test('should_skip_the_sounds_of_the_last_game_when_another_opens', () async {
     final phone = _Phone()..busy = Completer();
     final effects = AudioplayersEffectsPlayer(newPlayer: phone.newPlayer)
@@ -61,6 +93,10 @@ void main() {
 class _Phone {
   final Set<String> broken = {};
   Completer<void> busy = Completer()..complete();
+
+  /// Until it completes, what plays waits, as in a browser that has not let
+  /// the page sound yet; null when it sounds at once.
+  Completer<void>? asleep;
   final List<String> loaded = [];
   final List<String> played = [];
   int disposed = 0;
@@ -93,8 +129,18 @@ class _PhonePlayer extends Fake implements AudioPlayer {
   @override
   Future<void> stop() async {}
 
+  double _volume = 1;
+
   @override
-  Future<void> resume() async => _phone.played.add(_asset);
+  Future<void> setVolume(double volume) async => _volume = volume;
+
+  @override
+  Future<void> resume() async {
+    await _phone.asleep?.future;
+    if (_volume > 0) {
+      _phone.played.add(_asset);
+    }
+  }
 
   @override
   Future<void> dispose() async => _phone.disposed++;

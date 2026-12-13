@@ -351,10 +351,12 @@ void main() {
           clock,
         );
         final sessions = SessionManager();
+        final results = BestResults(progress);
         final startGame = StartGameUseCase(
           registry,
           levels,
           progress,
+          results,
           savedGames,
           clock,
           player,
@@ -372,7 +374,7 @@ void main() {
         final pauseGame = PauseGameUseCase(sessions, savedGames);
         final applyMove = ApplyMoveUseCase(
           sessions,
-          progress,
+          results,
           savedGames,
           levels,
           player,
@@ -419,11 +421,19 @@ void main() {
         await pauseGame.execute();
         await leaveGame.execute();
 
-        // 3. Play Lines, leave; play Merge, swipe, leave.
+        // 3. Play Lines, place a piece, leave; play Merge, swipe, leave.
         await startGame.execute('hexa-lines', '', listener);
+        for (final cell in sessions.active.view.board.cells) {
+          await applyMove.execute(PlayerIntent.drop(0, cell.position));
+          if (sessions.active.hasMoves) {
+            break;
+          }
+        }
         await leaveGame.execute();
         await startGame.execute('hexa-merge', '', listener);
-        await applyMove.execute(PlayerIntent.swipe(0));
+        for (var way = 0; !sessions.active.hasMoves && way < 6; way++) {
+          await applyMove.execute(PlayerIntent.swipe(way));
+        }
         await leaveGame.execute();
 
         // All four variants report a saved game independently.
