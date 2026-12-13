@@ -68,10 +68,11 @@ Hexa Fill (assignment §3.1): paint cells under constraints. Say its cell holds 
 
 **Configure** (additions only):
 
-- `app/lib/composition_root.dart`: register the module in `VariantRegistry` (one line), add its entry to the How to play map (`_howTo`: step keys, stars key, whether it stops a clock) and, for a level game, its level-select look (`levelSelects`: the hint and how its levels are drawn).
+- `app/lib/composition_root.dart`: register the module in `VariantRegistry`, with the scoring policy and resolution rule it is built with.
+- `app/lib/variants/fill_presentation.dart` (new) and one line in `variant_presentations.dart`: everything the screens need to show it — How to play, the thumbnail of its card, its ranking miniature, its sounds, its renderer if it draws tiles its own way, the sample board of its entry or the look of its level select, what it says when it is lost, and whether it is timed or frames rows (`VariantPresentation`). No screen changes.
 - `app/pubspec.yaml`: for a level game, declare its folder `assets/levels/hexa-fill/` under `flutter: assets:` (Flutter bundles only the folders listed there, one level deep). Nothing else names its levels: `DriftLevelRepository` lists that folder.
 - `app/lib/rendering/board_palette.dart`: only if the presenter emits a fill key that is not a tile color, `piece-<id>` or `merge-<value>`.
-- Audio: the sounds of one pitch play for any variant. If it needs a run of pitches (`land`, `pop`, `merge`), one line in `CompositionRoot.soundRuns` has them ready when the game opens.
+- Audio: the sounds of one pitch play for any variant. If it needs a run of pitches (`land`, `pop`, `merge`), the `soundRuns` of its presentation entry has them ready when the game opens.
 - Idle hint (FR-70): a variant whose pieces are picked from the tray, or that is played by swipes, has it with no code: `HintPlan` finds a valid first move by asking which moves the rules accept.
 
 **An endless fifth variant** follows the same steps without a level entity, level mapper, level folder or level-select hint. Any variant (endless or level-based) that saves games in progress (FR-16) adds a codec `implements IStateCodec<TState>` in `variants/<id>/` and answers `savesGames` true; Continue, pausing, leaving and background saves then work through `ContinueGameUseCase`, `PauseGameUseCase` and `LeaveGameUseCase` unchanged. Its configuration (a radius, a target) is a value the composition root passes to its module.

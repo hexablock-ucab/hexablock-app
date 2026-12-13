@@ -7,10 +7,7 @@ import 'package:hexablock_application/hexablock_application.dart';
 import 'package:hexablock_engine/hexablock_engine.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'common/how_to_play.dart';
-import 'game/level_tile_look.dart';
 import 'hexablock_app.dart';
-import 'leaderboard/game_miniature.dart';
 import 'platform/audio_manager.dart';
 import 'platform/connectivity_plus_monitor.dart';
 import 'platform/flutter_asset_reader.dart';
@@ -21,9 +18,8 @@ import 'platform/shared_preferences_store.dart';
 import 'platform/silent_audio_output.dart';
 import 'platform/sound_player.dart';
 import 'platform/system_clock.dart';
-import 'rendering/board_palette.dart';
 import 'rendering/hex_board_renderer.dart';
-import 'rendering/onix/tile_look.dart';
+import 'variants/variant_presentations.dart';
 
 /// The wired Layer 2/3 graph assembled by [CompositionRoot] (ADR-0003,
 /// ADR-0009, ADR-0012).
@@ -117,13 +113,10 @@ class CompositionRoot {
   final IConnectivity _connectivity;
   final Uri _apiBaseUrl;
 
-  /// The sounds of many pitches each game plays, loaded when it opens (spec
-  /// §10.2). Which sound each moment has is in [GameSounds].
-  static const Map<String, List<String>> soundRuns = {
-    'hexa-lines': ['pop_s0', 'pop_s2', 'pop_s4', 'pop_s6'],
-    'hexa-fit': ['pop_s0'],
-    'hexa-sort': ['land', 'pop_s0'],
-    'hexa-merge': ['merge'],
+  /// The sounds of many pitches each game plays (spec §10.2).
+  static Map<String, List<String>> get soundRuns => {
+    for (final MapEntry(:key, :value) in variantPresentations().entries)
+      key: value.soundRuns,
   };
 
   /// The audio of the device.
@@ -142,221 +135,6 @@ class CompositionRoot {
 
   static const int _linesBoardRadius = 4;
   static const int _mergeBoardRadius = 2;
-
-  /// How each game is played (FR-17, mockups 19 to 19d); only Hexa Fit has
-  /// a clock to stop and a stars rule to tell.
-  /// The thumbnail of each home card (spec §6.2): a small board with a few
-  /// tiles, drawn by the game's renderer. They are decoration, not levels,
-  /// and not the prototype's demo boards (§6.7).
-  static final Map<String, BoardView> _previews = {
-    'hexa-lines': _preview(2, {
-      (-2, 1): ['violet'],
-      (-1, 1): ['violet'],
-      (0, 1): ['violet'],
-      (1, 1): ['violet'],
-      (-1, -1): ['orange'],
-      (0, -1): ['orange'],
-      (0, -2): ['cyan'],
-      (1, -2): ['cyan'],
-      (2, -1): ['red'],
-      (1, 0): ['green'],
-      (-2, 2): ['yellow'],
-      (0, 2): ['red'],
-    }),
-    'hexa-fit': _preview(2, {
-      (0, -2): ['piece-0'],
-      (1, -2): ['piece-0'],
-      (-1, -1): ['piece-0'],
-      (2, -2): ['piece-1'],
-      (2, -1): ['piece-1'],
-      (1, -1): ['piece-1'],
-      (-2, 1): ['piece-2'],
-      (-1, 1): ['piece-2'],
-      (-2, 2): ['piece-2'],
-    }),
-    'hexa-sort': _preview(
-      1,
-      {
-        (0, -1): ['cyan', 'cyan', 'cyan', 'red', 'red'],
-        (1, -1): ['yellow', 'yellow', 'yellow', 'yellow'],
-        (-1, 0): ['green', 'violet', 'violet'],
-        (1, 0): ['orange', 'orange', 'orange', 'orange', 'orange', 'orange'],
-        (0, 1): ['red', 'cyan', 'cyan'],
-      },
-      label: (tiles) =>
-          '${tiles.reversed.takeWhile((t) => t == tiles.last).length}',
-    ),
-    'hexa-merge': _preview(1, {
-      (0, -1): ['merge-4'],
-      (1, -1): ['merge-2'],
-      (-1, 0): ['merge-64'],
-      (0, 0): ['merge-256'],
-      (1, 0): ['merge-16'],
-      (-1, 1): ['merge-8'],
-      (0, 1): ['merge-2048'],
-    }, label: (tiles) => tiles.single.substring('merge-'.length)),
-  };
-
-  /// The sample board of the entry of each game without levels (§6.7).
-  static final Map<String, BoardView> _entryBoards = {
-    'hexa-lines': _preview(3, {
-      (-1, -2): ['red'],
-      (0, -2): ['red'],
-      (1, -3): ['cyan'],
-      (2, -3): ['cyan'],
-      (2, -2): ['cyan'],
-      (-3, 1): ['violet'],
-      (-2, 1): ['violet'],
-      (-1, 1): ['orange'],
-      (0, 0): ['yellow'],
-      (1, 0): ['yellow'],
-      (0, 1): ['yellow'],
-      (3, -2): ['orange'],
-      (2, 0): ['green'],
-      (1, 1): ['green'],
-      (-3, 3): ['cyan'],
-      (-2, 3): ['cyan'],
-      (-1, 2): ['violet'],
-      (0, 3): ['red'],
-      (-3, 0): ['orange'],
-      (3, 0): ['green'],
-    }),
-    'hexa-merge': _preview(2, {
-      (0, -2): ['merge-2'],
-      (1, -2): ['merge-16'],
-      (2, -2): ['merge-64'],
-      (-1, -1): ['merge-8'],
-      (0, -1): ['merge-32'],
-      (1, -1): ['merge-128'],
-      (-2, 0): ['merge-4'],
-      (-1, 0): ['merge-256'],
-      (0, 0): ['merge-2048'],
-      (1, 0): ['merge-512'],
-      (-2, 1): ['merge-2'],
-      (-1, 1): ['merge-1024'],
-      (0, 1): ['merge-8'],
-      (-1, 2): ['merge-4'],
-    }, label: (tiles) => tiles.single.substring('merge-'.length)),
-  };
-
-  static BoardView _preview(
-    int radius,
-    Map<(int, int), List<String>> tiles, {
-    String Function(List<String> tiles)? label,
-  }) => BoardView([
-    for (var r = -radius; r <= radius; r++)
-      for (var q = -radius; q <= radius; q++)
-        if ((q + r).abs() <= radius)
-          CellView(
-            [q, r],
-            tiles[(q, r)] ?? const [],
-            tiles[(q, r)] == null || label == null ? '' : label(tiles[(q, r)]!),
-            const [],
-          ),
-  ]);
-
-  static const Map<String, HowToPlay> _howTo = {
-    'hexa-lines': (
-      gameId: 'hexa-lines',
-      nameKey: 'gameLines',
-      sections: [
-        (
-          headingKey: 'howToGoal',
-          textKey: 'howToLinesStep1',
-          levelTextKey: '',
-          levelFigures: {},
-        ),
-        (
-          headingKey: 'howToControls',
-          textKey: 'howToLinesStep2',
-          levelTextKey: '',
-          levelFigures: {},
-        ),
-        (
-          headingKey: 'howToEnd',
-          textKey: 'howToLinesStep3',
-          levelTextKey: '',
-          levelFigures: {},
-        ),
-      ],
-      stopsClock: false,
-    ),
-    'hexa-fit': (
-      gameId: 'hexa-fit',
-      nameKey: 'gameFit',
-      sections: [
-        (
-          headingKey: 'howToGoal',
-          textKey: 'howToFitStep1',
-          levelTextKey: '',
-          levelFigures: {},
-        ),
-        (
-          headingKey: 'howToControls',
-          textKey: 'howToFitStep2',
-          levelTextKey: '',
-          levelFigures: {},
-        ),
-        (
-          headingKey: 'howToStarsHeading',
-          textKey: 'howToFitStars',
-          levelTextKey: 'howToFitStarsOfLevel',
-          levelFigures: {'moves': 'hudMoves', 'time': 'hudTime'},
-        ),
-      ],
-      stopsClock: true,
-    ),
-    'hexa-sort': (
-      gameId: 'hexa-sort',
-      nameKey: 'gameSort',
-      sections: [
-        (
-          headingKey: 'howToGoal',
-          textKey: 'howToSortStep1',
-          levelTextKey: 'howToSortGoalOfLevel',
-          levelFigures: {'goal': 'hudBlocks'},
-        ),
-        (
-          headingKey: 'howToControls',
-          textKey: 'howToSortStep2',
-          levelTextKey: '',
-          levelFigures: {},
-        ),
-        (
-          headingKey: 'howToEnd',
-          textKey: 'howToSortStep3',
-          levelTextKey: '',
-          levelFigures: {},
-        ),
-      ],
-      stopsClock: false,
-    ),
-    'hexa-merge': (
-      gameId: 'hexa-merge',
-      nameKey: 'gameMerge',
-      sections: [
-        (
-          headingKey: 'howToGoal',
-          textKey: 'howToMergeStep1',
-          levelTextKey: '',
-          levelFigures: {},
-        ),
-        (
-          headingKey: 'howToControls',
-          textKey: 'howToMergeStep2',
-          levelTextKey: '',
-          levelFigures: {},
-        ),
-        (
-          headingKey: 'howToEnd',
-          textKey: 'howToMergeStep3',
-          levelTextKey: '',
-          levelFigures: {},
-        ),
-      ],
-      stopsClock: false,
-    ),
-  };
 
   // The cell shape of every board: the rules and the screen share it (C-31).
   final ITopology _topology = HexTopology();
@@ -537,6 +315,8 @@ class CompositionRoot {
       onStatusChanged: home.updateSyncStatus,
     ).start();
 
+    final variants = variantPresentations();
+
     return HexaBlockApp(
       settings: SettingsViewModel(
         GetPreferencesUseCase(
@@ -573,49 +353,14 @@ class CompositionRoot {
         graph.getLeaderboard,
         listLevels: graph.listLevels,
       ),
-      levelSelects: const {
-        'hexa-fit': (
-          hintKey: 'levelSelectFitHint',
-          bestKey: 'levelBestFit',
-          tile: FlatLevelTileLook(),
-        ),
-        'hexa-sort': (
-          hintKey: 'levelSelectSortHint',
-          bestKey: 'levelBestSort',
-          tile: StackLevelTileLook(),
-        ),
-      },
-      howTo: _howTo,
-      previews: _previews,
-      entryBoards: _entryBoards,
+      variants: variants,
       showsSplash: showsSplash,
-      defeats: const {
-        'hexa-lines': (titleKey: 'noMoves', reasonKey: 'linesOverLead'),
-        'hexa-sort': (titleKey: 'defeatBoardFull', reasonKey: 'sortReason'),
-        'hexa-merge': (titleKey: 'noMoves', reasonKey: 'mergeOverLead'),
-      },
-      miniatures: const {
-        'hexa-lines': RowMiniature(),
-        'hexa-fit': PieceMiniature(),
-        'hexa-sort': PileMiniature(),
-        'hexa-merge': GoalMiniature(),
-      },
       sounds: GameSounds(_audio, runs: soundRuns),
-      timedGameIds: const {'hexa-fit'},
-      rowGameIds: const {'hexa-lines'},
       renderer: HexBoardRenderer(1, Offset.zero),
       renderers: {
-        'hexa-sort': HexBoardRenderer(
-          1,
-          Offset.zero,
-          look: const StackTileLook(),
-        ),
-        'hexa-merge': HexBoardRenderer(1, Offset.zero, look: NumberTileLook()),
-        'hexa-fit': HexBoardRenderer(
-          1,
-          Offset.zero,
-          look: const OutlineTileLook(.9, tileKeyOf: BoardPalette.tileKeyOf),
-        ),
+        for (final MapEntry(:key, :value) in variants.entries)
+          if (value.tileLook case final look?)
+            key: HexBoardRenderer(1, Offset.zero, look: look),
       },
       topology: _topology,
     );

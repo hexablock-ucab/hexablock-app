@@ -29595,18 +29595,6 @@
       "typeParameters": [],
       "attributes": [
         {
-          "name": "howTo",
-          "type": "Map<String, HowToPlay>",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "timedGameIds",
-          "type": "Set<String>",
-          "visibility": "private",
-          "static": false
-        },
-        {
           "name": "settings",
           "type": "SettingsViewModel",
           "visibility": "private",
@@ -29655,32 +29643,8 @@
           "static": false
         },
         {
-          "name": "levelSelects",
-          "type": "Map<String, LevelSelectLook>",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "rowGameIds",
-          "type": "Set<String>",
-          "visibility": "private",
-          "static": false
-        },
-        {
           "name": "renderers",
           "type": "Map<String, IBoardRenderer>",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "entryBoards",
-          "type": "Map<String, BoardView>",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "miniatures",
-          "type": "Map<String, IGameMiniature>",
           "visibility": "private",
           "static": false
         },
@@ -29691,20 +29655,14 @@
           "static": false
         },
         {
-          "name": "defeats",
-          "type": "Map<String, DefeatWords>",
-          "visibility": "private",
-          "static": false
-        },
-        {
           "name": "sounds",
           "type": "GameSounds",
           "visibility": "private",
           "static": false
         },
         {
-          "name": "previews",
-          "type": "Map<String, BoardView>",
+          "name": "variants",
+          "type": "Map<String, VariantPresentation>",
           "visibility": "private",
           "static": false
         }
@@ -29754,40 +29712,12 @@
               "type": "Map<String, IBoardRenderer>"
             },
             {
-              "name": "previews",
-              "type": "Map<String, BoardView>"
-            },
-            {
-              "name": "entryBoards",
-              "type": "Map<String, BoardView>"
-            },
-            {
-              "name": "miniatures",
-              "type": "Map<String, IGameMiniature>"
-            },
-            {
-              "name": "defeats",
-              "type": "Map<String, DefeatWords>"
+              "name": "variants",
+              "type": "Map<String, VariantPresentation>"
             },
             {
               "name": "showsSplash",
               "type": "bool"
-            },
-            {
-              "name": "levelSelects",
-              "type": "Map<String, LevelSelectLook>"
-            },
-            {
-              "name": "howTo",
-              "type": "Map<String, HowToPlay>"
-            },
-            {
-              "name": "timedGameIds",
-              "type": "Set<String>"
-            },
-            {
-              "name": "rowGameIds",
-              "type": "Set<String>"
             }
           ],
           "returns": null,
@@ -29950,15 +29880,6 @@
         },
         {
           "type": "association",
-          "target": "IGameMiniature",
-          "targetType": "IGameMiniature",
-          "label": null,
-          "multiplicity": "*",
-          "role": "miniatures",
-          "bindings": null
-        },
-        {
-          "type": "association",
           "target": "GameEntryScreen",
           "targetType": "GameEntryScreen",
           "label": "opens",
@@ -29983,6 +29904,15 @@
           "multiplicity": "*",
           "role": "renderers",
           "bindings": null
+        },
+        {
+          "type": "aggregation",
+          "target": "VariantPresentation",
+          "targetType": "VariantPresentation",
+          "label": null,
+          "multiplicity": "*",
+          "role": "variants",
+          "bindings": null
         }
       ],
       "patterns": [
@@ -29999,6 +29929,260 @@
       ],
       "invariant": null,
       "summary": "The root widget and the navigation between screens: it opens each screen with the view model the composition root wired and the callbacks that lead to the next one, so no screen knows another. Observer of SettingsViewModel: a new language or theme applies to every screen at once (FR-10, FR-18)."
+    },
+    {
+      "name": "VariantPresentation",
+      "kind": "class",
+      "stereotypes": [
+        "DTO"
+      ],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "variants",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "howTo",
+          "type": "HowToPlay",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "preview",
+          "type": "BoardView",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "miniature",
+          "type": "IGameMiniature",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "soundRuns",
+          "type": "List<String>",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "tileLook",
+          "type": "ITileLook",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "entryBoard",
+          "type": "BoardView",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "defeat",
+          "type": "DefeatWords",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "levelSelect",
+          "type": "LevelSelectLook",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "timed",
+          "type": "bool",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "framesRows",
+          "type": "bool",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "VariantPresentation",
+          "parameters": [
+            {
+              "name": "howTo",
+              "type": "HowToPlay"
+            },
+            {
+              "name": "preview",
+              "type": "BoardView"
+            },
+            {
+              "name": "miniature",
+              "type": "IGameMiniature"
+            },
+            {
+              "name": "soundRuns",
+              "type": "List<String>"
+            },
+            {
+              "name": "tileLook",
+              "type": "ITileLook"
+            },
+            {
+              "name": "entryBoard",
+              "type": "BoardView"
+            },
+            {
+              "name": "defeat",
+              "type": "DefeatWords"
+            },
+            {
+              "name": "levelSelect",
+              "type": "LevelSelectLook"
+            },
+            {
+              "name": "timed",
+              "type": "bool"
+            },
+            {
+              "name": "framesRows",
+              "type": "bool"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "howTo",
+          "parameters": [],
+          "returns": "HowToPlay",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "preview",
+          "parameters": [],
+          "returns": "BoardView",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "miniature",
+          "parameters": [],
+          "returns": "IGameMiniature",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "soundRuns",
+          "parameters": [],
+          "returns": "List<String>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "tileLook",
+          "parameters": [],
+          "returns": "ITileLook",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "entryBoard",
+          "parameters": [],
+          "returns": "BoardView",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "defeat",
+          "parameters": [],
+          "returns": "DefeatWords",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "levelSelect",
+          "parameters": [],
+          "returns": "LevelSelectLook",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "timed",
+          "parameters": [],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "framesRows",
+          "parameters": [],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "association",
+          "target": "IGameMiniature",
+          "targetType": "IGameMiniature",
+          "label": null,
+          "multiplicity": "1",
+          "role": "miniature",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ITileLook",
+          "targetType": "ITileLook",
+          "label": null,
+          "multiplicity": "1",
+          "role": "tileLook",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "BoardView",
+          "targetType": "BoardView",
+          "label": null,
+          "multiplicity": "1",
+          "role": "preview",
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "NFR-01",
+        "C-12"
+      ],
+      "invariant": null,
+      "summary": "Everything the screens need to show one variant; a new variant adds one."
     },
     {
       "name": "HomeScreen",
@@ -33618,6 +33802,15 @@
           "static": false,
           "abstract": false,
           "kind": "query"
+        },
+        {
+          "name": "soundRuns",
+          "parameters": [],
+          "returns": "Map<String, List<String>>",
+          "visibility": "public",
+          "static": true,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -33828,38 +34021,20 @@
         },
         {
           "type": "association",
-          "target": "StackTileLook",
-          "targetType": "StackTileLook",
-          "label": "creates",
-          "multiplicity": "1",
-          "role": null,
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "NumberTileLook",
-          "targetType": "NumberTileLook",
-          "label": "creates",
-          "multiplicity": "1",
-          "role": null,
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "OutlineTileLook",
-          "targetType": "OutlineTileLook",
-          "label": "creates",
-          "multiplicity": "1",
-          "role": null,
-          "bindings": null
-        },
-        {
-          "type": "association",
           "target": "SyncAnnouncer",
           "targetType": "SyncAnnouncer",
           "label": null,
           "multiplicity": "1",
           "role": "syncs",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "VariantPresentation",
+          "targetType": "VariantPresentation",
+          "label": "uses",
+          "multiplicity": null,
+          "role": null,
           "bindings": null
         }
       ],
