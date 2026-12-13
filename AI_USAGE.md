@@ -91,6 +91,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-11 | [Check that the class model and the code agree](#2026-12-11--check-that-the-class-model-and-the-code-agree-oddtasks0034-model-code-checkmd) |
 | 2026-12-12 | [Saved games per account and guest](#2026-12-12--saved-games-per-account-and-guest-oddtasks0035-saved-games-per-ownermd-pr-61) |
 | 2026-12-12 | [Ónix UI: remaining screens, defeat, icon, loading screen and Merge colors](#2026-12-12--ónix-ui-remaining-screens-defeat-icon-loading-screen-and-merge-colors-oddtasks0037-onix-screensmd) |
+| 2026-12-13 | [The three diagrams follow the Ónix code](#2026-12-13--the-three-diagrams-follow-the-ónix-code-oddtasks0034-model-code-checkmd) |
 
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
@@ -1187,3 +1188,16 @@ Prompts that produced the best results, kept as reusable examples.
 
 - "Are you sure about X? Check it against <standard or source> and tell me what is wrong before changing anything." — made the AI find and fix defects in its own catalog.
 - "Ask me everything that is not explicit; assume nothing." — turned silent assumptions into explicit decisions.
+
+### 2026-12-13 — The three diagrams follow the Ónix code ([odd/tasks/0034-model-code-check.md](odd/tasks/0034-model-code-check.md))
+
+- **Author:** Eduard Velasco, through an orchestrating Claude Code session
+- **Pull request:** `feat/model-code-check` (#60, draft)
+- **Tool / model:** Claude Code (desktop app), model Claude Sonnet 5.5.
+- **Task:** Merge the newest app code into the diagram branch, bring the class model up to it and regenerate the three diagrams (C-11, C-12).
+- **Prompt (paraphrase of the brief, in English):** "Leave the app's three mandatory diagrams complete, faithful to the newest code and passing the model and code check; merge only, no rebase; do not weaken the check."
+- **Result:** `class-model.json` covers the Ónix screens, tile looks, sounds, loading screen, licenses and the sync announcer; the model and the code agree. Code changes without a change of behavior: the two lists of `LicenseGroups` are private with queries, the private `_Sprite` class of the tile cache is the record `TileSprite`, and two unused imports of a test are gone.
+- **Team modifications:** Pending review in the pull request.
+- **Errors and corrections:** The check read an interface that implements another as a realization, although UML draws a generalization; corrected in the check, with a red test first. A line was moved through other boxes when it was fitted to a generic class, first through classes and then through the parameter box; the generator now makes the line turn beside the class.
+- **Verification:** every check of the CI, run locally, and the tests of `tool/model_check`; the images were opened and read by zones, the class diagram not tile by tile in full.
+- **Lessons:** A second program that reads the code finds what a manual update of the model misses.
