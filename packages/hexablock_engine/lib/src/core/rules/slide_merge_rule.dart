@@ -11,13 +11,28 @@ typedef MergedBoard<TCell> = ({
   Map<Coordinate, Coordinate> moves,
 });
 
+/// What a swipe does to a board, as the rules of a variant see it (GoF
+/// Strategy; NFR-01, NFR-04): another way of merging is one new class.
+abstract interface class ISlideMergeRule<TCell extends IMergeable<TCell>> {
+  /// The whole swipe [towards] a direction, with the cell each content of
+  /// [board] went to.
+  MergedBoard<TCell> slide(Board<TCell> board, int towards);
+
+  /// Whether a swipe in direction [towards] would move or merge anything.
+  bool changes(Board<TCell> board, int towards);
+
+  /// Whether a swipe in some direction would change [board] (MERGE-1).
+  bool canSlide(Board<TCell> board);
+}
+
 /// The merge-on-collision rule of assignment §1.5, reusable by any variant
 /// whose cells merge (GoF Strategy; C-19f, NFR-04, FR-61, FR-62, FR-64,
 /// MERGE-1, MERGE-2).
 ///
 /// The bound on [TCell] is the capability the rule needs: a content that
 /// knows whether and how it merges, so the rule never names a variant.
-class SlideMergeRule<TCell extends IMergeable<TCell>> {
+class SlideMergeRule<TCell extends IMergeable<TCell>>
+    implements ISlideMergeRule<TCell> {
   /// Creates the rule.
   SlideMergeRule();
 
@@ -74,6 +89,7 @@ class SlideMergeRule<TCell extends IMergeable<TCell>> {
 
   /// The whole swipe [towards] a direction: compact, merge the collisions
   /// and compact again, with the cell each content of [board] went to.
+  @override
   MergedBoard<TCell> slide(Board<TCell> board, int towards) {
     final compacted = _slid(board, towards);
     final merged = mergeCollisions(compacted.board, towards);
@@ -88,6 +104,7 @@ class SlideMergeRule<TCell extends IMergeable<TCell>> {
   }
 
   /// Whether a swipe in direction [towards] would move or merge anything.
+  @override
   bool changes(Board<TCell> board, int towards) {
     for (final MapEntry(key: cell, value: content) in board.occupied.entries) {
       if (!board.hasNeighborTowards(cell, towards)) {
@@ -102,6 +119,7 @@ class SlideMergeRule<TCell extends IMergeable<TCell>> {
   }
 
   /// Whether a swipe in some direction would change [board] (MERGE-1).
+  @override
   bool canSlide(Board<TCell> board) {
     for (var towards = 0; towards < board.directionCount; towards++) {
       if (changes(board, towards)) {

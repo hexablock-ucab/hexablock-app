@@ -90,9 +90,10 @@ Hexa Fill (assignment §3.1): paint cells under constraints. Say its cell holds 
 | Change | Where | What changes | What does not |
 |---|---|---|---|
 | A new board size | `CompositionRoot` (the `radius` of `HexaLinesModule` or `HexaMergeModule`) or the level file (`board` of Fit or Sort) | one value of configuration | every class |
-| A different scoring policy | a new class `implements IScoringPolicy<LinesState>` (or another state) in `variants/<id>/` | one line in that variant's factory (`createScoringPolicy`) | the rules, the engine, the use cases |
+| A different scoring policy | a new class `implements IScoringPolicy<LinesState>` (or another state) in `variants/<id>/` | one line in `CompositionRoot`, the argument of that variant's module | the factory, the rules, the engine, the use cases |
 | A new piece shape | Lines: a new entry `{"color": "<tile color>", "cells": [[q, r], …]}` in `app/assets/catalogs/hexa-lines.json` (LINES-5; `AssetLinesCatalog` refuses a shape outside 1–5 cells or an unknown color when the app starts); Fit: the level file | data only | every class |
-| A new spawn rule in Merge | a new `IPieceRecipe<TileSpawn>` | one line in `HexaMergeFactory` (`createPieceSource`) | `SeededPieceSource`, `MergeState` |
+| Another resolution rule (clearing, merging, cascade) | a new `implements ILineClearRule<TileColor>`, `ISlideMergeRule<NumberTile>` or `ICascadeRule` | one line in `CompositionRoot`, the argument of that variant's module | the factory, the rules class, the engine, the use cases |
+| A new spawn rule in Merge | a new `IPieceRecipe<TileSpawn>` | one line in `HexaMergeFactory` (`_createPieceSource`) | `SeededPieceSource`, `MergeState` |
 
 ## 3. Change a low-level detail (C-31, NFR-02)
 

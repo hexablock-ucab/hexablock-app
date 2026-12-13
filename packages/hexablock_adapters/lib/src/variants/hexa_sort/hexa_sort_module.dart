@@ -13,14 +13,20 @@ class HexaSortModule implements IVariantModule {
   HexaSortModule(
     SortLevelMapper levelMapper,
     IRandomSource random,
+    IScoringPolicy<SortState> scoring,
+    ICascadeRule cascade,
     ILevelPresenter<SortLevel, SortMove, SortState> presenter, {
     this._levels = const LevelMapper(),
   }) : _levelMapper = levelMapper,
        _random = random,
+       _scoring = scoring,
+       _cascade = cascade,
        _presenter = presenter;
 
   final SortLevelMapper _levelMapper;
   final IRandomSource _random;
+  final IScoringPolicy<SortState> _scoring;
+  final ICascadeRule _cascade;
   final ILevelPresenter<SortLevel, SortMove, SortState> _presenter;
   final LevelMapper _levels;
 
@@ -48,7 +54,7 @@ class HexaSortModule implements IVariantModule {
       level.trayFrom(_random),
     );
     final assembled = const GameAssembler().newGame(
-      HexaSortFactory(level, _random),
+      HexaSortFactory(level, _random, _scoring, _cascade),
     );
     return GameSession<ColorStack, SortMove, SortState>(
       gameId,
@@ -71,7 +77,7 @@ class HexaSortModule implements IVariantModule {
     );
     final state = codec.decode(saved.payload);
     final assembled = const GameAssembler().resumeGame(
-      HexaSortFactory(level, _random),
+      HexaSortFactory(level, _random, _scoring, _cascade),
       state,
     );
     return GameSession<ColorStack, SortMove, SortState>(

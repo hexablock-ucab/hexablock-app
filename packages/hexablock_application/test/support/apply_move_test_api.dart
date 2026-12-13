@@ -470,7 +470,14 @@ class ApplyMoveTestApi {
   /// A Hexa Merge session whose codec gives an empty payload.
   IPlayableSession mergeSessionWithAnEmptyCodec() {
     final assembled = const GameAssembler().newGame(
-      HexaMergeFactory(1, TestRandomSource(1), HexTopology(), 1),
+      HexaMergeFactory(
+        1,
+        TestRandomSource(1),
+        HexTopology(),
+        1,
+        const MergeScoringPolicy(),
+        SlideMergeRule<NumberTile>(),
+      ),
     );
     return GameSession<NumberTile, MergeMove, MergeState>(
       'hexa-merge',
@@ -885,7 +892,12 @@ class SortTestModule implements IVariantModule {
     final isLose = levelDocument == 'sort-lose';
     final header = ProgressMother.levelHeader(gameId, isLose ? 2 : 1);
     final level = _level(levelDocument, seed);
-    final factory = HexaSortFactory(level, TestRandomSource(seed));
+    final factory = HexaSortFactory(
+      level,
+      TestRandomSource(seed),
+      const SortScoringPolicy(),
+      const CascadeTransferRule(),
+    );
     const c = TileColor.values;
     final source = isLose
         ? FixedPieceSource<ColorStack>([
@@ -915,7 +927,12 @@ class SortTestModule implements IVariantModule {
     final restored = _codec.decode(saved.payload);
     final level = _level(levelDocument, 0);
     final assembled = const GameAssembler().resumeGame(
-      HexaSortFactory(level, TestRandomSource(0)),
+      HexaSortFactory(
+        level,
+        TestRandomSource(0),
+        const SortScoringPolicy(),
+        const CascadeTransferRule(),
+      ),
       restored,
     );
     return GameSession<ColorStack, SortMove, SortState>(
@@ -981,7 +998,15 @@ class LinesTestModule implements IVariantModule {
             }, topology),
             TileColor.red,
           );
-    return HexaLinesFactory([piece], seed, TestRandomSource(seed), topology, 1);
+    return HexaLinesFactory(
+      [piece],
+      seed,
+      TestRandomSource(seed),
+      topology,
+      1,
+      const LinesScoringPolicy(),
+      LineClearRule<TileColor>(),
+    );
   }
 
   @override
@@ -1040,8 +1065,14 @@ class MergeTestModule implements IVariantModule {
   @override
   bool get savesGames => true;
 
-  HexaMergeFactory _factory(int seed) =>
-      HexaMergeFactory(seed, TestRandomSource(seed), HexTopology(), 1);
+  HexaMergeFactory _factory(int seed) => HexaMergeFactory(
+    seed,
+    TestRandomSource(seed),
+    HexTopology(),
+    1,
+    const MergeScoringPolicy(),
+    SlideMergeRule<NumberTile>(),
+  );
 
   @override
   IPlayableSession startSession(String levelDocument, int seed) {

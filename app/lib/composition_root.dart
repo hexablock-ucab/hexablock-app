@@ -380,6 +380,8 @@ class CompositionRoot {
           _random,
           hexTopology,
           _linesBoardRadius,
+          const LinesScoringPolicy(),
+          LineClearRule<TileColor>(),
           LinesPresenter(hexTopology),
           LinesStateMapper(hexTopology, _random, linesCatalog),
         ),
@@ -395,6 +397,8 @@ class CompositionRoot {
         HexaSortModule(
           SortLevelMapper(topologies, levelMapper),
           _random,
+          const SortScoringPolicy(),
+          const CascadeTransferRule(),
           const SortPresenter(),
         ),
       )
@@ -403,6 +407,8 @@ class CompositionRoot {
           _random,
           hexTopology,
           _mergeBoardRadius,
+          const MergeScoringPolicy(),
+          SlideMergeRule<NumberTile>(),
           const MergePresenter(),
           MergeStateMapper(hexTopology, _random),
         ),

@@ -19,14 +19,14 @@ class HexaSortRules implements IGameRules<ColorStack, SortMove, SortState> {
   /// The rules of [level], with [cascade] and [scoring].
   HexaSortRules(
     SortLevel level,
-    CascadeTransferRule cascade,
+    ICascadeRule cascade,
     IScoringPolicy<SortState> scoring,
   ) : _level = level,
       _cascade = cascade,
       _scoring = scoring;
 
   final SortLevel _level;
-  final CascadeTransferRule _cascade;
+  final ICascadeRule _cascade;
   final IScoringPolicy<SortState> _scoring;
 
   @override

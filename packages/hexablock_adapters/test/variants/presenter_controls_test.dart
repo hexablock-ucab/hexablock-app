@@ -18,6 +18,8 @@ HexaMergeEngine _mergeGame({int target = 2048}) => const GameAssembler()
         RandomMother.seeded(),
         HexTopology(),
         2,
+        const MergeScoringPolicy(),
+        SlideMergeRule<NumberTile>(),
         target: NumberTile(target),
       ),
     )
@@ -35,7 +37,14 @@ HexaSortEngine _sortGame() {
   final document = LevelFileMother.bundled('hexa-sort')['hexa-sort-001.json']!;
   final level = LevelFileMother.sortMapper().toLevel(document);
   return const GameAssembler()
-      .newGame(HexaSortFactory(level, RandomMother.seeded()))
+      .newGame(
+        HexaSortFactory(
+          level,
+          RandomMother.seeded(),
+          const SortScoringPolicy(),
+          const CascadeTransferRule(),
+        ),
+      )
       .engine;
 }
 
@@ -50,7 +59,17 @@ HexaLinesEngine _linesGame() {
     ),
   ];
   return const GameAssembler()
-      .newGame(HexaLinesFactory(catalog, 7, RandomMother.seeded(), topology, 4))
+      .newGame(
+        HexaLinesFactory(
+          catalog,
+          7,
+          RandomMother.seeded(),
+          topology,
+          4,
+          const LinesScoringPolicy(),
+          LineClearRule<TileColor>(),
+        ),
+      )
       .engine;
 }
 

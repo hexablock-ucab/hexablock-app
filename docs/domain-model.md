@@ -67,6 +67,7 @@ The engine never asks which variant it runs (C-20). A variant enters through `IG
 | Class | Type parameter | Bound | Why the bound is needed |
 |---|---|---|---|
 | `SlideMergeRule` | `TCell` | `IMergeable<TCell>` | The rule merges two colliding cells; it can only ask canMergeWith and mergedWith of a content that implements IMergeable (assignment §3.1, C-19f). |
+| `ISlideMergeRule` | `TCell` | `IMergeable<TCell>` | The rule merges two colliding cells; it can only ask canMergeWith and mergedWith of a content that implements IMergeable (assignment §3.1, C-19f). |
 | `SnapshotHistory` | `TState` | `ISnapshotable<TState, TSnapshot>` | The history calls toSnapshot on the state before each move and restoredFrom on the current state; both need ISnapshotable. |
 | `RedoableSnapshotHistory` | `TState` | `ISnapshotable<TState, TSnapshot>` | Same bound as SnapshotHistory, which it extends. |
 
@@ -87,7 +88,9 @@ Every generic class of the model:
 | `IGameFactory` | `TCell`, `TMove`, `TState` |
 | `IMergeable` | `T` |
 | `SlideMergeRule` | `TCell extends IMergeable<TCell>` |
+| `ISlideMergeRule` | `TCell extends IMergeable<TCell>` |
 | `LineClearRule` | `TCell` |
+| `ILineClearRule` | `TCell` |
 | `IStateListener` | `TState` |
 | `StateChange` | `TState` |
 | `ISnapshotable` | `TSelf`, `TSnapshot` |
@@ -365,7 +368,7 @@ Participants by pattern (generated):
 
 | Pattern | Participants (role) |
 |---|---|
-| Strategy | `ITopology` (strategy), `HexTopology` (concrete strategy), `Board` (context), `IGameRules` (strategy), `GameEngine` (context), `IPieceRecipe` (strategy), `SeededPieceSource` (context), `IScoringPolicy` (strategy), `IProgressModel` (strategy), `HighScoreProgress` (concrete strategy), `CatalogRecipe` (concrete strategy), `HexaLinesRules` (concrete strategy), `HexaLinesRules` (context), `LinesScoringPolicy` (concrete strategy), `HexaFitRules` (concrete strategy), `FitLevelProgress` (concrete strategy), `HexaSortRules` (concrete strategy), `HexaSortRules` (context), `StackRecipe` (concrete strategy), `SortScoringPolicy` (concrete strategy), `SortLevelProgress` (concrete strategy), `HexaMergeRules` (concrete strategy), `HexaMergeRules` (context), `TileSpawnRecipe` (concrete strategy), `MergeScoringPolicy` (concrete strategy), `IVariantPresenter` (strategy), `GameSession` (context), `ILevelPresenter` (strategy), `LinesPresenter` (concrete strategy), `FitPresenter` (concrete strategy), `SortPresenter` (concrete strategy), `MergePresenter` (concrete strategy), `GameScreen` (context), `IBoardRenderer` (strategy), `HexBoardRenderer` (concrete strategy), `ILevelTileLook` (strategy), `FlatLevelTileLook` (concrete strategy), `StackLevelTileLook` (concrete strategy), `IGameMiniature` (strategy), `RowMiniature` (concrete strategy), `PieceMiniature` (concrete strategy), `PileMiniature` (concrete strategy), `GoalMiniature` (concrete strategy), `ITileLook` (strategy), `StackTileLook` (concrete strategy), `NumberTileLook` (concrete strategy), `OutlineTileLook` (concrete strategy) |
+| Strategy | `ITopology` (strategy), `HexTopology` (concrete strategy), `Board` (context), `IGameRules` (strategy), `GameEngine` (context), `ISlideMergeRule` (strategy), `ILineClearRule` (strategy), `IPieceRecipe` (strategy), `SeededPieceSource` (context), `IScoringPolicy` (strategy), `IProgressModel` (strategy), `HighScoreProgress` (concrete strategy), `CatalogRecipe` (concrete strategy), `HexaLinesRules` (concrete strategy), `HexaLinesRules` (context), `LinesScoringPolicy` (concrete strategy), `HexaFitRules` (concrete strategy), `FitLevelProgress` (concrete strategy), `HexaSortRules` (concrete strategy), `HexaSortRules` (context), `ICascadeRule` (strategy), `StackRecipe` (concrete strategy), `SortScoringPolicy` (concrete strategy), `SortLevelProgress` (concrete strategy), `HexaMergeRules` (concrete strategy), `HexaMergeRules` (context), `TileSpawnRecipe` (concrete strategy), `MergeScoringPolicy` (concrete strategy), `IVariantPresenter` (strategy), `GameSession` (context), `ILevelPresenter` (strategy), `LinesPresenter` (concrete strategy), `FitPresenter` (concrete strategy), `SortPresenter` (concrete strategy), `MergePresenter` (concrete strategy), `GameScreen` (context), `IBoardRenderer` (strategy), `HexBoardRenderer` (concrete strategy), `ILevelTileLook` (strategy), `FlatLevelTileLook` (concrete strategy), `StackLevelTileLook` (concrete strategy), `IGameMiniature` (strategy), `RowMiniature` (concrete strategy), `PieceMiniature` (concrete strategy), `PileMiniature` (concrete strategy), `GoalMiniature` (concrete strategy), `ITileLook` (strategy), `StackTileLook` (concrete strategy), `NumberTileLook` (concrete strategy), `OutlineTileLook` (concrete strategy) |
 | Builder | `BoardBuilder` (builder), `HexaLinesFactory` (director), `FitLevel` (product), `FitLevel` (director), `FitLevelBuilder` (builder), `SortLevel` (product), `SortLevel` (director), `SortLevelBuilder` (builder), `HexaMergeFactory` (director), `FitLevelMapper` (director), `SortLevelMapper` (director) |
 | State | `GameEngine` (context), `GamePhase` (state), `PlayingPhase` (concrete state), `PausedPhase` (concrete state), `WonPhase` (concrete state), `LostPhase` (concrete state) |
 | Observer | `GameEngine` (concrete subject), `IStateListener` (observer), `SnapshotHistory` (concrete observer), `GameStopwatch` (concrete observer), `ISessionListener` (observer), `ISyncListener` (observer), `GameSession` (concrete observer), `GameSession` (concrete subject), `ViewModel` (subject), `HomeViewModel` (concrete subject), `LevelSelectViewModel` (concrete subject), `GameViewModel` (concrete observer), `GameViewModel` (concrete subject), `LeaderboardViewModel` (concrete subject), `SettingsViewModel` (concrete subject), `AccountViewModel` (concrete subject), `SyncAnnouncer` (concrete observer), `SyncAnnouncer` (concrete subject), `GameScreen` (concrete observer), `HexaBlockApp` (concrete observer), `HomeScreen` (concrete observer), `LevelSelectScreen` (concrete observer), `SettingsScreen` (concrete observer), `AccountScreen` (concrete observer), `LeaderboardScreen` (concrete observer), `IMomentListener` (observer), `GameFeedback` (concrete subject), `GameSounds` (concrete observer), `PhoneVibration` (concrete observer) |
@@ -665,7 +668,15 @@ domain · `hexablock_engine` · `core/rules` · Traces: C-19f, NFR-04, FR-61, FR
 The merge-on-collision rule of §1.5, reusable by any variant whose cells merge. compact moves every content to the edge in one of the board's directions without merging. mergeCollisions merges each pair of equal contents that touch along that direction, once per content and nearest to the edge first (MERGE-2), and compacts again; it answers the board and each merged content keyed by the cell where it now lies. changes says whether a swipe would move or merge anything; canSlide whether any direction would.
 
 - **Operations:** `+SlideMergeRule()`, `+compact(board : Board<TCell>, towards : int) : Board<TCell>`, `+mergeCollisions(board : Board<TCell>, towards : int) : MergedBoard<TCell>`, `+slide(board : Board<TCell>, towards : int) : MergedBoard<TCell>`, `+changes(board : Board<TCell>, towards : int) : bool`, `+canSlide(board : Board<TCell>) : bool`
-- **Relations:** association `Board` (uses); association `IMergeable` (uses)
+- **Relations:** association `Board` (uses); association `IMergeable` (uses); realization `ISlideMergeRule`
+
+#### `ISlideMergeRule<TCell extends IMergeable<TCell>>` — interface
+
+domain · `hexablock_engine` · `core/rules` · Strategy (strategy) · Traces: NFR-01, NFR-04
+
+What the rules of a variant use to resolve a move; another rule is one new class.
+
+- **Operations:** `+slide(board : Board<TCell>, towards : int) : MergedBoard<TCell>`, `+changes(board : Board<TCell>, towards : int) : bool`, `+canSlide(board : Board<TCell>) : bool`
 
 #### `LineClearRule<TCell>` — class
 
@@ -674,7 +685,15 @@ domain · `hexablock_engine` · `core/rules` · Traces: NFR-04, FR-33, LINES-1, 
 Finds the full rows of a board along every axis of its topology and empties them in one step; a cell on two full rows is cleared once. TCell has no bound: the rule only asks whether a cell is empty.
 
 - **Operations:** `+LineClearRule()`, `+clearFullRows(board : Board<TCell>) : ClearedRows<TCell>`
-- **Relations:** association `Board` (uses)
+- **Relations:** association `Board` (uses); realization `ILineClearRule`
+
+#### `ILineClearRule<TCell>` — interface
+
+domain · `hexablock_engine` · `core/rules` · Strategy (strategy) · Traces: NFR-01, NFR-04
+
+What the rules of a variant use to resolve a move; another rule is one new class.
+
+- **Operations:** `+clearFullRows(board : Board<TCell>) : ClearedRows<TCell>`
 
 **Folder `core/phases`**
 
@@ -966,6 +985,16 @@ The levels of one game in number order. mergedWith joins the bundled and the dow
 - **Operations:** `+LevelCatalog(gameId : String, headers : List<LevelHeader>) {exception InvalidValueError}`, `+mergedWith(other : LevelCatalog) : LevelCatalog`, `+inOrder() : List<LevelHeader>`, `+contains(levelId : String) : bool`, `+headerOf(levelId : String) : LevelHeader`, `+isUnlocked(levelId : String, completed : Set<String>) : bool`, `+hasNextAfter(levelId : String) : bool`, `+nextAfter(levelId : String) : LevelHeader`
 - **Relations:** aggregation `LevelHeader` [*] headers
 
+**Folder `variants/hexa_sort`**
+
+#### `ICascadeRule` — interface
+
+domain · `hexablock_engine` · `variants/hexa_sort` · Strategy (strategy) · Traces: NFR-01, NFR-04
+
+What the rules of a variant use to resolve a move; another rule is one new class.
+
+- **Operations:** `+resolveFrom(board : Board<ColorStack>, placedAt : Coordinate) : Cascade`
+
 ### Hexa Lines (domain)
 
 **Folder `variants/hexa_lines`**
@@ -985,9 +1014,9 @@ domain · `hexablock_engine` · `variants/hexa_lines` · Abstract Factory (concr
 
 Creates the whole Hexa Lines family (§3.3): a regular board of the configured radius (4, FR-30) through BoardBuilder, the rules with their scoring policy (createScoringPolicy: LinesScoringPolicy) and LineClearRule, the initial state with its piece source (createPieceSource: a SeededPieceSource with the seed and the catalog recipe), no capabilities (no undo, FR-37) and the high-score progress model.
 
-- **Attributes:** `-catalog: List<LinesPiece>`, `-seed: int`, `-random: IRandomSource`, `-topology: ITopology`, `-radius: int`
-- **Operations:** `+HexaLinesFactory(catalog : List<LinesPiece>, seed : int, random : IRandomSource, topology : ITopology, radius : int)`, `+createBoard() : Board<TileColor>`, `+createRules() : IGameRules<TileColor, LinesMove, LinesState>`, `+createInitialState(board : Board<TileColor>) : LinesState`, `+createCapabilities(engine : GameEngine<TileColor, LinesMove, LinesState>) : CapabilitySet`, `+createProgressModel() : IProgressModel`, `-createScoringPolicy() : IScoringPolicy<LinesState>`, `-createPieceSource() : IPieceSource<LinesPiece>`
-- **Relations:** realization `IGameFactory<TileColor, LinesMove, LinesState>`; aggregation `LinesPiece` [*] catalog; association `IRandomSource` [1] random; association `ITopology` [1] topology; association `HexaLinesRules` (creates); association `LinesState` (creates); association `CatalogRecipe` (creates); association `SeededPieceSource` (creates); association `HighScoreProgress` (creates); association `LinesScoringPolicy` (creates); association `LineClearRule` (creates); association `BoardBuilder` (directs)
+- **Attributes:** `-catalog: List<LinesPiece>`, `-seed: int`, `-random: IRandomSource`, `-topology: ITopology`, `-radius: int`, `-scoring: IScoringPolicy<LinesState>`, `-clearRule: ILineClearRule<TileColor>`
+- **Operations:** `+HexaLinesFactory(catalog : List<LinesPiece>, seed : int, random : IRandomSource, topology : ITopology, radius : int, scoring : IScoringPolicy<LinesState>, clearRule : ILineClearRule<TileColor>)`, `+createBoard() : Board<TileColor>`, `+createRules() : IGameRules<TileColor, LinesMove, LinesState>`, `+createInitialState(board : Board<TileColor>) : LinesState`, `+createCapabilities(engine : GameEngine<TileColor, LinesMove, LinesState>) : CapabilitySet`, `+createProgressModel() : IProgressModel`, `-createPieceSource() : IPieceSource<LinesPiece>`
+- **Relations:** realization `IGameFactory<TileColor, LinesMove, LinesState>`; aggregation `LinesPiece` [*] catalog; association `IRandomSource` [1] random; association `ITopology` [1] topology; association `HexaLinesRules` (creates); association `LinesState` (creates); association `CatalogRecipe` (creates); association `SeededPieceSource` (creates); association `HighScoreProgress` (creates); association `BoardBuilder` (directs); association `IScoringPolicy` [1] scoring; association `ILineClearRule` [1] clearRule
 
 #### `LinesState` — class
 
@@ -1028,9 +1057,9 @@ domain · `hexablock_engine` · `variants/hexa_lines` · Strategy (concrete stra
 
 Orchestrates; the state holds the logic. validate: state.canPlace(slot, at), else the key "hexa-lines-does-not-fit". apply: state.withPiecePlaced. resolve: LineClearRule finds and empties the full rows, state.withLinesCleared keeps them and extends or breaks the streak, the scoring policy gives the points from the state after the move, state.withPointsAdded adds them, state.withTrayRefilled(catalog) refills an empty tray with at least one piece that fits while the catalog has one (LINES-6); LinesCleared is the event. evaluate: lost when not state.anyPieceFits(). Strategy context of IScoringPolicy. outcomeOf: the end and the statistics "score".
 
-- **Attributes:** `-scoring: IScoringPolicy<LinesState>`, `-clearRule: LineClearRule<TileColor>`, `-catalog: List<LinesPiece>`
-- **Operations:** `+HexaLinesRules(scoring : IScoringPolicy<LinesState>, clearRule : LineClearRule<TileColor>, catalog : List<LinesPiece>)`, `+boardOf(state : LinesState) : Board<TileColor>`, `+validate(state : LinesState, move : LinesMove) : Validation`, `+apply(state : LinesState, move : LinesMove) : LinesState`, `+resolve(state : LinesState) : Resolution<LinesState>`, `+evaluate(state : LinesState) : GameEnd`, `+outcomeOf(state : LinesState) : GameOutcome`
-- **Relations:** realization `IGameRules<TileColor, LinesMove, LinesState>`; association `IScoringPolicy` [1] scoring; association `LineClearRule` [1] clearRule; aggregation `LinesPiece` [*] catalog; association `LinesCleared` (creates)
+- **Attributes:** `-scoring: IScoringPolicy<LinesState>`, `-clearRule: ILineClearRule<TileColor>`, `-catalog: List<LinesPiece>`
+- **Operations:** `+HexaLinesRules(scoring : IScoringPolicy<LinesState>, clearRule : ILineClearRule<TileColor>, catalog : List<LinesPiece>)`, `+boardOf(state : LinesState) : Board<TileColor>`, `+validate(state : LinesState, move : LinesMove) : Validation`, `+apply(state : LinesState, move : LinesMove) : LinesState`, `+resolve(state : LinesState) : Resolution<LinesState>`, `+evaluate(state : LinesState) : GameEnd`, `+outcomeOf(state : LinesState) : GameOutcome`
+- **Relations:** realization `IGameRules<TileColor, LinesMove, LinesState>`; association `IScoringPolicy` [1] scoring; aggregation `LinesPiece` [*] catalog; association `LinesCleared` (creates); association `ILineClearRule` [1] clearRule
 
 #### `LinesScoringPolicy` — class
 
@@ -1212,9 +1241,9 @@ domain · `hexablock_engine` · `variants/hexa_sort` · Abstract Factory (concre
 
 Creates the Hexa Sort family from one level: the level's empty board (level.emptyBoard(), its radius in the topology it declares); the rules with the level, CascadeTransferRule and the scoring policy (SortScoringPolicy); the initial state with the level's tray (level.trayFrom(random), seeded with the level's own seed, SORT-6); no capabilities (no undo, FR-56); and the progress model of the level (SortLevelProgress).
 
-- **Attributes:** `-level: SortLevel`, `-random: IRandomSource`
-- **Operations:** `+HexaSortFactory(level : SortLevel, random : IRandomSource)`, `+createBoard() : Board<ColorStack>`, `+createRules() : IGameRules<ColorStack, SortMove, SortState>`, `+createInitialState(board : Board<ColorStack>) : SortState`, `+createCapabilities(engine : GameEngine<ColorStack, SortMove, SortState>) : CapabilitySet`, `+createProgressModel() : IProgressModel`
-- **Relations:** realization `IGameFactory<ColorStack, SortMove, SortState>`; association `SortLevel` [1] level; association `IRandomSource` [1] random; association `HexaSortRules` (creates); association `SortState` (creates); association `CascadeTransferRule` (creates); association `SortLevelProgress` (creates); association `SortScoringPolicy` (creates)
+- **Attributes:** `-level: SortLevel`, `-random: IRandomSource`, `-scoring: IScoringPolicy<SortState>`, `-cascade: ICascadeRule`
+- **Operations:** `+HexaSortFactory(level : SortLevel, random : IRandomSource, scoring : IScoringPolicy<SortState>, cascade : ICascadeRule)`, `+createBoard() : Board<ColorStack>`, `+createRules() : IGameRules<ColorStack, SortMove, SortState>`, `+createInitialState(board : Board<ColorStack>) : SortState`, `+createCapabilities(engine : GameEngine<ColorStack, SortMove, SortState>) : CapabilitySet`, `+createProgressModel() : IProgressModel`
+- **Relations:** realization `IGameFactory<ColorStack, SortMove, SortState>`; association `SortLevel` [1] level; association `IRandomSource` [1] random; association `HexaSortRules` (creates); association `SortState` (creates); association `SortLevelProgress` (creates); association `IScoringPolicy` [1] scoring; association `ICascadeRule` [1] cascade
 
 #### `SortLevel` — class
 
@@ -1274,9 +1303,9 @@ domain · `hexablock_engine` · `variants/hexa_sort` · Strategy (concrete strat
 
 Orchestrates; the level and the state hold the logic. validate: state.hasStackAt(slot), else "hexa-sort-slot-empty"; state.canPlaceAt(at), else "hexa-sort-cell-taken". apply: state.withStackPlaced(slot, at) puts the stack of that slot there and counts the move. resolve: CascadeTransferRule runs the cascade from the placed cell, state.withCascade applies it and counts the goals, the scoring policy gives the points, state.withPointsAdded adds them, state.withTrayRefilled refills an empty tray. evaluate: won when level.isGoalMet(state.goals()), else lost when not state.hasEmptyCell() (SORT-5). Strategy context of IScoringPolicy. outcomeOf: the end and the statistics "score" and "moves".
 
-- **Attributes:** `-level: SortLevel`, `-cascade: CascadeTransferRule`, `-scoring: IScoringPolicy<SortState>`
-- **Operations:** `+HexaSortRules(level : SortLevel, cascade : CascadeTransferRule, scoring : IScoringPolicy<SortState>)`, `+boardOf(state : SortState) : Board<ColorStack>`, `+validate(state : SortState, move : SortMove) : Validation`, `+apply(state : SortState, move : SortMove) : SortState`, `+resolve(state : SortState) : Resolution<SortState>`, `+evaluate(state : SortState) : GameEnd`, `+outcomeOf(state : SortState) : GameOutcome`
-- **Relations:** realization `IGameRules<ColorStack, SortMove, SortState>`; association `CascadeTransferRule` [1] cascade; association `IScoringPolicy` [1] scoring; association `SortLevel` [1] level
+- **Attributes:** `-level: SortLevel`, `-cascade: ICascadeRule`, `-scoring: IScoringPolicy<SortState>`
+- **Operations:** `+HexaSortRules(level : SortLevel, cascade : ICascadeRule, scoring : IScoringPolicy<SortState>)`, `+boardOf(state : SortState) : Board<ColorStack>`, `+validate(state : SortState, move : SortMove) : Validation`, `+apply(state : SortState, move : SortMove) : SortState`, `+resolve(state : SortState) : Resolution<SortState>`, `+evaluate(state : SortState) : GameEnd`, `+outcomeOf(state : SortState) : GameOutcome`
+- **Relations:** realization `IGameRules<ColorStack, SortMove, SortState>`; association `IScoringPolicy` [1] scoring; association `SortLevel` [1] level; association `ICascadeRule` [1] cascade
 
 #### `CascadeTransferRule` — class
 
@@ -1285,7 +1314,7 @@ domain · `hexablock_engine` · `variants/hexa_sort` · Traces: FR-52, FR-53, SO
 The resolution rule of Hexa Sort (§1.5, "cascade transfer"; SORT-1..4): top blocks of the same color move toward the stack with more of that color (tie: SORT-2), in the order of SORT-3 (the pair that touches the stack changed last, smallest neighbor first; a tie follows Board.inFixedOrder), until nothing moves; a block of 10 or more is removed (SORT-4). Answers the board, the removed blocks and the events in order.
 
 - **Operations:** `+CascadeTransferRule()`, `+resolveFrom(board : Board<ColorStack>, placedAt : Coordinate) : Cascade`
-- **Relations:** association `StackTransferred` (creates); association `BlockRemoved` (creates)
+- **Relations:** association `StackTransferred` (creates); association `BlockRemoved` (creates); realization `ICascadeRule`
 
 #### `StackRecipe` — class
 
@@ -1353,9 +1382,9 @@ domain · `hexablock_engine` · `variants/hexa_merge` · Abstract Factory (concr
 
 Creates the whole Hexa Merge family: a regular board of the configured radius (2, FR-60) through BoardBuilder, the rules with the reusable SlideMergeRule<NumberTile> and the scoring policy (createScoringPolicy: MergeScoringPolicy), a state with two spawned tiles from its piece source (createPieceSource: a SeededPieceSource over a TileSpawnRecipe), the capability undo (one step, no redo), and the high-score progress model. Target and spawn odds are configuration: the target goes to MergeState.start and may be absent (then 2048); the odds default to 10 in 100.
 
-- **Attributes:** `-seed: int`, `-random: IRandomSource`, `-topology: ITopology`, `-radius: int`, `-target: NumberTile`, `-fourPerHundred: int`
-- **Operations:** `+HexaMergeFactory(seed : int, random : IRandomSource, topology : ITopology, radius : int, target : NumberTile, fourPerHundred : int)`, `+createBoard() : Board<NumberTile>`, `+createRules() : IGameRules<NumberTile, MergeMove, MergeState>`, `+createInitialState(board : Board<NumberTile>) : MergeState`, `+createCapabilities(engine : GameEngine<NumberTile, MergeMove, MergeState>) : CapabilitySet`, `+createProgressModel() : IProgressModel`, `-createScoringPolicy() : IScoringPolicy<MergeState>`, `-createPieceSource() : IPieceSource<TileSpawn>`
-- **Relations:** realization `IGameFactory<NumberTile, MergeMove, MergeState>`; association `IRandomSource` [1] random; association `ITopology` [1] topology; association `NumberTile` [1] target; association `HexaMergeRules` (creates); association `MergeState` (creates); association `TileSpawnRecipe` (creates); association `SeededPieceSource` (creates); association `SlideMergeRule` (creates); association `SnapshotHistory` (creates); association `HighScoreProgress` (creates); association `MergeScoringPolicy` (creates); association `BoardBuilder` (directs)
+- **Attributes:** `-seed: int`, `-random: IRandomSource`, `-topology: ITopology`, `-radius: int`, `-target: NumberTile`, `-fourPerHundred: int`, `-scoring: IScoringPolicy<MergeState>`, `-slideRule: ISlideMergeRule<NumberTile>`
+- **Operations:** `+HexaMergeFactory(seed : int, random : IRandomSource, topology : ITopology, radius : int, scoring : IScoringPolicy<MergeState>, slideRule : ISlideMergeRule<NumberTile>, target : NumberTile, fourPerHundred : int)`, `+createBoard() : Board<NumberTile>`, `+createRules() : IGameRules<NumberTile, MergeMove, MergeState>`, `+createInitialState(board : Board<NumberTile>) : MergeState`, `+createCapabilities(engine : GameEngine<NumberTile, MergeMove, MergeState>) : CapabilitySet`, `+createProgressModel() : IProgressModel`, `-createPieceSource() : IPieceSource<TileSpawn>`
+- **Relations:** realization `IGameFactory<NumberTile, MergeMove, MergeState>`; association `IRandomSource` [1] random; association `ITopology` [1] topology; association `NumberTile` [1] target; association `HexaMergeRules` (creates); association `MergeState` (creates); association `TileSpawnRecipe` (creates); association `SeededPieceSource` (creates); association `SnapshotHistory` (creates); association `HighScoreProgress` (creates); association `BoardBuilder` (directs); association `IScoringPolicy` [1] scoring; association `ISlideMergeRule` [1] slideRule
 
 #### `NumberTile` — class
 
@@ -1395,9 +1424,9 @@ domain · `hexablock_engine` · `variants/hexa_merge` · Strategy (concrete stra
 
 Orchestrates; the reusable rule and the state hold the logic. validate: the direction is one of the board's and the swipe changes something (SlideMergeRule.changes), else "hexa-merge-nothing-moves", so a useless swipe never reaches the history. apply: SlideMergeRule.compact moves the tiles to the edge, SlideMergeRule.mergeCollisions merges each pair once (MERGE-2), and state.withSlideApplied keeps the board and the merged tiles. resolve: the scoring policy gives the points of the merges and state.withPointsAdded adds them; the first time state.targetReachedCellsLastMove() is not empty, state.withTargetReached records it; state.withTileSpawned adds one tile in an empty cell. TilesMerged (when tiles merged), TargetReached (the first time) and TileSpawned are the events. evaluate: lost when SlideMergeRule.canSlide is false (MERGE-1). Strategy context of IScoringPolicy. outcomeOf: the end and the statistics "score".
 
-- **Attributes:** `-scoring: IScoringPolicy<MergeState>`, `-slideRule: SlideMergeRule<NumberTile>`
-- **Operations:** `+HexaMergeRules(scoring : IScoringPolicy<MergeState>, slideRule : SlideMergeRule<NumberTile>)`, `+boardOf(state : MergeState) : Board<NumberTile>`, `+validate(state : MergeState, move : MergeMove) : Validation`, `+apply(state : MergeState, move : MergeMove) : MergeState`, `+resolve(state : MergeState) : Resolution<MergeState>`, `+evaluate(state : MergeState) : GameEnd`, `+outcomeOf(state : MergeState) : GameOutcome`
-- **Relations:** realization `IGameRules<NumberTile, MergeMove, MergeState>`; association `IScoringPolicy` [1] scoring; association `SlideMergeRule` [1] slideRule; association `TilesMerged` (creates); association `TileSpawned` (creates); association `TargetReached` (creates); association `TilesSlid` (creates)
+- **Attributes:** `-scoring: IScoringPolicy<MergeState>`, `-slideRule: ISlideMergeRule<NumberTile>`
+- **Operations:** `+HexaMergeRules(scoring : IScoringPolicy<MergeState>, slideRule : ISlideMergeRule<NumberTile>)`, `+boardOf(state : MergeState) : Board<NumberTile>`, `+validate(state : MergeState, move : MergeMove) : Validation`, `+apply(state : MergeState, move : MergeMove) : MergeState`, `+resolve(state : MergeState) : Resolution<MergeState>`, `+evaluate(state : MergeState) : GameEnd`, `+outcomeOf(state : MergeState) : GameOutcome`
+- **Relations:** realization `IGameRules<NumberTile, MergeMove, MergeState>`; association `IScoringPolicy` [1] scoring; association `TilesMerged` (creates); association `TileSpawned` (creates); association `TargetReached` (creates); association `TilesSlid` (creates); association `ISlideMergeRule` [1] slideRule
 
 #### `TileSpawn` — class
 
@@ -3158,9 +3187,9 @@ adapters · `hexablock_adapters` · `variants/hexa_lines` · Traces: C-20, C-22,
 
 The Hexa Lines module: builds HexaLinesFactory with the seed, the catalog and the configured radius, assembles the engine and wraps it in a GameSession with its presenter and codec. It saves games (FR-16) and has no levels, so checkLevel accepts none; isBetter is the high-score order (RANK-1).
 
-- **Attributes:** `-catalog: List<LinesPiece>`, `-random: IRandomSource`, `-topology: ITopology`, `-radius: int`, `-presenter: IVariantPresenter<LinesMove, LinesState>`, `-codec: IStateCodec<LinesState>`
-- **Operations:** `+HexaLinesModule(catalog : List<LinesPiece>, random : IRandomSource, topology : ITopology, radius : int, presenter : IVariantPresenter<LinesMove, LinesState>, codec : IStateCodec<LinesState>)`, `+gameId() : String`, `+nameKey() : String`, `+rulesKey() : String`, `+hasLevels() : bool`, `+savesGames() : bool`, `+startSession(levelDocument : String, seed : int) : IPlayableSession`, `+resumeSession(saved : SavedGame, levelDocument : String) : IPlayableSession`, `+checkLevel(document : String) : bool`, `+isBetter(candidate : GameResult, best : GameResult) : bool`
-- **Relations:** realization `IVariantModule`; association `GameSession` (creates); association `GameAssembler` (uses); association `HexaLinesFactory` (creates); association `IVariantPresenter` [1] presenter; association `IStateCodec` [1] codec
+- **Attributes:** `-catalog: List<LinesPiece>`, `-random: IRandomSource`, `-topology: ITopology`, `-radius: int`, `-presenter: IVariantPresenter<LinesMove, LinesState>`, `-codec: IStateCodec<LinesState>`, `-scoring: IScoringPolicy<LinesState>`, `-clearRule: ILineClearRule<TileColor>`
+- **Operations:** `+HexaLinesModule(catalog : List<LinesPiece>, random : IRandomSource, topology : ITopology, radius : int, scoring : IScoringPolicy<LinesState>, clearRule : ILineClearRule<TileColor>, presenter : IVariantPresenter<LinesMove, LinesState>, codec : IStateCodec<LinesState>)`, `+gameId() : String`, `+nameKey() : String`, `+rulesKey() : String`, `+hasLevels() : bool`, `+savesGames() : bool`, `+startSession(levelDocument : String, seed : int) : IPlayableSession`, `+resumeSession(saved : SavedGame, levelDocument : String) : IPlayableSession`, `+checkLevel(document : String) : bool`, `+isBetter(candidate : GameResult, best : GameResult) : bool`
+- **Relations:** realization `IVariantModule`; association `GameSession` (creates); association `GameAssembler` (uses); association `HexaLinesFactory` (creates); association `IVariantPresenter` [1] presenter; association `IStateCodec` [1] codec; association `IScoringPolicy` [1] scoring; association `ILineClearRule` [1] clearRule
 
 #### `LinesPresenter` — class
 
@@ -3257,9 +3286,9 @@ adapters · `hexablock_adapters` · `variants/hexa_sort` · Traces: C-20, C-22, 
 
 Hexa Sort variant module in layer 3: parses levels through SortLevelMapper, assembles HexaSortFactory on the random port, saves and resumes games with SortStateMapper (stacks, goals, moves, score and seeded generator cursor; FR-16), and compares results under RANK-1.
 
-- **Attributes:** `-levelMapper: SortLevelMapper`, `-random: IRandomSource`, `-presenter: ILevelPresenter<SortLevel, SortMove, SortState>`, `-levels: LevelMapper`
-- **Operations:** `+HexaSortModule(levelMapper : SortLevelMapper, random : IRandomSource, presenter : ILevelPresenter<SortLevel, SortMove, SortState>, levels : LevelMapper)`, `+gameId() : String`, `+nameKey() : String`, `+rulesKey() : String`, `+hasLevels() : bool`, `+savesGames() : bool`, `+startSession(levelDocument : String, seed : int) : IPlayableSession`, `+resumeSession(saved : SavedGame, levelDocument : String) : IPlayableSession`, `+checkLevel(document : String) : bool`, `+isBetter(candidate : GameResult, best : GameResult) : bool`
-- **Relations:** realization `IVariantModule`; association `GameSession` (creates); association `GameAssembler` (uses); association `HexaSortFactory` (creates); association `SortLevelMapper` [1] levelMapper; association `ILevelPresenter` [1] presenter; association `SortStateMapper` (creates); association `LevelMapper` [1] levels
+- **Attributes:** `-levelMapper: SortLevelMapper`, `-random: IRandomSource`, `-presenter: ILevelPresenter<SortLevel, SortMove, SortState>`, `-levels: LevelMapper`, `-scoring: IScoringPolicy<SortState>`, `-cascade: ICascadeRule`
+- **Operations:** `+HexaSortModule(levelMapper : SortLevelMapper, random : IRandomSource, scoring : IScoringPolicy<SortState>, cascade : ICascadeRule, presenter : ILevelPresenter<SortLevel, SortMove, SortState>, levels : LevelMapper)`, `+gameId() : String`, `+nameKey() : String`, `+rulesKey() : String`, `+hasLevels() : bool`, `+savesGames() : bool`, `+startSession(levelDocument : String, seed : int) : IPlayableSession`, `+resumeSession(saved : SavedGame, levelDocument : String) : IPlayableSession`, `+checkLevel(document : String) : bool`, `+isBetter(candidate : GameResult, best : GameResult) : bool`
+- **Relations:** realization `IVariantModule`; association `GameSession` (creates); association `GameAssembler` (uses); association `HexaSortFactory` (creates); association `SortLevelMapper` [1] levelMapper; association `ILevelPresenter` [1] presenter; association `SortStateMapper` (creates); association `LevelMapper` [1] levels; association `IScoringPolicy` [1] scoring; association `ICascadeRule` [1] cascade
 
 #### `SortStateMapper` — mapper
 
@@ -3301,9 +3330,9 @@ adapters · `hexablock_adapters` · `variants/hexa_merge` · Traces: C-20, C-22,
 
 The Hexa Merge module: builds HexaMergeFactory with the seed, the configured radius, target 2048 and the spawn odds it receives (fourPerHundred, 10 by default), assembles the engine and wraps it in a GameSession with its presenter and codec. It saves games (FR-16) and has no levels; isBetter is the high-score order.
 
-- **Attributes:** `-random: IRandomSource`, `-topology: ITopology`, `-radius: int`, `-presenter: IVariantPresenter<MergeMove, MergeState>`, `-codec: IStateCodec<MergeState>`, `-fourPerHundred: int`
-- **Operations:** `+HexaMergeModule(random : IRandomSource, topology : ITopology, radius : int, presenter : IVariantPresenter<MergeMove, MergeState>, codec : IStateCodec<MergeState>, fourPerHundred : int)`, `+gameId() : String`, `+nameKey() : String`, `+rulesKey() : String`, `+hasLevels() : bool`, `+savesGames() : bool`, `+startSession(levelDocument : String, seed : int) : IPlayableSession`, `+resumeSession(saved : SavedGame, levelDocument : String) : IPlayableSession`, `+checkLevel(document : String) : bool`, `+isBetter(candidate : GameResult, best : GameResult) : bool`
-- **Relations:** realization `IVariantModule`; association `GameSession` (creates); association `GameAssembler` (uses); association `HexaMergeFactory` (creates); association `IVariantPresenter` [1] presenter; association `IStateCodec` [1] codec
+- **Attributes:** `-random: IRandomSource`, `-topology: ITopology`, `-radius: int`, `-presenter: IVariantPresenter<MergeMove, MergeState>`, `-codec: IStateCodec<MergeState>`, `-fourPerHundred: int`, `-scoring: IScoringPolicy<MergeState>`, `-slideRule: ISlideMergeRule<NumberTile>`
+- **Operations:** `+HexaMergeModule(random : IRandomSource, topology : ITopology, radius : int, scoring : IScoringPolicy<MergeState>, slideRule : ISlideMergeRule<NumberTile>, presenter : IVariantPresenter<MergeMove, MergeState>, codec : IStateCodec<MergeState>, fourPerHundred : int)`, `+gameId() : String`, `+nameKey() : String`, `+rulesKey() : String`, `+hasLevels() : bool`, `+savesGames() : bool`, `+startSession(levelDocument : String, seed : int) : IPlayableSession`, `+resumeSession(saved : SavedGame, levelDocument : String) : IPlayableSession`, `+checkLevel(document : String) : bool`, `+isBetter(candidate : GameResult, best : GameResult) : bool`
+- **Relations:** realization `IVariantModule`; association `GameSession` (creates); association `GameAssembler` (uses); association `HexaMergeFactory` (creates); association `IVariantPresenter` [1] presenter; association `IStateCodec` [1] codec; association `IScoringPolicy` [1] scoring; association `ISlideMergeRule` [1] slideRule
 
 #### `MergePresenter` — class
 

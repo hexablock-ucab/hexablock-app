@@ -9,17 +9,23 @@ class HexaLinesModule implements IVariantModule {
     IRandomSource random,
     ITopology topology,
     int radius,
+    IScoringPolicy<LinesState> scoring,
+    ILineClearRule<TileColor> clearRule,
     IVariantPresenter<LinesMove, LinesState> presenter,
     IStateCodec<LinesState> codec,
   ) : _catalog = List.unmodifiable(catalog),
       _random = random,
       _topology = topology,
       _radius = radius,
+      _scoring = scoring,
+      _clearRule = clearRule,
       _presenter = presenter,
       _codec = codec;
 
   final List<LinesPiece> _catalog;
   final IRandomSource _random;
+  final IScoringPolicy<LinesState> _scoring;
+  final ILineClearRule<TileColor> _clearRule;
   final ITopology _topology;
   final int _radius;
   final IVariantPresenter<LinesMove, LinesState> _presenter;
@@ -48,6 +54,8 @@ class HexaLinesModule implements IVariantModule {
       _random,
       _topology,
       _radius,
+      _scoring,
+      _clearRule,
     );
     final assembled = const GameAssembler().newGame(factory);
     return GameSession<TileColor, LinesMove, LinesState>(
@@ -70,6 +78,8 @@ class HexaLinesModule implements IVariantModule {
       _random,
       _topology,
       _radius,
+      _scoring,
+      _clearRule,
     );
     final assembled = const GameAssembler().resumeGame(factory, state);
     return GameSession<TileColor, LinesMove, LinesState>(

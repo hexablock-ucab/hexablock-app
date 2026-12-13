@@ -2367,6 +2367,20 @@
           "target": "IMergeable",
           "targetType": "IMergeable<TCell>",
           "label": "uses"
+        },
+        {
+          "type": "realization",
+          "target": "ISlideMergeRule",
+          "targetType": "ISlideMergeRule<TCell>",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": [
+            {
+              "parameter": "TCell",
+              "argument": "TCell"
+            }
+          ]
         }
       ],
       "patterns": [],
@@ -2381,6 +2395,92 @@
       ],
       "invariant": null,
       "summary": "The merge-on-collision rule of §1.5, reusable by any variant whose cells merge. compact moves every content to the edge in one of the board's directions without merging. mergeCollisions merges each pair of equal contents that touch along that direction, once per content and nearest to the edge first (MERGE-2), and compacts again; it answers the board and each merged content keyed by the cell where it now lies. changes says whether a swipe would move or merge anything; canSlide whether any direction would."
+    },
+    {
+      "name": "ISlideMergeRule",
+      "kind": "interface",
+      "stereotypes": [
+        "interface"
+      ],
+      "layer": "domain",
+      "port": null,
+      "package": "hexablock_engine",
+      "folder": "core/rules",
+      "scope": "generic",
+      "typeParameters": [
+        {
+          "name": "TCell",
+          "bound": "IMergeable<TCell>",
+          "boundReason": "The rule merges two colliding cells; it can only ask canMergeWith and mergedWith of a content that implements IMergeable (assignment §3.1, C-19f)."
+        }
+      ],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "slide",
+          "parameters": [
+            {
+              "name": "board",
+              "type": "Board<TCell>"
+            },
+            {
+              "name": "towards",
+              "type": "int"
+            }
+          ],
+          "returns": "MergedBoard<TCell>",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        },
+        {
+          "name": "changes",
+          "parameters": [
+            {
+              "name": "board",
+              "type": "Board<TCell>"
+            },
+            {
+              "name": "towards",
+              "type": "int"
+            }
+          ],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        },
+        {
+          "name": "canSlide",
+          "parameters": [
+            {
+              "name": "board",
+              "type": "Board<TCell>"
+            }
+          ],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [],
+      "patterns": [
+        {
+          "pattern": "Strategy",
+          "role": "Strategy"
+        }
+      ],
+      "traces": [
+        "NFR-01",
+        "NFR-04"
+      ],
+      "invariant": null,
+      "summary": "What the rules of a variant use to resolve a move; another rule is one new class."
     },
     {
       "name": "LineClearRule",
@@ -2431,6 +2531,20 @@
           "target": "Board",
           "targetType": "Board<TCell>",
           "label": "uses"
+        },
+        {
+          "type": "realization",
+          "target": "ILineClearRule",
+          "targetType": "ILineClearRule<TCell>",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": [
+            {
+              "parameter": "TCell",
+              "argument": "TCell"
+            }
+          ]
         }
       ],
       "patterns": [],
@@ -2442,6 +2556,56 @@
       ],
       "invariant": null,
       "summary": "Finds the full rows of a board along every axis of its topology and empties them in one step; a cell on two full rows is cleared once. TCell has no bound: the rule only asks whether a cell is empty."
+    },
+    {
+      "name": "ILineClearRule",
+      "kind": "interface",
+      "stereotypes": [
+        "interface"
+      ],
+      "layer": "domain",
+      "port": null,
+      "package": "hexablock_engine",
+      "folder": "core/rules",
+      "scope": "generic",
+      "typeParameters": [
+        {
+          "name": "TCell",
+          "bound": null,
+          "boundReason": null
+        }
+      ],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "clearFullRows",
+          "parameters": [
+            {
+              "name": "board",
+              "type": "Board<TCell>"
+            }
+          ],
+          "returns": "ClearedRows<TCell>",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [],
+      "patterns": [
+        {
+          "pattern": "Strategy",
+          "role": "Strategy"
+        }
+      ],
+      "traces": [
+        "NFR-01",
+        "NFR-04"
+      ],
+      "invariant": null,
+      "summary": "What the rules of a variant use to resolve a move; another rule is one new class."
     },
     {
       "name": "GamePhase",
@@ -5457,6 +5621,18 @@
           "type": "int",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "scoring",
+          "type": "IScoringPolicy<LinesState>",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "clearRule",
+          "type": "ILineClearRule<TileColor>",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -5482,6 +5658,14 @@
             {
               "name": "radius",
               "type": "int"
+            },
+            {
+              "name": "scoring",
+              "type": "IScoringPolicy<LinesState>"
+            },
+            {
+              "name": "clearRule",
+              "type": "ILineClearRule<TileColor>"
             }
           ],
           "returns": null,
@@ -5541,15 +5725,6 @@
           "parameters": [],
           "returns": "IProgressModel",
           "visibility": "public",
-          "static": false,
-          "abstract": false,
-          "kind": "query"
-        },
-        {
-          "name": "createScoringPolicy",
-          "parameters": [],
-          "returns": "IScoringPolicy<LinesState>",
-          "visibility": "private",
           "static": false,
           "abstract": false,
           "kind": "query"
@@ -5647,29 +5822,29 @@
         },
         {
           "type": "association",
-          "target": "LinesScoringPolicy",
-          "targetType": "LinesScoringPolicy",
-          "label": "creates",
-          "multiplicity": null,
-          "role": null,
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "LineClearRule",
-          "targetType": "LineClearRule<TileColor>",
-          "label": "creates",
-          "multiplicity": null,
-          "role": null,
-          "bindings": null
-        },
-        {
-          "type": "association",
           "target": "BoardBuilder",
           "targetType": "BoardBuilder<TileColor>",
           "label": "directs",
           "multiplicity": null,
           "role": null,
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "IScoringPolicy",
+          "targetType": "IScoringPolicy<LinesState>",
+          "label": null,
+          "multiplicity": "1",
+          "role": "scoring",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ILineClearRule",
+          "targetType": "ILineClearRule<TileColor>",
+          "label": null,
+          "multiplicity": "1",
+          "role": "clearRule",
           "bindings": null
         }
       ],
@@ -6415,7 +6590,7 @@
         },
         {
           "name": "clearRule",
-          "type": "LineClearRule<TileColor>",
+          "type": "ILineClearRule<TileColor>",
           "visibility": "private",
           "static": false
         },
@@ -6436,7 +6611,7 @@
             },
             {
               "name": "clearRule",
-              "type": "LineClearRule<TileColor>"
+              "type": "ILineClearRule<TileColor>"
             },
             {
               "name": "catalog",
@@ -6576,15 +6751,6 @@
           "bindings": null
         },
         {
-          "type": "association",
-          "target": "LineClearRule",
-          "targetType": "LineClearRule<TileColor>",
-          "label": null,
-          "multiplicity": "1",
-          "role": "clearRule",
-          "bindings": null
-        },
-        {
           "type": "aggregation",
           "target": "LinesPiece",
           "targetType": "LinesPiece",
@@ -6598,6 +6764,15 @@
           "target": "LinesCleared",
           "targetType": "LinesCleared",
           "label": "creates"
+        },
+        {
+          "type": "association",
+          "target": "ILineClearRule",
+          "targetType": "ILineClearRule<TileColor>",
+          "label": null,
+          "multiplicity": "1",
+          "role": "clearRule",
+          "bindings": null
         }
       ],
       "patterns": [
@@ -8961,6 +9136,18 @@
           "type": "IRandomSource",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "scoring",
+          "type": "IScoringPolicy<SortState>",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "cascade",
+          "type": "ICascadeRule",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -8974,6 +9161,14 @@
             {
               "name": "random",
               "type": "IRandomSource"
+            },
+            {
+              "name": "scoring",
+              "type": "IScoringPolicy<SortState>"
+            },
+            {
+              "name": "cascade",
+              "type": "ICascadeRule"
             }
           ],
           "returns": null,
@@ -9094,23 +9289,26 @@
         },
         {
           "type": "association",
-          "target": "CascadeTransferRule",
-          "targetType": "CascadeTransferRule",
-          "label": "creates"
-        },
-        {
-          "type": "association",
           "target": "SortLevelProgress",
           "targetType": "SortLevelProgress",
           "label": "creates"
         },
         {
           "type": "association",
-          "target": "SortScoringPolicy",
-          "targetType": "SortScoringPolicy",
-          "label": "creates",
-          "multiplicity": null,
-          "role": null,
+          "target": "IScoringPolicy",
+          "targetType": "IScoringPolicy<SortState>",
+          "label": null,
+          "multiplicity": "1",
+          "role": "scoring",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ICascadeRule",
+          "targetType": "ICascadeRule",
+          "label": null,
+          "multiplicity": "1",
+          "role": "cascade",
           "bindings": null
         }
       ],
@@ -10240,7 +10438,7 @@
         },
         {
           "name": "cascade",
-          "type": "CascadeTransferRule",
+          "type": "ICascadeRule",
           "visibility": "private",
           "static": false
         },
@@ -10261,7 +10459,7 @@
             },
             {
               "name": "cascade",
-              "type": "CascadeTransferRule"
+              "type": "ICascadeRule"
             },
             {
               "name": "scoring",
@@ -10393,15 +10591,6 @@
         },
         {
           "type": "association",
-          "target": "CascadeTransferRule",
-          "targetType": "CascadeTransferRule",
-          "label": null,
-          "multiplicity": "1",
-          "role": "cascade",
-          "bindings": null
-        },
-        {
-          "type": "association",
           "target": "IScoringPolicy",
           "targetType": "IScoringPolicy<SortState>",
           "label": null,
@@ -10416,6 +10605,15 @@
           "label": null,
           "multiplicity": "1",
           "role": "level",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ICascadeRule",
+          "targetType": "ICascadeRule",
+          "label": null,
+          "multiplicity": "1",
+          "role": "cascade",
           "bindings": null
         }
       ],
@@ -10493,6 +10691,15 @@
           "target": "BlockRemoved",
           "targetType": "BlockRemoved",
           "label": "creates"
+        },
+        {
+          "type": "realization",
+          "target": "ICascadeRule",
+          "targetType": "ICascadeRule",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
         }
       ],
       "patterns": [],
@@ -10506,6 +10713,54 @@
       ],
       "invariant": null,
       "summary": "The resolution rule of Hexa Sort (§1.5, \"cascade transfer\"; SORT-1..4): top blocks of the same color move toward the stack with more of that color (tie: SORT-2), in the order of SORT-3 (the pair that touches the stack changed last, smallest neighbor first; a tie follows Board.inFixedOrder), until nothing moves; a block of 10 or more is removed (SORT-4). Answers the board, the removed blocks and the events in order."
+    },
+    {
+      "name": "ICascadeRule",
+      "kind": "interface",
+      "stereotypes": [
+        "interface"
+      ],
+      "layer": "domain",
+      "port": null,
+      "package": "hexablock_engine",
+      "folder": "variants/hexa_sort",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "resolveFrom",
+          "parameters": [
+            {
+              "name": "board",
+              "type": "Board<ColorStack>"
+            },
+            {
+              "name": "placedAt",
+              "type": "Coordinate"
+            }
+          ],
+          "returns": "Cascade",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [],
+      "patterns": [
+        {
+          "pattern": "Strategy",
+          "role": "Strategy"
+        }
+      ],
+      "traces": [
+        "NFR-01",
+        "NFR-04"
+      ],
+      "invariant": null,
+      "summary": "What the rules of a variant use to resolve a move; another rule is one new class."
     },
     {
       "name": "StackRecipe",
@@ -11057,6 +11312,18 @@
           "type": "int",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "scoring",
+          "type": "IScoringPolicy<MergeState>",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "slideRule",
+          "type": "ISlideMergeRule<NumberTile>",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -11078,6 +11345,14 @@
             {
               "name": "radius",
               "type": "int"
+            },
+            {
+              "name": "scoring",
+              "type": "IScoringPolicy<MergeState>"
+            },
+            {
+              "name": "slideRule",
+              "type": "ISlideMergeRule<NumberTile>"
             },
             {
               "name": "target",
@@ -11145,15 +11420,6 @@
           "parameters": [],
           "returns": "IProgressModel",
           "visibility": "public",
-          "static": false,
-          "abstract": false,
-          "kind": "query"
-        },
-        {
-          "name": "createScoringPolicy",
-          "parameters": [],
-          "returns": "IScoringPolicy<MergeState>",
-          "visibility": "private",
           "static": false,
           "abstract": false,
           "kind": "query"
@@ -11245,12 +11511,6 @@
         },
         {
           "type": "association",
-          "target": "SlideMergeRule",
-          "targetType": "SlideMergeRule<NumberTile>",
-          "label": "creates"
-        },
-        {
-          "type": "association",
           "target": "SnapshotHistory",
           "targetType": "SnapshotHistory<MergeState, MergeSnapshot>",
           "label": "creates"
@@ -11263,20 +11523,29 @@
         },
         {
           "type": "association",
-          "target": "MergeScoringPolicy",
-          "targetType": "MergeScoringPolicy",
-          "label": "creates",
+          "target": "BoardBuilder",
+          "targetType": "BoardBuilder<NumberTile>",
+          "label": "directs",
           "multiplicity": null,
           "role": null,
           "bindings": null
         },
         {
           "type": "association",
-          "target": "BoardBuilder",
-          "targetType": "BoardBuilder<NumberTile>",
-          "label": "directs",
-          "multiplicity": null,
-          "role": null,
+          "target": "IScoringPolicy",
+          "targetType": "IScoringPolicy<MergeState>",
+          "label": null,
+          "multiplicity": "1",
+          "role": "scoring",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ISlideMergeRule",
+          "targetType": "ISlideMergeRule<NumberTile>",
+          "label": null,
+          "multiplicity": "1",
+          "role": "slideRule",
           "bindings": null
         }
       ],
@@ -11907,7 +12176,7 @@
         },
         {
           "name": "slideRule",
-          "type": "SlideMergeRule<NumberTile>",
+          "type": "ISlideMergeRule<NumberTile>",
           "visibility": "private",
           "static": false
         }
@@ -11922,7 +12191,7 @@
             },
             {
               "name": "slideRule",
-              "type": "SlideMergeRule<NumberTile>"
+              "type": "ISlideMergeRule<NumberTile>"
             }
           ],
           "returns": null,
@@ -12059,15 +12328,6 @@
         },
         {
           "type": "association",
-          "target": "SlideMergeRule",
-          "targetType": "SlideMergeRule<NumberTile>",
-          "label": null,
-          "multiplicity": "1",
-          "role": "slideRule",
-          "bindings": null
-        },
-        {
-          "type": "association",
           "target": "TilesMerged",
           "targetType": "TilesMerged",
           "label": "creates"
@@ -12089,6 +12349,15 @@
           "target": "TilesSlid",
           "targetType": "TilesSlid",
           "label": "creates"
+        },
+        {
+          "type": "association",
+          "target": "ISlideMergeRule",
+          "targetType": "ISlideMergeRule<NumberTile>",
+          "label": null,
+          "multiplicity": "1",
+          "role": "slideRule",
+          "bindings": null
         }
       ],
       "patterns": [
@@ -25863,6 +26132,18 @@
           "type": "IStateCodec<LinesState>",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "scoring",
+          "type": "IScoringPolicy<LinesState>",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "clearRule",
+          "type": "ILineClearRule<TileColor>",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -25884,6 +26165,14 @@
             {
               "name": "radius",
               "type": "int"
+            },
+            {
+              "name": "scoring",
+              "type": "IScoringPolicy<LinesState>"
+            },
+            {
+              "name": "clearRule",
+              "type": "ILineClearRule<TileColor>"
             },
             {
               "name": "presenter",
@@ -26059,6 +26348,24 @@
           "label": null,
           "multiplicity": "1",
           "role": "codec",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "IScoringPolicy",
+          "targetType": "IScoringPolicy<LinesState>",
+          "label": null,
+          "multiplicity": "1",
+          "role": "scoring",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ILineClearRule",
+          "targetType": "ILineClearRule<TileColor>",
+          "label": null,
+          "multiplicity": "1",
+          "role": "clearRule",
           "bindings": null
         }
       ],
@@ -27339,6 +27646,18 @@
           "type": "LevelMapper",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "scoring",
+          "type": "IScoringPolicy<SortState>",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "cascade",
+          "type": "ICascadeRule",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -27352,6 +27671,14 @@
             {
               "name": "random",
               "type": "IRandomSource"
+            },
+            {
+              "name": "scoring",
+              "type": "IScoringPolicy<SortState>"
+            },
+            {
+              "name": "cascade",
+              "type": "ICascadeRule"
             },
             {
               "name": "presenter",
@@ -27545,6 +27872,24 @@
           "label": null,
           "multiplicity": "1",
           "role": "levels",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "IScoringPolicy",
+          "targetType": "IScoringPolicy<SortState>",
+          "label": null,
+          "multiplicity": "1",
+          "role": "scoring",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ICascadeRule",
+          "targetType": "ICascadeRule",
+          "label": null,
+          "multiplicity": "1",
+          "role": "cascade",
           "bindings": null
         }
       ],
@@ -28183,6 +28528,18 @@
           "type": "int",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "scoring",
+          "type": "IScoringPolicy<MergeState>",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "slideRule",
+          "type": "ISlideMergeRule<NumberTile>",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -28200,6 +28557,14 @@
             {
               "name": "radius",
               "type": "int"
+            },
+            {
+              "name": "scoring",
+              "type": "IScoringPolicy<MergeState>"
+            },
+            {
+              "name": "slideRule",
+              "type": "ISlideMergeRule<NumberTile>"
             },
             {
               "name": "presenter",
@@ -28379,6 +28744,24 @@
           "label": null,
           "multiplicity": "1",
           "role": "codec",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "IScoringPolicy",
+          "targetType": "IScoringPolicy<MergeState>",
+          "label": null,
+          "multiplicity": "1",
+          "role": "scoring",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ISlideMergeRule",
+          "targetType": "ISlideMergeRule<NumberTile>",
+          "label": null,
+          "multiplicity": "1",
+          "role": "slideRule",
           "bindings": null
         }
       ],

@@ -34,6 +34,8 @@ void main() {
         random,
         hexTopology,
         4,
+        const LinesScoringPolicy(),
+        LineClearRule<TileColor>(),
       );
       final original = const GameAssembler().newGame(factory);
       final initial = original.engine.state;
@@ -83,7 +85,14 @@ void main() {
 
     test('should_round_trip_merge_state_and_random_sequence_when_encoded_and_decoded', () {
       final random = Mulberry32(42);
-      final factory = HexaMergeFactory(42, random, hexTopology, 2);
+      final factory = HexaMergeFactory(
+        42,
+        random,
+        hexTopology,
+        2,
+        const MergeScoringPolicy(),
+        SlideMergeRule<NumberTile>(),
+      );
       final original = const GameAssembler().newGame(factory);
       for (var dir = 0; dir < hexTopology.directionCount; dir++) {
         original.engine.submit((direction: dir));
@@ -244,7 +253,12 @@ void main() {
           levelMapper,
         ).toLevel(readBundledLevel('hexa-sort', 1));
         final random = Mulberry32(0);
-        final factory = HexaSortFactory(level, random);
+        final factory = HexaSortFactory(
+          level,
+          random,
+          const SortScoringPolicy(),
+          const CascadeTransferRule(),
+        );
         final original = const GameAssembler().newGame(factory);
         original.engine.submit((
           slot: 0,
@@ -307,6 +321,8 @@ void main() {
               random,
               hexTopology,
               4,
+              const LinesScoringPolicy(),
+              LineClearRule<TileColor>(),
               LinesPresenter(hexTopology),
               LinesStateMapper(hexTopology, random, linesCatalog),
             ),
@@ -322,6 +338,8 @@ void main() {
             HexaSortModule(
               SortLevelMapper(topologies, levelMapper),
               random,
+              const SortScoringPolicy(),
+              const CascadeTransferRule(),
               const SortPresenter(),
             ),
           )
@@ -330,6 +348,8 @@ void main() {
               random,
               hexTopology,
               2,
+              const MergeScoringPolicy(),
+              SlideMergeRule<NumberTile>(),
               const MergePresenter(),
               MergeStateMapper(hexTopology, random),
             ),
@@ -480,6 +500,8 @@ void main() {
         final sortModule = HexaSortModule(
           SortLevelMapper(topologies, levelMapper),
           Mulberry32(0),
+          const SortScoringPolicy(),
+          const CascadeTransferRule(),
           const SortPresenter(),
         );
 
@@ -569,6 +591,8 @@ void main() {
       final module = HexaSortModule(
         SortLevelMapper(topologies, levelMapper),
         Mulberry32(0),
+        const SortScoringPolicy(),
+        const CascadeTransferRule(),
         const SortPresenter(),
       );
       final progress = SortLevelProgress(

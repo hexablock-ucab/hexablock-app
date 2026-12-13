@@ -10,17 +10,24 @@ typedef ClearedRows<TCell> = ({
   Set<Coordinate> cleared,
 });
 
+/// What a placement clears, as the rules of a variant see it (GoF Strategy;
+/// NFR-01, NFR-04): another way of clearing is one new class.
+abstract interface class ILineClearRule<TCell> {
+  /// The full rows of [board] and the board with them emptied.
+  ClearedRows<TCell> clearFullRows(Board<TCell> board);
+}
+
 /// Finds the full rows of a board along every axis of its topology and
 /// empties them in one step (GoF Strategy; NFR-04, FR-33, LINES-1, LINES-2).
 ///
 /// Clearing every line at once makes the result independent of the order in
 /// which the lines are found. [TCell] has no bound: the rule only asks
 /// whether a cell is empty.
-class LineClearRule<TCell> {
+class LineClearRule<TCell> implements ILineClearRule<TCell> {
   /// Creates the rule.
   LineClearRule();
 
-  /// The full rows of [board] and the board with them emptied.
+  @override
   ClearedRows<TCell> clearFullRows(Board<TCell> board) {
     final lines = [
       for (final row in board.rows)

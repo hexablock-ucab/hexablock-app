@@ -30,6 +30,8 @@ class GameViewModelTestApi {
           random,
           topology,
           2,
+          const MergeScoringPolicy(),
+          SlideMergeRule<NumberTile>(),
           const MergePresenter(),
           MergeStateMapper(topology, random),
         ),

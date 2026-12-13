@@ -49,6 +49,8 @@ void main() {
             random,
             topology,
             4,
+            const LinesScoringPolicy(),
+            LineClearRule<TileColor>(),
             LinesPresenter(topology),
             LinesStateMapper(topology, random, linesCatalog),
           ),
@@ -64,6 +66,8 @@ void main() {
           HexaSortModule(
             SortLevelMapper(topologies, levelMapper),
             random,
+            const SortScoringPolicy(),
+            const CascadeTransferRule(),
             const SortPresenter(),
           ),
         )
@@ -72,6 +76,8 @@ void main() {
             random,
             topology,
             2,
+            const MergeScoringPolicy(),
+            SlideMergeRule<NumberTile>(),
             const MergePresenter(),
             MergeStateMapper(topology, random),
           ),
