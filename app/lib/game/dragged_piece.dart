@@ -54,17 +54,19 @@ class DraggedPiece extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Positioned.fill(
     child: IgnorePointer(
-      child: CustomPaint(
-        key: ScreenKeys.draggedPiece,
-        painter: _DraggedPiecePainter(
-          piece: piece,
-          center: center,
-          renderer: renderer.sized(renderer.cellSize * scale),
-          palette: palette,
-          symbols: symbols,
-          scale: scale,
-          lift: lift,
-          shadow: shadow,
+      child: RepaintBoundary(
+        child: CustomPaint(
+          key: ScreenKeys.draggedPiece,
+          painter: _DraggedPiecePainter(
+            piece: piece,
+            center: center,
+            renderer: renderer.sized(renderer.cellSize * scale),
+            palette: palette,
+            symbols: symbols,
+            scale: scale,
+            lift: lift,
+            shadow: shadow,
+          ),
         ),
       ),
     ),

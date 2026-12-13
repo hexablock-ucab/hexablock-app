@@ -132,6 +132,7 @@ package "hexablock_engine / core/pieces" {
     +taken(slot : int) : Tray<TPiece>
     +isEmpty() : bool
     +refilled(source : IPieceSource<TPiece>) : TrayRefill<TPiece>
+    +refilledWithOneThat(fits : bool Function(TPiece), source : IPieceSource<TPiece>) : TrayRefill<TPiece>
   }
 }
 package "hexablock_engine / core/time" {

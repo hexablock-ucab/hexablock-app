@@ -46,6 +46,7 @@ class GameSession<TCell, TMove, TState>
   final IVariantPresenter<TMove, TState> _presenter;
   final IStateCodec<TState>? _codec;
   final List<ISessionListener> _listeners = [];
+  bool _hasMoves = false;
 
   @override
   String get gameId => _gameId;
@@ -92,6 +93,9 @@ class GameSession<TCell, TMove, TState>
       _engine.phase == PhaseKind.won || _engine.phase == PhaseKind.lost;
 
   @override
+  bool get hasMoves => _hasMoves;
+
+  @override
   bool get canBeSaved => _codec != null;
 
   @override
@@ -128,7 +132,9 @@ class GameSession<TCell, TMove, TState>
       return false;
     }
     final move = _presenter.toMove(intent, _engine.state);
-    return _engine.submit(move);
+    final accepted = _engine.submit(move);
+    _hasMoves = _hasMoves || accepted;
+    return accepted;
   }
 
   @override

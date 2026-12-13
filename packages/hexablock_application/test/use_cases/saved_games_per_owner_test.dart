@@ -89,7 +89,7 @@ void main() {
 
   test('should_save_for_whoever_started_the_game_when_the_account_changes_before_leaving', () async {
     await api.givenSignedInAs('alice');
-    await api.whenPlayerStarts('hexa-lines');
+    await api.givenALinesPiecePlaced();
     await api.givenSignedInAs('bob');
 
     await api.leaveGame.execute();
@@ -100,7 +100,7 @@ void main() {
 
   test('should_save_for_whoever_started_the_game_when_the_account_changes_before_pausing', () async {
     await api.givenSignedInAs('alice');
-    await api.whenPlayerStarts('hexa-lines');
+    await api.givenALinesPiecePlaced();
     await api.givenSignedInAs('bob');
 
     await api.pauseGame.execute();

@@ -259,6 +259,7 @@ package "hexablock_adapters / presentation" {
     -levelLocked : bool
     -noticeKey : String
     -noticeArgs : Map<String, Object>
+    -bestReached : int
     --
     +GameViewModel(startGame : IStartGameUseCase, continueGame : IContinueGameUseCase, applyMove : IApplyMoveUseCase, canApplyMove : ICanApplyMoveUseCase, undoMove : IUndoMoveUseCase, redoMove : IRedoMoveUseCase, pauseGame : IPauseGameUseCase, resumeGame : IResumeGameUseCase, retryGame : IRetryGameUseCase, playNextLevel : IPlayNextLevelUseCase, leaveGame : ILeaveGameUseCase, sync : ISyncWithServerUseCase)
     +view() : SessionView
@@ -280,6 +281,7 @@ package "hexablock_adapters / presentation" {
     +onNextLevel() : Future<void>
     +onLeave() : Future<void>
     +onSessionUpdated(update : SessionUpdate) : void
+    +bestReached() : int
   }
   class LeaderboardViewModel << (●,#2F6DB5) ViewModel >> #DCEBFA {
     -entries : List<LeaderboardEntry>
@@ -323,6 +325,10 @@ package "hexablock_adapters / controllers" {
   }
 }
 package "hexablock_adapters / variants" {
+  interface ILevelPresenter<TLevel, TMove, TState> << (●,#2F6DB5) interface >> #DCEBFA {
+    --
+    +forLevel(level : TLevel) : IVariantPresenter<TMove, TState>
+  }
   class HudFigure << (●,#2F6DB5) >> #DCEBFA {
     --
     {static} +plain(labelKey : String, value : Object, noteKey : String, noteArgs : Map<String, Object>) : StatLine
@@ -349,6 +355,7 @@ package "hexablock_application / ports/output" {
   interface ILevelGateway << (►,#7E57C2) interface >> #ECE2F7
   interface ISessionListener << (►,#7E57C2) interface >> #ECE2F7
   interface IConnectivity << (►,#7E57C2) interface >> #ECE2F7
+  interface IVariantPresenter<TMove, TState> << (►,#7E57C2) interface >> #ECE2F7
 }
 package "hexablock_application / variants" {
   class VariantRegistry << (■,#7E57C2) >> #ECE2F7
@@ -423,6 +430,7 @@ hide ISignInUseCase members
 hide ISignOutUseCase members
 hide Credentials members
 hide IConnectivity members
+hide IVariantPresenter members
 LevelMapper --> LevelDto : creates >
 LevelMapper --> LevelHeader : creates >
 LevelMapper --> "1" JsonFields : reads >
@@ -488,6 +496,7 @@ AccountViewModel --> Credentials : creates >
 AccountViewModel --> "1" ISyncWithServerUseCase : sync
 SyncController --> "1" IConnectivity : connectivity
 SyncController --> "1" ISyncWithServerUseCase : sync
+ILevelPresenter --|> IVariantPresenter
 PackageHttpClient ..|> IHttpClient
 
 note right of DriftLevelRepository : Adapter: adapter
@@ -507,6 +516,7 @@ note right of GameViewModel : Observer: concrete observer\nObserver: concrete su
 note right of LeaderboardViewModel : Observer: concrete subject
 note right of SettingsViewModel : Observer: concrete subject
 note right of AccountViewModel : Observer: concrete subject
+note right of ILevelPresenter : Strategy: strategy
 note right of PackageHttpClient : Adapter: adapter
 
 legend right

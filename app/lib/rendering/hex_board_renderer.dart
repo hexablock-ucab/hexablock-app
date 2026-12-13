@@ -429,6 +429,7 @@ class HexBoardRenderer implements IBoardRenderer {
     bool symbols = false,
   }) => _look.paintLooseTile(
     canvas,
+    _sprites,
     at,
     _cellSize,
     fill,

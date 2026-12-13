@@ -103,6 +103,7 @@ Every generic class of the model:
 | `IVariantPresenter` | `TMove`, `TState` |
 | `IStateCodec` | `TState` |
 | `GameSession` | `TCell`, `TMove`, `TState` |
+| `ILevelPresenter` | `TLevel`, `TMove`, `TState` |
 
 <!-- END GENERATED TYPE-PARAMETERS -->
 
@@ -318,7 +319,7 @@ A use case holds the **application rules**: it orchestrates entities and ports, 
 |---|---|---|---|
 | `ListGamesUseCase` | see the games on the home screen | games in registration order, each with the current player's best result, whether that player has a saved game and whether it is the last one that player played (ADR-0009 §6) | `should_mark_the_game_with_a_saved_game_when_one_is_stored` |
 | `ListLevelsUseCase` | choose a level | the bundled and downloaded catalogs merged (higher version wins), each level locked until the previous one is completed (LEVEL-1); answers `LevelSummary`, no domain object | `should_lock_level_3_when_only_level_1_is_completed` |
-| `StartGameUseCase` | play a game or a level | a locked level is answered, not raised: `StartResult.isLocked()` and no session (LEVEL-1, MD-13; a locked level is a state of the player's progress, not an invalid value); a fresh seed from the clock; the document of the level version that won; the session activated with the caller's output boundary and the audio; the game remembered as last played; the answer is a `StartResult` with the first view, never the session | `should_answer_locked_and_start_nothing_when_the_level_is_locked` |
+| `StartGameUseCase` | play a game or a level | a locked level is answered, not raised: `StartResult.isLocked()` and no session (LEVEL-1, MD-13; a locked level is a state of the player's progress, not an invalid value); a fresh seed from the clock; the document of the level version that won; the session activated with the caller's output boundary and the audio; the result of the saved game it replaces, through `BestResults` (RANK-4); the answer is a `StartResult` with the first view, never the session | `should_answer_locked_and_start_nothing_when_the_level_is_locked` |
 | `ContinueGameUseCase` | Continue (FR-19) | for the game it is given and the current player: resume that player's saved game when its variant saves games and one is stored (FR-16), else start again its last level played when it is the last game played, a new game when it is endless, or its first level otherwise; the answer names the game and the level that started | `should_resume_the_saved_lines_game_when_merge_was_played_after_it` |
 | `RetryGameUseCase` | retry, new game (FR-06, FR-07) | the same game and level again, with a new seed | `should_start_a_new_game_of_the_same_level_when_retrying` |
 | `PlayNextLevelUseCase` | next level (FR-06) | the next level of the catalog, answered as locked (`StartResult.isLocked()`) while it is | `should_start_level_2_when_level_1_was_just_won` |
@@ -364,7 +365,7 @@ Participants by pattern (generated):
 
 | Pattern | Participants (role) |
 |---|---|
-| Strategy | `ITopology` (strategy), `HexTopology` (concrete strategy), `Board` (context), `IGameRules` (strategy), `GameEngine` (context), `IPieceRecipe` (strategy), `SeededPieceSource` (context), `IScoringPolicy` (strategy), `IProgressModel` (strategy), `HighScoreProgress` (concrete strategy), `CatalogRecipe` (concrete strategy), `HexaLinesRules` (concrete strategy), `HexaLinesRules` (context), `LinesScoringPolicy` (concrete strategy), `HexaFitRules` (concrete strategy), `FitLevelProgress` (concrete strategy), `HexaSortRules` (concrete strategy), `HexaSortRules` (context), `StackRecipe` (concrete strategy), `SortScoringPolicy` (concrete strategy), `SortLevelProgress` (concrete strategy), `HexaMergeRules` (concrete strategy), `HexaMergeRules` (context), `TileSpawnRecipe` (concrete strategy), `MergeScoringPolicy` (concrete strategy), `IVariantPresenter` (strategy), `GameSession` (context), `LinesPresenter` (concrete strategy), `FitPresenter` (concrete strategy), `SortPresenter` (concrete strategy), `MergePresenter` (concrete strategy), `GameScreen` (context), `IBoardRenderer` (strategy), `HexBoardRenderer` (concrete strategy) |
+| Strategy | `ITopology` (strategy), `HexTopology` (concrete strategy), `Board` (context), `IGameRules` (strategy), `GameEngine` (context), `IPieceRecipe` (strategy), `SeededPieceSource` (context), `IScoringPolicy` (strategy), `IProgressModel` (strategy), `HighScoreProgress` (concrete strategy), `CatalogRecipe` (concrete strategy), `HexaLinesRules` (concrete strategy), `HexaLinesRules` (context), `LinesScoringPolicy` (concrete strategy), `HexaFitRules` (concrete strategy), `FitLevelProgress` (concrete strategy), `HexaSortRules` (concrete strategy), `HexaSortRules` (context), `StackRecipe` (concrete strategy), `SortScoringPolicy` (concrete strategy), `SortLevelProgress` (concrete strategy), `HexaMergeRules` (concrete strategy), `HexaMergeRules` (context), `TileSpawnRecipe` (concrete strategy), `MergeScoringPolicy` (concrete strategy), `IVariantPresenter` (strategy), `GameSession` (context), `ILevelPresenter` (strategy), `LinesPresenter` (concrete strategy), `FitPresenter` (concrete strategy), `SortPresenter` (concrete strategy), `MergePresenter` (concrete strategy), `GameScreen` (context), `IBoardRenderer` (strategy), `HexBoardRenderer` (concrete strategy) |
 | Builder | `BoardBuilder` (builder), `HexaLinesFactory` (director), `FitLevel` (product), `FitLevel` (director), `FitLevelBuilder` (builder), `SortLevel` (product), `SortLevel` (director), `SortLevelBuilder` (builder), `HexaMergeFactory` (director), `FitLevelMapper` (director), `SortLevelMapper` (director) |
 | State | `GameEngine` (context), `GamePhase` (state), `PlayingPhase` (concrete state), `PausedPhase` (concrete state), `WonPhase` (concrete state), `LostPhase` (concrete state) |
 | Observer | `GameEngine` (concrete subject), `IStateListener` (observer), `SnapshotHistory` (concrete observer), `GameStopwatch` (concrete observer), `ISessionListener` (observer), `GameSession` (concrete observer), `GameSession` (concrete subject), `ViewModel` (subject), `HomeViewModel` (concrete subject), `LevelSelectViewModel` (concrete subject), `GameViewModel` (concrete observer), `GameViewModel` (concrete subject), `LeaderboardViewModel` (concrete subject), `SettingsViewModel` (concrete subject), `AccountViewModel` (concrete subject), `GameScreen` (concrete observer), `HomeScreen` (concrete observer), `LevelSelectScreen` (concrete observer), `SettingsScreen` (concrete observer), `AccountScreen` (concrete observer), `LeaderboardScreen` (concrete observer), `IMomentListener` (observer), `GameFeedback` (concrete subject), `GameSounds` (concrete observer), `PhoneVibration` (concrete observer) |
@@ -874,13 +875,13 @@ A piece source over a fixed list, delivered in order; cursor is the index of the
 
 #### `Tray<TPiece>` — class
 
-domain · `hexablock_engine` · `core/pieces` · Traces: FR-31, SORT-6, NFR-04, C-19d
+domain · `hexablock_engine` · `core/pieces` · Traces: FR-31, LINES-6, SORT-6, NFR-04, C-19d
 
-The slots of pieces a variant offers at once; a slot may be empty (the Dart list holds null there). Generic over the piece, without a bound: it only stores and hands out pieces, as Board stores contents. Hexa Lines offers Tray<LinesPiece> and Hexa Sort Tray<ColorStack>, three slots each; each state chooses the capacity (empty(capacity)). A taken slot stays empty until the tray is empty; pieceAt answers only where hasPieceAt. refilled draws one piece per slot, slot 0 first, and returns the source after them, so the same source gives the same trays (NFR-05).
+The slots of pieces a variant offers at once; a slot may be empty (the Dart list holds null there). Generic over the piece, without a bound: it only stores and hands out pieces, as Board stores contents. Hexa Lines offers Tray<LinesPiece> and Hexa Sort Tray<ColorStack>, three slots each; each state chooses the capacity (empty(capacity)). A taken slot stays empty until the tray is empty; pieceAt answers only where hasPieceAt. refilled draws one piece per slot, slot 0 first, and returns the source after them, so the same source gives the same trays (NFR-05). refilledWithOneThat draws the whole tray again while none of its pieces meets the check it is given (LINES-6): it knows the question, not the board or the rules that ask it. The caller makes sure some piece can meet it.
 
 - **Invariant:** at least one slot; each holds a piece or nothing.
 - **Attributes:** `-slots: List<TPiece>`
-- **Operations:** `+Tray(slots : List<TPiece>) {exception InvalidValueError}`, `static +empty(capacity : int) : Tray<TPiece> {exception InvalidValueError}`, `+capacity() : int`, `+hasPieceAt(slot : int) : bool`, `+pieceAt(slot : int) : TPiece`, `+offered() : Map<int, TPiece>`, `+taken(slot : int) : Tray<TPiece>`, `+isEmpty() : bool`, `+refilled(source : IPieceSource<TPiece>) : TrayRefill<TPiece>`
+- **Operations:** `+Tray(slots : List<TPiece>) {exception InvalidValueError}`, `static +empty(capacity : int) : Tray<TPiece> {exception InvalidValueError}`, `+capacity() : int`, `+hasPieceAt(slot : int) : bool`, `+pieceAt(slot : int) : TPiece`, `+offered() : Map<int, TPiece>`, `+taken(slot : int) : Tray<TPiece>`, `+isEmpty() : bool`, `+refilled(source : IPieceSource<TPiece>) : TrayRefill<TPiece>`, `+refilledWithOneThat(fits : bool Function(TPiece), source : IPieceSource<TPiece>) : TrayRefill<TPiece>`
 
 **Folder `core/time`**
 
@@ -977,13 +978,13 @@ Creates the whole Hexa Lines family (§3.3): a regular board of the configured r
 
 #### `LinesState` — class
 
-domain · `hexablock_engine` · `variants/hexa_lines` · Traces: FR-31, FR-32, FR-34, FR-35, FR-36, FR-16, LINES-3
+domain · `hexablock_engine` · `variants/hexa_lines` · Traces: FR-31, FR-32, FR-34, FR-35, FR-36, FR-16, LINES-3, LINES-6
 
-The whole state of a Hexa Lines game. start draws the first tray of three slots from the source; the constructor refuses a tray of another capacity (FR-31). Immutable; each transition returns a new state and keeps its own consistency (the placed cells are free; the slot held a piece). offered() gives the pieces of the tray by slot, so no reader reaches into the tray. cellsPlacedLastMove and linesClearedLastMove are what the last move did, for the scoring policy. Saved whole for FR-16 (the unnamed constructor is the codec's); sourceCursor is the generator state. It shares its Tray with the states that follow (aggregation, not composition: the tray outlives one state).
+The whole state of a Hexa Lines game. start draws the first tray of three slots from the source; the constructor refuses a tray of another capacity (FR-31). withTrayRefilled asks the tray for at least one piece that fits on the board while the catalog has one, and draws once otherwise, so the game can end (LINES-6, FR-35). Immutable; each transition returns a new state and keeps its own consistency (the placed cells are free; the slot held a piece). offered() gives the pieces of the tray by slot, so no reader reaches into the tray. cellsPlacedLastMove and linesClearedLastMove are what the last move did, for the scoring policy. Saved whole for FR-16 (the unnamed constructor is the codec's); sourceCursor is the generator state. It shares its Tray with the states that follow (aggregation, not composition: the tray outlives one state).
 
 - **Invariant:** score >= 0; streak >= 0; 0 <= cellsPlacedLastMove <= 5; linesClearedLastMove >= 0.
 - **Attributes:** `-board: Board<TileColor>`, `-tray: Tray<LinesPiece>`, `-score: int`, `-streak: int`, `-source: IPieceSource<LinesPiece>`, `-cellsPlacedLastMove: int`, `-linesClearedLastMove: int`
-- **Operations:** `static +start(board : Board<TileColor>, source : IPieceSource<LinesPiece>) : LinesState`, `+LinesState(board : Board<TileColor>, tray : Tray<LinesPiece>, score : int, streak : int, source : IPieceSource<LinesPiece>, cellsPlacedLastMove : int, linesClearedLastMove : int) {exception InvalidValueError}`, `+board() : Board<TileColor>`, `+offered() : Map<int, LinesPiece>`, `+trayCapacity() : int`, `+score() : int`, `+streak() : int`, `+cellsPlacedLastMove() : int`, `+linesClearedLastMove() : int`, `+sourceCursor() : int`, `+canPlace(slot : int, at : Coordinate) : bool`, `+anyPieceFits() : bool`, `+withPiecePlaced(slot : int, at : Coordinate) : LinesState`, `+withLinesCleared(lines : List<List<Coordinate>>, cleared : Set<Coordinate>) : LinesState`, `+withPointsAdded(points : int) : LinesState`, `+withTrayRefilled() : LinesState`
+- **Operations:** `static +start(board : Board<TileColor>, source : IPieceSource<LinesPiece>, catalog : List<LinesPiece>) : LinesState`, `+LinesState(board : Board<TileColor>, tray : Tray<LinesPiece>, score : int, streak : int, source : IPieceSource<LinesPiece>, cellsPlacedLastMove : int, linesClearedLastMove : int) {exception InvalidValueError}`, `+board() : Board<TileColor>`, `+offered() : Map<int, LinesPiece>`, `+trayCapacity() : int`, `+score() : int`, `+streak() : int`, `+cellsPlacedLastMove() : int`, `+linesClearedLastMove() : int`, `+sourceCursor() : int`, `+canPlace(slot : int, at : Coordinate) : bool`, `+anyPieceFits() : bool`, `+withPiecePlaced(slot : int, at : Coordinate) : LinesState`, `+withLinesCleared(lines : List<List<Coordinate>>, cleared : Set<Coordinate>) : LinesState`, `+withPointsAdded(points : int) : LinesState`, `+withTrayRefilled(catalog : List<LinesPiece>) : LinesState`
 - **Relations:** association `Board` [1] board; aggregation `Tray` [1] tray; association `IPieceSource` [1] source
 
 #### `LinesPiece` — class
@@ -1001,7 +1002,7 @@ A poly-hex of 1 to 5 cells with its color. It never rotates. cells() is its outl
 
 domain · `hexablock_engine` · `variants/hexa_lines` · Strategy (concrete strategy) · Traces: FR-31, LINES-5, LINES-6, NFR-05
 
-Draws one catalog entry uniformly (LINES-6). The catalog is configuration (LINES-5): a new shape is a new entry, not a new class.
+Draws one catalog entry uniformly, without looking at the board; the tray repeats the draw (LINES-6). The catalog is configuration (LINES-5): a new shape is a new entry, not a new class.
 
 - **Invariant:** the catalog has at least one piece.
 - **Attributes:** `-catalog: List<LinesPiece>`
@@ -1012,11 +1013,11 @@ Draws one catalog entry uniformly (LINES-6). The catalog is configuration (LINES
 
 domain · `hexablock_engine` · `variants/hexa_lines` · Strategy (concrete strategy), Strategy (context) · Traces: FR-32, FR-33, FR-35, LINES-1, LINES-2, LINES-6, C-19c
 
-Orchestrates; the state holds the logic. validate: state.canPlace(slot, at), else the key "hexa-lines-does-not-fit". apply: state.withPiecePlaced. resolve: LineClearRule finds and empties the full rows, state.withLinesCleared keeps them and extends or breaks the streak, the scoring policy gives the points from the state after the move, state.withPointsAdded adds them, state.withTrayRefilled refills an empty tray; LinesCleared is the event. evaluate: lost when not state.anyPieceFits(). Strategy context of IScoringPolicy. outcomeOf: the end and the statistics "score".
+Orchestrates; the state holds the logic. validate: state.canPlace(slot, at), else the key "hexa-lines-does-not-fit". apply: state.withPiecePlaced. resolve: LineClearRule finds and empties the full rows, state.withLinesCleared keeps them and extends or breaks the streak, the scoring policy gives the points from the state after the move, state.withPointsAdded adds them, state.withTrayRefilled(catalog) refills an empty tray with at least one piece that fits while the catalog has one (LINES-6); LinesCleared is the event. evaluate: lost when not state.anyPieceFits(). Strategy context of IScoringPolicy. outcomeOf: the end and the statistics "score".
 
-- **Attributes:** `-scoring: IScoringPolicy<LinesState>`, `-clearRule: LineClearRule<TileColor>`
-- **Operations:** `+HexaLinesRules(scoring : IScoringPolicy<LinesState>, clearRule : LineClearRule<TileColor>)`, `+boardOf(state : LinesState) : Board<TileColor>`, `+validate(state : LinesState, move : LinesMove) : Validation`, `+apply(state : LinesState, move : LinesMove) : LinesState`, `+resolve(state : LinesState) : Resolution<LinesState>`, `+evaluate(state : LinesState) : GameEnd`, `+outcomeOf(state : LinesState) : GameOutcome`
-- **Relations:** realization `IGameRules<TileColor, LinesMove, LinesState>`; association `IScoringPolicy` [1] scoring; association `LineClearRule` [1] clearRule; association `LinesCleared` (creates)
+- **Attributes:** `-scoring: IScoringPolicy<LinesState>`, `-clearRule: LineClearRule<TileColor>`, `-catalog: List<LinesPiece>`
+- **Operations:** `+HexaLinesRules(scoring : IScoringPolicy<LinesState>, clearRule : LineClearRule<TileColor>, catalog : List<LinesPiece>)`, `+boardOf(state : LinesState) : Board<TileColor>`, `+validate(state : LinesState, move : LinesMove) : Validation`, `+apply(state : LinesState, move : LinesMove) : LinesState`, `+resolve(state : LinesState) : Resolution<LinesState>`, `+evaluate(state : LinesState) : GameEnd`, `+outcomeOf(state : LinesState) : GameOutcome`
+- **Relations:** realization `IGameRules<TileColor, LinesMove, LinesState>`; association `IScoringPolicy` [1] scoring; association `LineClearRule` [1] clearRule; aggregation `LinesPiece` [*] catalog; association `LinesCleared` (creates)
 
 #### `LinesScoringPolicy` — class
 
@@ -1268,7 +1269,7 @@ Orchestrates; the level and the state hold the logic. validate: state.hasStackAt
 
 domain · `hexablock_engine` · `variants/hexa_sort` · Traces: FR-52, FR-53, SORT-1, SORT-2, SORT-3, SORT-4
 
-The resolution rule of Hexa Sort (§1.5, "cascade transfer"; SORT-1..4): top blocks of the same color move toward the stack with more of that color (tie: SORT-2), in the order of SORT-3 (Board.inFixedOrder), until nothing moves; a block of 10 or more is removed (SORT-4). Answers the board, the removed blocks and the events in order.
+The resolution rule of Hexa Sort (§1.5, "cascade transfer"; SORT-1..4): top blocks of the same color move toward the stack with more of that color (tie: SORT-2), in the order of SORT-3 (the pair that touches the stack changed last, smallest neighbor first; a tie follows Board.inFixedOrder), until nothing moves; a block of 10 or more is removed (SORT-4). Answers the board, the removed blocks and the events in order.
 
 - **Operations:** `+CascadeTransferRule()`, `+resolveFrom(board : Board<ColorStack>, placedAt : Coordinate) : Cascade`
 - **Relations:** association `StackTransferred` (creates); association `BlockRemoved` (creates)
@@ -1648,13 +1649,13 @@ The bundled catalog merged with the downloaded one (LevelCatalog.mergedWith: the
 
 #### `StartGameUseCase` — use case
 
-application · `hexablock_application` · `use_cases` · Traces: FR-03, C-20, C-22, LEVEL-1, NFR-05, FR-19
+application · `hexablock_application` · `use_cases` · Traces: FR-03, C-20, C-22, LEVEL-1, NFR-05, FR-19, RANK-4
 
-Answers a locked level as a StartResult with isLocked and starts nothing (LEVEL-1, MD-13; a locked level is not an invalid value, decision of 2026-12-02); takes a fresh seed from the clock (32 bits, NFR-05); reads the document of the level version that won (LevelCatalog.mergedWith); asks the variant's module for a session (IVariantModule.startSession) and hands it to SessionManager with the caller's output boundary; remembers the game as the last played (FR-19). Otherwise it answers the first view in its StartResult, never the session, so every move goes through IApplyMoveUseCase. An endless game has an empty levelId.
+Answers a locked level as a StartResult with isLocked and starts nothing (LEVEL-1, MD-13; a locked level is not an invalid value, decision of 2026-12-02); takes a fresh seed from the clock (32 bits, NFR-05); reads the document of the level version that won (LevelCatalog.mergedWith); asks the variant's module for a session (IVariantModule.startSession) and hands it to SessionManager with the caller's output boundary. Otherwise it answers the first view in its StartResult, never the session, so every move goes through IApplyMoveUseCase. An endless game has an empty levelId. The saved game it replaces is over: before discarding it, its result goes to BestResults as if the player had lost it (RANK-4); a level in progress earns none.
 
-- **Attributes:** `-registry: VariantRegistry`, `-levels: ILevelRepository`, `-progress: IProgressRepository`, `-savedGames: ISavedGameRepository`, `-clock: IClock`, `-player: CurrentPlayer`, `-sessions: SessionManager`
-- **Operations:** `+StartGameUseCase(registry : VariantRegistry, levels : ILevelRepository, progress : IProgressRepository, savedGames : ISavedGameRepository, clock : IClock, player : CurrentPlayer, sessions : SessionManager)`, `+execute(gameId : String, levelId : String, output : ISessionListener) : Future<StartResult>`
-- **Relations:** realization `IStartGameUseCase`; association `VariantRegistry` [1] registry; association `ILevelRepository` [1] levels; association `IProgressRepository` [1] progress; association `ISavedGameRepository` [1] savedGames; association `IClock` [1] clock; association `CurrentPlayer` [1] player; association `SessionManager` [1] sessions; association `LevelCatalog` (uses); association `StartResult` (creates)
+- **Attributes:** `-registry: VariantRegistry`, `-levels: ILevelRepository`, `-progress: IProgressRepository`, `-savedGames: ISavedGameRepository`, `-clock: IClock`, `-player: CurrentPlayer`, `-sessions: SessionManager`, `-results: BestResults`
+- **Operations:** `+StartGameUseCase(registry : VariantRegistry, levels : ILevelRepository, progress : IProgressRepository, results : BestResults, savedGames : ISavedGameRepository, clock : IClock, player : CurrentPlayer, sessions : SessionManager)`, `+execute(gameId : String, levelId : String, output : ISessionListener) : Future<StartResult>`
+- **Relations:** realization `IStartGameUseCase`; association `VariantRegistry` [1] registry; association `ILevelRepository` [1] levels; association `IProgressRepository` [1] progress; association `ISavedGameRepository` [1] savedGames; association `IClock` [1] clock; association `CurrentPlayer` [1] player; association `SessionManager` [1] sessions; association `LevelCatalog` (uses); association `BestResults` [1] results; association `StartResult` (creates)
 
 #### `ContinueGameUseCase` — use case
 
@@ -1690,7 +1691,7 @@ Finds the level after the active one in the merged catalog (LevelCatalog.hasNext
 
 application · `hexablock_application` · `use_cases` · Traces: FR-16, FR-19, C-22
 
-Saves a game in progress when its variant can (IPlayableSession.canBeSaved(), FR-16), discards the saved game when the game is over, and closes the active session. The saved game belongs to whoever opened the game (SessionManager.owner(), ADR-0009 §6).
+When the player has made a move (SessionManager.hasProgress()), remembers the game as the last played (FR-19) and saves it if its variant can (IPlayableSession.canBeSaved(), FR-16); discards the saved game when the game is over, and closes the active session. The saved game belongs to whoever opened the game (SessionManager.owner(), ADR-0009 §6).
 
 - **Attributes:** `-sessions: SessionManager`, `-savedGames: ISavedGameRepository`
 - **Operations:** `+LeaveGameUseCase(sessions : SessionManager, savedGames : ISavedGameRepository)`, `+execute() : Future<void>`
@@ -1700,11 +1701,11 @@ Saves a game in progress when its variant can (IPlayableSession.canBeSaved(), FR
 
 application · `hexablock_application` · `use_cases` · Adapter (client) · Traces: FR-03, FR-06, FR-08, C-19c, C-22, RANK-1, SORT-7, LEVEL-1
 
-Submits the intent to the active session. When the move ends the game and the session earns a result (IPlayableSession.earnsResult(): a lost level earns none, SORT-7, LEVEL-1), it takes the result at the clock's time (resultAt), keeps it when it beats the current player's saved best (IProgressRepository.hasBest, IPlayableSession.beats, RANK-1), which marks the game pending sync (ADR-0009), discards the saved game of whoever opened the game (SessionManager.owner(), ADR-0009 §6), and answers a MoveResult with the next level when there is one (FR-06). While the game goes on, the MoveResult only says so (isOver() is false).
+Submits the intent to the active session. When the move ends the game and the session earns a result (IPlayableSession.earnsResult(): a lost level earns none, SORT-7, LEVEL-1), it takes the result at the clock's time (resultAt), gives it to BestResults, which keeps it when it beats the current player's saved best (RANK-1), discards the saved game of whoever opened the game (SessionManager.owner(), ADR-0009 §6), and answers a MoveResult with the next level when there is one (FR-06). It also remembers the ended game as the last played (FR-19). While the game goes on, the MoveResult only says so (isOver() is false).
 
-- **Attributes:** `-sessions: SessionManager`, `-progress: IProgressRepository`, `-savedGames: ISavedGameRepository`, `-levels: ILevelRepository`, `-player: CurrentPlayer`, `-clock: IClock`
-- **Operations:** `+ApplyMoveUseCase(sessions : SessionManager, progress : IProgressRepository, savedGames : ISavedGameRepository, levels : ILevelRepository, player : CurrentPlayer, clock : IClock)`, `+execute(intent : PlayerIntent) : Future<MoveResult>`
-- **Relations:** realization `IApplyMoveUseCase`; association `SessionManager` [1] sessions; association `IProgressRepository` [1] progress; association `ISavedGameRepository` [1] savedGames; association `ILevelRepository` [1] levels; association `CurrentPlayer` [1] player; association `IClock` [1] clock; association `LevelCatalog` (uses); association `MoveResult` (creates)
+- **Attributes:** `-sessions: SessionManager`, `-results: BestResults`, `-savedGames: ISavedGameRepository`, `-levels: ILevelRepository`, `-player: CurrentPlayer`, `-clock: IClock`
+- **Operations:** `+ApplyMoveUseCase(sessions : SessionManager, results : BestResults, savedGames : ISavedGameRepository, levels : ILevelRepository, player : CurrentPlayer, clock : IClock)`, `+execute(intent : PlayerIntent) : Future<MoveResult>`
+- **Relations:** realization `IApplyMoveUseCase`; association `SessionManager` [1] sessions; association `BestResults` [1] results; association `ISavedGameRepository` [1] savedGames; association `ILevelRepository` [1] levels; association `CurrentPlayer` [1] player; association `IClock` [1] clock; association `LevelCatalog` (uses); association `MoveResult` (creates)
 
 #### `CanApplyMoveUseCase` — use case
 
@@ -1740,7 +1741,7 @@ Redoes only while the game is in progress; answers false where the variant canno
 
 application · `hexablock_application` · `use_cases` · Traces: FIT-5, FIT-6, FR-16, FR-17, C-22
 
-Pauses the game and saves it when it is in progress and its variant can (IPlayableSession.canBeSaved()), so an app closed in the background loses nothing (FR-16); the saved game belongs to whoever opened the game (SessionManager.owner(), ADR-0009 §6). The view of a paused timed game hides the board when the variant asks (FIT-6).
+Pauses the game and, when it is in progress and the player has made a move (SessionManager.hasProgress()), remembers it as the last played (FR-19) and saves it if its variant can (IPlayableSession.canBeSaved()), so an app closed in the background loses nothing (FR-16); the saved game belongs to whoever opened the game (SessionManager.owner(), ADR-0009 §6). The view of a paused timed game hides the board when the variant asks (FIT-6).
 
 - **Attributes:** `-sessions: SessionManager`, `-savedGames: ISavedGameRepository`
 - **Operations:** `+PauseGameUseCase(sessions : SessionManager, savedGames : ISavedGameRepository)`, `+execute() : Future<void>`
@@ -1843,11 +1844,21 @@ Stores the preferences and applies the sound ones to the audio output at once (m
 
 application · `hexablock_application` · `services` · Singleton (singleton), Adapter (client) · Traces: C-06, C-22, FR-16, FR-03, FR-09
 
-Holds the one active game (assignment §3.3: "Singleton, or dependency injection with a single scope: SessionManager"): the composition root creates one instance and injects it into the use cases of a game; there is no static accessor. activate attaches the caller's output boundary and the app-wide listeners injected in its constructor (audio) to a new session, keeps it as the active one and answers its first view. active() and owner() answer only while hasActive(). owner() is who opened the game (the guest until one is opened): it stays the same when another account signs in during the game, so a saved game never changes hands (ADR-0009 §6). It decides no rule; the use cases do.
+Holds the one active game (assignment §3.3: "Singleton, or dependency injection with a single scope: SessionManager"): the composition root creates one instance and injects it into the use cases of a game; there is no static accessor. activate attaches the caller's output boundary and the app-wide listeners injected in its constructor (audio) to a new session, keeps it as the active one and answers its first view. active() and owner() answer only while hasActive(). owner() is who opened the game (the guest until one is opened): it stays the same when another account signs in during the game, so a saved game never changes hands (ADR-0009 §6). hasProgress tells whether the player made a move in the game, now or before it was saved (isResumed): a game without one is neither saved nor offered by Continue (FR-16, FR-19). It decides no rule; the use cases do.
 
-- **Attributes:** `-listeners: List<ISessionListener>`, `-active: IPlayableSession`, `-owner: ProgressOwner`
-- **Operations:** `+SessionManager(listeners : List<ISessionListener>)`, `+activate(session : IPlayableSession, owner : ProgressOwner, output : ISessionListener) : SessionView`, `+hasActive() : bool`, `+active() : IPlayableSession`, `+owner() : ProgressOwner`, `+close() : void`
+- **Attributes:** `-listeners: List<ISessionListener>`, `-active: IPlayableSession`, `-owner: ProgressOwner`, `-isResumed: bool`
+- **Operations:** `+SessionManager(listeners : List<ISessionListener>)`, `+activate(session : IPlayableSession, owner : ProgressOwner, output : ISessionListener, isResumed : bool) : SessionView`, `+hasActive() : bool`, `+active() : IPlayableSession`, `+owner() : ProgressOwner`, `+hasProgress() : bool`, `+close() : void`
 - **Relations:** association `ISessionListener` [*] listeners; association `IPlayableSession` active; association `ProgressOwner` [1] owner
+
+#### `BestResults` — class
+
+application · `hexablock_application` · `services` · Traces: FR-08, FR-36, FR-67, RANK-1, RANK-2, RANK-4
+
+What ApplyMoveUseCase and StartGameUseCase share, created once by the composition root and injected into both: a game that is over, because it was won, lost or discarded (RANK-4), keeps its result when the owner has none yet or it beats the stored one (IPlayableSession.beats, RANK-1), and that marks the game pending sync (ADR-0009). It answers whether the result was kept.
+
+- **Attributes:** `-progress: IProgressRepository`
+- **Operations:** `+BestResults(progress : IProgressRepository)`, `+keepIfBest(owner : ProgressOwner, session : IPlayableSession, result : GameResult) : Future<bool>`
+- **Relations:** association `IProgressRepository` [1] progress; association `IPlayableSession` (uses)
 
 #### `CurrentPlayer` — class
 
@@ -1998,9 +2009,9 @@ The registered modules, keyed by game id. The composition root registers them; n
 
 application · `hexablock_application` · `variants` · Adapter (target) · Traces: C-20, C-21, C-22, FR-03, FR-16
 
-A running game seen without its types (Adapter: target): it takes neutral intents and gives a neutral view. The use cases tell it what to do and never take its parts: earnsResult, resultAt and beats delegate to its progress model (with the time of the timer, when it has one), undo and redo to its capabilities, and canBeSaved says whether save can be called (only when its variant saves games). levelId is empty for an endless game.
+A running game seen without its types (Adapter: target): it takes neutral intents and gives a neutral view. The use cases tell it what to do and never take its parts: earnsResult, resultAt and beats delegate to its progress model (with the time of the timer, when it has one), undo and redo to its capabilities, hasMoves says whether the player made a move since it opened, undone or not, and canBeSaved whether save can be called (only when its variant saves games). levelId is empty for an endless game.
 
-- **Operations:** `+gameId() : String`, `+levelId() : String`, `+view() : SessionView`, `+isOver() : bool`, `+canBeSaved() : bool`, `+earnsResult() : bool`, `+resultAt(at : DateTime) : GameResult`, `+beats(best : GameResult) : bool`, `+undo() : bool`, `+redo() : bool`, `+accepts(intent : PlayerIntent) : bool`, `+submit(intent : PlayerIntent) : bool`, `+pause() : void`, `+resume() : void`, `+save() : SavedGame`, `+addListener(listener : ISessionListener) : void`
+- **Operations:** `+gameId() : String`, `+levelId() : String`, `+view() : SessionView`, `+isOver() : bool`, `+hasMoves() : bool`, `+canBeSaved() : bool`, `+earnsResult() : bool`, `+resultAt(at : DateTime) : GameResult`, `+beats(best : GameResult) : bool`, `+undo() : bool`, `+redo() : bool`, `+accepts(intent : PlayerIntent) : bool`, `+submit(intent : PlayerIntent) : bool`, `+pause() : void`, `+resume() : void`, `+save() : SavedGame`, `+addListener(listener : ISessionListener) : void`
 
 **Folder `session`**
 
@@ -2010,8 +2021,8 @@ application · `hexablock_application` · `session` · Adapter (adapter), Strate
 
 The session of one typed game, in the use-case layer (MD-02), written once for every variant. It adapts GameEngine<TCell, TMove, TState> to the untyped IPlayableSession: the presenter turns intents into moves (only those it understands) and states into views; after each change it sends every listener a SessionUpdate with one effect per event (kind and the positions of its cells, never the class), plus one for an applied move, one for an undo or redo, one for a rejection and one for the end of the game. The application rules of a running game live here: the outcome adds the timer's seconds when the game is timed (FIT-3); the progress model, of which it is the Strategy context, decides earnsResult, resultAt and beats; undo and redo go through the CapabilitySet; the view hides the board while paused when the variant asks (CapabilitySet.hidesBoardWhilePaused(), FIT-6, MD-22); canBeSaved is true when its variant gave it a codec (Lines, Merge), and save encodes the state with it.
 
-- **Attributes:** `-gameId: String`, `-levelId: String`, `-capabilities: CapabilitySet`, `-progressModel: IProgressModel`, `-engine: GameEngine<TCell, TMove, TState>`, `-presenter: IVariantPresenter<TMove, TState>`, `-codec: IStateCodec<TState>`, `-listeners: List<ISessionListener>`
-- **Operations:** `+GameSession(gameId : String, levelId : String, engine : GameEngine<TCell, TMove, TState>, capabilities : CapabilitySet, progressModel : IProgressModel, presenter : IVariantPresenter<TMove, TState>, codec : IStateCodec<TState>)`, `+gameId() : String`, `+levelId() : String`, `+view() : SessionView`, `+isOver() : bool`, `+canBeSaved() : bool`, `+earnsResult() : bool`, `+resultAt(at : DateTime) : GameResult`, `+beats(best : GameResult) : bool`, `+undo() : bool`, `+redo() : bool`, `+accepts(intent : PlayerIntent) : bool`, `+submit(intent : PlayerIntent) : bool`, `+pause() : void`, `+resume() : void`, `+save() : SavedGame`, `+addListener(listener : ISessionListener) : void`, `+onStateChanged(change : StateChange<TState>) : void`, `-outcome() : GameOutcome`
+- **Attributes:** `-gameId: String`, `-levelId: String`, `-capabilities: CapabilitySet`, `-progressModel: IProgressModel`, `-engine: GameEngine<TCell, TMove, TState>`, `-presenter: IVariantPresenter<TMove, TState>`, `-codec: IStateCodec<TState>`, `-listeners: List<ISessionListener>`, `-hasMoves: bool`
+- **Operations:** `+GameSession(gameId : String, levelId : String, engine : GameEngine<TCell, TMove, TState>, capabilities : CapabilitySet, progressModel : IProgressModel, presenter : IVariantPresenter<TMove, TState>, codec : IStateCodec<TState>)`, `+gameId() : String`, `+levelId() : String`, `+view() : SessionView`, `+isOver() : bool`, `+hasMoves() : bool`, `+canBeSaved() : bool`, `+earnsResult() : bool`, `+resultAt(at : DateTime) : GameResult`, `+beats(best : GameResult) : bool`, `+undo() : bool`, `+redo() : bool`, `+accepts(intent : PlayerIntent) : bool`, `+submit(intent : PlayerIntent) : bool`, `+pause() : void`, `+resume() : void`, `+save() : SavedGame`, `+addListener(listener : ISessionListener) : void`, `+onStateChanged(change : StateChange<TState>) : void`, `-outcome() : GameOutcome`
 - **Relations:** realization `IPlayableSession`; realization `IStateListener`; association `GameEngine` [1] engine; association `IVariantPresenter` [1] presenter; association `IStateCodec` codec; association `CapabilitySet` [1] capabilities; association `IProgressModel` [1] progressModel; association `ISessionListener` [*] listeners; association `SessionUpdate` (creates)
 
 #### `PlayerIntent` — request model
@@ -2102,10 +2113,10 @@ The answer of one move, for the game screen: whether the game is over (isOver():
 
 application · `hexablock_application` · `session` · Traces: FR-02, FR-03, LEVEL-1, FR-06, FR-19
 
-The answer of a use case that opens a game (start, continue, retry, next level): whether the level asked for is still locked (LEVEL-1) and, when it is not, the game and the level that actually started (levelId empty for an endless game; FR-19) and the first view of the game. The view model shows the game and level of the answer, never the ones it asked for. A locked level is a state of the player's progress, not an invalid value, so it is an answer and never an InvalidValueError (decision of 2026-12-02). gameId, levelId and view are read only when isLocked is false; a locked answer starts no session. Primitives and response models only (Martin, ch. 22).
+The answer of a use case that opens a game (start, continue, retry, next level): whether the level asked for is still locked (LEVEL-1) and, when it is not, the game and the level that actually started (levelId empty for an endless game; FR-19) and the first view of the game. The view model shows the game and level of the answer, never the ones it asked for. A locked level is a state of the player's progress, not an invalid value, so it is an answer and never an InvalidValueError (decision of 2026-12-02). newBest has the statistics of the saved game it replaced when they are a new best (RANK-4), and is empty otherwise. gameId, levelId and view are read only when isLocked is false; a locked answer starts no session. Primitives and response models only (Martin, ch. 22).
 
-- **Attributes:** `-isLocked: bool`, `-gameId: String`, `-levelId: String`, `-view: SessionView`
-- **Operations:** `+StartResult(isLocked : bool, gameId : String, levelId : String, view : SessionView)`, `+isLocked() : bool`, `+gameId() : String`, `+levelId() : String`, `+view() : SessionView`
+- **Attributes:** `-isLocked: bool`, `-gameId: String`, `-levelId: String`, `-view: SessionView`, `-newBest: Map<String, int>`
+- **Operations:** `+StartResult(isLocked : bool, gameId : String, levelId : String, view : SessionView, newBest : Map<String, int>)`, `+isLocked() : bool`, `+gameId() : String`, `+levelId() : String`, `+view() : SessionView`, `+newBest() : Map<String, int>`
 - **Relations:** composition `SessionView` [1] view
 
 #### `LevelSummary` — response model
@@ -2501,10 +2512,10 @@ Levels of a level-based game with progress and locks.
 
 adapters · `hexablock_adapters` · `presentation` · Observer (concrete observer), Observer (concrete subject) · Traces: FR-03, FR-06, FR-07, C-21, C-22, FR-09
 
-The game screen and its victory and defeat panels for any variant: the view the session sends (as an ISessionListener, the output boundary it passes to start, continueGame, onRetry and onNextLevel), which buttons to show (canUndo, canRedo and the timer come in the view), and the MoveResult of the last move, with retry, next level (only when hasNextLevel) and leave. It forwards every gesture to a use case and decides no rule (the board hidden while paused comes in the view, MD-22). When a start, retry or next level answers a locked level (StartResult.isLocked()), it keeps no view and answers levelLocked, and the screen returns to the level selector. The game and level it shows are the ones each StartResult names (StartResult.gameId(), StartResult.levelId()), so Continue shows the game that really started. The notice it shows is the rejection of a move or else the Notice of the variant (SessionUpdate.notice()), key and values, never a key of its own.
+The game screen and its victory and defeat panels for any variant: the view the session sends (as an ISessionListener, the output boundary it passes to start, continueGame, onRetry and onNextLevel), which buttons to show (canUndo, canRedo and the timer come in the view), and the MoveResult of the last move, with retry, next level (only when hasNextLevel) and leave. It forwards every gesture to a use case and decides no rule (the board hidden while paused comes in the view, MD-22). When a start, retry or next level answers a locked level (StartResult.isLocked()), it keeps no view and answers levelLocked, and the screen returns to the level selector. The game and level it shows are the ones each StartResult names (StartResult.gameId(), StartResult.levelId()), so Continue shows the game that really started. The notice it shows is the rejection of a move or else the Notice of the variant (SessionUpdate.notice()), key and values, never a key of its own. bestReached is the best score of the games that ended since the player opened this one, the discarded one included (RANK-4), so the record on screen is up to date; a new best starts a sync.
 
-- **Attributes:** `-startGame: IStartGameUseCase`, `-continueGame: IContinueGameUseCase`, `-applyMove: IApplyMoveUseCase`, `-canApplyMove: ICanApplyMoveUseCase`, `-undoMove: IUndoMoveUseCase`, `-redoMove: IRedoMoveUseCase`, `-pauseGame: IPauseGameUseCase`, `-resumeGame: IResumeGameUseCase`, `-retryGame: IRetryGameUseCase`, `-playNextLevel: IPlayNextLevelUseCase`, `-leaveGame: ILeaveGameUseCase`, `-view: SessionView`, `-result: MoveResult`, `-levelLocked: bool`, `-noticeKey: String`, `-noticeArgs: Map<String, Object>`, `-sync: ISyncWithServerUseCase`
-- **Operations:** `+GameViewModel(startGame : IStartGameUseCase, continueGame : IContinueGameUseCase, applyMove : IApplyMoveUseCase, canApplyMove : ICanApplyMoveUseCase, undoMove : IUndoMoveUseCase, redoMove : IRedoMoveUseCase, pauseGame : IPauseGameUseCase, resumeGame : IResumeGameUseCase, retryGame : IRetryGameUseCase, playNextLevel : IPlayNextLevelUseCase, leaveGame : ILeaveGameUseCase, sync : ISyncWithServerUseCase)`, `+view() : SessionView`, `+result() : MoveResult`, `+levelLocked() : bool`, `+pieceFitsAt(slot : int, cell : List<int>) : bool`, `+canLiftPieceAt(cell : List<int>) : bool`, `+swipeMoves(direction : int) : bool`, `+noticeKey() : String`, `+noticeArgs() : Map<String, Object>`, `+start(gameId : String, levelId : String) : Future<void>`, `+continueGame(gameId : String) : Future<void>`, `+onIntent(intent : PlayerIntent) : Future<void>`, `+onUndo() : void`, `+onRedo() : void`, `+onPause() : Future<void>`, `+onResume() : void`, `+onRetry() : Future<void>`, `+onNextLevel() : Future<void>`, `+onLeave() : Future<void>`, `+onSessionUpdated(update : SessionUpdate) : void`
+- **Attributes:** `-startGame: IStartGameUseCase`, `-continueGame: IContinueGameUseCase`, `-applyMove: IApplyMoveUseCase`, `-canApplyMove: ICanApplyMoveUseCase`, `-undoMove: IUndoMoveUseCase`, `-redoMove: IRedoMoveUseCase`, `-pauseGame: IPauseGameUseCase`, `-resumeGame: IResumeGameUseCase`, `-retryGame: IRetryGameUseCase`, `-playNextLevel: IPlayNextLevelUseCase`, `-leaveGame: ILeaveGameUseCase`, `-view: SessionView`, `-result: MoveResult`, `-levelLocked: bool`, `-noticeKey: String`, `-noticeArgs: Map<String, Object>`, `-sync: ISyncWithServerUseCase`, `-bestReached: int`
+- **Operations:** `+GameViewModel(startGame : IStartGameUseCase, continueGame : IContinueGameUseCase, applyMove : IApplyMoveUseCase, canApplyMove : ICanApplyMoveUseCase, undoMove : IUndoMoveUseCase, redoMove : IRedoMoveUseCase, pauseGame : IPauseGameUseCase, resumeGame : IResumeGameUseCase, retryGame : IRetryGameUseCase, playNextLevel : IPlayNextLevelUseCase, leaveGame : ILeaveGameUseCase, sync : ISyncWithServerUseCase)`, `+view() : SessionView`, `+result() : MoveResult`, `+levelLocked() : bool`, `+pieceFitsAt(slot : int, cell : List<int>) : bool`, `+canLiftPieceAt(cell : List<int>) : bool`, `+swipeMoves(direction : int) : bool`, `+noticeKey() : String`, `+noticeArgs() : Map<String, Object>`, `+start(gameId : String, levelId : String) : Future<void>`, `+continueGame(gameId : String) : Future<void>`, `+onIntent(intent : PlayerIntent) : Future<void>`, `+onUndo() : void`, `+onRedo() : void`, `+onPause() : Future<void>`, `+onResume() : void`, `+onRetry() : Future<void>`, `+onNextLevel() : Future<void>`, `+onLeave() : Future<void>`, `+onSessionUpdated(update : SessionUpdate) : void`, `+bestReached() : int`
 - **Relations:** generalization `ViewModel`; realization `ISessionListener`; association `IStartGameUseCase` [1] startGame; association `IContinueGameUseCase` [1] continueGame; association `IApplyMoveUseCase` [1] applyMove; association `ICanApplyMoveUseCase` [1] canApplyMove; association `IUndoMoveUseCase` [1] undoMove; association `IRedoMoveUseCase` [1] redoMove; association `IPauseGameUseCase` [1] pauseGame; association `IResumeGameUseCase` [1] resumeGame; association `IRetryGameUseCase` [1] retryGame; association `IPlayNextLevelUseCase` [1] playNextLevel; association `ILeaveGameUseCase` [1] leaveGame; association `ISyncWithServerUseCase` [1] sync
 
 #### `LeaderboardViewModel` — viewmodel
@@ -2550,6 +2561,15 @@ A controller of layer 3 (assignment §3.4): it turns an event of the device into
 - **Relations:** association `IConnectivity` [1] connectivity; association `ISyncWithServerUseCase` [1] sync
 
 **Folder `variants`**
+
+#### `ILevelPresenter<TLevel, TMove, TState>` — interface
+
+adapters · `hexablock_adapters` · `variants` · Strategy (strategy) · Traces: C-20, FR-05, FR-44, NFR-04
+
+The presenter of a variant with levels: forLevel gives the one that also tells how the game goes against its level. It lives in layer 3, where the modules that ask for it are; layer 2 sees an IVariantPresenter and no level. A variant without levels implements only IVariantPresenter (ISP).
+
+- **Operations:** `+forLevel(level : TLevel) : IVariantPresenter<TMove, TState>`
+- **Relations:** generalization `IVariantPresenter`
 
 #### `HudFigure` — class
 
@@ -2614,9 +2634,9 @@ adapters · `hexablock_adapters` · `variants/hexa_fit` · Traces: C-20, C-22, N
 
 Hexa Fit variant module in layer 3: parses levels through FitLevelMapper, assembles HexaFitFactory on the clock port, saves and resumes games with FitStateMapper behind a FitSessionCodec per session (pieces, rotations, moves, elapsed time and undo/redo history; FR-16), and compares results under RANK-1.
 
-- **Attributes:** `-gameId: String`, `-nameKey: String`, `-rulesKey: String`, `-hasLevels: bool`, `-levelMapper: FitLevelMapper`, `-clock: IClock`, `-presenter: IVariantPresenter<FitMove, FitState>`
-- **Operations:** `+HexaFitModule(levelMapper : FitLevelMapper, clock : IClock, presenter : IVariantPresenter<FitMove, FitState>)`, `+gameId() : String`, `+nameKey() : String`, `+rulesKey() : String`, `+hasLevels() : bool`, `+savesGames() : bool`, `+startSession(levelDocument : String, seed : int) : IPlayableSession`, `+resumeSession(saved : SavedGame, levelDocument : String) : IPlayableSession`, `+checkLevel(document : String) : bool`, `+isBetter(candidate : GameResult, best : GameResult) : bool`
-- **Relations:** realization `IVariantModule`; association `GameSession` (creates); association `GameAssembler` (uses); association `HexaFitFactory` (creates); association `FitLevelMapper` [1] levelMapper; association `IVariantPresenter` [1] presenter; association `FitStateMapper` (creates); association `FitSessionCodec` (creates)
+- **Attributes:** `-gameId: String`, `-nameKey: String`, `-rulesKey: String`, `-hasLevels: bool`, `-levelMapper: FitLevelMapper`, `-clock: IClock`, `-presenter: ILevelPresenter<FitLevel, FitMove, FitState>`
+- **Operations:** `+HexaFitModule(levelMapper : FitLevelMapper, clock : IClock, presenter : ILevelPresenter<FitLevel, FitMove, FitState>)`, `+gameId() : String`, `+nameKey() : String`, `+rulesKey() : String`, `+hasLevels() : bool`, `+savesGames() : bool`, `+startSession(levelDocument : String, seed : int) : IPlayableSession`, `+resumeSession(saved : SavedGame, levelDocument : String) : IPlayableSession`, `+checkLevel(document : String) : bool`, `+isBetter(candidate : GameResult, best : GameResult) : bool`
+- **Relations:** realization `IVariantModule`; association `GameSession` (creates); association `GameAssembler` (uses); association `HexaFitFactory` (creates); association `FitLevelMapper` [1] levelMapper; association `ILevelPresenter` [1] presenter; association `FitStateMapper` (creates); association `FitSessionCodec` (creates)
 
 #### `FitStateMapper` — mapper
 
@@ -2645,8 +2665,8 @@ adapters · `hexablock_adapters` · `variants/hexa_fit` · Strategy (concrete st
 Hexa Fit: understands drop (PlaceFitPiece for a free piece, RelocateFitPiece for a placed piece), lift (RemoveFitPiece of the piece at that cell) and rotate (RotateFitPiece by signed steps); presents covered cells by piece, all level pieces in their current orientation (placed ones marked isPlaced) and the moves. The middle of a piece is found on the ITopology it receives (C-31). The level is absent until forLevel gives one.
 
 - **Attributes:** `-topology: ITopology`, `-level: FitLevel`
-- **Operations:** `+FitPresenter(topology : ITopology)`, `+forLevel(level : FitLevel) : FitPresenter`, `+understands(intent : PlayerIntent) : bool`, `+toMove(intent : PlayerIntent, state : FitState) : FitMove`, `+present(state : FitState, phase : PhaseKind) : SessionView`, `+noticeOf(events : List<GameEvent>, state : FitState) : Notice`
-- **Relations:** realization `IVariantPresenter<FitMove, FitState>`; association `SessionView` (creates); association `ITopology` [1] topology; association `FitLevel` (reads); association `HudFigure` (uses)
+- **Operations:** `+FitPresenter(topology : ITopology)`, `+forLevel(level : FitLevel) : IVariantPresenter<FitMove, FitState>`, `+understands(intent : PlayerIntent) : bool`, `+toMove(intent : PlayerIntent, state : FitState) : FitMove`, `+present(state : FitState, phase : PhaseKind) : SessionView`, `+noticeOf(events : List<GameEvent>, state : FitState) : Notice`
+- **Relations:** realization `ILevelPresenter<FitLevel, FitMove, FitState>`; association `SessionView` (creates); association `ITopology` [1] topology; association `FitLevel` (reads); association `HudFigure` (uses)
 
 #### `FitLevelMapper` — mapper
 
@@ -2668,9 +2688,9 @@ adapters · `hexablock_adapters` · `variants/hexa_sort` · Traces: C-20, C-22, 
 
 Hexa Sort variant module in layer 3: parses levels through SortLevelMapper, assembles HexaSortFactory on the random port, saves and resumes games with SortStateMapper (stacks, goals, moves, score and seeded generator cursor; FR-16), and compares results under RANK-1.
 
-- **Attributes:** `-gameId: String`, `-nameKey: String`, `-rulesKey: String`, `-hasLevels: bool`, `-levelMapper: SortLevelMapper`, `-random: IRandomSource`, `-presenter: IVariantPresenter<SortMove, SortState>`
-- **Operations:** `+HexaSortModule(levelMapper : SortLevelMapper, random : IRandomSource, presenter : IVariantPresenter<SortMove, SortState>)`, `+gameId() : String`, `+nameKey() : String`, `+rulesKey() : String`, `+hasLevels() : bool`, `+savesGames() : bool`, `+startSession(levelDocument : String, seed : int) : IPlayableSession`, `+resumeSession(saved : SavedGame, levelDocument : String) : IPlayableSession`, `+checkLevel(document : String) : bool`, `+isBetter(candidate : GameResult, best : GameResult) : bool`
-- **Relations:** realization `IVariantModule`; association `GameSession` (creates); association `GameAssembler` (uses); association `HexaSortFactory` (creates); association `SortLevelMapper` [1] levelMapper; association `IVariantPresenter` [1] presenter; association `SortStateMapper` (creates)
+- **Attributes:** `-gameId: String`, `-nameKey: String`, `-rulesKey: String`, `-hasLevels: bool`, `-levelMapper: SortLevelMapper`, `-random: IRandomSource`, `-presenter: ILevelPresenter<SortLevel, SortMove, SortState>`
+- **Operations:** `+HexaSortModule(levelMapper : SortLevelMapper, random : IRandomSource, presenter : ILevelPresenter<SortLevel, SortMove, SortState>)`, `+gameId() : String`, `+nameKey() : String`, `+rulesKey() : String`, `+hasLevels() : bool`, `+savesGames() : bool`, `+startSession(levelDocument : String, seed : int) : IPlayableSession`, `+resumeSession(saved : SavedGame, levelDocument : String) : IPlayableSession`, `+checkLevel(document : String) : bool`, `+isBetter(candidate : GameResult, best : GameResult) : bool`
+- **Relations:** realization `IVariantModule`; association `GameSession` (creates); association `GameAssembler` (uses); association `HexaSortFactory` (creates); association `SortLevelMapper` [1] levelMapper; association `ILevelPresenter` [1] presenter; association `SortStateMapper` (creates)
 
 #### `SortStateMapper` — mapper
 
@@ -2689,8 +2709,8 @@ adapters · `hexablock_adapters` · `variants/hexa_sort` · Strategy (concrete s
 Hexa Sort: understands a drop, which becomes a SortMove of that slot and cell; presents the stacks as fills bottom to top, each offered stack as a tray piece of one cell that carries all its tiles, and the blocks, score and moves; with its level (forLevel) the blocks read against the goal, the moves tell the next star limit and the stars in play are shown. Its tray is pick, with the hint sortDragStack; it tells no notice. The level is absent until forLevel gives one.
 
 - **Attributes:** `-level: SortLevel`
-- **Operations:** `+SortPresenter()`, `+forLevel(level : SortLevel) : SortPresenter`, `+understands(intent : PlayerIntent) : bool`, `+toMove(intent : PlayerIntent, state : SortState) : SortMove`, `+present(state : SortState, phase : PhaseKind) : SessionView`, `+noticeOf(events : List<GameEvent>, state : SortState) : Notice`
-- **Relations:** realization `IVariantPresenter<SortMove, SortState>`; association `SessionView` (creates); association `SortLevel` (reads); association `HudFigure` (uses)
+- **Operations:** `+SortPresenter()`, `+forLevel(level : SortLevel) : IVariantPresenter<SortMove, SortState>`, `+understands(intent : PlayerIntent) : bool`, `+toMove(intent : PlayerIntent, state : SortState) : SortMove`, `+present(state : SortState, phase : PhaseKind) : SessionView`, `+noticeOf(events : List<GameEvent>, state : SortState) : Notice`
+- **Relations:** realization `ILevelPresenter<SortLevel, SortMove, SortState>`; association `SessionView` (creates); association `SortLevel` (reads); association `HudFigure` (uses)
 
 #### `SortLevelMapper` — mapper
 
@@ -2882,7 +2902,7 @@ The audio as the screens see it: besides the switches that the preferences use c
 
 frameworks · `app` · `platform` · Facade (facade), Singleton (singleton) · Traces: FR-09, NFR-02
 
-Facade over the audio subsystem (the players of the effects and of the music, over an external package): the use cases see only IAudioOutput and the sounds of the game only IGameAudio. applyPreferences keeps the two switches and starts or stops the looping music (none while musicAsset is empty); appHidden stops it while the app is hidden and appShown plays it again; play does nothing while the effects are off. Singleton by injection (assignment §3.3 names AudioManager): one audio output for the whole app, created once by the composition root.
+Facade over the audio subsystem (the players of the effects and of the music, over an external package): the use cases see only IAudioOutput and the sounds of the game only IGameAudio. applyPreferences keeps the two switches and starts or stops the looping music (none while musicAsset is empty); appHidden stops it and silences the effects while the app is hidden, and appShown plays it again; play does nothing while the effects are off or the app is hidden. Singleton by injection (assignment §3.3 names AudioManager): one audio output for the whole app, created once by the composition root.
 
 - **Attributes:** `-effects: IEffectsPlayer`, `-music: IMusicPlayer`, `-musicAsset: String`, `-effectsOn: bool`, `-musicOn: bool`, `-inForeground: bool`
 - **Operations:** `+AudioManager(effects : IEffectsPlayer, music : IMusicPlayer, musicAsset : String)`, `+applyPreferences(preferences : Preferences) : void`, `+prepare(assets : Set<String>) : void`, `+play(asset : String) : void`, `+appHidden() : void`, `+appShown() : void`
@@ -2892,9 +2912,9 @@ Facade over the audio subsystem (the players of the effects and of the music, ov
 
 frameworks · `app` · `platform` · Facade (subsystem) · Traces: FR-09
 
-The effects that AudioManager plays: keep a set of sounds loaded, play one over the others. It hides the audio package so AudioManager is tested with a fake.
+The effects that AudioManager plays: keep a set of sounds loaded, play one over the others, silence what plays or waits to play. It hides the audio package so AudioManager is tested with a fake.
 
-- **Operations:** `+prepare(assets : Set<String>) : void`, `+play(asset : String) : void`
+- **Operations:** `+prepare(assets : Set<String>) : void`, `+play(asset : String) : void`, `+silence() : void`
 
 #### `IMusicPlayer` — interface
 
@@ -2910,8 +2930,8 @@ frameworks · `app` · `platform` · Adapter (adapter) · Traces: FR-09
 
 The effects over the audio package (audioplayers) in its low latency mode: one loaded player per sound, and up to three that take turns for a sound that comes back, so it does not cut itself. A sound that fails to load or to play is reported in the debug log, never stops the game or the next load, and is tried again the next time it plays.
 
-- **Attributes:** `-voices: Map<String, List<Future<AudioPlayer>>>`, `-turns: Map<String, int>`, `-wanted: Set<String>`, `-newPlayer: AudioPlayer Function()`
-- **Operations:** `+AudioplayersEffectsPlayer(newPlayer : AudioPlayer Function())`, `+prepare(assets : Set<String>) : void`, `+play(asset : String) : void`
+- **Attributes:** `-voices: Map<String, List<Future<AudioPlayer>>>`, `-turns: Map<String, int>`, `-wanted: Set<String>`, `-newPlayer: AudioPlayer Function()`, `-silences: int`, `-starting: Set<AudioPlayer>`, `-muted: Set<AudioPlayer>`
+- **Operations:** `+AudioplayersEffectsPlayer(newPlayer : AudioPlayer Function())`, `+prepare(assets : Set<String>) : void`, `+play(asset : String) : void`, `+silence() : void`
 - **Relations:** realization `IEffectsPlayer`
 
 #### `AudioplayersMusicPlayer` — class

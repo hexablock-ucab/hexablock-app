@@ -190,7 +190,7 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
         howTo: widget.howTo[gameId],
         showHowToFirst: !widget.settings.current.hasSeenHowTo(gameId),
         onHowToShown: () => unawaited(widget.settings.markHowToSeen(gameId)),
-        onOpenSettings: () => unawaited(_openSettings()),
+        onOpenSettings: _openSettings,
         best: _bestScoreOf(gameId),
         framesRows: widget.rowGameIds.contains(gameId),
         syncLook: () => syncLookOf(

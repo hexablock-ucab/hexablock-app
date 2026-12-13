@@ -59,7 +59,7 @@ test('should_draw_every_constructor_without_create_or_return_type_when_generated
   const cycle = files.get('docs/diagrams/class-diagram-engine-cycle.puml');
   assert.match(cycle, /\+GameEngine\(rules : IGameRules<TCell, TMove, TState>, initial : TState\)\n/);
   const lines = files.get('docs/diagrams/class-diagram-hexa-lines.puml');
-  assert.match(lines, /\{static\} \+start\(board : Board<TileColor>, source : IPieceSource<LinesPiece>\) : LinesState\n/);
+  assert.match(lines, /\{static\} \+start\(board : Board<TileColor>, source : IPieceSource<LinesPiece>, catalog : List<LinesPiece>\) : LinesState\n/);
   for (const [file, text] of files) assert.doesNotMatch(text, /«create»|\{readOnly\}|\[0\.\.1\]/, file);
 });
 

@@ -42,7 +42,7 @@ package "hexablock_engine / variants/hexa_lines" {
     -cellsPlacedLastMove : int
     -linesClearedLastMove : int
     --
-    {static} +start(board : Board<TileColor>, source : IPieceSource<LinesPiece>) : LinesState
+    {static} +start(board : Board<TileColor>, source : IPieceSource<LinesPiece>, catalog : List<LinesPiece>) : LinesState
     +LinesState(board : Board<TileColor>, tray : Tray<LinesPiece>, score : int, streak : int, source : IPieceSource<LinesPiece>, cellsPlacedLastMove : int, linesClearedLastMove : int) {exception InvalidValueError}
     +board() : Board<TileColor>
     +offered() : Map<int, LinesPiece>
@@ -57,7 +57,7 @@ package "hexablock_engine / variants/hexa_lines" {
     +withPiecePlaced(slot : int, at : Coordinate) : LinesState
     +withLinesCleared(lines : List<List<Coordinate>>, cleared : Set<Coordinate>) : LinesState
     +withPointsAdded(points : int) : LinesState
-    +withTrayRefilled() : LinesState
+    +withTrayRefilled(catalog : List<LinesPiece>) : LinesState
   }
   class LinesPiece << (▲,#D4A300) >> #FFF4C2 {
     -color : TileColor
@@ -75,7 +75,7 @@ package "hexablock_engine / variants/hexa_lines" {
   }
   class HexaLinesRules << (▲,#D4A300) >> #FFF4C2 {
     --
-    +HexaLinesRules(scoring : IScoringPolicy<LinesState>, clearRule : LineClearRule<TileColor>)
+    +HexaLinesRules(scoring : IScoringPolicy<LinesState>, clearRule : LineClearRule<TileColor>, catalog : List<LinesPiece>)
     +boardOf(state : LinesState) : Board<TileColor>
     +validate(state : LinesState, move : LinesMove) : Validation
     +apply(state : LinesState, move : LinesMove) : LinesState
@@ -238,6 +238,7 @@ CatalogRecipe o--> "*" LinesPiece : catalog
 HexaLinesRules ..|> IGameRules : <TCell -> TileColor, TMove -> LinesMove, TState -> LinesState>
 HexaLinesRules --> "1" IScoringPolicy : scoring
 HexaLinesRules --> "1" LineClearRule : clearRule
+HexaLinesRules o--> "*" LinesPiece : catalog
 HexaLinesRules --> LinesCleared : creates >
 LinesScoringPolicy ..|> IScoringPolicy : <TState -> LinesState>
 LinesCleared --|> GameEvent

@@ -2,8 +2,8 @@ import 'package:hexablock_application/hexablock_application.dart';
 import 'package:hexablock_engine/hexablock_engine.dart';
 
 import '../../levels/level_mapper.dart';
+import '../level_presenter.dart';
 import 'fit_level_mapper.dart';
-import 'fit_presenter.dart';
 import 'fit_state_mapper.dart';
 
 /// Hexa Fit variant module in layer 3 (C-20, NFR-01, FR-16, FR-40, FIT-3,
@@ -13,7 +13,7 @@ class HexaFitModule implements IVariantModule {
   HexaFitModule(
     FitLevelMapper levelMapper,
     IClock clock,
-    FitPresenter presenter, {
+    ILevelPresenter<FitLevel, FitMove, FitState> presenter, {
     this._levels = const LevelMapper(),
   }) : _levelMapper = levelMapper,
        _clock = clock,
@@ -21,7 +21,7 @@ class HexaFitModule implements IVariantModule {
 
   final FitLevelMapper _levelMapper;
   final IClock _clock;
-  final FitPresenter _presenter;
+  final ILevelPresenter<FitLevel, FitMove, FitState> _presenter;
   final LevelMapper _levels;
 
   @override

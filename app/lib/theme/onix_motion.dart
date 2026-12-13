@@ -170,6 +170,10 @@ abstract final class OnixMotion {
   /// Stage shake duration on combos (140 ms).
   static const Duration shake = Duration(milliseconds: 140);
 
+  /// How late a sound may start (300 ms): later it would not go with what
+  /// the player sees.
+  static const Duration soundDelay = Duration(milliseconds: 300);
+
   /// Stage shake amplitude in px.
   static const double shakeAmp = 3;
 

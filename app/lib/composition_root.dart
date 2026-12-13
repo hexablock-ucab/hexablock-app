@@ -368,10 +368,12 @@ class CompositionRoot {
     final player = CurrentPlayer(sessions, _clock);
     final sessionManager = SessionManager(const []);
 
+    final results = BestResults(progress);
     final startGame = StartGameUseCase(
       registry,
       levels,
       progress,
+      results,
       savedGames,
       _clock,
       player,
@@ -432,7 +434,7 @@ class CompositionRoot {
       leaveGame: LeaveGameUseCase(sessionManager, savedGames),
       applyMove: ApplyMoveUseCase(
         sessionManager,
-        progress,
+        results,
         savedGames,
         levels,
         player,

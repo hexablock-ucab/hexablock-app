@@ -142,6 +142,7 @@ package "app / platform" {
     --
     +prepare(assets : Set<String>) : void
     +play(asset : String) : void
+    +silence() : void
   }
   interface IMusicPlayer << (◆,#5F6B7A) interface >> #E6E9ED {
     --
@@ -153,10 +154,14 @@ package "app / platform" {
     -turns : Map<String, int>
     -wanted : Set<String>
     -newPlayer : AudioPlayer Function()
+    -silences : int
+    -starting : Set<AudioPlayer>
+    -muted : Set<AudioPlayer>
     --
     +AudioplayersEffectsPlayer(newPlayer : AudioPlayer Function())
     +prepare(assets : Set<String>) : void
     +play(asset : String) : void
+    +silence() : void
   }
   class AudioplayersMusicPlayer << (◆,#5F6B7A) >> #E6E9ED {
     -player : AudioPlayer

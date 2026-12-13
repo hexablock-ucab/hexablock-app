@@ -89,7 +89,9 @@ class CascadeTransferRule {
         final (int, int) key;
         if (touches) {
           final rest = at == recent ? other : at;
-          key = (order[rest]!, 0);
+          // The smallest blocks first: they gather on the changed stack
+          // before it moves on.
+          key = (board.cellAt(rest).topBlock.size, order[rest]!);
         } else {
           key = (order[at]!, order[other]!);
         }
