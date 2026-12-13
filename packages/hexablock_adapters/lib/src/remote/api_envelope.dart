@@ -8,8 +8,11 @@ import 'http_client.dart';
 /// start so background sync survives cold starts cleanly (ADR-0009 §1).
 const Duration apiRequestTimeout = Duration(seconds: 60);
 
-/// Default local development base URL from `hexablock-api/docs/openapi.yaml`.
-const String defaultApiBaseUrl = 'http://localhost:3000/api/v1';
+/// The deployed API, so that a build made without any option can sign in, sync
+/// and rank (C-28). A local server is chosen with
+/// `--dart-define=API_BASE_URL=http://localhost:3000/api/v1`.
+const String defaultApiBaseUrl =
+    'https://hexablock-api-200z.onrender.com/api/v1';
 
 /// Joins [baseUrl] with [endpointPath] (leading slash) and optional
 /// [queryParameters], handling trailing slashes cleanly.

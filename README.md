@@ -454,7 +454,7 @@ The game is fully playable as a guest and without a network connection ([FR-11](
 
 [ADR-0009](docs/adr/0009-offline-sync.md) decides the policy.
 
-**Base URL configuration:** set the backend URL at build/run time with `--dart-define=API_BASE_URL=https://<host>/api/v1` (defaults to `http://localhost:3000/api/v1` for local development). Every remote gateway uses a 60-second request timeout so background sync survives free-tier cold starts without blocking play.
+**Base URL configuration:** the app talks to the deployed API, `https://hexablock-api-200z.onrender.com/api/v1`, with no option needed. To develop against a local `hexablock-api`, run or build with `--dart-define=API_BASE_URL=http://localhost:3000/api/v1`. Every remote gateway uses a 60-second request timeout so background sync survives free-tier cold starts without blocking play.
 
 **When synchronization runs (`SyncWithServerUseCase` & `SyncController`):**
 
