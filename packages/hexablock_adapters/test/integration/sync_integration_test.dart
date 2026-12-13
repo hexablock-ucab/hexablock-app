@@ -7,6 +7,7 @@ import 'package:hexablock_engine/hexablock_engine.dart';
 import 'package:test/test.dart';
 
 import '../support/disk_asset_reader.dart';
+import '../support/seed_progress.dart';
 
 /// Integration tests verifying offline-first sync end-to-end with real Drift
 /// repositories over `NativeDatabase.memory()`, real variant modules, real HTTP
@@ -83,11 +84,7 @@ void main() {
           ),
         );
 
-      progress = DriftProgressRepository(
-        db,
-        const ProgressRowMapper(),
-        variants: variants,
-      );
+      progress = DriftProgressRepository(db, const ProgressRowMapper());
       levels = DriftLevelRepository(const DiskAssetReader(), db, levelMapper);
       secureStorage = _InMemorySecureStorage();
       sessions = SecureSessionStore(secureStorage);

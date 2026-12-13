@@ -247,6 +247,17 @@ class AppTestApi {
     old ? findsOneWidget : findsNothing,
   );
 
+  /// The ranking offers to sign in, or not.
+  void thenTheRankingInvitesToSignIn({required bool invited}) => expect(
+    find.byKey(ScreenKeys.leaderboardSignInNote),
+    invited ? findsOneWidget : findsNothing,
+  );
+
+  Future<void> whenThePlayerAnswersTheInvitation() async {
+    await _tester.tap(find.byKey(ScreenKeys.leaderboardSignInButton));
+    await _tester.pumpAndSettle();
+  }
+
   bool _rankingDown = false;
 
   /// The server answers again and the device notices its connection.
@@ -2183,6 +2194,21 @@ class AppTestApi {
         findsOneWidget,
       );
     }
+  }
+
+  /// Scrolls the ranking until the row of [rank] is on screen.
+  Future<void> whenThePlayerScrollsToRank(int rank) async {
+    await _tester.scrollUntilVisible(
+      find.byKey(ScreenKeys.leaderboardRow(rank)),
+      80,
+      scrollable: find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await _tester.pumpAndSettle();
   }
 
   /// The first row of the table is the one of [rank].

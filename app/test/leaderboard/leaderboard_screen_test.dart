@@ -12,9 +12,10 @@ void main() {
     await app.whenThePlayerStartsTheApp();
 
     await app.whenThePlayerOpensTheLeaderboard();
+    app.thenThePodiumShows(['player1', 'player2', 'player3']);
+    await app.whenThePlayerScrollsToRank(4);
 
     app
-      ..thenThePodiumShows(['player1', 'player2', 'player3'])
       ..thenTheTableStartsAt(4)
       ..thenNothingOverflows();
   });

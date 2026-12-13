@@ -178,7 +178,10 @@ class AudioplayersEffectsPlayer implements IEffectsPlayer {
   }
 
   Future<AudioPlayer> _load(String asset) async {
-    final player = _newPlayer();
+    // Nobody reads where an effect is. Followed, a sound of the low latency
+    // mode is asked for its position at every frame for ever, as it never says
+    // it ended, and the calls pile up until new sounds start late.
+    final player = _newPlayer()..positionUpdater = null;
     try {
       await player.setPlayerMode(PlayerMode.lowLatency);
       await player.setReleaseMode(ReleaseMode.stop);

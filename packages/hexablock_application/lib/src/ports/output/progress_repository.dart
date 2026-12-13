@@ -17,8 +17,14 @@ abstract interface class IProgressRepository {
   /// Every stored record for [owner] in [gameId].
   Future<List<ProgressRecord>> allOf(ProgressOwner owner, String gameId);
 
-  /// Stores [record] for [owner] and marks [record.gameId] pending sync.
-  Future<void> save(ProgressOwner owner, ProgressRecord record);
+  /// Stores [record] for [owner] when there is none or [replaces] accepts it
+  /// over the stored one, and marks its game pending sync; answers whether it
+  /// was stored. Reading, asking and writing are one transaction.
+  Future<bool> saveWhen(
+    ProgressOwner owner,
+    ProgressRecord record,
+    bool Function(ProgressRecord stored) replaces,
+  );
 
   /// Replaces every stored record of [owner] in [gameId] with [records].
   Future<void> replaceAll(

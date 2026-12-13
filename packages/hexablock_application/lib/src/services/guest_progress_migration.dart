@@ -23,22 +23,11 @@ class GuestProgressMigration {
         continue;
       }
       for (final record in guestRecords) {
-        final hasAccountBest = await _progress.hasBest(
+        await _progress.saveWhen(
           account,
-          module.gameId,
-          record.levelId,
+          record,
+          (stored) => module.isBetter(record.best, stored.best),
         );
-        if (!hasAccountBest ||
-            module.isBetter(
-              record.best,
-              (await _progress.bestOf(
-                account,
-                module.gameId,
-                record.levelId,
-              )).best,
-            )) {
-          await _progress.save(account, record);
-        }
       }
       await _progress.discardAll(guest, module.gameId);
     }

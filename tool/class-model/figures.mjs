@@ -335,7 +335,9 @@ export function layersFigure(classes, { title = 'HexaBlock Suite — Clean Archi
     const h = heightOf(lines) + 14;
     add({ type: 'box', id, x: cx + x - w / 2, y: cy + y, w, h, rx: 5, fill: st.fill, stroke: st.stroke, strokeWidth: 1.6, lines });
   };
-  const realizers = (scope, ports) => ports.flatMap((p) => classes.filter((c) => c.scope === scope && (c.relations || []).some((r) => r.type === 'realization' && r.target === p)).map((c) => c.name));
+  // A class realizes a port directly or through an interface that specializes it.
+  const specialized = (port) => [port, ...classes.filter((c) => c.kind === 'interface' && (c.relations || []).some((r) => r.type === 'generalization' && r.target === port)).map((c) => c.name)];
+  const realizers = (scope, ports) => ports.flatMap((p) => classes.filter((c) => c.scope === scope && (c.relations || []).some((r) => r.type === 'realization' && specialized(p).includes(r.target))).map((c) => c.name));
   variants.forEach((v, i) => {
     const at = i - (variants.length - 1) / 2;
     const state = classes.filter((c) => c.scope === v && c.layer === 'domain' && c.name.endsWith('State')).map((c) => c.name);

@@ -34,6 +34,8 @@ The findings of the audit of 2026-12-13 about the app are fixed without changing
 - [x] **T8** The rate limit of sign-in and registration (429) shows its own message in both languages.
 - [x] **T9** The ranking keeps the last page loaded, in memory and per account, and shows it with its time without connection.
 - [x] **T10** B4: the streak and the level number reach the screen as view data; the drag rules are in `DragControl`; each motion is an `EffectAnimator` registered in the composition root. No change of behaviour.
+- [x] **T11** Second audit: the layers diagram names the Fit and Sort presenters; keeping the better result is decided by the services, inside the transaction of the repository.
+- [x] **T12** Play test: a guest is invited to the account under the ranking; the sign-in error suggests creating one; effects are no longer asked for their position at every frame.
 
 ## Verification
 

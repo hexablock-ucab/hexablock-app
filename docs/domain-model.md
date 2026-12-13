@@ -2064,9 +2064,9 @@ Output port: whether the device has network now, and a callback each time the co
 
 application · `hexablock_application` · `ports/output` · Traces: FR-08, FR-12, FR-15, NFR-02
 
-Local store of the best result per owner, game and level (ADR-0009 §1): the owner is the account or the guest, so accounts sharing a device never mix. save marks the game pending sync for that owner; clearPending removes the mark; replaceAll stores the reconciled progress of a game; discardAll empties the guest's results of a game once they moved to an account. bestOf answers only where hasBest.
+Local store of the best result per owner, game and level (ADR-0009 §1): the owner is the account or the guest, so accounts sharing a device never mix. saveWhen marks the game pending sync for that owner; clearPending removes the mark; replaceAll stores the reconciled progress of a game; discardAll empties the guest's results of a game once they moved to an account. bestOf answers only where hasBest.
 
-- **Operations:** `+hasBest(owner : ProgressOwner, gameId : String, levelId : String) : Future<bool>`, `+bestOf(owner : ProgressOwner, gameId : String, levelId : String) : Future<ProgressRecord>`, `+allOf(owner : ProgressOwner, gameId : String) : Future<List<ProgressRecord>>`, `+save(owner : ProgressOwner, record : ProgressRecord) : Future<void>`, `+replaceAll(owner : ProgressOwner, gameId : String, records : List<ProgressRecord>) : Future<void>`, `+discardAll(owner : ProgressOwner, gameId : String) : Future<void>`, `+pendingGames(owner : ProgressOwner) : Future<List<String>>`, `+clearPending(owner : ProgressOwner, gameId : String) : Future<void>`
+- **Operations:** `+hasBest(owner : ProgressOwner, gameId : String, levelId : String) : Future<bool>`, `+bestOf(owner : ProgressOwner, gameId : String, levelId : String) : Future<ProgressRecord>`, `+allOf(owner : ProgressOwner, gameId : String) : Future<List<ProgressRecord>>`, `+saveWhen(owner : ProgressOwner, record : ProgressRecord, replaces : bool Function(ProgressRecord)) : Future<bool>`, `+replaceAll(owner : ProgressOwner, gameId : String, records : List<ProgressRecord>) : Future<void>`, `+discardAll(owner : ProgressOwner, gameId : String) : Future<void>`, `+pendingGames(owner : ProgressOwner) : Future<List<String>>`, `+clearPending(owner : ProgressOwner, gameId : String) : Future<void>`
 
 #### `ILevelRepository` — interface (output port)
 
@@ -2533,11 +2533,11 @@ Typed reading of one decoded JSON object of a level or catalog file. Each query 
 
 adapters · `hexablock_adapters` · `persistence` · Adapter (adapter) · Traces: FR-08, NFR-02, ADR-0007
 
-Progress per owner, game and level, and the pending-sync marks, in the drift database (SQLite, ADR-0007, ADR-0009 §1). Adapter of AppDatabase to IProgressRepository. save never worsens a stored best: it asks the variant's module in the registry, whose order is the engine's progress model (RANK-1).
+Progress per owner, game and level, and the pending-sync marks, in the drift database (SQLite, ADR-0007, ADR-0009 §1). Adapter of AppDatabase to IProgressRepository. saveWhen reads, asks its caller whether the new result replaces the stored one and writes, in one transaction.
 
-- **Attributes:** `-database: AppDatabase`, `-mapper: ProgressRowMapper`, `-variants: VariantRegistry`
-- **Operations:** `+DriftProgressRepository(database : AppDatabase, mapper : ProgressRowMapper, variants : VariantRegistry)`, `+hasBest(owner : ProgressOwner, gameId : String, levelId : String) : Future<bool>`, `+bestOf(owner : ProgressOwner, gameId : String, levelId : String) : Future<ProgressRecord>`, `+allOf(owner : ProgressOwner, gameId : String) : Future<List<ProgressRecord>>`, `+save(owner : ProgressOwner, record : ProgressRecord) : Future<void>`, `+replaceAll(owner : ProgressOwner, gameId : String, records : List<ProgressRecord>) : Future<void>`, `+discardAll(owner : ProgressOwner, gameId : String) : Future<void>`, `+pendingGames(owner : ProgressOwner) : Future<List<String>>`, `+clearPending(owner : ProgressOwner, gameId : String) : Future<void>`
-- **Relations:** realization `IProgressRepository`; association `ProgressRowMapper` [1] mapper; association `AppDatabase` [1] database; association `VariantRegistry` [1] variants
+- **Attributes:** `-database: AppDatabase`, `-mapper: ProgressRowMapper`
+- **Operations:** `+DriftProgressRepository(database : AppDatabase, mapper : ProgressRowMapper)`, `+hasBest(owner : ProgressOwner, gameId : String, levelId : String) : Future<bool>`, `+bestOf(owner : ProgressOwner, gameId : String, levelId : String) : Future<ProgressRecord>`, `+allOf(owner : ProgressOwner, gameId : String) : Future<List<ProgressRecord>>`, `+saveWhen(owner : ProgressOwner, record : ProgressRecord, replaces : bool Function(ProgressRecord)) : Future<bool>`, `+replaceAll(owner : ProgressOwner, gameId : String, records : List<ProgressRecord>) : Future<void>`, `+discardAll(owner : ProgressOwner, gameId : String) : Future<void>`, `+pendingGames(owner : ProgressOwner) : Future<List<String>>`, `+clearPending(owner : ProgressOwner, gameId : String) : Future<void>`
+- **Relations:** realization `IProgressRepository`; association `ProgressRowMapper` [1] mapper; association `AppDatabase` [1] database
 
 #### `DriftSavedGameRepository` — class
 
@@ -3305,8 +3305,8 @@ frameworks · `app` · `leaderboard` · Observer (concrete observer) · Traces: 
 
 A leaderboard table, observer of LeaderboardViewModel. A screen, not a low-level widget (C-11): it is the observer that closes the Observer of its view model, and C-25 tests the navigation between screens.
 
-- **Attributes:** `-viewModel: LeaderboardViewModel`, `-miniatures: Map<String, IGameMiniature>`, `-levelTiles: Map<String, ILevelTileLook>`, `-games: List<GameSummary>`, `-initialGameId: String`, `-timedGameIds: Set<String>`
-- **Operations:** `+LeaderboardScreen(viewModel : LeaderboardViewModel, games : List<GameSummary>, miniatures : Map<String, IGameMiniature>, levelTiles : Map<String, ILevelTileLook>, timedGameIds : Set<String>, initialGameId : String)`, `+build(context : BuildContext) : Widget`
+- **Attributes:** `-viewModel: LeaderboardViewModel`, `-miniatures: Map<String, IGameMiniature>`, `-levelTiles: Map<String, ILevelTileLook>`, `-games: List<GameSummary>`, `-initialGameId: String`, `-timedGameIds: Set<String>`, `-isSignedIn: bool Function()`, `-onOpenAccount: Future<void> Function()`
+- **Operations:** `+LeaderboardScreen(viewModel : LeaderboardViewModel, games : List<GameSummary>, miniatures : Map<String, IGameMiniature>, levelTiles : Map<String, ILevelTileLook>, timedGameIds : Set<String>, initialGameId : String, isSignedIn : bool Function(), onOpenAccount : Future<void> Function())`, `+build(context : BuildContext) : Widget`
 - **Relations:** association `LeaderboardViewModel` [1] viewModel; association `IGameMiniature` [*] miniatures; association `ILevelTileLook` [*] levelTiles
 
 #### `IGameMiniature` — interface

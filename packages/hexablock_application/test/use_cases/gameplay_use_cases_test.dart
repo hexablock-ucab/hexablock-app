@@ -3,6 +3,7 @@ import 'package:hexablock_engine/hexablock_engine.dart';
 import 'package:test/test.dart';
 
 import '../support/apply_move_test_api.dart';
+import '../support/in_memory_ports.dart';
 import '../support/progress_mother.dart';
 
 void main() {

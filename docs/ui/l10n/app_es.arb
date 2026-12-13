@@ -632,7 +632,7 @@
   "@accountEmailTaken": {
     "description": "Error under the email field."
   },
-  "accountWrongCredentials": "El correo o la contraseña no coinciden.",
+  "accountWrongCredentials": "El correo o la contraseña no coinciden. Si aún no tienes cuenta, créala.",
   "@accountWrongCredentials": {
     "description": "Error after a failed sign-in."
   },
@@ -684,6 +684,10 @@
   "accountSyncNow": "Sincronizar ahora",
   "@accountSyncNow": {
     "description": "Button that triggers an on-demand sync."
+  },
+  "leaderboardSignInPrompt": "Inicia sesión o crea una cuenta para aparecer en el ranking",
+  "@leaderboardSignInPrompt": {
+    "description": "Invitation over a ranking while the player has no account."
   },
   "leaderboardStale": "Sin conexión, datos de {time}",
   "@leaderboardStale": {
