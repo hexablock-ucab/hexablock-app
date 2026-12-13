@@ -1,11 +1,11 @@
 import 'package:hexablock_engine/hexablock_engine.dart';
 
 import '../ports/input/continue_game_use_case.dart';
-import '../ports/input/start_game_use_case.dart';
 import '../ports/output/level_repository.dart';
 import '../ports/output/saved_game_repository.dart';
 import '../ports/output/session_listener.dart';
 import '../services/current_player.dart';
+import '../services/game_starter.dart';
 import '../services/level_catalogs.dart';
 import '../services/session_manager.dart';
 import '../session/progress_owner.dart';
@@ -30,14 +30,14 @@ class ContinueGameUseCase implements IContinueGameUseCase {
     VariantRegistry registry,
     CurrentPlayer player,
     SessionManager sessions,
-    IStartGameUseCase startGame,
+    GameStarter starter,
   ) : _savedGames = savedGames,
       _levels = levels,
       _catalogs = catalogs,
       _registry = registry,
       _player = player,
       _sessions = sessions,
-      _startGame = startGame;
+      _starter = starter;
 
   final ISavedGameRepository _savedGames;
   final ILevelRepository _levels;
@@ -45,7 +45,7 @@ class ContinueGameUseCase implements IContinueGameUseCase {
   final VariantRegistry _registry;
   final CurrentPlayer _player;
   final SessionManager _sessions;
-  final IStartGameUseCase _startGame;
+  final GameStarter _starter;
 
   @override
   Future<StartResult> execute(String gameId, ISessionListener output) async {
@@ -58,7 +58,7 @@ class ContinueGameUseCase implements IContinueGameUseCase {
         final catalog = await _catalogs.of(gameId);
         if (!catalog.contains(saved.levelId)) {
           await _savedGames.discard(owner, gameId);
-          return _startGame.execute(
+          return _starter.start(
             gameId,
             await _levelToStart(owner, gameId, true),
             output,
@@ -75,7 +75,7 @@ class ContinueGameUseCase implements IContinueGameUseCase {
         // A save its codec refuses, such as one written before its format
         // changed, starts its level again instead of failing (FR-16).
         await _savedGames.discard(owner, gameId);
-        return _startGame.execute(
+        return _starter.start(
           gameId,
           module.hasLevels ? saved.levelId : '',
           output,
@@ -88,7 +88,7 @@ class ContinueGameUseCase implements IContinueGameUseCase {
       ));
       return StartResult.started(session.gameId, session.levelId, view);
     }
-    return _startGame.execute(
+    return _starter.start(
       gameId,
       await _levelToStart(owner, gameId, module.hasLevels),
       output,

@@ -57,14 +57,14 @@ void main() {
     late InMemorySessionStore sessions;
     late CurrentPlayer player;
     late FakeAccountGateway gateway;
-    late RecordingSyncUseCase sync;
+    late RecordingServerSync sync;
 
     setUp(() {
       clock = FakeClock(DateTime.utc(2026, 12, 8, 12));
       sessions = InMemorySessionStore();
       player = CurrentPlayer(sessions, clock);
       gateway = FakeAccountGateway();
-      sync = RecordingSyncUseCase();
+      sync = RecordingServerSync();
     });
 
     test(

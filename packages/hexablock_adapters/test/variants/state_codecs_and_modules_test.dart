@@ -372,7 +372,7 @@ void main() {
         );
         final sessions = SessionManager();
         final results = BestResults(progress);
-        final startGame = StartGameUseCase(
+        final starter = GameStarter(
           registry,
           levels,
           LevelCatalogs(levels),
@@ -383,6 +383,7 @@ void main() {
           player,
           sessions,
         );
+        final startGame = StartGameUseCase(starter);
         final continueGame = ContinueGameUseCase(
           savedGames,
           levels,
@@ -390,7 +391,7 @@ void main() {
           registry,
           player,
           sessions,
-          startGame,
+          starter,
         );
         final leaveGame = LeaveGameUseCase(
           sessions,

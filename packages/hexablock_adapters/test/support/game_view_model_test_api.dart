@@ -53,7 +53,7 @@ class GameViewModelTestApi {
     );
     final sessions = SessionManager();
     final results = BestResults(progress);
-    final startGame = StartGameUseCase(
+    final starter = GameStarter(
       registry,
       levels,
       LevelCatalogs(levels),
@@ -64,6 +64,7 @@ class GameViewModelTestApi {
       player,
       sessions,
     );
+    final startGame = StartGameUseCase(starter);
     _game = GameViewModel(
       startGame,
       ContinueGameUseCase(
@@ -73,10 +74,10 @@ class GameViewModelTestApi {
         registry,
         player,
         sessions,
-        startGame,
+        starter,
       ),
-      RetryGameUseCase(sessions, startGame),
-      PlayNextLevelUseCase(sessions, LevelCatalogs(levels), startGame),
+      RetryGameUseCase(sessions, starter),
+      PlayNextLevelUseCase(sessions, LevelCatalogs(levels), starter),
       LeaveGameUseCase(sessions, savedGames, GameKeeper(sessions, savedGames)),
       ApplyMoveUseCase(
         sessions,

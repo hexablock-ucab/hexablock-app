@@ -1703,9 +1703,9 @@ application · `hexablock_application` · `use_cases` · Traces: FR-03, C-20, C-
 
 Answers a locked level as a StartResult with isLocked and starts nothing (LEVEL-1, MD-13; a locked level is not an invalid value, decision of 2026-12-02); takes a fresh seed from the clock (32 bits, NFR-05); reads the document of the level version that won (LevelCatalog.mergedWith); asks the variant's module for a session (IVariantModule.startSession) and hands it to SessionManager with the caller's output boundary. Otherwise it answers the first view in its StartResult, never the session, so every move goes through IApplyMoveUseCase. An endless game has an empty levelId. The saved game it replaces is over: before discarding it, its result goes to BestResults as if the player had lost it (RANK-4); a level in progress earns none.
 
-- **Attributes:** `-registry: VariantRegistry`, `-levels: ILevelRepository`, `-progress: IProgressRepository`, `-savedGames: ISavedGameRepository`, `-clock: IClock`, `-player: CurrentPlayer`, `-sessions: SessionManager`, `-results: BestResults`, `-catalogs: LevelCatalogs`
-- **Operations:** `+StartGameUseCase(registry : VariantRegistry, levels : ILevelRepository, catalogs : LevelCatalogs, progress : IProgressRepository, results : BestResults, savedGames : ISavedGameRepository, clock : IClock, player : CurrentPlayer, sessions : SessionManager)`, `+execute(gameId : String, levelId : String, output : ISessionListener) : Future<StartResult>`
-- **Relations:** realization `IStartGameUseCase`; association `VariantRegistry` [1] registry; association `ILevelRepository` [1] levels; association `IProgressRepository` [1] progress; association `ISavedGameRepository` [1] savedGames; association `IClock` [1] clock; association `CurrentPlayer` [1] player; association `SessionManager` [1] sessions; association `LevelCatalog` (uses); association `BestResults` [1] results; association `StartResult` (creates); association `LevelCatalogs` [1] catalogs
+- **Attributes:** `-starter: GameStarter`
+- **Operations:** `+StartGameUseCase(starter : GameStarter)`, `+execute(gameId : String, levelId : String, output : ISessionListener) : Future<StartResult>`
+- **Relations:** realization `IStartGameUseCase`; association `GameStarter` [1] starter
 
 #### `ContinueGameUseCase` — use case
 
@@ -1713,9 +1713,9 @@ application · `hexablock_application` · `use_cases` · Traces: FR-16, FR-19, C
 
 Continues the game it is given (gameId) for the current player (CurrentPlayer.owner(), ADR-0009 §6): resumes that game's saved game when its variant saves games and one is stored (IVariantModule.savesGames(), ISavedGameRepository.hasSaved, IVariantModule.resumeSession, FR-16) and remembers it as the last game played; otherwise starts again, through IStartGameUseCase, the last level played when that game is the last one played (ISavedGameRepository.lastPlayed()), a new game when it is endless, or its first level (LevelCatalog.inOrder(), always unlocked by LEVEL-1) when another game was played last. Its answer is a StartResult that names the game and the level that actually started, locked only when the last level is no longer unlocked for the current player. A save whose level left the catalog, or that its codec refuses (InvalidValueError), is discarded and its level starts again.
 
-- **Attributes:** `-savedGames: ISavedGameRepository`, `-levels: ILevelRepository`, `-registry: VariantRegistry`, `-player: CurrentPlayer`, `-sessions: SessionManager`, `-startGame: IStartGameUseCase`, `-catalogs: LevelCatalogs`
-- **Operations:** `+ContinueGameUseCase(savedGames : ISavedGameRepository, levels : ILevelRepository, catalogs : LevelCatalogs, registry : VariantRegistry, player : CurrentPlayer, sessions : SessionManager, startGame : IStartGameUseCase)`, `+execute(gameId : String, output : ISessionListener) : Future<StartResult>`
-- **Relations:** realization `IContinueGameUseCase`; association `ISavedGameRepository` [1] savedGames; association `ILevelRepository` [1] levels; association `VariantRegistry` [1] registry; association `CurrentPlayer` [1] player; association `SessionManager` [1] sessions; association `IStartGameUseCase` [1] startGame; association `StartResult` (creates); association `LevelCatalogs` [1] catalogs
+- **Attributes:** `-savedGames: ISavedGameRepository`, `-levels: ILevelRepository`, `-registry: VariantRegistry`, `-player: CurrentPlayer`, `-sessions: SessionManager`, `-catalogs: LevelCatalogs`, `-starter: GameStarter`
+- **Operations:** `+ContinueGameUseCase(savedGames : ISavedGameRepository, levels : ILevelRepository, catalogs : LevelCatalogs, registry : VariantRegistry, player : CurrentPlayer, sessions : SessionManager, starter : GameStarter)`, `+execute(gameId : String, output : ISessionListener) : Future<StartResult>`
+- **Relations:** realization `IContinueGameUseCase`; association `ISavedGameRepository` [1] savedGames; association `ILevelRepository` [1] levels; association `VariantRegistry` [1] registry; association `CurrentPlayer` [1] player; association `SessionManager` [1] sessions; association `StartResult` (creates); association `LevelCatalogs` [1] catalogs; association `GameStarter` [1] starter
 
 #### `RetryGameUseCase` — use case
 
@@ -1723,9 +1723,9 @@ application · `hexablock_application` · `use_cases` · Traces: FR-06, FR-07, C
 
 Starts the game and level of the active session again with a new seed, through IStartGameUseCase. Its answer is the StartResult of that start.
 
-- **Attributes:** `-sessions: SessionManager`, `-startGame: IStartGameUseCase`
-- **Operations:** `+RetryGameUseCase(sessions : SessionManager, startGame : IStartGameUseCase)`, `+execute(output : ISessionListener) : Future<StartResult>`
-- **Relations:** realization `IRetryGameUseCase`; association `SessionManager` [1] sessions; association `IStartGameUseCase` [1] startGame
+- **Attributes:** `-sessions: SessionManager`, `-starter: GameStarter`
+- **Operations:** `+RetryGameUseCase(sessions : SessionManager, starter : GameStarter)`, `+execute(output : ISessionListener) : Future<StartResult>`
+- **Relations:** realization `IRetryGameUseCase`; association `SessionManager` [1] sessions; association `GameStarter` [1] starter
 
 #### `PlayNextLevelUseCase` — use case
 
@@ -1733,9 +1733,9 @@ application · `hexablock_application` · `use_cases` · Traces: FR-06, LEVEL-1,
 
 Finds the level after the active one in the merged catalog (LevelCatalog.hasNextAfter, nextAfter) and starts it through IStartGameUseCase, which answers it as locked (StartResult.isLocked()) while it is. Offered only when MoveResult.hasNextLevel().
 
-- **Attributes:** `-sessions: SessionManager`, `-startGame: IStartGameUseCase`, `-catalogs: LevelCatalogs`
-- **Operations:** `+PlayNextLevelUseCase(sessions : SessionManager, catalogs : LevelCatalogs, startGame : IStartGameUseCase)`, `+execute(output : ISessionListener) : Future<StartResult>`
-- **Relations:** realization `IPlayNextLevelUseCase`; association `SessionManager` [1] sessions; association `IStartGameUseCase` [1] startGame; association `LevelCatalog` (uses); association `LevelCatalogs` [1] catalogs
+- **Attributes:** `-sessions: SessionManager`, `-catalogs: LevelCatalogs`, `-starter: GameStarter`
+- **Operations:** `+PlayNextLevelUseCase(sessions : SessionManager, catalogs : LevelCatalogs, starter : GameStarter)`, `+execute(output : ISessionListener) : Future<StartResult>`
+- **Relations:** realization `IPlayNextLevelUseCase`; association `SessionManager` [1] sessions; association `LevelCatalog` (uses); association `LevelCatalogs` [1] catalogs; association `GameStarter` [1] starter
 
 #### `LeaveGameUseCase` — use case
 
@@ -1823,9 +1823,9 @@ application · `hexablock_application` · `use_cases` · Traces: FR-12, FR-14, F
 
 The sync rules of ADR-0009. Without network it changes nothing and answers offline (FR-15). Levels: the definitions changed since the stored cursor, each one kept only when its variant accepts it (IVariantModule.checkLevel: the level builder runs every check; a bad level is dropped alone), then the cursor the server returned. Progress, only with a valid session: first the guest's results move to the account (the better of the two by IVariantModule.isBetter, RANK-1); then, for each game pending sync, the local results go up, and each result the server answers is reconciled with the local one by the same isBetter, so a better record reached while the request was in flight is kept; the game stays pending while the device holds a better result. A refused token (SyncAnswer.authorized false, 401) forgets the session and keeps every local result (ADR-0009 §5). Answers synced, pending or offline, for the indicator.
 
-- **Attributes:** `-levels: LevelDownloader`, `-migration: GuestProgressMigration`, `-games: GameProgressSync`, `-progress: IProgressRepository`, `-registry: VariantRegistry`, `-player: CurrentPlayer`, `-connectivity: IConnectivity`, `-listener: ISyncListener`
-- **Operations:** `+SyncWithServerUseCase(levels : LevelDownloader, migration : GuestProgressMigration, games : GameProgressSync, progress : IProgressRepository, registry : VariantRegistry, player : CurrentPlayer, connectivity : IConnectivity, listener : ISyncListener)`, `+execute(includeAllGames : bool) : Future<SyncStatus>`
-- **Relations:** realization `ISyncWithServerUseCase`; association `IProgressRepository` [1] progress; association `VariantRegistry` [1] registry; association `CurrentPlayer` [1] player; association `IConnectivity` [1] connectivity; association `ISyncListener` [1] listener; association `LevelDownloader` [1] levels; association `GuestProgressMigration` [1] migration; association `GameProgressSync` [1] games
+- **Attributes:** `-sync: ServerSync`
+- **Operations:** `+SyncWithServerUseCase(sync : ServerSync)`, `+execute(includeAllGames : bool) : Future<SyncStatus>`
+- **Relations:** realization `ISyncWithServerUseCase`; association `ServerSync` [1] sync
 
 #### `GetLeaderboardUseCase` — use case
 
@@ -1844,9 +1844,9 @@ application · `hexablock_application` · `use_cases` · Traces: FR-11, FR-12, F
 
 Registers through the API, keeps the session (CurrentPlayer.keep) and syncs at once, so the progress played as a guest reaches the new account (FR-12, ADR-0009 §5). Answers the account as the screen shows it; the token never leaves layer 2.
 
-- **Attributes:** `-gateway: IAccountGateway`, `-player: CurrentPlayer`, `-sync: ISyncWithServerUseCase`
-- **Operations:** `+RegisterUseCase(gateway : IAccountGateway, player : CurrentPlayer, sync : ISyncWithServerUseCase)`, `+execute(credentials : Credentials) : Future<AccountView>`
-- **Relations:** realization `IRegisterUseCase`; association `IAccountGateway` [1] gateway; association `CurrentPlayer` [1] player; association `ISyncWithServerUseCase` [1] sync; association `AccountView` (creates)
+- **Attributes:** `-gateway: IAccountGateway`, `-player: CurrentPlayer`, `-sync: ServerSync`
+- **Operations:** `+RegisterUseCase(gateway : IAccountGateway, player : CurrentPlayer, sync : ServerSync)`, `+execute(credentials : Credentials) : Future<AccountView>`
+- **Relations:** realization `IRegisterUseCase`; association `IAccountGateway` [1] gateway; association `CurrentPlayer` [1] player; association `AccountView` (creates); association `ServerSync` [1] sync
 
 #### `SignInUseCase` — use case
 
@@ -1854,9 +1854,9 @@ application · `hexablock_application` · `use_cases` · Traces: FR-11, FR-12, F
 
 Signs in through the API, keeps the session and syncs at once, so the guest's progress merges with the account (ADR-0009 §5). Answers the account as the screen shows it.
 
-- **Attributes:** `-gateway: IAccountGateway`, `-player: CurrentPlayer`, `-sync: ISyncWithServerUseCase`
-- **Operations:** `+SignInUseCase(gateway : IAccountGateway, player : CurrentPlayer, sync : ISyncWithServerUseCase)`, `+execute(credentials : Credentials) : Future<AccountView>`
-- **Relations:** realization `ISignInUseCase`; association `IAccountGateway` [1] gateway; association `CurrentPlayer` [1] player; association `ISyncWithServerUseCase` [1] sync; association `AccountView` (creates)
+- **Attributes:** `-gateway: IAccountGateway`, `-player: CurrentPlayer`, `-sync: ServerSync`
+- **Operations:** `+SignInUseCase(gateway : IAccountGateway, player : CurrentPlayer, sync : ServerSync)`, `+execute(credentials : Credentials) : Future<AccountView>`
+- **Relations:** realization `ISignInUseCase`; association `IAccountGateway` [1] gateway; association `CurrentPlayer` [1] player; association `AccountView` (creates); association `ServerSync` [1] sync
 
 #### `SignOutUseCase` — use case
 
@@ -1929,6 +1929,26 @@ Who plays, for every use case that needs it (one place for the rule, DRY): signe
 - **Attributes:** `-sessions: ISessionStore`, `-clock: IClock`
 - **Operations:** `+CurrentPlayer(sessions : ISessionStore, clock : IClock)`, `+isSignedIn() : Future<bool>`, `+owner() : Future<ProgressOwner>`, `+session() : Future<AuthSession>`, `+keep(session : AuthSession) : Future<void>`, `+forget() : Future<void>`
 - **Relations:** association `ISessionStore` [1] sessions; association `IClock` [1] clock; association `ProgressOwner` (creates)
+
+#### `ServerSync` — class
+
+application · `hexablock_application` · `services` · Traces: ADR-0009, FR-12
+
+Synchronizes levels and progress with the server.
+
+- **Attributes:** `-levels: LevelDownloader`, `-migration: GuestProgressMigration`, `-games: GameProgressSync`, `-progress: IProgressRepository`, `-registry: VariantRegistry`, `-player: CurrentPlayer`, `-connectivity: IConnectivity`, `-listener: ISyncListener`
+- **Operations:** `+ServerSync(levels : LevelDownloader, migration : GuestProgressMigration, games : GameProgressSync, progress : IProgressRepository, registry : VariantRegistry, player : CurrentPlayer, connectivity : IConnectivity, listener : ISyncListener)`, `+run(includeAllGames : bool) : Future<SyncStatus>`
+- **Relations:** association `IProgressRepository` [1] progress; association `VariantRegistry` [1] registry; association `CurrentPlayer` [1] player; association `IConnectivity` [1] connectivity; association `ISyncListener` [1] listener; association `LevelDownloader` [1] levels; association `GuestProgressMigration` [1] migration; association `GameProgressSync` [1] games
+
+#### `GameStarter` — class
+
+application · `hexablock_application` · `services` · Traces: FR-03, RANK-4
+
+Starts a new game of any variant and records the score of the one it replaces.
+
+- **Attributes:** `-registry: VariantRegistry`, `-levels: ILevelRepository`, `-progress: IProgressRepository`, `-savedGames: ISavedGameRepository`, `-clock: IClock`, `-player: CurrentPlayer`, `-sessions: SessionManager`, `-results: BestResults`, `-catalogs: LevelCatalogs`
+- **Operations:** `+GameStarter(registry : VariantRegistry, levels : ILevelRepository, catalogs : LevelCatalogs, progress : IProgressRepository, results : BestResults, savedGames : ISavedGameRepository, clock : IClock, player : CurrentPlayer, sessions : SessionManager)`, `+start(gameId : String, levelId : String, output : ISessionListener) : Future<StartResult>`
+- **Relations:** association `VariantRegistry` [1] registry; association `ILevelRepository` [1] levels; association `IProgressRepository` [1] progress; association `ISavedGameRepository` [1] savedGames; association `IClock` [1] clock; association `CurrentPlayer` [1] player; association `SessionManager` [1] sessions; association `LevelCatalog` (uses); association `BestResults` [1] results; association `StartResult` (creates); association `LevelCatalogs` [1] catalogs
 
 #### `GameClosing` — class
 

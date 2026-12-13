@@ -151,15 +151,15 @@ class FakeLeaderboardGateway implements ILeaderboardGateway {
 }
 
 /// Recording stub for [ISyncWithServerUseCase].
-class RecordingSyncUseCase implements ISyncWithServerUseCase {
+class RecordingServerSync implements ServerSync {
   /// Calls recorded (`includeAllGames` flag).
   final List<bool> calls = [];
 
-  /// Status returned by [execute].
+  /// Status returned by [run].
   SyncStatus nextStatus = SyncStatus.synced;
 
   @override
-  Future<SyncStatus> execute({bool includeAllGames = false}) async {
+  Future<SyncStatus> run({bool includeAllGames = false}) async {
     calls.add(includeAllGames);
     return nextStatus;
   }
@@ -260,7 +260,7 @@ class SyncTestApi {
       ..register(StubVariantModule('hexa-sort', hasLevels: true))
       ..register(StubVariantModule('hexa-merge', hasLevels: false));
     player = CurrentPlayer(sessions, clock);
-    useCase = SyncWithServerUseCase(
+    final serverSync = ServerSync(
       LevelDownloader(levels, levelGateway, registry),
       GuestProgressMigration(progress, registry),
       GameProgressSync(progress, progressGateway),
@@ -270,6 +270,7 @@ class SyncTestApi {
       connectivity,
       listener,
     );
+    useCase = SyncWithServerUseCase(serverSync);
   }
 
   /// Counts the syncs that ended.

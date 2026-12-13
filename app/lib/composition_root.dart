@@ -205,7 +205,7 @@ class CompositionRoot {
     final sessionManager = SessionManager(const []);
 
     final results = BestResults(progress);
-    final startGame = StartGameUseCase(
+    final starter = GameStarter(
       registry,
       levels,
       LevelCatalogs(levels),
@@ -216,6 +216,7 @@ class CompositionRoot {
       player,
       sessionManager,
     );
+    final startGame = StartGameUseCase(starter);
 
     final accountGateway = HttpAccountGateway(_httpClient, _apiBaseUrl, _clock);
     final progressGateway = HttpProgressGateway(_httpClient, _apiBaseUrl);
@@ -226,7 +227,7 @@ class CompositionRoot {
       levelMapper,
     );
 
-    final syncWithServer = SyncWithServerUseCase(
+    final serverSync = ServerSync(
       LevelDownloader(levels, levelGateway, registry),
       GuestProgressMigration(progress, registry),
       GameProgressSync(progress, progressGateway),
@@ -236,6 +237,7 @@ class CompositionRoot {
       _connectivity,
       _syncs,
     );
+    final syncWithServer = SyncWithServerUseCase(serverSync);
 
     return (
       database: _database,
@@ -266,13 +268,13 @@ class CompositionRoot {
         registry,
         player,
         sessionManager,
-        startGame,
+        starter,
       ),
-      retryGame: RetryGameUseCase(sessionManager, startGame),
+      retryGame: RetryGameUseCase(sessionManager, starter),
       playNextLevel: PlayNextLevelUseCase(
         sessionManager,
         LevelCatalogs(levels),
-        startGame,
+        starter,
       ),
       leaveGame: LeaveGameUseCase(
         sessionManager,
@@ -300,8 +302,8 @@ class CompositionRoot {
       ),
       resumeGame: ResumeGameUseCase(sessionManager),
       syncWithServer: syncWithServer,
-      register: RegisterUseCase(accountGateway, player, syncWithServer),
-      signIn: SignInUseCase(accountGateway, player, syncWithServer),
+      register: RegisterUseCase(accountGateway, player, serverSync),
+      signIn: SignInUseCase(accountGateway, player, serverSync),
       signOut: SignOutUseCase(player),
       getAccount: GetAccountUseCase(player),
       getLeaderboard: GetLeaderboardUseCase(leaderboardGateway, player, 50),

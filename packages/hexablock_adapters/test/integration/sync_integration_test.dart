@@ -98,7 +98,7 @@ void main() {
       accountGateway = HttpAccountGateway(httpClient, baseUrl, clock);
       progressGateway = HttpProgressGateway(httpClient, baseUrl);
       levelGateway = HttpLevelGateway(httpClient, baseUrl, levelMapper);
-      sync = SyncWithServerUseCase(
+      final serverSync = ServerSync(
         LevelDownloader(levels, levelGateway, variants),
         GuestProgressMigration(progress, variants),
         GameProgressSync(progress, progressGateway),
@@ -108,7 +108,8 @@ void main() {
         connectivity,
         SyncAnnouncer(),
       );
-      signIn = SignInUseCase(accountGateway, player, sync);
+      sync = SyncWithServerUseCase(serverSync);
+      signIn = SignInUseCase(accountGateway, player, serverSync);
     });
 
     tearDown(() async {

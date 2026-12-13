@@ -13334,56 +13334,8 @@
       "typeParameters": [],
       "attributes": [
         {
-          "name": "registry",
-          "type": "VariantRegistry",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "levels",
-          "type": "ILevelRepository",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "progress",
-          "type": "IProgressRepository",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "savedGames",
-          "type": "ISavedGameRepository",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "clock",
-          "type": "IClock",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "player",
-          "type": "CurrentPlayer",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "sessions",
-          "type": "SessionManager",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "results",
-          "type": "BestResults",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "catalogs",
-          "type": "LevelCatalogs",
+          "name": "starter",
+          "type": "GameStarter",
           "visibility": "private",
           "static": false
         }
@@ -13393,40 +13345,8 @@
           "name": "StartGameUseCase",
           "parameters": [
             {
-              "name": "registry",
-              "type": "VariantRegistry"
-            },
-            {
-              "name": "levels",
-              "type": "ILevelRepository"
-            },
-            {
-              "name": "catalogs",
-              "type": "LevelCatalogs"
-            },
-            {
-              "name": "progress",
-              "type": "IProgressRepository"
-            },
-            {
-              "name": "results",
-              "type": "BestResults"
-            },
-            {
-              "name": "savedGames",
-              "type": "ISavedGameRepository"
-            },
-            {
-              "name": "clock",
-              "type": "IClock"
-            },
-            {
-              "name": "player",
-              "type": "CurrentPlayer"
-            },
-            {
-              "name": "sessions",
-              "type": "SessionManager"
+              "name": "starter",
+              "type": "GameStarter"
             }
           ],
           "returns": null,
@@ -13471,101 +13391,11 @@
         },
         {
           "type": "association",
-          "target": "VariantRegistry",
-          "targetType": "VariantRegistry",
+          "target": "GameStarter",
+          "targetType": "GameStarter",
           "label": null,
           "multiplicity": "1",
-          "role": "registry",
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "ILevelRepository",
-          "targetType": "ILevelRepository",
-          "label": null,
-          "multiplicity": "1",
-          "role": "levels",
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "IProgressRepository",
-          "targetType": "IProgressRepository",
-          "label": null,
-          "multiplicity": "1",
-          "role": "progress",
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "ISavedGameRepository",
-          "targetType": "ISavedGameRepository",
-          "label": null,
-          "multiplicity": "1",
-          "role": "savedGames",
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "IClock",
-          "targetType": "IClock",
-          "label": null,
-          "multiplicity": "1",
-          "role": "clock",
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "CurrentPlayer",
-          "targetType": "CurrentPlayer",
-          "label": null,
-          "multiplicity": "1",
-          "role": "player",
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "SessionManager",
-          "targetType": "SessionManager",
-          "label": null,
-          "multiplicity": "1",
-          "role": "sessions",
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "LevelCatalog",
-          "targetType": "LevelCatalog",
-          "label": "uses",
-          "multiplicity": null,
-          "role": null,
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "BestResults",
-          "targetType": "BestResults",
-          "label": null,
-          "multiplicity": "1",
-          "role": "results",
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "StartResult",
-          "targetType": "StartResult",
-          "label": "creates",
-          "multiplicity": null,
-          "role": null,
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "LevelCatalogs",
-          "targetType": "LevelCatalogs",
-          "label": null,
-          "multiplicity": "1",
-          "role": "catalogs",
+          "role": "starter",
           "bindings": null
         }
       ],
@@ -13669,14 +13499,14 @@
           "static": false
         },
         {
-          "name": "startGame",
-          "type": "IStartGameUseCase",
+          "name": "catalogs",
+          "type": "LevelCatalogs",
           "visibility": "private",
           "static": false
         },
         {
-          "name": "catalogs",
-          "type": "LevelCatalogs",
+          "name": "starter",
+          "type": "GameStarter",
           "visibility": "private",
           "static": false
         }
@@ -13710,8 +13540,8 @@
               "type": "SessionManager"
             },
             {
-              "name": "startGame",
-              "type": "IStartGameUseCase"
+              "name": "starter",
+              "type": "GameStarter"
             }
           ],
           "returns": null,
@@ -13797,15 +13627,6 @@
         },
         {
           "type": "association",
-          "target": "IStartGameUseCase",
-          "targetType": "IStartGameUseCase",
-          "label": null,
-          "multiplicity": "1",
-          "role": "startGame",
-          "bindings": null
-        },
-        {
-          "type": "association",
           "target": "StartResult",
           "targetType": "StartResult",
           "label": "creates",
@@ -13820,6 +13641,15 @@
           "label": null,
           "multiplicity": "1",
           "role": "catalogs",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "GameStarter",
+          "targetType": "GameStarter",
+          "label": null,
+          "multiplicity": "1",
+          "role": "starter",
           "bindings": null
         }
       ],
@@ -13891,8 +13721,8 @@
           "static": false
         },
         {
-          "name": "startGame",
-          "type": "IStartGameUseCase",
+          "name": "starter",
+          "type": "GameStarter",
           "visibility": "private",
           "static": false
         }
@@ -13906,8 +13736,8 @@
               "type": "SessionManager"
             },
             {
-              "name": "startGame",
-              "type": "IStartGameUseCase"
+              "name": "starter",
+              "type": "GameStarter"
             }
           ],
           "returns": null,
@@ -13953,11 +13783,11 @@
         },
         {
           "type": "association",
-          "target": "IStartGameUseCase",
-          "targetType": "IStartGameUseCase",
+          "target": "GameStarter",
+          "targetType": "GameStarter",
           "label": null,
           "multiplicity": "1",
-          "role": "startGame",
+          "role": "starter",
           "bindings": null
         }
       ],
@@ -14029,14 +13859,14 @@
           "static": false
         },
         {
-          "name": "startGame",
-          "type": "IStartGameUseCase",
+          "name": "catalogs",
+          "type": "LevelCatalogs",
           "visibility": "private",
           "static": false
         },
         {
-          "name": "catalogs",
-          "type": "LevelCatalogs",
+          "name": "starter",
+          "type": "GameStarter",
           "visibility": "private",
           "static": false
         }
@@ -14054,8 +13884,8 @@
               "type": "LevelCatalogs"
             },
             {
-              "name": "startGame",
-              "type": "IStartGameUseCase"
+              "name": "starter",
+              "type": "GameStarter"
             }
           ],
           "returns": null,
@@ -14101,15 +13931,6 @@
         },
         {
           "type": "association",
-          "target": "IStartGameUseCase",
-          "targetType": "IStartGameUseCase",
-          "label": null,
-          "multiplicity": "1",
-          "role": "startGame",
-          "bindings": null
-        },
-        {
-          "type": "association",
           "target": "LevelCatalog",
           "targetType": "LevelCatalog",
           "label": "uses",
@@ -14124,6 +13945,15 @@
           "label": null,
           "multiplicity": "1",
           "role": "catalogs",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "GameStarter",
+          "targetType": "GameStarter",
+          "label": null,
+          "multiplicity": "1",
+          "role": "starter",
           "bindings": null
         }
       ],
@@ -15207,50 +15037,8 @@
       "typeParameters": [],
       "attributes": [
         {
-          "name": "levels",
-          "type": "LevelDownloader",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "migration",
-          "type": "GuestProgressMigration",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "games",
-          "type": "GameProgressSync",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "progress",
-          "type": "IProgressRepository",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "registry",
-          "type": "VariantRegistry",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "player",
-          "type": "CurrentPlayer",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "connectivity",
-          "type": "IConnectivity",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "listener",
-          "type": "ISyncListener",
+          "name": "sync",
+          "type": "ServerSync",
           "visibility": "private",
           "static": false
         }
@@ -15260,36 +15048,8 @@
           "name": "SyncWithServerUseCase",
           "parameters": [
             {
-              "name": "levels",
-              "type": "LevelDownloader"
-            },
-            {
-              "name": "migration",
-              "type": "GuestProgressMigration"
-            },
-            {
-              "name": "games",
-              "type": "GameProgressSync"
-            },
-            {
-              "name": "progress",
-              "type": "IProgressRepository"
-            },
-            {
-              "name": "registry",
-              "type": "VariantRegistry"
-            },
-            {
-              "name": "player",
-              "type": "CurrentPlayer"
-            },
-            {
-              "name": "connectivity",
-              "type": "IConnectivity"
-            },
-            {
-              "name": "listener",
-              "type": "ISyncListener"
+              "name": "sync",
+              "type": "ServerSync"
             }
           ],
           "returns": null,
@@ -15326,74 +15086,11 @@
         },
         {
           "type": "association",
-          "target": "IProgressRepository",
-          "targetType": "IProgressRepository",
+          "target": "ServerSync",
+          "targetType": "ServerSync",
           "label": null,
           "multiplicity": "1",
-          "role": "progress",
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "VariantRegistry",
-          "targetType": "VariantRegistry",
-          "label": null,
-          "multiplicity": "1",
-          "role": "registry",
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "CurrentPlayer",
-          "targetType": "CurrentPlayer",
-          "label": null,
-          "multiplicity": "1",
-          "role": "player",
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "IConnectivity",
-          "targetType": "IConnectivity",
-          "label": null,
-          "multiplicity": "1",
-          "role": "connectivity",
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "ISyncListener",
-          "targetType": "ISyncListener",
-          "label": null,
-          "multiplicity": "1",
-          "role": "listener",
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "LevelDownloader",
-          "targetType": "LevelDownloader",
-          "label": null,
-          "multiplicity": "1",
-          "role": "levels",
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "GuestProgressMigration",
-          "targetType": "GuestProgressMigration",
-          "label": null,
-          "multiplicity": "1",
-          "role": "migration",
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "GameProgressSync",
-          "targetType": "GameProgressSync",
-          "label": null,
-          "multiplicity": "1",
-          "role": "games",
+          "role": "sync",
           "bindings": null
         }
       ],
@@ -15650,7 +15347,7 @@
         },
         {
           "name": "sync",
-          "type": "ISyncWithServerUseCase",
+          "type": "ServerSync",
           "visibility": "private",
           "static": false
         }
@@ -15669,7 +15366,7 @@
             },
             {
               "name": "sync",
-              "type": "ISyncWithServerUseCase"
+              "type": "ServerSync"
             }
           ],
           "returns": null,
@@ -15724,20 +15421,20 @@
         },
         {
           "type": "association",
-          "target": "ISyncWithServerUseCase",
-          "targetType": "ISyncWithServerUseCase",
-          "label": null,
-          "multiplicity": "1",
-          "role": "sync",
-          "bindings": null
-        },
-        {
-          "type": "association",
           "target": "AccountView",
           "targetType": "AccountView",
           "label": "creates",
           "multiplicity": null,
           "role": null,
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ServerSync",
+          "targetType": "ServerSync",
+          "label": null,
+          "multiplicity": "1",
+          "role": "sync",
           "bindings": null
         }
       ],
@@ -15819,7 +15516,7 @@
         },
         {
           "name": "sync",
-          "type": "ISyncWithServerUseCase",
+          "type": "ServerSync",
           "visibility": "private",
           "static": false
         }
@@ -15838,7 +15535,7 @@
             },
             {
               "name": "sync",
-              "type": "ISyncWithServerUseCase"
+              "type": "ServerSync"
             }
           ],
           "returns": null,
@@ -15893,20 +15590,20 @@
         },
         {
           "type": "association",
-          "target": "ISyncWithServerUseCase",
-          "targetType": "ISyncWithServerUseCase",
-          "label": null,
-          "multiplicity": "1",
-          "role": "sync",
-          "bindings": null
-        },
-        {
-          "type": "association",
           "target": "AccountView",
           "targetType": "AccountView",
           "label": "creates",
           "multiplicity": null,
           "role": null,
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ServerSync",
+          "targetType": "ServerSync",
+          "label": null,
+          "multiplicity": "1",
+          "role": "sync",
           "bindings": null
         }
       ],
@@ -16831,6 +16528,453 @@
       ],
       "invariant": null,
       "summary": "Who plays, for every use case that needs it (one place for the rule, DRY): signed in only while the stored session's token is valid at the clock's time (AuthSession.isValidAt); an expired session is forgotten. owner() is the account of a valid session, or the guest (ProgressOwner.guest()), so progress never mixes accounts (ADR-0009 §5). session() answers only while isSignedIn()."
+    },
+    {
+      "name": "ServerSync",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "application",
+      "port": null,
+      "package": "hexablock_application",
+      "folder": "services",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "levels",
+          "type": "LevelDownloader",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "migration",
+          "type": "GuestProgressMigration",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "games",
+          "type": "GameProgressSync",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "progress",
+          "type": "IProgressRepository",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "registry",
+          "type": "VariantRegistry",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "player",
+          "type": "CurrentPlayer",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "connectivity",
+          "type": "IConnectivity",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "listener",
+          "type": "ISyncListener",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "ServerSync",
+          "parameters": [
+            {
+              "name": "levels",
+              "type": "LevelDownloader"
+            },
+            {
+              "name": "migration",
+              "type": "GuestProgressMigration"
+            },
+            {
+              "name": "games",
+              "type": "GameProgressSync"
+            },
+            {
+              "name": "progress",
+              "type": "IProgressRepository"
+            },
+            {
+              "name": "registry",
+              "type": "VariantRegistry"
+            },
+            {
+              "name": "player",
+              "type": "CurrentPlayer"
+            },
+            {
+              "name": "connectivity",
+              "type": "IConnectivity"
+            },
+            {
+              "name": "listener",
+              "type": "ISyncListener"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "run",
+          "parameters": [
+            {
+              "name": "includeAllGames",
+              "type": "bool"
+            }
+          ],
+          "returns": "Future<SyncStatus>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "association",
+          "target": "IProgressRepository",
+          "targetType": "IProgressRepository",
+          "label": null,
+          "multiplicity": "1",
+          "role": "progress",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "VariantRegistry",
+          "targetType": "VariantRegistry",
+          "label": null,
+          "multiplicity": "1",
+          "role": "registry",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "CurrentPlayer",
+          "targetType": "CurrentPlayer",
+          "label": null,
+          "multiplicity": "1",
+          "role": "player",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "IConnectivity",
+          "targetType": "IConnectivity",
+          "label": null,
+          "multiplicity": "1",
+          "role": "connectivity",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ISyncListener",
+          "targetType": "ISyncListener",
+          "label": null,
+          "multiplicity": "1",
+          "role": "listener",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "LevelDownloader",
+          "targetType": "LevelDownloader",
+          "label": null,
+          "multiplicity": "1",
+          "role": "levels",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "GuestProgressMigration",
+          "targetType": "GuestProgressMigration",
+          "label": null,
+          "multiplicity": "1",
+          "role": "migration",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "GameProgressSync",
+          "targetType": "GameProgressSync",
+          "label": null,
+          "multiplicity": "1",
+          "role": "games",
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "ADR-0009",
+        "FR-12"
+      ],
+      "invariant": null,
+      "summary": "Synchronizes levels and progress with the server."
+    },
+    {
+      "name": "GameStarter",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "application",
+      "port": null,
+      "package": "hexablock_application",
+      "folder": "services",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "registry",
+          "type": "VariantRegistry",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "levels",
+          "type": "ILevelRepository",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "progress",
+          "type": "IProgressRepository",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "savedGames",
+          "type": "ISavedGameRepository",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "clock",
+          "type": "IClock",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "player",
+          "type": "CurrentPlayer",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "sessions",
+          "type": "SessionManager",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "results",
+          "type": "BestResults",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "catalogs",
+          "type": "LevelCatalogs",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "GameStarter",
+          "parameters": [
+            {
+              "name": "registry",
+              "type": "VariantRegistry"
+            },
+            {
+              "name": "levels",
+              "type": "ILevelRepository"
+            },
+            {
+              "name": "catalogs",
+              "type": "LevelCatalogs"
+            },
+            {
+              "name": "progress",
+              "type": "IProgressRepository"
+            },
+            {
+              "name": "results",
+              "type": "BestResults"
+            },
+            {
+              "name": "savedGames",
+              "type": "ISavedGameRepository"
+            },
+            {
+              "name": "clock",
+              "type": "IClock"
+            },
+            {
+              "name": "player",
+              "type": "CurrentPlayer"
+            },
+            {
+              "name": "sessions",
+              "type": "SessionManager"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "start",
+          "parameters": [
+            {
+              "name": "gameId",
+              "type": "String"
+            },
+            {
+              "name": "levelId",
+              "type": "String"
+            },
+            {
+              "name": "output",
+              "type": "ISessionListener"
+            }
+          ],
+          "returns": "Future<StartResult>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "association",
+          "target": "VariantRegistry",
+          "targetType": "VariantRegistry",
+          "label": null,
+          "multiplicity": "1",
+          "role": "registry",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ILevelRepository",
+          "targetType": "ILevelRepository",
+          "label": null,
+          "multiplicity": "1",
+          "role": "levels",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "IProgressRepository",
+          "targetType": "IProgressRepository",
+          "label": null,
+          "multiplicity": "1",
+          "role": "progress",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ISavedGameRepository",
+          "targetType": "ISavedGameRepository",
+          "label": null,
+          "multiplicity": "1",
+          "role": "savedGames",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "IClock",
+          "targetType": "IClock",
+          "label": null,
+          "multiplicity": "1",
+          "role": "clock",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "CurrentPlayer",
+          "targetType": "CurrentPlayer",
+          "label": null,
+          "multiplicity": "1",
+          "role": "player",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "SessionManager",
+          "targetType": "SessionManager",
+          "label": null,
+          "multiplicity": "1",
+          "role": "sessions",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "LevelCatalog",
+          "targetType": "LevelCatalog",
+          "label": "uses",
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "BestResults",
+          "targetType": "BestResults",
+          "label": null,
+          "multiplicity": "1",
+          "role": "results",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "StartResult",
+          "targetType": "StartResult",
+          "label": "creates",
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "LevelCatalogs",
+          "targetType": "LevelCatalogs",
+          "label": null,
+          "multiplicity": "1",
+          "role": "catalogs",
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "FR-03",
+        "RANK-4"
+      ],
+      "invariant": null,
+      "summary": "Starts a new game of any variant and records the score of the one it replaces."
     },
     {
       "name": "GameClosing",

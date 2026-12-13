@@ -58,7 +58,7 @@ class ApplyMoveTestApi {
       savedGames: savedGames,
     );
     final results = BestResults(progress);
-    startGame = StartGameUseCase(
+    final starter = GameStarter(
       registry,
       levels,
       LevelCatalogs(levels),
@@ -69,6 +69,7 @@ class ApplyMoveTestApi {
       player,
       sessions,
     );
+    startGame = StartGameUseCase(starter);
     continueGame = ContinueGameUseCase(
       savedGames,
       levels,
@@ -76,13 +77,13 @@ class ApplyMoveTestApi {
       registry,
       player,
       sessions,
-      startGame,
+      starter,
     );
-    retryGame = RetryGameUseCase(sessions, startGame);
+    retryGame = RetryGameUseCase(sessions, starter);
     playNextLevel = PlayNextLevelUseCase(
       sessions,
       LevelCatalogs(levels),
-      startGame,
+      starter,
     );
     leaveGame = LeaveGameUseCase(
       sessions,
