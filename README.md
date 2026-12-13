@@ -85,9 +85,9 @@ The project follows Clean Architecture (Martin, 2017): four concentric layers wh
 | Layer | Package | Contents | Must not depend on |
 |---|---|---|---|
 | Entities | `hexablock_engine` | Generic `Board<TCell>`, `ITopology` / `HexTopology`, `GameEngine`, `GameAssembler`, `GamePhase`, `SnapshotHistory`, `GameStopwatch`, reusable rules (`LineClearRule`, `SlideMergeRule`), and the four variant domains (`hexa_lines`, `hexa_fit`, `hexa_sort`, `hexa_merge`). | Any other package; Flutter, `dart:io`, storage or network libraries. The random generator and the clock come in through ports (`IRandomSource`, `IClock`); the algorithm is an adapter ([ADR-0011](docs/adr/0011-seeded-generator-as-an-adapter.md)). |
-| Use cases | `hexablock_application` | `GameSession`, `SessionManager`, `CurrentPlayer`, `IPlayableSession`, `IVariantModule`, output ports (`IProgressRepository`, `ILevelRepository`, `ISavedGameRepository`, `ISessionStore`, `IPreferencesRepository`, `ISessionListener`, `IStateCodec`), and one-class-per-use-case operations (`StartGameUseCase`, `ContinueGameUseCase`, `RetryGameUseCase`, `PlayNextLevelUseCase`, `LeaveGameUseCase`, `ApplyMoveUseCase`, `UndoMoveUseCase`, `RedoMoveUseCase`, `PauseGameUseCase`, `ResumeGameUseCase`, `ListLevelsUseCase`, `ListGamesUseCase`, preferences). | `hexablock_adapters`, `app`; Flutter, `dart:io`, storage or network libraries |
-| Interface adapters | `hexablock_adapters` | Drift local database (`AppDatabase`, `DriftProgressRepository`, `DriftSavedGameRepository`, `DriftLevelRepository`), `KeyValuePreferencesRepository`, `SecureSessionStore`, `Mulberry32`, saved-state codecs (`LinesStateMapper`, `FitStateMapper`, `SortStateMapper`, `MergeStateMapper`), presenters and `IVariantModule` implementations for all 4 variants, level mappers, and plain-Dart view models (`HomeViewModel`, `LevelSelectViewModel`, `GameViewModel`, `SettingsViewModel`). | `app` |
-| Frameworks & drivers | `app` | `CompositionRoot`, unified 4-variant `GameScreen`, `HomeScreen` (with Continue card), `LevelSelectScreen`, `SettingsScreen`, `CreditsScreen`, how to play, `HexBoardRenderer`, `AudioManager`, and Flutter platform drivers (the `drift_flutter` database opener, `FlutterAssetReader`, `SharedPreferencesStore`, `FlutterSecureStore`, `SystemClock`, `AudioplayersEffectsPlayer`). | — (outermost layer) |
+| Use cases | `hexablock_application` | One class per use case: playing (`StartGameUseCase`, `ContinueGameUseCase`, `RetryGameUseCase`, `PlayNextLevelUseCase`, `LeaveGameUseCase`, `ApplyMoveUseCase`, `CanApplyMoveUseCase`, `PreviewRowsUseCase`, `UndoMoveUseCase`, `RedoMoveUseCase`, `PauseGameUseCase`, `ResumeGameUseCase`), catalogs and preferences (`ListGamesUseCase`, `ListLevelsUseCase`, `GetPreferencesUseCase`, `ChangePreferencesUseCase`), account, sync and ranking (`RegisterUseCase`, `SignInUseCase`, `SignOutUseCase`, `GetAccountUseCase`, `SyncWithServerUseCase`, `GetLeaderboardUseCase`). Shared services (`SessionManager`, `CurrentPlayer`, `GameStarter`, `GameKeeper`, `GameClosing`, `BestResults`, `LevelCatalogs`, `ServerSync`, `LevelDownloader`, `GuestProgressMigration`, `GameProgressSync`), `GameSession`, `IPlayableSession`, `IVariantModule`, and the output ports: repositories, `ISessionStore`, `ISessionListener`, `IStateCodec`, `IVariantPresenter`, `IConnectivity`, `ISyncListener`, `IAudioOutput` and the gateways (`IAccountGateway`, `IProgressGateway`, `ILevelGateway`, `ILeaderboardGateway`). | `hexablock_adapters`, `app`; Flutter, `dart:io`, storage or network libraries |
+| Interface adapters | `hexablock_adapters` | Drift local database (`AppDatabase`, `DriftProgressRepository`, `DriftSavedGameRepository`, `DriftLevelRepository`), `KeyValuePreferencesRepository`, `SecureSessionStore`, the HTTP gateways of the backend (`HttpAccountGateway`, `HttpProgressGateway`, `HttpLevelGateway`, `HttpLeaderboardGateway`), `SyncController`, `Mulberry32`, saved-state codecs (`LinesStateMapper`, `FitStateMapper`, `SortStateMapper`, `MergeStateMapper`), presenters and `IVariantModule` implementations for all 4 variants, level mappers, and plain-Dart view models (`HomeViewModel`, `LevelSelectViewModel`, `GameViewModel`, `SettingsViewModel`, `AccountViewModel`, `LeaderboardViewModel`). | `app` |
+| Frameworks & drivers | `app` | `CompositionRoot`, unified 4-variant `GameScreen`, `HomeScreen` (with Continue card), `LevelSelectScreen`, `SettingsScreen`, `CreditsScreen`, `LicensesScreen`, `AccountScreen`, `LeaderboardScreen`, `GameEntryScreen`, the splash screen, the presentation of each variant (`variants/`), how to play, `HexBoardRenderer`, `AudioManager`, and Flutter platform drivers (the `drift_flutter` database opener, `FlutterAssetReader`, `SharedPreferencesStore`, `FlutterSecureStore`, `ConnectivityPlusMonitor`, `PhoneVibration`, `SystemClock`, `AudioplayersEffectsPlayer`). | — (outermost layer) |
 
 Placements that are not obvious:
 
@@ -175,7 +175,7 @@ The participants of every pattern across all four layers are generated in [docs/
 
 The four variants share one move cycle but differ in placement validation, resolution (line clearing, cascade transfer, collision merge), end conditions, and board geometry. `GameEngine` delegates every variant-specific step to `IGameRules<TCell, TMove, TState>`, and `Board<TCell>` delegates grid math to `ITopology`, so neither class branches on the variant or hard-codes hexagons.
 
-Excerpt from [`game_engine.dart#L50-L58`](packages/hexablock_engine/lib/src/core/engine/game_engine.dart#L50-L58):
+Excerpt from [`game_engine.dart#L55-L63`](packages/hexablock_engine/lib/src/core/engine/game_engine.dart#L55-L63):
 
 ```dart
     final validation = _rules.validate(_state, move);
@@ -258,7 +258,7 @@ Excerpt from [`playing_phase.dart#L25-L36`](packages/hexablock_engine/lib/src/co
 
 Undo histories, the Fit stopwatch, and the game session all react to moves, pauses, resumes, and restores, while the engine must stay unaware of optional capabilities or UI concerns. `GameEngine` broadcasts one `StateChange<TState>` per transition to every registered `IStateListener<TState>`, iterating over a defensive copy so listeners can unsubscribe safely.
 
-Excerpt from [`game_engine.dart#L128-L133`](packages/hexablock_engine/lib/src/core/engine/game_engine.dart#L128-L133):
+Excerpt from [`game_engine.dart#L133-L138`](packages/hexablock_engine/lib/src/core/engine/game_engine.dart#L133-L138):
 
 ```dart
   // Over a copy, so a listener may add or remove listeners while notified.
@@ -273,7 +273,7 @@ Excerpt from [`game_engine.dart#L128-L133`](packages/hexablock_engine/lib/src/co
 
 Each undoable state acts as the originator (`ISnapshotable<TSelf, TSnapshot>`), deciding which fields revert and which survive undo (for example, keeping Fit's move count and clock). `SnapshotHistory` (and its subclass `RedoableSnapshotHistory`) acts as the caretaker, storing opaque snapshots and restoring them into `GameEngine` through `IRestorable<TState>` only when the current phase permits it.
 
-Excerpt from [`snapshot_history.dart#L63-L74`](packages/hexablock_engine/lib/src/core/memento/snapshot_history.dart#L63-L74):
+Excerpt from [`snapshot_history.dart#L86-L97`](packages/hexablock_engine/lib/src/core/memento/snapshot_history.dart#L86-L97):
 
 ```dart
   @override
@@ -310,7 +310,7 @@ Excerpt from [`composition_root.dart#L130-L134`](app/lib/composition_root.dart#L
 
 Each engine is typed by its variant (`GameEngine<NumberTile, MergeMove, MergeState>`), but the use cases must run any game without naming it. `GameSession<TCell, TMove, TState>` adapts a typed engine to the untyped `IPlayableSession`: the presenter turns the player's gesture into the variant's move, and the engine plays it.
 
-Excerpt from [`game_session.dart#L120-L127`](packages/hexablock_application/lib/src/session/game_session.dart#L120-L127):
+Excerpt from [`game_session.dart#L137-L146`](packages/hexablock_application/lib/src/session/game_session.dart#L137-L146):
 
 ```dart
   @override
@@ -319,7 +319,9 @@ Excerpt from [`game_session.dart#L120-L127`](packages/hexablock_application/lib/
       return false;
     }
     final move = _presenter.toMove(intent, _engine.state);
-    return _engine.submit(move);
+    final accepted = _engine.submit(move);
+    _hasMoves = _hasMoves || accepted;
+    return accepted;
   }
 ```
 
@@ -327,7 +329,7 @@ Excerpt from [`game_session.dart#L120-L127`](packages/hexablock_application/lib/
 
 Sound involves the loaded players of the effects, the player of the music, the effects and music switches and whether the app is in the foreground. The preferences use cases see one operation of `IAudioOutput`, and the sounds of the game two of `IGameAudio`.
 
-Excerpt from [`audio_manager.dart#L52-L60`](app/lib/platform/audio_manager.dart#L52-L60):
+Excerpt from [`audio_manager.dart#L56-L64`](app/lib/platform/audio_manager.dart#L56-L64):
 
 ```dart
   @override
@@ -335,7 +337,7 @@ Excerpt from [`audio_manager.dart#L52-L60`](app/lib/platform/audio_manager.dart#
 
   @override
   void play(String asset) {
-    if (_effectsOn) {
+    if (_effectsOn && _inForeground) {
       _effects.play(asset);
     }
   }
@@ -370,7 +372,7 @@ Excerpt from [`board.dart#L99-L110`](packages/hexablock_engine/lib/src/core/boar
 
 [`GameEngine`](packages/hexablock_engine/lib/src/core/engine/game_engine.dart) is closed for modification and open for extension: adding a fifth puzzle variant or a new board shape means implementing [`IGameRules`](packages/hexablock_engine/lib/src/core/engine/game_rules.dart) or [`ITopology`](packages/hexablock_engine/lib/src/core/geometry/topology.dart), never editing the engine's move cycle.
 
-Excerpt from [`game_engine.dart#L46-L59`](packages/hexablock_engine/lib/src/core/engine/game_engine.dart#L46-L59):
+Excerpt from [`game_engine.dart#L51-L63`](packages/hexablock_engine/lib/src/core/engine/game_engine.dart#L51-L63):
 
 ```dart
   bool submit(TMove move) {
@@ -410,7 +412,7 @@ Excerpt from [`game_assembler.dart#L22-L30`](packages/hexablock_engine/lib/src/c
 
 Optional game capabilities are split into three minimal interfaces — [`IUndoable`](packages/hexablock_engine/lib/src/core/capabilities/undoable.dart), [`IRedoable`](packages/hexablock_engine/lib/src/core/capabilities/redoable.dart), and [`ITimed`](packages/hexablock_engine/lib/src/core/capabilities/timed.dart) — composed inside [`CapabilitySet`](packages/hexablock_engine/lib/src/core/capabilities/capability_set.dart). Hexa Merge supports undo without redo, Hexa Fit supports all three, and Hexa Lines and Hexa Sort support none; no variant implements empty methods it does not need.
 
-Excerpt from [`capability_set.dart#L55-L66`](packages/hexablock_engine/lib/src/core/capabilities/capability_set.dart#L55-L66):
+Excerpt from [`capability_set.dart#L70-L80`](packages/hexablock_engine/lib/src/core/capabilities/capability_set.dart#L70-L80):
 
 ```dart
   /// Whether the game can undo a move now.
@@ -487,9 +489,9 @@ How the app reads a level ([ADR-0006](docs/adr/0006-board-and-level-builder-in-t
 
 1. `FlutterAssetReader` (`app/lib/platform/`) reads the file from the bundle.
 2. `LevelMapper` (`hexablock_adapters`) turns the JSON into a `LevelDto` and a `LevelHeader`, which checks `L1`.
-3. `FitLevelMapper` or `SortLevelMapper` hands the raw values to `FitLevelBuilder` or `SortLevelBuilder`. The builder resolves the topology and refuses a cell outside it (`L2`); `FitLevel` and `SortLevel` check their own rules (`F1`–`F4`, `S1`, `S2`, as in the API's `docs/level-format.md`) and refuse with `InvalidValueError` and the code of the failed check. A color outside the palette or an unknown topology is refused too; a field the format does not define is ignored.
+3. `FitLevelMapper` or `SortLevelMapper` hands the raw values to `FitLevelBuilder` or `SortLevelBuilder`. The builder resolves the topology and refuses a cell outside it (`L2`); `FitLevel` and `SortLevel` check their own rules (`F1`–`F4`, `S1`, `S2`, as in the level format of the API repository) and refuse with `InvalidValueError` and the code of the failed check. A color outside the palette or an unknown topology is refused too; a field the format does not define is ignored.
 
-The same path will check every level downloaded from the API (ADR-0009). Hexa Fit has at least 15 levels and Hexa Sort at least 10, designed by hand with progressive difficulty. The tests build every bundled level, check that each invalid fixture of the API fails at the same check, play the solution of every Fit level (`F5`), and draw the shared tray vector from `hexa-sort-001`. The Sort thresholds come from the API's `tool/simulate-sort.mjs`, which plays each level with the same generator as the app.
+The same path will check every level downloaded from the API (ADR-0009). Hexa Fit has at least 15 levels and Hexa Sort at least 10, designed by hand with progressive difficulty. The tests build every bundled level, check that each invalid fixture of the API fails at the same check, play the solution of every Fit level (`F5`), and draw the shared tray vector from `hexa-sort-001`. The Sort thresholds come from a simulation tool of the API repository, which plays each level with the same generator as the app.
 
 To add or change a level: change it in hexablock-api (with its `version` raised), merge there, then run `node tool/sync-levels.mjs` here and commit the copy.
 
@@ -562,6 +564,7 @@ node tool/run-tests.mjs              # flutter test --coverage in each package; 
 node tool/check-coverage.mjs         # 90% line coverage minimum in the engine and the use cases
 node tool/check-architecture.mjs     # Clean Architecture import rules
 node tool/check-test-names.mjs       # should_<result>_when_<condition>
+node tool/check-readme.mjs           # README excerpts, links and paths
 node tool/class-model/generate.mjs --check   # the diagrams match the class model, and the model follows the UML rules
 dart run tool/model_check/bin/check.dart     # the class model and the Dart code say the same, in both directions
 ```
