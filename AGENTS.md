@@ -59,7 +59,7 @@ Layout (ADR-0003):
 
 Binding rules (C-05, C-19 to C-22, NFR-02 to NFR-05):
 
-- The domain and the use cases are **pure Dart** (`hexablock_engine` and `hexablock_application`). They never import `package:flutter`, a database, `http`, or a random-number library. The package boundary enforces this: a forbidden import does not compile.
+- The domain and the use cases are **pure Dart** (`hexablock_engine` and `hexablock_application`). They never import `package:flutter`, a database, `http`, or a random-number library. CI rejects a forbidden import: `flutter analyze --fatal-infos` fails on a package that the `pubspec.yaml` does not list (lint `depend_on_referenced_packages`), and `tool/check-architecture.mjs` fails on the imports of `tool/architecture-rules.json`. The compiler does not reject it, because the packages of a pub workspace share one resolution.
 - Ports (interfaces) are declared in the inner layer that **uses** them. Adapters implement them in an outer layer. The interfaces the domain itself calls (piece source, random source) live in `hexablock_engine`; the I/O ports (repositories, remote API, session storage) live in `hexablock_application` (ADR-0003); the clock port (`IClock`) lives in `hexablock_engine`, because the domain's stopwatch calls it. Every repository implementation is an adapter in `hexablock_adapters`; a Flutter plugin it needs sits in `app/` behind a port of layer 3 (`IAssetReader`, `IKeyValueStore`, `ISecureStorage`; ADR-0012).
 - The engine never contains a condition on the variant type (`if (rules is HexaSortRules)`). Variation lives behind interfaces.
 - Data crosses layer boundaries as domain types inward and as DTOs or view models outward. Mappers live in layer 3.

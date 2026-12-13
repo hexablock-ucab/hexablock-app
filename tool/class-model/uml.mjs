@@ -298,12 +298,17 @@ export function renderRelation(r, points, labels, { id = '', source = '', target
 /** The margin around the diagram, and the header (title and legend) at scale 1. */
 export const DIAGRAM_PAD = 30;
 const HEADER = { width: 1900, height: 252 };
+/** Baseline of the first bound of the type parameters and the distance to the next one. */
+const BOUNDS_TOP = 208;
+const BOUND_LINE = 17;
 /** Text size of the titles of the layers and of the generic part and variants: readable with the whole diagram on screen. */
 export const TITLE_SIZE = { band: 92, scope: 44 };
 
 /** The header grows with the diagram, so the legend stays readable at the zoom that shows the whole. */
 export const headerScale = (sceneWidth) => r2(Math.min(Math.max((sceneWidth * 0.75) / HEADER.width, 1), 5));
-export const headerHeight = (sceneWidth) => Math.ceil(HEADER.height * headerScale(sceneWidth));
+/** The height at scale 1: the fixed legend, or more when the list of bounds is longer. */
+const headerBaseHeight = (boundCount) => Math.max(HEADER.height, boundCount ? BOUNDS_TOP + (boundCount - 1) * BOUND_LINE + 12 : 0);
+export const headerHeight = (sceneWidth, boundCount = 0) => Math.ceil(headerBaseHeight(boundCount) * headerScale(sceneWidth));
 
 /**
  * The title and the legend as a flat list of items (rect, text, line) at scale 1, which the SVG
@@ -357,7 +362,7 @@ export function headerItems({ title = '', subtitle = '', bounds = [] } = {}) {
   ].forEach((t, i) => text(1230, top + 34 + i * 20, t));
   if (bounds.length) {
     text(1230, top + 34 + 4 * 20 + 8, 'Bounds of the type parameters', { size: 13, bold: true });
-    bounds.forEach((t, i) => text(1230, top + 34 + 5 * 20 + 8 + i * 17, t));
+    bounds.forEach((t, i) => text(1230, BOUNDS_TOP + i * BOUND_LINE, t));
   }
   return out;
 }
@@ -382,7 +387,7 @@ function headerSvg(items, prefix) {
  */
 export function renderDiagram(scene, { title = '', subtitle = '', prefix = 'm', legend = true } = {}) {
   const scale = headerScale(scene.width);
-  const top = legend ? headerHeight(scene.width) : 0;
+  const top = legend ? headerHeight(scene.width, boundsOf(scene.nodes.map((n) => n.cls)).length) : 0;
   const pad = DIAGRAM_PAD;
   const width = Math.ceil(Math.max(scene.width, legend ? HEADER.width : 0) + 2 * pad);
   const height = Math.ceil(scene.height + top + 2 * pad);

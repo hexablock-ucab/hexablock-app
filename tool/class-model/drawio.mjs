@@ -114,7 +114,7 @@ function headerCells(scene, title) {
 /** The class diagram as a draw.io page, with the positions of the scene and the SVG's offsets. */
 export function classDiagramPage(scene, { title = '' } = {}) {
   const dx = DIAGRAM_PAD;
-  const top = headerHeight(scene.width);
+  const top = headerHeight(scene.width, boundsOf(scene.nodes.map((n) => n.cls)).length);
   const dy = DIAGRAM_PAD + top;
   const cells = headerCells(scene, title);
   for (const c of scene.containers) {

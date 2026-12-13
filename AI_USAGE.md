@@ -35,6 +35,8 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 
 ## Usage log
 
+*Team modifications* come from the GitHub history: the pull request, its recorded reviews and its commits. AI sessions also publish from the members' accounts, so an account on a review or a commit does not show that a person typed it.
+
 <!-- Entries are added with the log-ai-usage skill. Newest last. -->
 
 | Date | Entry |
@@ -93,7 +95,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-12 | [Saved games per account and guest](#2026-12-12--saved-games-per-account-and-guest-oddtasks0035-saved-games-per-ownermd-pr-61) |
 | 2026-12-12 | [Ónix UI: remaining screens, defeat, icon, loading screen and Merge colors](#2026-12-12--ónix-ui-remaining-screens-defeat-icon-loading-screen-and-merge-colors-oddtasks0037-onix-screensmd) |
 | 2026-12-13 | [The three diagrams follow the Ónix code](#2026-12-13--the-three-diagrams-follow-the-ónix-code-oddtasks0034-model-code-checkmd) |
-
+| 2026-12-13 | [Final delivery corrections](#2026-12-13--final-delivery-corrections-screenshots-productivity-note-forbidden-import-claim-and-diagram-legend-no-task-document) |
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
 
@@ -126,7 +128,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Prompts (faithful paraphrase; original in Spanish):**
   - "Here are the transcription and the audio of everything the professor told us in the meeting; the transcription has errors. Make every change needed, record those decisions and arrange the next steps, very professionally, without inventing anything."
 - **Result:** A revised transcription with the doubtful passages marked for the team to check against the audio; seventeen answered questions closed with the professor's words; new constraints C-28 to C-33 and FR-15; updated C-05, C-06, C-08, C-11, C-17, C-18, C-27, FR-04, FR-12, FR-14 and NFR-02.
-- **Team modifications:** Pending: the team reviews the catalog before it becomes *Baseline*.
+- **Team modifications:** PR #12, approved by Valentina (2026-11-09). The catalog became *Baseline* on 2026-11-25 (PR #22, approved by Ali): [docs/requirements.md](docs/requirements.md) records that the three members agreed to it.
 - **Errors and corrections:** The AI could not run speech recognition on the audio in its environment, so it corrected the existing transcription from context instead of producing a new one, and listed the passages a person must check by listening (for example, whether the AOP answer refers only to the aspect).
 - **Lessons:** Quote the professor's exact words next to each decision, and keep the AI's interpretation in a separate column, so the team can tell what was said from what was inferred.
 
@@ -431,7 +433,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Prompts (faithful paraphrase; original in Spanish, verbatim in the task log):**
   - "Work in an isolated worktree. Read tasks 3 and 4 of the PR review, the app part of the testing audit and decision 6 (mocks, option B). Resolve the conflict with main, fix the description, close the adapter question, migrate to material_ui and pin Flutter 3.47.8, complete the README and task 0001. Delete RunnerTests.swift and the tests that only read the pubspec; rewrite the app test as a navigation test by behavior; create the Testing API and Object Mother skeleton of each package; write AGENTS.md §5. CI green. Take the PR out of draft; do not merge it."
 - **Result:** `material_ui` with `dart fix --code=migrate_design_widgets`; Flutter pinned in `app/pubspec.yaml`; ADR-0002 and ADR-0007 amended; the `pubspec.yaml` tests, `RunnerTests` and the placeholder libraries removed; `AppTestApi` and a navigation test that finds the home screen by key; Testing API and Object Mother skeletons in each layer package; `AGENTS.md` §5 rewritten; README *Levels*, iOS prerequisites and signing rules.
-- **Team modifications:** TODO(team): record what the team changes in review.
+- **Team modifications:** PR #25. Valentina commented on it (2026-11-28), asking to move to `material_ui`, and approved it with that change (2026-12-02); Ali merged it. Apart from merge commits and one that records a CI result, its commits carry an AI co-author line, so the history shows no manual edit.
 - **Errors and corrections:** Deleting only `RunnerTests.swift` would have left the Xcode project pointing at a missing file; the AI removed the whole test target and its scheme entry. Removing the pubspec tests made the test gate fail on the placeholder libraries; the AI removed the placeholders instead of loosening the gate.
 - **Verification:** Format, `flutter analyze --fatal-infos --fatal-warnings`, `node tool/run-tests.mjs` (1 test ran), coverage, architecture and test-name checks, all exit 0 locally; CI on #25. The iOS project change was not built on a Mac.
 - **Lessons:** A test that reads the project structure duplicates a check the CI already runs; the skeleton's first real test is a story of the player, found by key, not by text.
@@ -494,7 +496,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Prompts (faithful paraphrase; original in Spanish):**
   - "They opened more pull requests; let's review them to approve, comment and continue."
 - **Result:** `FitLevel` checks F1 (holes, through `Shape.hasHoles`), F3 and F4; `FitLevelBuilder` resolves the topology, refuses a cell outside it (L2) and turns a `Shape` refusal into F1 or F2. `FitPiece` turns itself and says which cells it covers. `SortLevel` checks the board, the goal, the seed, the colors, S1 and S2, builds its empty board and hands out its tray through a `SeededPieceSource` over a library-private `StackRecipe`; `ColorStack` and `TopBlock` as the model defines them. The mappers follow the positional builder signatures. Tests: each check, the board and pieces a level hands out, the stars, a tray that does not depend on the player's seed, and, in the adapters, the shared tray vector drawn from the bundled `hexa-sort-001` with `Mulberry32`, plus the solution of every Fit level through `FitPiece.rotated` and `cellsAt`.
-- **Team modifications:** Pending review.
+- **Team modifications:** PR #32. Ali and Eduard requested changes (2026-12-02); Ali approved it (2026-12-05) and Eduard after the stack audit (2026-12-08). Apart from merge commits, its commits carry an AI co-author line, so the history shows no manual edit.
 - **Errors and corrections:** `throwsCheck` was defined twice in the engine test support (it already existed in `board_mother.dart`) — `dart analyze`; the copy was removed. Test names with an upper-case check code (`should_refuse_with_F1_…`) broke the naming rule — `tool/check-test-names.mjs`; lowered. The app test of `FlutterAssetReader` still read `level.header`, which the final model makes private; the workspace has no Flutter to analyze `app/` — `flutter analyze` in the CI of #33; the test now reads the id from the `LevelDto` and checks the boards.
 - **Verification:** `dart format` clean, `dart analyze --fatal-infos` with no issues, engine 165 tests and adapters 19 tests pass in the workspace; `check-architecture`, `check-test-names`, `sync-levels --check`, the tool tests and `class-model/generate.mjs --check` pass. The app test of `FlutterAssetReader` runs only in CI.
 - **Lessons:** A compiler in the workspace turned a round trip per mistake into seconds; the stand-in test package is enough to run the logic, while CI keeps the real one.
@@ -507,7 +509,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Prompts (faithful paraphrase; original in Spanish):**
   - "All checked; what do we do to keep going?"
 - **Result:** `CascadeTransferRule` (SORT-1 to SORT-4, with `StackTransferred` and `BlockRemoved`), `SortState`, `HexaSortRules`, `HexaSortEngine`, `SortScoringPolicy`, `SortLevelProgress` and `HexaSortFactory`, with 17 tests: the cascade cases, the refused cell, a placed move, the win on a full board, the loss, a replay of five moves and the progress order.
-- **Team modifications:** Pending review. Open question 1 of task 0011: `SortState` keeps the cell of the last placement, which the model does not draw.
+- **Team modifications:** PR #36. Ali approved it (2026-12-03) and Eduard after the stack audit (2026-12-08). Apart from merge commits, its commits carry an AI co-author line, so the history shows no manual edit. Noted when it was written: Open question 1 of task 0011: `SortState` keeps the cell of the last placement, which the model does not draw.
 - **Errors and corrections:** Two test names without `_when_` — `tool/check-test-names.mjs`; renamed.
 - **Verification:** in the workspace, `dart format` clean, `dart analyze --fatal-infos` with no issues, engine 182 tests and adapters 19 pass; `check-architecture` and `check-test-names` pass.
 - **Lessons:** Writing the SORT examples as tests first made the order rules of SORT-2 and SORT-3 concrete before the code.
@@ -519,7 +521,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Prompts (faithful paraphrase; original in Spanish):**
   - "Let's keep going."
 - **Result:** `FitState` with its memento `FitSnapshot`, the sealed `FitMove` (`PlaceFitPiece`, `RemoveFitPiece`, `RotateFitPiece`), `HexaFitRules`, `HexaFitEngine`, `FitLevelProgress` and `HexaFitFactory` with unlimited undo and redo and a stopwatch that hides the board while paused. Tests: winning, each refused move, the move count through undo and redo, the time with a pause, the progress order, and the solution of each of the 15 bundled levels played through the engine.
-- **Team modifications:** Pending review.
+- **Team modifications:** PR #37. Ali approved it (2026-12-03) and Eduard after the stack audit (2026-12-08). Apart from merge commits, its commits carry an AI co-author line, so the history shows no manual edit.
 - **Errors and corrections:** A first test replayed the FIT-4 example and expected 4 moves, but with the test level the third move already covers the figure, so the game ends and undo, redo and remove are refused — the test run; the test now plays a sequence that does not win.
 - **Verification:** in the workspace, `dart format` clean, `dart analyze --fatal-infos` with no issues, engine 178 tests and adapters 20 pass; `check-architecture` and `check-test-names` pass.
 - **Lessons:** A test that plays the shipped solutions through the engine checks the levels and the rules together.
@@ -551,7 +553,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Prompts (faithful paraphrase; original in Spanish):**
   - "They opened more pull requests; let's review them to approve, comment and continue."
 - **Result:** in the application layer, `Preferences` with private attributes, `firstLaunch(deviceLanguage)` and `with…` copies; `ThemeChoice`; `GameSummary` with the eight values of the model; the input ports `IListGamesUseCase`, `IGetPreferencesUseCase` and `IChangePreferencesUseCase` and one use case each (`GetPreferencesUseCase` stores the first-launch preferences and applies the sound ones; `ChangePreferencesUseCase` applies and stores); `IPreferencesRepository` with `hasStored`; `IVariantModule` and `VariantRegistry` refusing a repeated game with `InvalidValueError`. In the adapters, `IKeyValueStore` and `KeyValuePreferencesRepository` (ADR-0012), and the view models with the operations of the model. In the app, `SharedPreferencesStore` over `SharedPreferencesAsync`, the theme picker with three options and `ThemeMode.system`, and the composition root wired to the use cases. The services `CatalogService` and `PreferencesService` and `SharedPreferencesRepository` are gone.
-- **Team modifications:** Pending review. Two parts of the model wait for classes that do not exist yet: `ListGamesUseCase` lists the registered games with no best result, saved game or last game until the progress and saved-game repositories exist, and `HomeViewModel` has no sync indicator until the sync use case exists. `IVariantModule` has the four members the home screen needs; the game tasks add the rest. `SilentAudioOutput` and `ListedGame` stay as scaffolding until the audio task and E3–E6.
+- **Team modifications:** PR #33. Ali and Eduard requested changes (2026-12-02); Ali approved it (2026-12-05) and Eduard after the stack audit (2026-12-08). Apart from merge commits, its commits carry an AI co-author line, so the history shows no manual edit. Noted when it was written: Two parts of the model wait for classes that do not exist yet: `ListGamesUseCase` lists the registered games with no best result, saved game or last game until the progress and saved-game repositories exist, and `HomeViewModel` has no sync indicator until the sync use case exists. `IVariantModule` has the four members the home screen needs; the game tasks add the rest. `SilentAudioOutput` and `ListedGame` stay as scaffolding until the audio task and E3–E6.
 - **Errors and corrections:** A field set in an initializer list instead of an initializing formal in a test double — `dart analyze` (`prefer_initializing_formals`); changed.
 - **Verification:** in the workspace, `dart format` clean, `dart analyze --fatal-infos` with no issues, and the tests pass: engine 165, application 9, adapters 24; `check-architecture`, `check-test-names`, `generate-ui --check` and the tool tests pass. The widget tests and the test of `SharedPreferencesStore` run in CI and on the MacBook Neo.
 - **Lessons:** Splitting the preferences between a port in layer 3 and a small store in the app keeps the mapping testable without Flutter.
@@ -564,7 +566,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Prompts (faithful paraphrase; original in Spanish):**
   - "What you propose, let's do it right away."
 - **Result:** `Gesture`, `PlayerIntent`, `CellView`, `BoardView`, `PieceView`, `SessionView` and `IVariantPresenter` in the application layer; `SortPresenter` and `FitPresenter`; `HexBoardRenderer` with layers, labels and symbols, `BoardPalette` and `SystemClock` in the app; `PreviewGame` and `PreviewScreen` as scaffolding until E2, opened from the Fit and Sort cards.
-- **Team modifications:** Pending review. Open question 1 of task 0013: the scaffolding goes away when E2 brings the game session.
+- **Team modifications:** PR #38. Ali approved it (2026-12-03) and Eduard after the stack audit (2026-12-08). Apart from merge commits, its commits carry an AI co-author line, so the history shows no manual edit. Noted when it was written: Open question 1 of task 0013: the scaffolding goes away when E2 brings the game session.
 - **Errors and corrections:** A collection literal with no type argument in a test (`inference_failure_on_collection_literal`), an unneeded import and a missing `const` — `dart analyze`; fixed. The application package would have lost coverage with views read only by the adapters' tests, so it got its own test of the views.
 - **Verification:** in the workspace, `dart analyze --fatal-infos` with no issues on the three packages and on `app/lib` and `app/test`; engine 195, application 12 and adapters 28 tests pass; `check-architecture`, `check-test-names`, `generate-ui --check` and the class-model check pass.
 - **Lessons:** Analyzing Flutter code without the SDK works from its sources; only running widget tests needs the engine.
@@ -577,7 +579,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Prompts (faithful paraphrase; original in Spanish):**
   - "Hi." (to start the agreed work of the day: level select, victory and defeat, pause)
 - **Result:** `LevelSelectScreen` (a honeycomb of the 15 Fit and 10 Sort levels with the hint of the mockup), a result panel with the stars from each variant's progress model, Next level, Retry and Levels, and the pause menu (resume, restart, quit) on the preview screen. `PreviewGame.starsEarned` asks the progress model, adding the seconds of a timed game.
-- **Team modifications:** Pending review. Locks and saved stars wait for the progress repository (E7).
+- **Team modifications:** PR #38. Ali approved it (2026-12-03) and Eduard after the stack audit (2026-12-08). Apart from merge commits, its commits carry an AI co-author line, so the history shows no manual edit. Noted when it was written: Locks and saved stars wait for the progress repository (E7).
 - **Errors and corrections:** One import out of alphabetical order — `dart analyze` (`directives_ordering`); fixed.
 - **Verification:** `dart analyze --fatal-infos` with no issues on `app/lib` and `app/test` in the workspace; `check-test-names` and `check-architecture` pass; the widget tests run in CI.
 - **Lessons:** Keeping the preview behind one interface (`PreviewGame`) let the level select and the panels grow without touching the presenters.
@@ -591,7 +593,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
   - "Can we move forward?" (while E2 and E7 are pending)
   - Picked "How to play" after the AI corrected its first proposal.
 - **Result:** `showHowToPlay` and `HowToPlayButton`, one layout for every game with a `HowToPlay` per game in the composition root; the button on the level select and on the entry screen; Pause → How to play in the preview, which returns to the pause menu with the game still paused.
-- **Team modifications:** Pending review.
+- **Team modifications:** PR #42. Ali approved it (2026-12-05) and Eduard after the stack audit (2026-12-08). Apart from merge commits, its commits carry an AI co-author line, so the history shows no manual edit.
 - **Errors and corrections:** The AI first proposed saving the local progress in the key-value store of the preferences; ADR-0007 keeps progress in drift and the model names `DriftProgressRepository`. The AI noticed it while reading the ADR, before writing code, and offered the options again. Also `use_build_context_synchronously` in the pause loop — `dart analyze`; fixed.
 - **Verification:** `dart analyze --fatal-infos` with no issues on `app/lib` and `app/test`; `check-test-names`, `check-architecture` and `generate-ui --check` pass; the widget tests run in CI.
 - **Lessons:** Read the ADR of the data before proposing where it is stored.
@@ -654,7 +656,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Prompts (faithful paraphrase; original in Spanish):**
   - "Sure, what else can we do?"
 - **Result:** `AppDatabase.file` and `main` opening `hexablock.sqlite` in the app-support folder; a test that reopens the file; the preview deleted and the how-to-play task renumbered to 0016.
-- **Team modifications:** Pending review.
+- **Team modifications:** PR #42. Ali approved it (2026-12-05) and Eduard after the stack audit (2026-12-08). Apart from merge commits, its commits carry an AI co-author line, so the history shows no manual edit.
 - **Errors and corrections:** None found before CI. The AI could not resolve drift or path_provider in the workspace (pub.dev unreachable), so the new test and the app's analysis run only in CI.
 - **Verification:** `dart format`, `check-architecture`, `check-test-names` and `generate-ui --check` pass in the workspace; the rest in CI.
 - **Lessons:** Reviewing the composition root shows where a dependency is only faked.
@@ -667,7 +669,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Prompts (faithful paraphrase; original in Spanish):**
   - "Anything else?" — then "yes" to both proposals.
 - **Result:** `Preferences` remembers the games whose How to play was seen (stored by `KeyValuePreferencesRepository`); `GameScreen` pauses, shows it and marks the game; tests for the preferences, the repository, the view model, the screen and the order of the modules. The class model and its generated files are updated.
-- **Team modifications:** Pending review.
+- **Team modifications:** PR #43. Ali approved it (2026-12-05) and Eduard after the stack audit (2026-12-08). Apart from merge commits, its commits carry an AI co-author line, so the history shows no manual edit.
 - **Errors and corrections:** The AI edited the generated section of `docs/domain-model.md` and the generator overwrote it; `class-model.json` is the source. A `const` missing in a test — `dart analyze`; fixed. 15 widget tests failed in CI because the first launch stores the preferences and erased the "seen" mark the test API had written; the test API now stores the first-launch preferences with every game seen.
 - **Verification:** The application tests pass and `dart analyze --fatal-infos` reports no issues there; `check-test-names`, `check-architecture`, `generate-ui --check` and `class-model --check` pass. The rest runs in CI.
 - **Lessons:** Check which file is the source of truth before editing a generated document.
@@ -682,7 +684,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
   - "Can't you generate those sounds instead of me downloading them?" — then "Generate them yourself!"
 
 - **Result:** `AudioManager` over two `ISoundPlayer`s (`AudioplayersSoundPlayer`), the cues in `CompositionRoot`, the effects `move-applied` and `state-restored` in `GameSession`, 9 effects in the app's assets, tests, the class model and the notices. Then an original music loop and two jingles, synthesized by a NumPy script kept in `docs/ui/audio/synth/`, and the music stopped while the app is hidden.
-- **Team modifications:** Pending review.
+- **Team modifications:** PR #44. Ali approved it (2026-12-05) and Eduard after the stack audit (2026-12-08). Apart from merge commits, its commits carry an AI co-author line, so the history shows no manual edit.
 - **Errors and corrections:** Two analyzer infos in the new test (directive order, a public field without a type) — `dart analyze`; fixed. A relation to the external `AudioPlayer` refused by the class-model generator; removed. `setForeground` refused as a mechanical setter; renamed to `appHidden` and `appShown`.
 - **Verification:** The new application test passes in the workspace; `check-test-names`, `check-architecture`, `generate-ui --check`, `class-model --check` and `dart format` pass. The rest runs in CI.
 - **Lessons:** A thin interface over a plugin keeps the logic testable without the platform; the AI cannot listen to what it synthesizes, so it checked the files by their spectrogram, loudness and loop seam, and the team still has to listen to them.
@@ -695,7 +697,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Prompts (faithful paraphrase; original in Spanish):**
   - "I think the game fails at placing the pieces: it does not always let me when it should, and at the end, with the last piece offered, tapping an empty cell does nothing."
 - **Result:** `GameScreen` picks the lone tray piece by itself; `SortPresenter` understands drop and lift; `dropAnchor` centers Lines and Fit pieces on the tapped cell; presenter tests updated and added.
-- **Team modifications:** Pending review.
+- **Team modifications:** PR #45. Ali approved it (2026-12-05) and Eduard after the stack audit (2026-12-08). Apart from merge commits, its commits carry an AI co-author line, so the history shows no manual edit.
 - **Errors and corrections:** None found before CI. The AI checked with the real presenters that the middle tap of the widget tests still places a piece on Hexa Fit level 1 and on Hexa Lines (five seeds).
 - **Verification:** `dart analyze` reports nothing on the changed files; `check-test-names`, `check-architecture` and `dart format` pass. The rest runs in CI.
 - **Lessons:** Playing the build finds what the tests do not: no test placed the last piece of a tray.
@@ -709,7 +711,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
   - "Read and run the instructions of prompts/2026-12-08-noche/N1-auditoria-y-fusion.md" (audit, fix the blocking findings, approve and merge the stack).
   - "The usage limit interrupted you. Continue where you stopped; commit and push what already works after every step."
 - **Result:** Four independent audits; blocking fixes in #34 (redo answers whether it restored), #36 and #37 (state transitions keep their invariant; Sort and Fit Testing APIs; one act per test), #40 (Hexa Merge class model), #41 (Continue opens the picked game; presenters describe the tray, hints and notices; levels and the Lines catalog read from assets; victory, defeat and locking widget tests; use case scripts split) and #45 (drop anchor through `ITopology`). The tests grew from 371 to 541.
-- **Team modifications:** Pending review by Valentina and Ali of the fixes made in their branches.
+- **Team modifications:** PRs #34 to #45. No review of the audit fixes by Valentina or Ali is recorded: Ali's approvals of those pull requests are dated 2026-12-03 and 2026-12-05, before the audit, and Valentina is the author of the branches she would review. Apart from merge commits, its commits carry an AI co-author line, so the history shows no manual edit.
 - **Errors and corrections:**
   - A merge of `feat/sound` into `fix/place-pieces` was pushed with four failing tests because the command filtered out the failure lines; found when reading the full output, fixed in the next commit before the merge of #45.
   - The first commit message of the #41 fix was longer than commitlint allows and the next commit swallowed its staged files; undone with `git reset --soft` before any push.
@@ -737,7 +739,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Prompts (faithful paraphrase; original in Spanish):**
   - "Review everything Ali and Eduard did and see what is left" — then "yes, let's do it" to the credits screen.
 - **Result:** `CreditsScreen` with the team, Kenney's sounds, the team's own music, Red Blob Games and Mulberry32, Flutter's license page and the version; `appVersion` checked against the pubspec; new strings in both languages; mockups 11 and 23 and their PNGs updated; a line in the notices.
-- **Team modifications:** Pending review.
+- **Team modifications:** PR #48. Ali approved it (2026-12-08). Apart from merge commits, its commits carry an AI co-author line, so the history shows no manual edit.
 - **Errors and corrections:** The AI noticed that mockup 23 credited fonts the app does not ship and the music replaced in task 0019, and corrected the mockup instead of copying it. Two widget tests failed in CI: the Settings and Credits lists are lazy, so their last rows were not built in the test screen; the test API now scrolls to them first, and to the version at the foot of the credits before reading it.
 - **Verification:** `generate-ui --check`, `check-test-names`, `check-architecture` and `dart format` pass; the rendered mockup 11 differs from the old PNG only in the changed hint. The widget tests run in CI.
 - **Lessons:** A credits screen must list what the build ships, not what the mockups used.
@@ -750,7 +752,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Prompts (faithful paraphrase; original in Spanish):**
   - Eduard's message forwarded: "unify the ranking of results, which today is implemented in three places".
 - **Result:** `FitLevelProgress.outranks` and `SortLevelProgress.outranks`; the Fit and Sort modules call them; `DriftProgressRepository` requires the registry and asks the game's module, without `ProgressComparator` or a fallback order; test modules and class model updated.
-- **Team modifications:** Pending review.
+- **Team modifications:** PR #49. Ali approved it (2026-12-08). Apart from merge commits, its commits carry an AI co-author line, so the history shows no manual edit.
 - **Errors and corrections:** The AI first considered removing the ranking from the repository, since the use case already compares through the session; it kept it after seeing that the sync of #46 compares local and remote results through `IVariantModule.isBetter`, without a session. The application's Fit and Sort test modules compared stars only; they now use the engine's order, and their tests still pass.
 - **Verification:** 26 engine and 8 application test files pass; architecture, test names, tool tests, class model, UI constants and `dart format` pass. The adapters tests run in CI.
 - **Lessons:** An order that needs no state can be a static function of the class that owns it, so callers without that state reuse it instead of copying it.
@@ -763,7 +765,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Prompts (faithful paraphrase; original in Spanish):**
   - Eduard's message forwarded: "the app README without TODOs, with the Singleton, Adapter and Facade excerpts" and "the classes missing from the class model and the diagrams".
 - **Result:** README with the mockups of the four games, a layers diagram, three new pattern excerpts, AOP and offline sections; notices and `AGENTS.md` corrected; nine classes and two records added to the class model.
-- **Team modifications:** Pending review.
+- **Team modifications:** PR #50. Ali approved it (2026-12-08). Apart from merge commits, its commits carry an AI co-author line, so the history shows no manual edit.
 - **Errors and corrections:** The first model draft declared `FormatException` on `JsonFields` and added `AppStrings` and `PauseChoice` without relations; the generator refused all three (only «Error» classes may be raised, and every class needs a relation). The exceptions moved to the summary, `CreditsScreen` uses `AppStrings`, and `PauseChoice` stays out as an open question. The screenshots are the mockups, said so in the README, because the app cannot run in this session and its look is being redesigned.
 - **Verification:** `generate.mjs --check`, the tool tests, test names and architecture pass; each excerpt matches the lines it links.
 - **Lessons:** A class model with rules finds what a list of names misses: an enum no member uses cannot be drawn as a class.
@@ -847,7 +849,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Prompts (faithful paraphrase; original in Spanish):**
   - "Read and run the instructions of prompts/2026-12-08-noche/E-revisar-y-fusionar.md" (review each diff for a single generic engine, no condition per variant, the Dependency Rule, SOLID, tests and real logic errors; prove the Gemini code with tests; fix only what blocks; merge by squash with green CI).
 - **Result:** The four pull requests are in `main`, with api #39. Blocking defects fixed, each with a test: a saved Hexa Fit game lost the fraction of a second; the game screen created the hexagonal topology and renderer itself; Hexa Lines missed placements whose origin falls outside the board; a drag could pick the wrong cell or survive a cancelled pointer; the release build had no internet permission; the sync retried only once; a late leaderboard answer replaced a newer one.
-- **Team modifications:** Pending review.
+- **Team modifications:** PR #53. Valentina approved it (2026-12-09). The reviewed pull requests also have an approval: #47 by Valentina; #46, #51 and #52 by Ali. Apart from merge commits, its commits carry an AI co-author line, so the history shows no manual edit.
 - **Errors and corrections:** A first widget test of the cancelled drag passed although the drag never started; it showed the wrong starting cell. A script edited the wrong entry of this file; the diff showed it before the merge.
 - **Verification:** For each pull request, every check of the CI locally and in GitHub; a smoke test of the app's adapters against the deployed API (accounts, levels, progress and leaderboards).
 - **Lessons:** A test that expects nothing to happen needs a companion that shows the action would otherwise happen.
@@ -932,7 +934,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
   - Step 1: Ónix dark (§2.2, §3.2) and light (§14.1) color tokens in `docs/ui/src/tokens.css`; `tool/generate-ui.mjs` extended to parse `tokens.css` → `docs/ui/tokens.json` → `app/lib/theme/design_tokens.g.dart`; `HexaBlockTheme` container colors aligned (`primaryContainer`/`surfaceContainerHigh`/`errorContainer` mapped to `surface-2`); `BoardPalette` updated for `merge-4096..16384`; WCAG 2.x contrast test suite (`design_tokens_test.dart`) covering every Table 12 pair and tile ink contrast.
   - Step 2: Official `Geist-Regular.ttf`, `Geist-SemiBold.ttf` and `OFL-Geist.txt` (SIL OFL 1.1) added to `app/assets/fonts/` and declared in `app/pubspec.yaml` and `tokens.css`; `HexaBlockTheme` configured with `Geist` and `FontFeature.tabularFigures()`; HUD figures, board labels and leaderboard numbers updated with tabular figures; Geist credited in `THIRD_PARTY_NOTICES.md`, `CreditsScreen` (ES/EN), and registered in `LicenseRegistry`; `typography_test.dart` added.
   - Step 3: `OnixMotion` created in `app/lib/theme/onix_motion.dart` with all §4.1 curves and §4.2 timings; literal `Duration(...)` replaced in `game_screen.dart`; `no-literal-durations-outside-onix-motion` rule added to `tool/architecture-rules.json` and `onix_motion_test.dart` added.
-- **Team modifications:** Pending review on the draft pull request.
+- **Team modifications:** PR #55. Valentina approved it (2026-12-12). Apart from merge commits, its commits carry an AI co-author line, so the history shows no manual edit.
 - **Errors and corrections:**
   - Setting `primary` to ivory (`#F3EEE4` dark) / charcoal (`#17181B` light) would have caused Flutter's default `ColorScheme.primaryContainer` to equal `primary`, producing unreadable ivory-on-ivory text on `HomeScreen` and `LeaderboardScreen` — caught during pre-edit inspection of `colorScheme.*` usages and prevented by setting explicit `primaryContainer`, `onPrimaryContainer`, `surfaceContainerHigh`, `errorContainer`, and `onErrorContainer` in `HexaBlockTheme`.
   - First Step 1 commit failed in `commitlint` because `npm install` had not been run in the new worktree — resolved by running `npm install` and removing the untracked `package-lock.json`.
@@ -948,7 +950,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Prompt (verbatim, Spanish):**
   > Después lee ../hexablock-workspace/prompts/2026-12-10/UI-onix.md y ejecuta el bloque A (pasos 1, 2 y 3) con las reglas de su sección «Prompt», incluida la de fidelidad. La rama feat/onix-a puede existir ya con un trabajo previo que no se ve fiel al prototipo ronda-2.html: no lo des por bueno. Compara cada color, tipografía, tamaño, tiempo y curva con la especificación y con el prototipo, corrige lo que no coincida (o rehazlo desde main si es más limpio) y completa lo que falte. Haz commit y push al cerrar cada paso. No uses AskUserQuestion ni subagentes.
 - **Result:** Colors, curves and times matched the spec and the prototype's `TOK` block. Fixed: the type scale (new `OnixType` with the thirteen §2.3 styles), HUD labels in capitals, weights 700 and 800 that Geist does not ship here, the Geist authors, and a task note that described the drop silhouette fill wrongly.
-- **Team modifications:** Pending review on the draft pull request.
+- **Team modifications:** PR #55. Valentina approved it (2026-12-12). Apart from merge commits, its commits carry an AI co-author line, so the history shows no manual edit.
 - **Errors and corrections:** The earlier entry listed a visual comparison that the task document left unchecked; this session could not run it either and says so.
 - **Verification:** `flutter analyze --fatal-infos`, `flutter test` (app), `dart format`, `node tool/generate-ui.mjs --check`, `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, on Flutter 3.47.8 in Docker.
 - **Lessons:** Read the prototype's drawing code before writing a fallback value; the silhouette fill came from the piece color, not from ivory.
@@ -968,7 +970,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
   - Step 4: `HexGeometry` (vertices, the prototype's 30-point rounded outline, side bands, axial ⇄ pixel with squash, paint order) and `OnixColors` (tables 3.1 and 3.2 derived from the tile tokens).
   - Step 5: `SortTilePainter`, `MergeTilePainter`, `LineTilePainter`, `BoardPlatePainter` and `TrayPainter`, translated from the prototype's drawing functions; five golden sheets at 3×; specimen sheets compared pixel by pixel against the prototype's own functions in headless Chrome.
   - Step 6: `TileSpriteCache` (density × 1.25) and the `ITileLook` strategy per game, chosen in the composition root; side-by-side captures of the four games at 390 and 360.
-- **Team modifications:** Pending review on the draft pull request.
+- **Team modifications:** PR #57. Eduard approved it (2026-12-12). Apart from merge commits, its commits carry an AI co-author line, so the history shows no manual edit.
 - **Errors and corrections:**
   - One expected value of the step 4 red test was wrong (the Merge color of 32768); corrected against the prototype's own value table.
   - Two expected ink-shadow colors were first guessed; replaced by the values the prototype's `shade` function gives.
@@ -991,7 +993,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
   - Step 7: `OnixBackground`, `OnixIconButton`, `OnixButton`, `OnixChip`, `OnixStars`, `StrokeIcon` with the prototype's SVG paths, `SyncIcon`, and the home rebuilt as Continue, a centre-snapping carousel of game cards with their own boards as thumbnails, and dots; ranking and account stay in the header (§6.2).
   - Step 8: `StatLine` grows a `FigureShape`, a total, a clock limit and a note; `HudFigure` builds the figures in each presenter; Sort and Fit read their level for the goal, the pars and the star notes; `CapabilitySet` says which of undo and redo a game offers. The screen draws the bar of 52 and the figures row of 66 from that data, with no condition on the variant; How to play moved into the pause sheet (§6.3).
   - Step 21: the six screens take `OnixScaffold` and the §2.4 component themes of `HexaBlockTheme`, keeping every field, button, state and text (§6.7).
-- **Team modifications:** Pending review on the draft pull request.
+- **Team modifications:** PR #58. Eduard approved it (2026-12-12). Apart from merge commits, its commits carry an AI co-author line, so the history shows no manual edit.
 - **Errors and corrections:**
   - The HUD's ★ came out as an empty box: Geist has no such glyph. `starredText` now draws each ★ of a note as the star icon.
   - The Sort goal segments were 0 high inside a `Row` with loose constraints; they stretch now.
@@ -1016,7 +1018,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
   - Step 12: `SlideMergeRule.slide` answers where every tile went and `HexaMergeRules` publishes `TilesSlid`; `MergeSlide` plays the slide with stretch, the pulses smallest first with the number swap, and the new tile; undo fades the board.
   - Step 13: `FitMotion` and `FitWave`: the tray piece turns back from 60°, the drop snaps in 140 ms, the sheen crosses the piece, and a complete figure rises column by column.
   - `HB_SLOW_MOTION` (a `--dart-define`, 1 by default) slows a build down to capture mid-animation frames.
-- **Team modifications:** Pending review on the pull request.
+- **Team modifications:** PR #59. Eduard approved it (2026-12-12). Apart from merge commits, its commits carry an AI co-author line, so the history shows no manual edit.
 - **Errors and corrections:**
   - A red test expected 2810 ms for the Sort cascade from a wrong sum; the right total is 2660 ms, said in the commit.
   - Flutter's `Curves.easeOutCubic` is a Bézier, not the exact cubic, so a test that compared to 1e-9 was loosened to 1e-3.
@@ -1049,7 +1051,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
   - Step 17: the reduced column of table 8, with a widget test per game, and the screen change of `ui.pantalla`.
   - Step 19: `GameFeedback` with one haptic per moment, off with «Vibración».
   - Step 20: the color symbols on every tile of Lines and Fit, also off the board.
-- **Team modifications:** Pending review on the pull request; Eduard reviews the animations on the phone.
+- **Team modifications:** PR #59. Eduard approved it (2026-12-12). Apart from merge commits, its commits carry an AI co-author line, so the history shows no manual edit.
 - **Errors and corrections:**
   - Flutter cuts animations to a twentieth with reduced motion, so the first version of every reduced time was never seen; a widget test caught it, the unit tests of the timelines could not.
   - The combo label sat at the left of the stage; a side-by-side capture caught it.
@@ -1096,7 +1098,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
   - Eduard, through Valentina (Valentina's chat), translated: "Before you start, prepare the environment yourself: hexablock-api and hexablock-workspace must sit next to this repository (if one is missing, clone it from https://github.com/hexablock-ucab/<name>). In hexablock-workspace run git fetch, git checkout docs/trabajo-nocturno-2026-12-01 and git pull; if it has unsaved changes, do not touch them and tell me. If a tool is missing (Flutter, a browser), install it or tell me what is needed. Then read and run ../hexablock-workspace/prompts/2026-12-08-noche/F-sort-tres-pilas.md and follow ../hexablock-workspace/prompts/2026-12-08-noche/00-comun.md. Work on a new branch from origin/main. Commit and push when you close each step. Do not use AskUserQuestion or subagents."
   - Eduard also asked, in a faithful paraphrase, that the result look like the demo `design/2026-12-08-direcciones/claude/ronda-2.html` of the workspace: three stacks drawn with all their tiles, any of them dragged to an empty cell, and a new tray after the three are used and the cascade ends.
 - **Result:** Phase 1 audit in the task document. `Tray<TPiece>` in `core/pieces`, used by `LinesState` and `SortState`; `SortMove` names its slot and the rules refuse an empty slot (`hexa-sort-slot-empty`); the tray refills after the cascade. The Sort mapper saves the slots, and `ContinueGameUseCase` starts the level again when a save cannot be read. The Sort presenter offers one `PieceView` per stack with all its tiles (`layers`), and the renderer and drag shadow paint them; no condition per variant. Levels synced from `hexablock-api`; FR-51 and SORT-5, SORT-6 rewritten; class model and five diagram images rendered again with PlantUML 1.2026.10.
-- **Team modifications:** Pending review in the pull request.
+- **Team modifications:** PR #56. Eduard approved it (2026-12-11). One commit from his account without an AI co-author line syncs the levels after hexablock-api#47; the other commits, apart from merges, carry that line.
 - **Errors and corrections:**
   - The class-model generator refused the record `TrayRefill` because it used a type variable it did not declare; it is now `TrayRefill<TPiece>`.
   - The shared test vector of level 001 broke when the retune changed that level's seed; the test document now keeps seed 1001 for the vector.
@@ -1113,7 +1115,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Prompts (faithful paraphrase; original in Spanish in the task log):**
   - "Read and run the instructions of prompts/2026-12-08-noche/I-diagramas-y-coherencia-app.md" (a check with the official analyzer, from the model to the code and from the code to the model, with actionable messages and tests over minimal projects; run it, correct the model where it is wrong, and say where the code breaks a rule without changing behavior; finish the diagrams of #31 and look at each image by zones).
 - **Result:** `tool/model_check` (package of its own, 32 tests), a step of the CI and of the `pre-push` hook. The first run found 207 differences; now there are none and the list of exceptions is empty. The root widget entered the model. In the code, without a change of behavior: five public fields nobody reads are private (`CompositionRoot`, `JsonFields`), `GameSession.outcome` is private, `LeaderboardViewModel.setScope` is `selectScope`, and the unused class `ListedGame` is gone.
-- **Team modifications:** Pending review in the pull request.
+- **Team modifications:** PR #60. Valentina and Ali approved it (2026-12-13). Apart from merge commits, its commits carry an AI co-author line, so the history shows no manual edit.
 - **Errors and corrections:**
   - The first version reported 361 differences, and 154 of them came from the tool and not from the project: it asked for low-level widgets, read the named fields of a record in order although Dart gives them none, took a record alias for a `«bind»`, and did not see that a named constructor creates its class. Each one was corrected in the tool before touching the model.
   - The check did not see a field of a screen when its private `State` had one with the same name. Looking at the image showed it (`GameScreen.levelNumber`); a test reproduces it.
@@ -1160,7 +1162,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
   >
   > Revisión de las capas internas de app#63: un punto por corregir. ApplyMoveUseCase y StartGameUseCase crean `BestResults(progress)` dentro del constructor. Inyéctalo desde la raíz de composición (con la abstracción que corresponda según el patrón del repo), sin que los casos de uso instancien su colaborador; quita la dependencia directa de IProgressRepository donde ya no haga falta. Actualiza class-model.json y diagramas, pruebas, incluidas las de tool/, y CI en verde. No fusiones #63.
 - **Result:** The settings open once and over the pause; a swipe of Merge that moves nothing shakes the board and says so, and one made during a slide is played; SORT-3 takes the neighbor with the smallest top block first; the stacks stay while the last move of a game is stored; animations, sounds and the saved game survive leaving the app and coming back. A game without a move is neither saved nor offered by Continue. The three questions are answered in the task document; two of the answers led to changes: the score of a discarded game of Lines or Merge counts (RANK-4), and a frame of an animation draws only the layer that moves. Later, each new tray of Hexa Lines brings a piece that fits (LINES-6), and the modules of the variants with levels depend on an interface of their presenter.
-- **Team modifications:** Pending review in the pull request. The new SORT-3, RANK-4 and LINES-6 are decisions of the team.
+- **Team modifications:** PR #63. Valentina approved it (2026-12-12). Apart from merge commits, its commits carry an AI co-author line, so the history shows no manual edit. Noted when it was written: The new SORT-3, RANK-4 and LINES-6 are decisions of the team.
 - **Errors and corrections:**
   - The first fix for a sound that starts late threw its player away; it is now muted, so the rotation of voices stays whole.
   - The first test of the last move asked for the victory panel too early; the test now checks only the board.
@@ -1175,7 +1177,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Task:** on a shared phone, an account loaded the saved games of the account that played before it (reported by Ali; FR-11, FR-16, FR-19).
 - **Prompts:** "En un teléfono: inicia sesión en la cuenta A, deja partidas a medias, cierra sesión, inicia sesión en la cuenta B y B carga las partidas de A. […] Regla primero, en una enmienda al ADR-0009 […]: la clave pasa a (propietario, `game_id`), propietario = `userId` o invitado. Cada cuenta ve solo sus partidas guardadas; las del invitado quedan separadas y vuelven al jugar como invitado; cerrar sesión no borra nada; una partida guardada es un único estado en curso y no se fusiona […]. Compara en el ADR la alternativa de adoptar la partida del invitado al iniciar sesión […]; recomienda una. Si dudas, aplica la estricta y deja la duda en 'Preguntas abiertas para Eduard'."
 - **Result:** the rule in ADR-0009 §6; the owner in every operation of `ISavedGameRepository`; the owner of the active game in `SessionManager`; version 3 of the local database, which hands the existing rows to the guest; tests of the use cases, of drift with both migrations, and of the whole app.
-- **Team modifications:** pending the review of the pull request.
+- **Team modifications:** PR #61. Ali approved it (2026-12-12). Apart from merge commits, its commits carry an AI co-author line, so the history shows no manual edit.
 - **Errors and corrections:** the first version of two tests checked only that the new account did not see the game, so losing the game would also have passed; they now check that its owner keeps it. A test helper looked for a back button on the account screen, which closes with an ✕; the widget test failed and showed it. The first version of the migration protected only its last step with a transaction; the drift documentation showed that an upgrade from version 1 could still stop halfway, so one transaction now covers all of it.
 - **Verification:** the red commit comes before the code; every check of the CI ran locally; two deliberate faults (the repository ignoring the owner, the session not keeping it) make the new tests fail.
 - **Lessons:** a rule about who owns the data must name every table: the ADR named the progress, and the saved games stayed without an owner.
@@ -1197,13 +1199,24 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Task:** fix the findings of the audit of 2026-12-13 in the app (A2, B1, B2, B3, B5, C1–C4, D1–D7, D9–D12), one commit per finding or group, without new coupling.
 - **Prompts (faithful paraphrase; original in Spanish):** "Fix the audit findings in the app, quality first and without breaking anything: production API by default; inject scoring and rules behind interfaces; a presentation registry per variant; keep the API error format inside the adapter; the architecture findings D1 to D12; the README excerpts, the ADR statuses and the layer table; the share of AI-assisted code. Keep the model and the diagrams in step with every class change and do not weaken any check."
 - **Result:** the commits listed in the task document; `tool/check-readme.mjs`, ported from the API, runs in CI.
-- **Team modifications:** pending the review of the pull request.
+- **Team modifications:** PR #66. Ali approved it (2026-12-13). Apart from merge commits, its commits carry an AI co-author line, so the history shows no manual edit.
 - **Errors and corrections:** the first test of the injected scoring called only the rules and failed for the wrong reason (it now plays through the engine); the architecture check refused a renderer built outside the composition root; an empty interface in the first split of the session broke the rule against empty classes.
 - **Verification:** each commit passed the model checks, format, analyze, the architecture and test-name checks and the tests; the three golden images that only match on Linux were left to CI. Not checked on a device.
 - **Added the same day:** the rate limit of sign-in and registration has its own message instead of the generic server error, and the ranking keeps what it last loaded of each game, level and account in memory, showing it with its time when the request fails and loading again when the connection returns. Test first; the class model caught a nullable record field and a connectivity test double that kept only one action was corrected.
 - **Second audit and play test, the same day:** the layers diagram names every presenter; which result replaces a stored one moved from the repository to the services (a test showed two games closed at once kept the worse one); the ranking invites a guest to the account. For a sound cut reported on an Android phone, the AI found that the audio package asked every played effect for its position at every frame and stopped it; the cut itself was not reproduced, so the cause is not confirmed.
 - **B4, in a stacked pull request:** the game screen lost its drag rules and its four motions to their own classes, the motions registered by the composition root; streak and level number are view data. Moved code kept as it was and compared with the original; the widget tests pass unchanged. The model checker was extended to read the interfaces that a screen's State implements.
 - **Play test on two Android phones, the same day:** the vibration did nothing because it used the haptics of touching a key; it now uses the vibrator, counted as media. The loading screen changed theme half way because the preferences were read after the first frame. Fixing that uncovered a carousel that did not snap when the games arrived late, hidden until then by a second redraw; the AI found it because tests that passed before started to fail. On an iPhone with the light theme the status bar was white on cream: the transparent top bar was read as a dark one.
+
+### 2026-12-13 — Final delivery corrections: screenshots, productivity note, forbidden-import claim and diagram legend (no task document)
+
+- **Author:** Eduard Velasco
+- **Tool / model:** Claude Code — Claude Sonnet 5.5.
+- **Prompt:** given by the orchestration session (Spanish): "una última PR en la app […] sustituir los mockups de juegos por capturas reales […] poner en inglés este texto aprobado por Eduard, sin añadir nada […] ADR-0003 y AGENTS.md dicen que un import prohibido «no compila»: verifica si es falso […] la franja amarilla tapa la cuarta línea de la leyenda de cotas; corrígelo en la fuente y regenera".
+- **Result:** screenshots of the app in the README; the productivity text translated; the import claim corrected in the README, `AGENTS.md` and ADR-0003; the diagram header grows with the list of bounds. A second request of the same session filled every pending *Team modifications* line from the GitHub history.
+- **Errors and corrections:** the earlier documents claimed that the compiler rejects a forbidden import. A probe file in the engine that imported the application layer compiled and ran; only the analyzer lint and `check-architecture.mjs` reported it.
+- **Team modifications:** PR #69. No review was recorded when this entry was written. Apart from merge commits, its commits carry an AI co-author line, so the history shows no manual edit.
+- **Verification:** the probe above, the class-model check, the tool tests and the checks of the CI.
+- **Lessons:** a claim about what a tool prevents is verified by trying the forbidden case.
 
 ## Critical evaluation
 
@@ -1254,7 +1267,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-10 | A record in the class model with a type variable it did not declare; two widget tests that tapped the board without picking a stack | The class-model generator; `flutter test` | Code / Tooling |
 | 2026-12-12 | Two tests that would also pass if the saved game were lost; a migration whose transaction covered only its last step | Rereading the tests before the red commit; the drift documentation on migrations | Testing / Code |
 
-- **Impact on productivity and quality:** TODO.
+- **Impact on productivity and quality:** AI had a very strong impact on productivity: by hand, the project would have taken months, or at least several more weeks, especially for the Dart and Flutter code and for resolving conflicts. On quality it helped and also made it necessary to watch it: when the work was reviewed against concrete standards it found real defects, but it also introduced errors that the tests did not detect, such as progress that was not downloaded after reinstalling, found by playing on a phone. Quality depended on the team's decisions and its controls: pull request review, CI, audits and tests on devices. The cost was the initial setup of agents and rules, the tokens, the price of the plan and the waits for quotas.
 
 ## Reflections of each team member
 
@@ -1337,7 +1350,7 @@ Prompts that produced the best results, kept as reusable examples.
 - **Task:** Merge the newest app code into the diagram branch, bring the class model up to it and regenerate the three diagrams (C-11, C-12).
 - **Prompt (paraphrase of the brief, in English):** "Leave the app's three mandatory diagrams complete, faithful to the newest code and passing the model and code check; merge only, no rebase; do not weaken the check."
 - **Result:** `class-model.json` covers the Ónix screens, tile looks, sounds, loading screen, licenses and the sync announcer; the model and the code agree. Code changes without a change of behavior: the two lists of `LicenseGroups` are private with queries, the private `_Sprite` class of the tile cache is the record `TileSprite`, and two unused imports of a test are gone.
-- **Team modifications:** Pending review in the pull request.
+- **Team modifications:** PR #60. Valentina and Ali approved it (2026-12-13). Apart from merge commits, its commits carry an AI co-author line, so the history shows no manual edit.
 - **Errors and corrections:** The check read an interface that implements another as a realization, although UML draws a generalization; corrected in the check, with a red test first. A line was moved through other boxes when it was fitted to a generic class, first through classes and then through the parameter box; the generator now makes the line turn beside the class.
 - **Verification:** every check of the CI, run locally, and the tests of `tool/model_check`; the images were opened and read by zones, the class diagram not tile by tile in full.
 - **Lessons:** A second program that reads the code finds what a manual update of the model misses.
