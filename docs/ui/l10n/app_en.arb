@@ -271,5 +271,7 @@
   "licensesPackages": "Flutter and its packages",
   "licensesOne": "1 license",
   "licensesMany": "{n} licenses",
-  "podiumPlace": "Rank {n}"
+  "podiumPlace": "Rank {n}",
+  "noMoves": "No moves left",
+  "sortReason": "There are no free cells left."
 }

@@ -1309,7 +1309,7 @@ class AppTestApi {
   }
 
   /// The player taps empty cells until the game ends.
-  Future<void> whenThePlayerFillsTheBoard() async {
+  Future<void> whenThePlayerFillsTheBoard({bool settlesAtTheEnd = true}) async {
     for (var tap = 0; tap < 200; tap++) {
       final view = _gameView;
       if (view.phase != PhaseKind.playing) {
@@ -1319,7 +1319,13 @@ class AppTestApi {
       if (view.trayUse == TrayUse.pick) {
         await whenThePlayerPicksTrayPiece(view.tray.first.slot);
       }
-      await _tapCell(empty.position);
+      final last = view.board.cells.where((c) => c.fills.isEmpty).length == 1;
+      await _tapCell(empty.position, settles: settlesAtTheEnd || !last);
+      if (last && !settlesAtTheEnd) {
+        // The move is applied; nothing that follows it has been waited for.
+        await _tester.pump();
+        return;
+      }
     }
   }
 
@@ -2120,6 +2126,36 @@ class AppTestApi {
   /// The rosette of the account says who is on its centre tile.
   void thenTheRosetteShows(String initial) =>
       expect(find.byKey(ScreenKeys.accountRosette(initial)), findsOneWidget);
+
+  /// [time] goes by, frame by frame.
+  Future<void> whenTimePasses(Duration time) => _pumpFor(time);
+
+  /// The board says [title] and [reason] while its tiles go dark.
+  void thenTheDefeatIsExplained({
+    required String title,
+    required String reason,
+  }) {
+    final message = find.byKey(ScreenKeys.defeatMessage);
+    for (final text in [title, reason]) {
+      expect(
+        find.descendant(of: message, matching: find.text(text)),
+        findsOneWidget,
+      );
+    }
+  }
+
+  /// The sheet of the result has not risen.
+  void thenNoSheetIsUpYet() =>
+      expect(find.byKey(ScreenKeys.resultPanel), findsNothing);
+
+  /// The player taps the board of a lost game.
+  Future<void> whenThePlayerTapsTheLostBoard() async {
+    final view = _gameView;
+    await _tapCell(view.board.cells.first.position, settles: false);
+  }
+
+  /// Everything that was moving stops.
+  Future<void> whenTheGameSettles() => _tester.pumpAndSettle();
 }
 
 class _OfflineHttpClient implements IHttpClient {

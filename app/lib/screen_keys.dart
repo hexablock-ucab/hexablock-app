@@ -122,6 +122,9 @@ abstract final class ScreenKeys {
   /// The button that asks for the ranking again.
   static const leaderboardRetry = ValueKey<String>('leaderboard.retry');
 
+  /// What a lost game says over its board.
+  static const defeatMessage = ValueKey<String>('game.defeat');
+
   /// The row of [package] on the licenses screen.
   static ValueKey<String> license(String package) =>
       ValueKey<String>('licenses.$package');

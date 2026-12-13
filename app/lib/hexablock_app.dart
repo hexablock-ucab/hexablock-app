@@ -10,6 +10,7 @@ import 'common/how_to_play.dart';
 import 'common/onix/onix_route.dart';
 import 'common/onix/sync_icon.dart';
 import 'common/touch_feedback.dart';
+import 'game/defeat_message.dart';
 import 'game/game_screen.dart';
 import 'game/level_select_screen.dart';
 import 'game/level_tile_look.dart';
@@ -43,6 +44,7 @@ class HexaBlockApp extends StatefulWidget {
     this.previews = const {},
     this.entryBoards = const {},
     this.miniatures = const {},
+    this.defeats = const {},
     this.levelSelects = const {},
     this.howTo = const {},
     this.timedGameIds = const {},
@@ -93,6 +95,9 @@ class HexaBlockApp extends StatefulWidget {
 
   /// The miniature of each game in the ranking.
   final Map<String, IGameMiniature> miniatures;
+
+  /// What each game that can be lost says about it.
+  final Map<String, DefeatWords> defeats;
 
   /// The geometry of the board.
   final ITopology topology;
@@ -198,6 +203,7 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
       replace: replace,
       GameScreen(
         viewModel: widget.game,
+        defeat: widget.defeats[gameId],
         feedback: _feedback,
         renderer: widget.renderers[gameId] ?? widget.renderer,
         topology: widget.topology,

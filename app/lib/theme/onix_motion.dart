@@ -274,8 +274,44 @@ abstract final class OnixMotion {
   /// prototype's `260·t²`.
   static const double gravity = 260;
 
-  /// Defeat dim veil fade-in over stage (500 ms).
-  static const Duration loseDim = Duration(milliseconds: 500);
+  /// Defeat: the tiles start to go dark (150 ms).
+  static const Duration loseOff = Duration(milliseconds: 150);
+
+  /// Defeat: each tile going dark (520 ms).
+  static const Duration loseCell = Duration(milliseconds: 520);
+
+  /// Defeat: delay per step from the centre (35 ms).
+  static const Duration loseStep = Duration(milliseconds: 35);
+
+  /// Defeat: the message appears (520 ms).
+  static const Duration loseMessage = Duration(milliseconds: 520);
+
+  /// Defeat: the message coming in (280 ms).
+  static const Duration loseMessageIn = Duration(milliseconds: 280);
+
+  /// Defeat: the tray goes dark (570 ms).
+  static const Duration loseTray = Duration(milliseconds: 570);
+
+  /// Defeat: the sheet rises (1700 ms).
+  static const Duration loseSheet = Duration(milliseconds: 1700);
+
+  /// Defeat with reduced motion: the sheet rises (1400 ms).
+  static const Duration loseSheetReduced = Duration(milliseconds: 1400);
+
+  /// Defeat with reduced motion: all go dark (120 ms).
+  static const Duration loseOffReduced = Duration(milliseconds: 120);
+
+  /// Defeat with reduced motion: the darkening (200 ms).
+  static const Duration loseCellReduced = Duration(milliseconds: 200);
+
+  /// Defeat with reduced motion: the message (200 ms).
+  static const Duration loseMessageReduced = Duration(milliseconds: 200);
+
+  /// Defeat with reduced motion: its fade (120 ms).
+  static const Duration loseMessageInReduced = Duration(milliseconds: 120);
+
+  /// Defeat: time in which a tap is ignored (250 ms).
+  static const Duration loseTapGuard = Duration(milliseconds: 250);
 
   /// HUD star loss pulse duration (240 ms).
   static const Duration hudStar = Duration(milliseconds: 240);

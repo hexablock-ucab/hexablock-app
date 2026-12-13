@@ -568,6 +568,11 @@ class CompositionRoot {
       howTo: _howTo,
       previews: _previews,
       entryBoards: _entryBoards,
+      defeats: const {
+        'hexa-lines': (titleKey: 'noMoves', reasonKey: 'linesOverLead'),
+        'hexa-sort': (titleKey: 'defeatBoardFull', reasonKey: 'sortReason'),
+        'hexa-merge': (titleKey: 'noMoves', reasonKey: 'mergeOverLead'),
+      },
       miniatures: const {
         'hexa-lines': RowMiniature(),
         'hexa-fit': PieceMiniature(),

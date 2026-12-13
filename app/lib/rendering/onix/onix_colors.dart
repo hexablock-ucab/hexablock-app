@@ -44,6 +44,15 @@ class OnixColors {
     0.25,
   ];
 
+  /// The face of a tile of a lost game (spec §7.6).
+  static const Color spentFace = Color(0xFF25272B);
+
+  /// The number on a tile of a lost game.
+  static const Color spentInk = Color(0xFF5A5D64);
+
+  /// The reason of a loss, over the shadow on the board.
+  static const Color defeatReason = Color(0xFFCFCCC5);
+
   /// Ivory: the ink of dark tiles.
   static const Color ivory = Color(0xFFF3EEE4);
 

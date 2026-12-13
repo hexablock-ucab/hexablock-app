@@ -66,6 +66,37 @@ class MergeTilePainter {
     }
   }
 
+  /// The tile of [value] of a lost game, in graphite (spec §7.6).
+  void paintSpent(Canvas canvas, Offset at, int value) {
+    final tile = colors.mergeTile(value);
+    final centre = faceCentre(at, value);
+    final shape = HexGeometry.shape(centre, radius, squash, _corner);
+    RaisedTile.paintSides(
+      canvas,
+      shape,
+      OnixColors.spentFace,
+      _depth(tile.lap),
+    );
+    RaisedTile.paintFace(
+      canvas,
+      shape,
+      OnixColors.spentFace,
+      centre,
+      radius,
+      squash,
+    );
+    final size = radius * tile.numberSize;
+    OnixPaint.number(
+      canvas,
+      OnixColors.mergeLabel(value),
+      centre.dx,
+      centre.dy + size * .36,
+      size,
+      OnixColors.spentInk,
+      OnixColors.spentFace,
+    );
+  }
+
   /// The engraved number of the tile of [value] standing at [at].
   void paintNumber(Canvas canvas, Offset at, int value) =>
       paintNumberOf(canvas, at, value, on: value);

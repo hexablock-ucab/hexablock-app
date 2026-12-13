@@ -136,6 +136,16 @@ abstract final class OnixType {
     fontFeatures: [FontFeature.tabularFigures()],
   );
 
+  /// Why a game is lost, over its board (spec §7.6).
+  static const TextStyle defeatTitle = TextStyle(
+    fontFamily: family,
+    leadingDistribution: TextLeadingDistribution.even,
+    fontSize: 26,
+    fontWeight: FontWeight.w600,
+    height: 1.15,
+    letterSpacing: -.52,
+  );
+
   /// The title of an anchored sheet (spec §6.7).
   static const TextStyle dockTitle = TextStyle(
     fontFamily: family,

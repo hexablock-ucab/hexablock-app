@@ -1290,5 +1290,7 @@
   "licensesPackages": "Flutter y sus paquetes",
   "licensesOne": "1 licencia",
   "licensesMany": "{n} licencias",
-  "podiumPlace": "Puesto {n}"
+  "podiumPlace": "Puesto {n}",
+  "noMoves": "No quedan movimientos",
+  "sortReason": "No quedan casillas libres."
 }

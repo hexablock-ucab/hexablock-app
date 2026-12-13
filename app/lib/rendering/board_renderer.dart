@@ -118,6 +118,21 @@ abstract interface class IBoardRenderer {
     void Function(List<int> position)? over,
   });
 
+  /// Draws what [cell] holds in graphite, as a lost game shows it (spec
+  /// §7.6), [amount] 0 to 1 over what is there.
+  void paintSpentCell(Canvas canvas, CellView cell, double amount);
+
+  /// The same for the [piece] left in the tray, centred on [at].
+  void paintSpentPiece(
+    Canvas canvas,
+    PieceView piece,
+    Offset at,
+    double amount,
+  );
+
+  /// The outline of the plate under the cells of [board].
+  Path plateOutline(BoardView board);
+
   /// Draws the well of an empty tray slot at [at], where the cells hold
   /// stacks; nothing otherwise.
   void paintTrayWell(Canvas canvas, Offset at, Map<String, Color> palette);
