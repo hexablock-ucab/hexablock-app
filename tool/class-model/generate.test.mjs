@@ -278,6 +278,15 @@ test('should_draw_rings_ports_and_tests_without_crossing_a_box_when_building_the
   assert.match(svg, />Tests</);
 });
 
+test('should_name_the_presenter_of_every_variant_when_one_realizes_a_specialized_port', () => {
+  const figure = layersFigure(loadModel().classes);
+
+  const cards = figure.items.filter((item) => String(item.id).startsWith('adapters:'));
+
+  assert.equal(cards.length, 4);
+  for (const card of cards) assert.ok(card.lines.some((line) => line.text.endsWith('Presenter')), card.id);
+});
+
 test('should_report_a_box_when_no_line_of_the_figure_starts_or_ends_in_it', () => {
   const box = (id) => ({ type: 'box', id, x: 0, y: 0, w: 10, h: 10 });
   const figure = { items: [box('GameScreen'), box('GameViewModel'), box('Board'), { type: 'box' }, { type: 'arrow', from: 'GameScreen', to: 'GameViewModel', points: [] }, { type: 'arrow', points: [] }] };
