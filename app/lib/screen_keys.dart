@@ -105,6 +105,23 @@ abstract final class ScreenKeys {
   /// The screen of the open-source licenses.
   static const licenses = ValueKey<String>('screen.licenses');
 
+  /// The podium place [place] of the ranking, 1 to 3.
+  static ValueKey<String> podiumPlace(int place) =>
+      ValueKey<String>('leaderboard.podium.$place');
+
+  /// The table row of the player ranked [rank].
+  static ValueKey<String> leaderboardRow(int rank) =>
+      ValueKey<String>('leaderboard.row.$rank');
+
+  /// The table of the ranking.
+  static const leaderboardTable = ValueKey<String>('leaderboard.table');
+
+  /// The button that loads the next page of the ranking.
+  static const leaderboardLoadMore = ValueKey<String>('leaderboard.more');
+
+  /// The button that asks for the ranking again.
+  static const leaderboardRetry = ValueKey<String>('leaderboard.retry');
+
   /// The row of [package] on the licenses screen.
   static ValueKey<String> license(String package) =>
       ValueKey<String>('licenses.$package');

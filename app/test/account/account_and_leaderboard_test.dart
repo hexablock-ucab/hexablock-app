@@ -188,7 +188,7 @@ void main() {
       await api.whenThePlayerOpensTheLeaderboard();
       api.thenTheLeaderboardScreenIsShown();
       expect(find.text('luisgm'), findsOneWidget);
-      expect(find.text('18420'), findsOneWidget);
+      expect(find.text('18 420'), findsOneWidget);
       api.thenNothingOverflows();
 
       await api.whenThePlayerPicksLeaderboardGame('hexa-fit');

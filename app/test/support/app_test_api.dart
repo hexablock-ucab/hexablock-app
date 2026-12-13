@@ -1985,6 +1985,115 @@ class AppTestApi {
   void thenTheLeaderboardScreenIsShown() {
     expect(find.byKey(ScreenKeys.leaderboard), findsOneWidget);
   }
+
+  /// A backend whose every ranking holds [players], after [failures] failed
+  /// answers.
+  AppTestApi givenARankingOf({required int players, int failures = 0}) {
+    var left = failures;
+    return givenBackend((request) async {
+      final levels = request.uri.path.endsWith('/levels');
+      if (!levels && request.uri.path.contains('/leaderboards/')) {
+        if (left > 0) {
+          left--;
+          return (
+            statusCode: 500,
+            headers: const <String, String>{},
+            body: jsonEncode({
+              'success': false,
+              'error': {'code': 'INTERNAL_ERROR', 'message': 'down'},
+              'meta': {'timestamp': '2026-12-08T12:00:00.000Z'},
+            }),
+          );
+        }
+      }
+      return (
+        statusCode: 200,
+        headers: const <String, String>{},
+        body: jsonEncode({
+          'success': true,
+          'data': levels
+              ? {
+                  'syncedAt': '2026-12-08T12:00:00.000Z',
+                  'levels': const <Object>[],
+                }
+              : {
+                  'gameId': request.uri.pathSegments.last,
+                  'entries': [
+                    for (var rank = 1; rank <= players; rank++)
+                      {
+                        'rank': rank,
+                        'userId':
+                            '550e8400-e29b-41d4-a716-${'$rank'.padLeft(12, '0')}',
+                        'username': 'player$rank',
+                        'stats': {
+                          'score': 1000 - rank,
+                          'stars': 3,
+                          'moves': 9,
+                          'seconds': 40,
+                          'levelsCompleted': 2,
+                        },
+                        'achievedAt': '2026-12-01T10:00:00.000Z',
+                      },
+                  ],
+                },
+          'meta': {
+            'timestamp': '2026-12-08T12:00:00.000Z',
+            'pagination': {'limit': 50, 'offset': 0, 'total': players},
+          },
+        }),
+      );
+    });
+  }
+
+  /// The podium holds exactly [names], from first to third place.
+  void thenThePodiumShows(List<String> names) {
+    for (var place = 1; place <= 3; place++) {
+      final found = find.byKey(ScreenKeys.podiumPlace(place));
+      if (place > names.length) {
+        expect(found, findsNothing);
+        continue;
+      }
+      expect(
+        find.descendant(of: found, matching: find.text(names[place - 1])),
+        findsOneWidget,
+      );
+    }
+  }
+
+  /// The first row of the table is the one of [rank].
+  void thenTheTableStartsAt(int rank) {
+    expect(find.byKey(ScreenKeys.leaderboardRow(rank)), findsOneWidget);
+    expect(find.byKey(ScreenKeys.leaderboardRow(rank - 1)), findsNothing);
+  }
+
+  /// No table is shown under the podium.
+  void thenThereIsNoTable() =>
+      expect(find.byKey(ScreenKeys.leaderboardTable), findsNothing);
+
+  /// The button that loads the next page is at the end of the list.
+  Future<void> thenMorePlayersAreOffered() async {
+    await _scrollTo(ScreenKeys.leaderboard, ScreenKeys.leaderboardLoadMore);
+    expect(find.byKey(ScreenKeys.leaderboardLoadMore), findsOneWidget);
+  }
+
+  /// The player asks for the ranking again after it failed.
+  Future<void> whenThePlayerRetriesTheLeaderboard() =>
+      _tap(ScreenKeys.leaderboardRetry);
+
+  /// The player opens the level picker and taps level [number].
+  Future<void> whenThePlayerPicksTheRankingLevel(int number) async {
+    await _tap(ScreenKeys.leaderboardLevelPicker);
+    await _tap(ScreenKeys.level(number));
+  }
+
+  /// The level button of the ranking names level [number].
+  void thenTheRankingLevelIs(int number) => expect(
+    find.descendant(
+      of: find.byKey(ScreenKeys.leaderboardLevelPicker),
+      matching: find.textContaining('$number'),
+    ),
+    findsOneWidget,
+  );
 }
 
 class _OfflineHttpClient implements IHttpClient {

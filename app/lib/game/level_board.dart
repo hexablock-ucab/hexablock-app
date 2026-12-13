@@ -24,6 +24,7 @@ class LevelBoard extends StatelessWidget {
     required this.selected,
     required this.look,
     required this.onTap,
+    this.refusesLocked = true,
     super.key,
   });
 
@@ -38,6 +39,10 @@ class LevelBoard extends StatelessWidget {
 
   /// What a tap on a level does.
   final void Function(LevelSummary level) onTap;
+
+  /// Whether a locked level cannot be taken: it shakes and says what unlocks
+  /// it. The ranking picker shows the locks but takes any level.
+  final bool refusesLocked;
 
   // The color of each difficulty from 1 to 5 (LEVEL-2), and of a level not
   // completed yet.
@@ -104,6 +109,7 @@ class LevelBoard extends StatelessWidget {
                           ? _tiers[(level.difficulty - 1).clamp(0, 4)]
                           : _fresh,
                     ),
+                    refuses: refusesLocked && !level.unlocked,
                     onTap: () => onTap(level),
                   ),
                 ),
@@ -123,9 +129,11 @@ class _LevelButton extends StatefulWidget {
     required this.look,
     required this.selected,
     required this.color,
+    required this.refuses,
     required this.onTap,
   });
 
+  final bool refuses;
   final LevelSummary level;
   final int order;
   final double radius;
@@ -142,7 +150,7 @@ class _LevelButtonState extends State<_LevelButton> {
   int _refusals = 0;
 
   void _tap() {
-    if (!widget.level.unlocked) {
+    if (widget.refuses) {
       setState(() => _refusals++);
     }
     widget.onTap();
@@ -150,7 +158,7 @@ class _LevelButtonState extends State<_LevelButton> {
 
   String _label(AppStrings strings) {
     final level = widget.level;
-    if (!level.unlocked) {
+    if (widget.refuses) {
       return strings.text('levelLocked', {
         'level': level.number,
         'required': math.max(1, level.number - 1),

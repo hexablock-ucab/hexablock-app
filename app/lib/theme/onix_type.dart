@@ -83,6 +83,59 @@ abstract final class OnixType {
     letterSpacing: 0,
   );
 
+  /// The name of a podium place.
+  static const TextStyle podiumName = TextStyle(
+    fontFamily: family,
+    leadingDistribution: TextLeadingDistribution.even,
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+    height: 1.3,
+    letterSpacing: 0,
+  );
+
+  /// The figure of a podium place.
+  static const TextStyle podiumFigure = TextStyle(
+    fontFamily: family,
+    leadingDistribution: TextLeadingDistribution.even,
+    fontSize: 20,
+    fontWeight: FontWeight.w600,
+    height: 1.25,
+    letterSpacing: 0,
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
+
+  /// The line under a podium figure.
+  static const TextStyle podiumDetail = TextStyle(
+    fontFamily: family,
+    leadingDistribution: TextLeadingDistribution.even,
+    fontSize: 12,
+    fontWeight: FontWeight.w400,
+    height: 1.35,
+    letterSpacing: 0,
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
+
+  /// A header of the ranking table.
+  static const TextStyle tableHeader = TextStyle(
+    fontFamily: family,
+    leadingDistribution: TextLeadingDistribution.even,
+    fontSize: 12,
+    fontWeight: FontWeight.w400,
+    height: 1.3,
+    letterSpacing: 0,
+  );
+
+  /// A cell of the ranking table.
+  static const TextStyle tableCell = TextStyle(
+    fontFamily: family,
+    leadingDistribution: TextLeadingDistribution.even,
+    fontSize: 15,
+    fontWeight: FontWeight.w400,
+    height: 1.3,
+    letterSpacing: 0,
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
+
   /// The title of an anchored sheet (spec §6.7).
   static const TextStyle dockTitle = TextStyle(
     fontFamily: family,

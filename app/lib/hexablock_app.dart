@@ -16,6 +16,7 @@ import 'game/level_tile_look.dart';
 import 'home/game_entry_screen.dart';
 import 'home/home_screen.dart';
 import 'l10n/app_strings.dart';
+import 'leaderboard/game_miniature.dart';
 import 'leaderboard/leaderboard_screen.dart';
 import 'platform/game_feedback.dart';
 import 'platform/game_sounds.dart';
@@ -41,6 +42,7 @@ class HexaBlockApp extends StatefulWidget {
     this.renderers = const {},
     this.previews = const {},
     this.entryBoards = const {},
+    this.miniatures = const {},
     this.levelSelects = const {},
     this.howTo = const {},
     this.timedGameIds = const {},
@@ -88,6 +90,9 @@ class HexaBlockApp extends StatefulWidget {
 
   /// The sample board of each game's entry, by game id (spec §6.7).
   final Map<String, BoardView> entryBoards;
+
+  /// The miniature of each game in the ranking.
+  final Map<String, IGameMiniature> miniatures;
 
   /// The geometry of the board.
   final ITopology topology;
@@ -168,6 +173,11 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
       LeaderboardScreen(
         viewModel: leaderboard,
         games: widget.home.games,
+        miniatures: widget.miniatures,
+        levelTiles: {
+          for (final MapEntry(:key, :value) in widget.levelSelects.entries)
+            key: value.tile,
+        },
         timedGameIds: widget.timedGameIds,
         initialGameId: gameId,
       ),

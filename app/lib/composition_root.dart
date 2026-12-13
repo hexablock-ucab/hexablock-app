@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'common/how_to_play.dart';
 import 'game/level_tile_look.dart';
 import 'hexablock_app.dart';
+import 'leaderboard/game_miniature.dart';
 import 'platform/audio_manager.dart';
 import 'platform/connectivity_plus_monitor.dart';
 import 'platform/flutter_asset_reader.dart';
@@ -567,6 +568,12 @@ class CompositionRoot {
       howTo: _howTo,
       previews: _previews,
       entryBoards: _entryBoards,
+      miniatures: const {
+        'hexa-lines': RowMiniature(),
+        'hexa-fit': PieceMiniature(),
+        'hexa-sort': PileMiniature(),
+        'hexa-merge': GoalMiniature(),
+      },
       sounds: GameSounds(_audio, runs: soundRuns),
       timedGameIds: const {'hexa-fit'},
       rowGameIds: const {'hexa-lines'},

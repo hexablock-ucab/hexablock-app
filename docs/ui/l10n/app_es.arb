@@ -1289,5 +1289,6 @@
   "licensesGame": "Del juego",
   "licensesPackages": "Flutter y sus paquetes",
   "licensesOne": "1 licencia",
-  "licensesMany": "{n} licencias"
+  "licensesMany": "{n} licencias",
+  "podiumPlace": "Puesto {n}"
 }

@@ -270,5 +270,6 @@
   "licensesGame": "In the game",
   "licensesPackages": "Flutter and its packages",
   "licensesOne": "1 license",
-  "licensesMany": "{n} licenses"
+  "licensesMany": "{n} licenses",
+  "podiumPlace": "Rank {n}"
 }
