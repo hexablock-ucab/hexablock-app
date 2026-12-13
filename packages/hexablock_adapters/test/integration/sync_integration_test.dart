@@ -334,6 +334,7 @@ void main() {
         LevelCatalogs(levels),
         progress,
         player,
+        savedGames: DriftSavedGameRepository(db),
       ).execute('hexa-fit');
 
       expect(status, SyncStatus.synced);

@@ -9,12 +9,12 @@ class LeaderboardViewModel extends ViewModel {
   /// (used to populate the level picker for level-based games).
   LeaderboardViewModel(
     IGetLeaderboardUseCase getLeaderboard, {
-    this._listLevels,
+    required this._listLevels,
     this._pageSize = 50,
   }) : _getLeaderboard = getLeaderboard;
 
   final IGetLeaderboardUseCase _getLeaderboard;
-  final IListLevelsUseCase? _listLevels;
+  final IListLevelsUseCase _listLevels;
   final int _pageSize;
 
   String _gameId = 'hexa-lines';
@@ -131,12 +131,7 @@ class LeaderboardViewModel extends ViewModel {
       return;
     }
 
-    final listLevels = _listLevels;
-    if (listLevels != null) {
-      _availableLevels = await listLevels.execute(gameId);
-    } else {
-      _availableLevels = const [];
-    }
+    _availableLevels = await _listLevels.execute(gameId);
     if (preferByLevel && _availableLevels.isNotEmpty) {
       _byLevel = true;
       await load(gameId, _availableLevels.first.levelId, 0);

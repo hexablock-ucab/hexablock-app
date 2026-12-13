@@ -55,7 +55,15 @@ void main() {
         ..register(_TestGame('game-b', hasLevels: true))
         ..register(_TestGame('game-a'));
 
-      final games = await ListGamesUseCase(registry).execute();
+      final games = await ListGamesUseCase(
+        registry,
+        progress: InMemoryProgressRepository(),
+        savedGames: InMemorySavedGameRepository(),
+        player: CurrentPlayer(
+          InMemorySessionStore(),
+          FakeClock(DateTime.utc(2026, 12, 8)),
+        ),
+      ).execute();
 
       expect(games.map((g) => g.gameId), ['game-b', 'game-a']);
       expect(games.map((g) => g.nameKey), ['name.game-b', 'name.game-a']);

@@ -11,49 +11,41 @@ class ListGamesUseCase implements IListGamesUseCase {
   /// [savedGames] and [player].
   ListGamesUseCase(
     VariantRegistry registry, {
-    this._progress,
-    this._savedGames,
-    this._player,
+    required this._progress,
+    required this._savedGames,
+    required this._player,
   }) : _registry = registry;
 
   final VariantRegistry _registry;
-  final IProgressRepository? _progress;
-  final ISavedGameRepository? _savedGames;
-  final CurrentPlayer? _player;
+  final IProgressRepository _progress;
+  final ISavedGameRepository _savedGames;
+  final CurrentPlayer _player;
 
   @override
   Future<List<GameSummary>> execute() async {
-    final owner = _player == null ? null : await _player.owner();
-    final hasLast =
-        _savedGames != null &&
-        owner != null &&
-        await _savedGames.hasLastPlayed(owner);
+    final owner = await _player.owner();
+    final hasLast = await _savedGames.hasLastPlayed(owner);
     final last = hasLast ? await _savedGames.lastPlayed(owner) : null;
 
     final summaries = <GameSummary>[];
     for (final module in _registry.all()) {
       var hasBest = false;
       var headline = 0;
-      if (_progress != null && owner != null) {
-        if (module.hasLevels) {
-          final records = await _progress.allOf(owner, module.gameId);
-          if (records.isNotEmpty) {
-            hasBest = true;
-            headline = module.headlineOf([
-              for (final record in records) record.best,
-            ]);
-          }
-        } else if (await _progress.hasBest(owner, module.gameId, '')) {
+      if (module.hasLevels) {
+        final records = await _progress.allOf(owner, module.gameId);
+        if (records.isNotEmpty) {
           hasBest = true;
-          final record = await _progress.bestOf(owner, module.gameId, '');
-          headline = module.headlineOf([record.best]);
+          headline = module.headlineOf([
+            for (final record in records) record.best,
+          ]);
         }
+      } else if (await _progress.hasBest(owner, module.gameId, '')) {
+        hasBest = true;
+        final record = await _progress.bestOf(owner, module.gameId, '');
+        headline = module.headlineOf([record.best]);
       }
       final hasSaved =
-          _savedGames != null &&
-          owner != null &&
-          module.savesGames &&
-          await _savedGames.hasSaved(owner, module.gameId);
+          module.savesGames && await _savedGames.hasSaved(owner, module.gameId);
       final savedLevelId = hasSaved
           ? (await _savedGames.load(owner, module.gameId)).levelId
           : '';

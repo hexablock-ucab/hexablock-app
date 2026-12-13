@@ -23,7 +23,7 @@ class GameViewModel extends ViewModel implements ISessionListener {
     IRedoMoveUseCase redoMove,
     IPauseGameUseCase pauseGame,
     IResumeGameUseCase resumeGame, {
-    this._sync,
+    required this._sync,
   }) : _startGame = startGame,
        _continueGame = continueGame,
        _retryGame = retryGame,
@@ -49,7 +49,7 @@ class GameViewModel extends ViewModel implements ISessionListener {
   final IRedoMoveUseCase _redoMove;
   final IPauseGameUseCase _pauseGame;
   final IResumeGameUseCase _resumeGame;
-  final ISyncWithServerUseCase? _sync;
+  final ISyncWithServerUseCase _sync;
 
   SessionView? _view;
   MoveResult? _lastResult;
@@ -223,9 +223,7 @@ class GameViewModel extends ViewModel implements ISessionListener {
       _bestReached = math.max(_bestReached, stats.score);
 
   void _send() {
-    if (_sync != null) {
-      unawaited(_sync.execute());
-    }
+    unawaited(_sync.execute());
   }
 
   void _resetWith(SessionView initial) {

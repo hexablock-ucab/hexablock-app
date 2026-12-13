@@ -123,7 +123,10 @@ void main() {
       'should_keep_the_selected_ranking_when_an_earlier_answer_arrives_late',
       () async {
         final leaderboard = _HeldLeaderboard();
-        final vm = LeaderboardViewModel(leaderboard);
+        final vm = LeaderboardViewModel(
+          leaderboard,
+          listLevels: _StubListLevels(),
+        );
         final first = vm.selectGame('hexa-lines', hasLevels: false);
         final second = vm.selectGame('hexa-merge', hasLevels: false);
         leaderboard.answer('hexa-merge', 'merge-player');

@@ -15,7 +15,7 @@ class ListLevelsUseCase implements IListLevelsUseCase {
     LevelCatalogs catalogs,
     IProgressRepository progress,
     CurrentPlayer player, {
-    this._savedGames,
+    required this._savedGames,
   }) : _catalogs = catalogs,
        _progress = progress,
        _player = player;
@@ -23,7 +23,7 @@ class ListLevelsUseCase implements IListLevelsUseCase {
   final LevelCatalogs _catalogs;
   final IProgressRepository _progress;
   final CurrentPlayer _player;
-  final ISavedGameRepository? _savedGames;
+  final ISavedGameRepository _savedGames;
 
   @override
   Future<List<LevelSummary>> execute(String gameId) async {
@@ -33,8 +33,7 @@ class ListLevelsUseCase implements IListLevelsUseCase {
     final records = await _progress.allOf(owner, gameId);
     final byLevel = {for (final record in records) record.levelId: record.best};
     final completed = byLevel.keys.toSet();
-    final savedLevelId =
-        _savedGames != null && await _savedGames.hasSaved(owner, gameId)
+    final savedLevelId = await _savedGames.hasSaved(owner, gameId)
         ? (await _savedGames.load(owner, gameId)).levelId
         : '';
 
