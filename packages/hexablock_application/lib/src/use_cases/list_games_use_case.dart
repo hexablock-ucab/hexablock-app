@@ -33,21 +33,20 @@ class ListGamesUseCase implements IListGamesUseCase {
     final summaries = <GameSummary>[];
     for (final module in _registry.all()) {
       var hasBest = false;
-      var best = const <String, int>{};
+      var headline = 0;
       if (_progress != null && owner != null) {
         if (module.hasLevels) {
           final records = await _progress.allOf(owner, module.gameId);
           if (records.isNotEmpty) {
             hasBest = true;
-            var totalStars = 0;
-            for (final record in records) {
-              totalStars += record.best.stats['stars'] ?? 0;
-            }
-            best = Map.unmodifiable({'stars': totalStars});
+            headline = module.headlineOf([
+              for (final record in records) record.best,
+            ]);
           }
         } else if (await _progress.hasBest(owner, module.gameId, '')) {
           hasBest = true;
-          best = (await _progress.bestOf(owner, module.gameId, '')).best.stats;
+          final record = await _progress.bestOf(owner, module.gameId, '');
+          headline = module.headlineOf([record.best]);
         }
       }
       final hasSaved =
@@ -67,7 +66,7 @@ class ListGamesUseCase implements IListGamesUseCase {
           module.rulesKey,
           module.hasLevels,
           hasBest,
-          best,
+          headline,
           hasSaved,
           isLastPlayed,
           savedLevelId,

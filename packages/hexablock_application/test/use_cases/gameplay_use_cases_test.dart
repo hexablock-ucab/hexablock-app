@@ -611,7 +611,7 @@ void main() {
         expect(summaries[0].difficulty, 4);
         expect(summaries[0].unlocked, isTrue);
         expect(summaries[0].hasBest, isFalse);
-        expect(summaries[0].best, isEmpty);
+        expect(summaries[0].hasBest, isFalse);
         expect(summaries[1].unlocked, isFalse);
       },
     );

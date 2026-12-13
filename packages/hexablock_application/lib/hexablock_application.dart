@@ -68,6 +68,7 @@ export 'src/session/saved_game.dart';
 export 'src/session/session_update.dart';
 export 'src/session/session_view.dart';
 export 'src/session/start_result.dart';
+export 'src/session/stat_figures.dart';
 export 'src/session/sync_answer.dart';
 export 'src/session/sync_status.dart';
 export 'src/session/theme_choice.dart';

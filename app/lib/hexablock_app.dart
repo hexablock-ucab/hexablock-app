@@ -241,7 +241,7 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
   int _bestScoreOf(String gameId) {
     for (final game in widget.home.games) {
       if (game.gameId == gameId) {
-        return game.best['score'] ?? 0;
+        return game.headline;
       }
     }
     return 0;

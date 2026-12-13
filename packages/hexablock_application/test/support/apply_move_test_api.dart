@@ -850,6 +850,10 @@ class FitTestModule implements IVariantModule {
   bool checkLevel(String document) => document.startsWith('fit-');
 
   @override
+  int headlineOf(List<GameResult> records) =>
+      records.fold(0, (sum, record) => sum + record.stats.stars);
+
+  @override
   bool isBetter(GameResult candidate, GameResult best) =>
       FitLevelProgress.outranks(candidate, best);
 }
@@ -950,6 +954,10 @@ class SortTestModule implements IVariantModule {
   bool checkLevel(String document) => document.startsWith('sort-');
 
   @override
+  int headlineOf(List<GameResult> records) =>
+      records.fold(0, (sum, record) => sum + record.stats.stars);
+
+  @override
   bool isBetter(GameResult candidate, GameResult best) =>
       SortLevelProgress.outranks(candidate, best);
 }
@@ -1042,6 +1050,9 @@ class LinesTestModule implements IVariantModule {
   bool checkLevel(String document) => false;
 
   @override
+  int headlineOf(List<GameResult> records) => records.first.stats.score;
+
+  @override
   bool isBetter(GameResult candidate, GameResult best) =>
       const HighScoreProgress().isBetter(candidate, best);
 }
@@ -1105,6 +1116,9 @@ class MergeTestModule implements IVariantModule {
 
   @override
   bool checkLevel(String document) => false;
+
+  @override
+  int headlineOf(List<GameResult> records) => records.first.stats.score;
 
   @override
   bool isBetter(GameResult candidate, GameResult best) =>

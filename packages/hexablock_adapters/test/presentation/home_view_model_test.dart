@@ -54,5 +54,10 @@ class _TestGame implements IVariantModule {
   bool checkLevel(String document) => false;
 
   @override
+  int headlineOf(List<GameResult> records) => hasLevels
+      ? records.fold(0, (sum, record) => sum + record.stats.stars)
+      : records.first.stats.score;
+
+  @override
   bool isBetter(GameResult candidate, GameResult best) => false;
 }

@@ -1,7 +1,7 @@
 /// One card of the game selector (FR-01, FR-08, FR-19, FR-17).
 ///
 /// A response model of primitives: the game, its name and the key of its
-/// rules, whether it has levels, its best as statistics (read only where
+/// rules, whether it has levels, the figure of its best (read only where
 /// [hasBest]), whether a saved game exists and whether it is the last one
 /// played.
 class GameSummary {
@@ -12,7 +12,7 @@ class GameSummary {
     String rulesKey,
     bool hasLevels,
     bool hasBest,
-    Map<String, int> best,
+    int headline,
     bool hasSavedGame,
     bool isLastPlayed, [
     String savedLevelId = '',
@@ -21,7 +21,7 @@ class GameSummary {
        _rulesKey = rulesKey,
        _hasLevels = hasLevels,
        _hasBest = hasBest,
-       _best = best,
+       _headline = headline,
        _hasSavedGame = hasSavedGame,
        _isLastPlayed = isLastPlayed,
        _savedLevelId = savedLevelId;
@@ -31,7 +31,7 @@ class GameSummary {
   final String _rulesKey;
   final bool _hasLevels;
   final bool _hasBest;
-  final Map<String, int> _best;
+  final int _headline;
   final bool _hasSavedGame;
   final bool _isLastPlayed;
   final String _savedLevelId;
@@ -51,8 +51,9 @@ class GameSummary {
   /// Whether the player has a best result in it.
   bool get hasBest => _hasBest;
 
-  /// The best result as statistics; read only where [hasBest].
-  Map<String, int> get best => _best;
+  /// The figure the card shows: the stars earned in a game with levels, the
+  /// record score in one without; read only where [hasBest].
+  int get headline => _headline;
 
   /// Whether a saved game exists.
   bool get hasSavedGame => _hasSavedGame;

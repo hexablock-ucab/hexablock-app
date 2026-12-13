@@ -99,6 +99,10 @@ class HexaFitModule implements IVariantModule {
   }
 
   @override
+  int headlineOf(List<GameResult> records) =>
+      records.fold(0, (sum, record) => sum + record.stats.stars);
+
+  @override
   bool isBetter(GameResult candidate, GameResult best) =>
       FitLevelProgress.outranks(candidate, best);
 }

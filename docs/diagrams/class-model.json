@@ -17941,6 +17941,20 @@
           "static": false,
           "abstract": true,
           "kind": "query"
+        },
+        {
+          "name": "headlineOf",
+          "parameters": [
+            {
+              "name": "records",
+              "type": "List<GameResult>"
+            }
+          ],
+          "returns": "int",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -19768,8 +19782,8 @@
           "static": false
         },
         {
-          "name": "best",
-          "type": "Map<String, int>",
+          "name": "headline",
+          "type": "int",
           "visibility": "private",
           "static": false
         },
@@ -19817,8 +19831,8 @@
               "type": "bool"
             },
             {
-              "name": "best",
-              "type": "Map<String, int>"
+              "name": "headline",
+              "type": "int"
             },
             {
               "name": "hasSavedGame",
@@ -19885,9 +19899,9 @@
           "kind": "query"
         },
         {
-          "name": "best",
+          "name": "headline",
           "parameters": [],
-          "returns": "Map<String, int>",
+          "returns": "int",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -26301,6 +26315,20 @@
           "static": false,
           "abstract": false,
           "kind": "query"
+        },
+        {
+          "name": "headlineOf",
+          "parameters": [
+            {
+              "name": "records",
+              "type": "List<GameResult>"
+            }
+          ],
+          "returns": "int",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -26939,6 +26967,20 @@
             }
           ],
           "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "headlineOf",
+          "parameters": [
+            {
+              "name": "records",
+              "type": "List<GameResult>"
+            }
+          ],
+          "returns": "int",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -27803,6 +27845,20 @@
             }
           ],
           "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "headlineOf",
+          "parameters": [
+            {
+              "name": "records",
+              "type": "List<GameResult>"
+            }
+          ],
+          "returns": "int",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -28693,6 +28749,20 @@
             }
           ],
           "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "headlineOf",
+          "parameters": [
+            {
+              "name": "records",
+              "type": "List<GameResult>"
+            }
+          ],
+          "returns": "int",
           "visibility": "public",
           "static": false,
           "abstract": false,

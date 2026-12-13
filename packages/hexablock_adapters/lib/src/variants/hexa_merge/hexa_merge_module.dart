@@ -96,6 +96,9 @@ class HexaMergeModule implements IVariantModule {
   bool checkLevel(String document) => false;
 
   @override
+  int headlineOf(List<GameResult> records) => records.first.stats.score;
+
+  @override
   bool isBetter(GameResult candidate, GameResult best) =>
       const HighScoreProgress().isBetter(candidate, best);
 }

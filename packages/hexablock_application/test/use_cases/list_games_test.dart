@@ -39,6 +39,11 @@ class _TestGame implements IVariantModule {
   bool checkLevel(String document) => false;
 
   @override
+  int headlineOf(List<GameResult> records) => hasLevels
+      ? records.fold(0, (sum, record) => sum + record.stats.stars)
+      : records.first.stats.score;
+
+  @override
   bool isBetter(GameResult candidate, GameResult best) => false;
 }
 
@@ -57,7 +62,7 @@ void main() {
       expect(games.map((g) => g.rulesKey), ['rules.game-b', 'rules.game-a']);
       expect(games.map((g) => g.hasLevels), [true, false]);
       expect(games.every((g) => !g.hasBest && !g.hasSavedGame), isTrue);
-      expect(games.every((g) => !g.isLastPlayed && g.best.isEmpty), isTrue);
+      expect(games.every((g) => !g.isLastPlayed && g.headline == 0), isTrue);
     },
   );
 
@@ -101,12 +106,12 @@ void main() {
     ).execute();
 
     expect(games[0].hasBest, isTrue);
-    expect(games[0].best, {'stars': 5});
+    expect(games[0].headline, 5);
     expect(games[0].hasSavedGame, isTrue);
     expect(games[0].savedLevelId, 'hexa-fit-002');
     expect(games[0].isLastPlayed, isFalse);
     expect(games[1].hasBest, isTrue);
-    expect(games[1].best, {'score': 420});
+    expect(games[1].headline, 420);
     expect(games[1].hasSavedGame, isTrue);
     expect(games[1].savedLevelId, '');
     expect(games[1].isLastPlayed, isTrue);

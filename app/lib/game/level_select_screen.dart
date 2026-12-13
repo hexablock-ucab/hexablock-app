@@ -295,7 +295,7 @@ class _LevelDetail extends StatelessWidget {
     if (level == null) {
       return Column(mainAxisSize: MainAxisSize.min, children: [play]);
     }
-    final stars = level.hasBest ? level.best['stars'] ?? 0 : 0;
+    final stars = level.hasBest ? level.best.stars : 0;
     final detail = !level.unlocked
         ? strings.text('levelLocked', {
             'level': level.number,
@@ -303,9 +303,9 @@ class _LevelDetail extends StatelessWidget {
           })
         : level.hasBest
         ? strings.text(bestKey, {
-            'moves': onixNumber(level.best['moves'] ?? 0),
-            'score': onixNumber(level.best['score'] ?? 0),
-            'time': onixTime(level.best['seconds'] ?? 0),
+            'moves': onixNumber(level.best.moves),
+            'score': onixNumber(level.best.score),
+            'time': onixTime(level.best.seconds),
           })
         : strings.text('levelNoBest');
     return Column(

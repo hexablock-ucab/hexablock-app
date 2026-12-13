@@ -44,7 +44,7 @@ class LevelSelectViewModel extends ViewModel {
   /// The stars the player has earned over every level.
   int get earnedStars => _levels.fold(
     0,
-    (sum, level) => sum + (level.hasBest ? level.best['stars'] ?? 0 : 0),
+    (sum, level) => sum + (level.hasBest ? level.best.stars : 0),
   );
 
   /// Looks at level [number]; a locked one can be looked at, not played.

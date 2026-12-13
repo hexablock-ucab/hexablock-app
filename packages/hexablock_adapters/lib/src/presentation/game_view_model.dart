@@ -213,7 +213,7 @@ class GameViewModel extends ViewModel implements ISessionListener {
   }
 
   void _reached(Map<String, int> stats) =>
-      _bestReached = math.max(_bestReached, stats['score'] ?? 0);
+      _bestReached = math.max(_bestReached, stats.score);
 
   void _send() {
     if (_sync != null) {

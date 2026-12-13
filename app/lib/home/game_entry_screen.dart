@@ -78,7 +78,7 @@ class _GameEntryScreenState extends State<GameEntryScreen> {
     final strings = AppStrings.of(context);
     final colors = DesignColors.of(context);
     final game = widget.home.games.firstWhere((g) => g.gameId == widget.gameId);
-    final record = game.best['score'];
+    final record = game.hasBest ? game.headline : null;
     final muted = colors.color('text-muted');
     return OnixScaffold(
       key: ScreenKeys.gameEntry,
