@@ -198,7 +198,6 @@ class CompositionRoot {
     final progress = DriftProgressRepository(
       _database,
       const ProgressRowMapper(),
-      variants: registry,
     );
     final sessions = SecureSessionStore(_secureStorage ?? FlutterSecureStore());
     final player = CurrentPlayer(sessions, _clock);

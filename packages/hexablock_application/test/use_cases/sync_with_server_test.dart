@@ -2,6 +2,7 @@ import 'package:hexablock_application/hexablock_application.dart';
 import 'package:hexablock_engine/hexablock_engine.dart';
 import 'package:test/test.dart';
 
+import '../support/in_memory_ports.dart';
 import '../support/sync_and_account_test_api.dart';
 
 void main() {

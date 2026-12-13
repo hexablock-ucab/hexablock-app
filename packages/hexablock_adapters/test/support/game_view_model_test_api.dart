@@ -45,7 +45,6 @@ class GameViewModelTestApi {
     final progress = DriftProgressRepository(
       _database,
       const ProgressRowMapper(),
-      variants: registry,
     );
     final player = CurrentPlayer(
       SecureSessionStore(_NoSecureStorage()),

@@ -6,7 +6,6 @@ import 'package:hexablock_application/hexablock_application.dart';
 import 'package:test/test.dart';
 
 import '../support/persistence_test_api.dart';
-import '../support/ranked_variants.dart';
 
 typedef _Api = PersistenceTestApi;
 
@@ -141,7 +140,7 @@ void main() {
         _Api.record('hexa-lines', const {'score': 500}),
       );
 
-      await api.progress.save(
+      await api.keep(
         api.guest,
         _Api.record('hexa-lines', const {'score': 300}, at: _Api.secondHour),
       );
@@ -162,7 +161,7 @@ void main() {
         }, levelId: 'hexa-fit-001'),
       );
 
-      await api.progress.save(
+      await api.keep(
         api.guest,
         _Api.record(
           'hexa-fit',
@@ -193,7 +192,7 @@ void main() {
           }, levelId: 'hexa-fit-001'),
         );
 
-        await api.progress.save(
+        await api.keep(
           api.guest,
           _Api.record(
             'hexa-fit',
@@ -225,7 +224,7 @@ void main() {
           }, levelId: 'hexa-fit-001'),
         );
 
-        await api.progress.save(
+        await api.keep(
           api.guest,
           _Api.record(
             'hexa-fit',
@@ -245,6 +244,15 @@ void main() {
       },
     );
 
+    test('should_keep_the_better_record_when_two_are_kept_at_once', () async {
+      await Future.wait([
+        api.keep(api.guest, _Api.record('hexa-merge', const {'score': 2048})),
+        api.keep(api.guest, _Api.record('hexa-merge', const {'score': 128})),
+      ]);
+
+      expect(await api.mergeScoreOf(api.guest), 2048);
+    });
+
     test(
       'should_isolate_progress_by_owner_when_guest_and_account_share_database',
       () async {
@@ -253,7 +261,7 @@ void main() {
           _Api.record('hexa-merge', const {'score': 128}),
         );
 
-        await api.progress.save(
+        await api.keep(
           api.alice,
           _Api.record('hexa-merge', const {'score': 2048}),
         );
@@ -501,15 +509,14 @@ void main() {
         await DriftProgressRepository(
           first,
           const ProgressRowMapper(),
-          variants: rankedVariants(),
-        ).save(owner, (
+        ).saveWhen(owner, (
           gameId: 'hexa-fit',
           levelId: 'hexa-fit-001',
           best: (
             stats: const {'stars': 2, 'moves': 7, 'seconds': 30},
             achievedAt: DateTime.utc(2026, 12, 4, 10),
           ),
-        ));
+        ), (_) => true);
         await first.close();
         final again = AppDatabase(NativeDatabase(File(path)));
         addTearDown(again.close);
@@ -517,7 +524,6 @@ void main() {
         final stored = await DriftProgressRepository(
           again,
           const ProgressRowMapper(),
-          variants: rankedVariants(),
         ).bestOf(owner, 'hexa-fit', 'hexa-fit-001');
 
         expect(stored.best.stats['stars'], 2);

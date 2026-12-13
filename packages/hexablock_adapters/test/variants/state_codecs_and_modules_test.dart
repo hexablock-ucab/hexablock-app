@@ -368,11 +368,7 @@ void main() {
           levelMapper,
         );
         final savedGames = DriftSavedGameRepository(db);
-        final progress = DriftProgressRepository(
-          db,
-          const ProgressRowMapper(),
-          variants: registry,
-        );
+        final progress = DriftProgressRepository(db, const ProgressRowMapper());
         final player = CurrentPlayer(
           SecureSessionStore(_InMemorySecureStorage()),
           clock,

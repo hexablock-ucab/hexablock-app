@@ -17906,7 +17906,7 @@
           "kind": "query"
         },
         {
-          "name": "save",
+          "name": "saveWhen",
           "parameters": [
             {
               "name": "owner",
@@ -17915,9 +17915,13 @@
             {
               "name": "record",
               "type": "ProgressRecord"
+            },
+            {
+              "name": "replaces",
+              "type": "bool Function(ProgressRecord)"
             }
           ],
-          "returns": "Future<void>",
+          "returns": "Future<bool>",
           "visibility": "public",
           "static": false,
           "abstract": true,
@@ -23391,12 +23395,6 @@
           "type": "ProgressRowMapper",
           "visibility": "private",
           "static": false
-        },
-        {
-          "name": "variants",
-          "type": "VariantRegistry",
-          "visibility": "private",
-          "static": false
         }
       ],
       "operations": [
@@ -23410,10 +23408,6 @@
             {
               "name": "mapper",
               "type": "ProgressRowMapper"
-            },
-            {
-              "name": "variants",
-              "type": "VariantRegistry"
             }
           ],
           "returns": null,
@@ -23485,7 +23479,7 @@
           "kind": "query"
         },
         {
-          "name": "save",
+          "name": "saveWhen",
           "parameters": [
             {
               "name": "owner",
@@ -23494,9 +23488,13 @@
             {
               "name": "record",
               "type": "ProgressRecord"
+            },
+            {
+              "name": "replaces",
+              "type": "bool Function(ProgressRecord)"
             }
           ],
-          "returns": "Future<void>",
+          "returns": "Future<bool>",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -23603,15 +23601,6 @@
           "multiplicity": "1",
           "role": "database",
           "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "VariantRegistry",
-          "targetType": "VariantRegistry",
-          "label": null,
-          "multiplicity": "1",
-          "role": "variants",
-          "bindings": null
         }
       ],
       "patterns": [
@@ -23626,7 +23615,7 @@
         "ADR-0007"
       ],
       "invariant": null,
-      "summary": "Progress per owner, game and level, and the pending-sync marks, in the drift database (SQLite, ADR-0007, ADR-0009 §1). Adapter of AppDatabase to IProgressRepository. save never worsens a stored best: it asks the variant's module in the registry, whose order is the engine's progress model (RANK-1)."
+      "summary": "Progress per owner, game and level, and the pending-sync marks, in the drift database (SQLite, ADR-0007, ADR-0009 §1). Adapter of AppDatabase to IProgressRepository. saveWhen reads, asks its caller whether the new result replaces the stored one and writes, in one transaction."
     },
     {
       "name": "DriftSavedGameRepository",
