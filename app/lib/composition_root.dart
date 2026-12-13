@@ -372,6 +372,7 @@ class CompositionRoot {
       ),
       leaderboard: LeaderboardViewModel(
         graph.getLeaderboard,
+        gameId: graph.variants.all().first.gameId,
         listLevels: graph.listLevels,
       ),
       variants: variants,

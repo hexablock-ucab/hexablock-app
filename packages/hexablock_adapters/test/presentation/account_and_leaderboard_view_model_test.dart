@@ -66,6 +66,7 @@ void main() {
       final listLevels = _StubListLevels();
       final vm = LeaderboardViewModel(
         leaderboard,
+        gameId: 'hexa-lines',
         listLevels: listLevels,
         pageSize: 2,
       );
@@ -125,6 +126,7 @@ void main() {
         final leaderboard = _HeldLeaderboard();
         final vm = LeaderboardViewModel(
           leaderboard,
+          gameId: 'hexa-lines',
           listLevels: _StubListLevels(),
         );
         final first = vm.selectGame('hexa-lines', hasLevels: false);

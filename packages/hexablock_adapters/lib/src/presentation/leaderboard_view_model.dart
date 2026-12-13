@@ -9,6 +9,7 @@ class LeaderboardViewModel extends ViewModel {
   /// (used to populate the level picker for level-based games).
   LeaderboardViewModel(
     IGetLeaderboardUseCase getLeaderboard, {
+    required this._gameId,
     required this._listLevels,
     this._pageSize = 50,
   }) : _getLeaderboard = getLeaderboard;
@@ -17,7 +18,7 @@ class LeaderboardViewModel extends ViewModel {
   final IListLevelsUseCase _listLevels;
   final int _pageSize;
 
-  String _gameId = 'hexa-lines';
+  String _gameId;
   String _levelId = '';
   bool _hasLevels = false;
   bool _byLevel = false;

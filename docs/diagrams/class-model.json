@@ -26093,6 +26093,10 @@
               "type": "IGetLeaderboardUseCase"
             },
             {
+              "name": "gameId",
+              "type": "String"
+            },
+            {
               "name": "listLevels",
               "type": "IListLevelsUseCase"
             },
