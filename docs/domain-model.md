@@ -1753,9 +1753,9 @@ application · `hexablock_application` · `use_cases` · Adapter (client) · Tra
 
 Submits the intent to the active session. When the move ends the game and the session earns a result (IPlayableSession.earnsResult(): a lost level earns none, SORT-7, LEVEL-1), it takes the result at the clock's time (resultAt), gives it to BestResults, which keeps it when it beats the current player's saved best (RANK-1), discards the saved game of whoever opened the game (SessionManager.owner(), ADR-0009 §6), and answers a MoveResult with the next level when there is one (FR-06). It also remembers the ended game as the last played (FR-19). While the game goes on, the MoveResult only says so (isOver() is false).
 
-- **Attributes:** `-sessions: SessionManager`, `-results: BestResults`, `-savedGames: ISavedGameRepository`, `-player: CurrentPlayer`, `-clock: IClock`, `-catalogs: LevelCatalogs`
-- **Operations:** `+ApplyMoveUseCase(sessions : SessionManager, results : BestResults, savedGames : ISavedGameRepository, catalogs : LevelCatalogs, player : CurrentPlayer, clock : IClock)`, `+execute(intent : PlayerIntent) : Future<MoveResult>`
-- **Relations:** realization `IApplyMoveUseCase`; association `SessionManager` [1] sessions; association `BestResults` [1] results; association `ISavedGameRepository` [1] savedGames; association `CurrentPlayer` [1] player; association `IClock` [1] clock; association `LevelCatalog` (uses); association `MoveResult` (creates); association `LevelCatalogs` [1] catalogs
+- **Attributes:** `-sessions: SessionManager`, `-closing: GameClosing`
+- **Operations:** `+ApplyMoveUseCase(sessions : SessionManager, closing : GameClosing)`, `+execute(intent : PlayerIntent) : Future<MoveResult>`
+- **Relations:** realization `IApplyMoveUseCase`; association `SessionManager` [1] sessions; association `MoveResult` (creates); association `GameClosing` [1] closing
 
 #### `CanApplyMoveUseCase` — use case
 
@@ -1929,6 +1929,16 @@ Who plays, for every use case that needs it (one place for the rule, DRY): signe
 - **Attributes:** `-sessions: ISessionStore`, `-clock: IClock`
 - **Operations:** `+CurrentPlayer(sessions : ISessionStore, clock : IClock)`, `+isSignedIn() : Future<bool>`, `+owner() : Future<ProgressOwner>`, `+session() : Future<AuthSession>`, `+keep(session : AuthSession) : Future<void>`, `+forget() : Future<void>`
 - **Relations:** association `ISessionStore` [1] sessions; association `IClock` [1] clock; association `ProgressOwner` (creates)
+
+#### `GameClosing` — class
+
+application · `hexablock_application` · `services` · Traces: FR-06, FR-08, LEVEL-1
+
+What happens when a game ends: saved state, best result and next level.
+
+- **Attributes:** `-sessions: SessionManager`, `-results: BestResults`, `-savedGames: ISavedGameRepository`, `-catalogs: LevelCatalogs`, `-player: CurrentPlayer`, `-clock: IClock`
+- **Operations:** `+GameClosing(sessions : SessionManager, results : BestResults, savedGames : ISavedGameRepository, catalogs : LevelCatalogs, player : CurrentPlayer, clock : IClock)`, `+close(session : IPlayableSession) : Future<MoveResult>`
+- **Relations:** association `SessionManager` [1] sessions; association `BestResults` [1] results; association `ISavedGameRepository` [1] savedGames; association `LevelCatalogs` [1] catalogs; association `CurrentPlayer` [1] player; association `IClock` [1] clock
 
 #### `GameKeeper` — class
 
@@ -2137,7 +2147,7 @@ application · `hexablock_application` · `variants` · Adapter (target) · Trac
 
 A running game seen without its types (Adapter: target): it takes neutral intents and gives a neutral view. The use cases tell it what to do and never take its parts: earnsResult, resultAt and beats delegate to its progress model (with the time of the timer, when it has one), undo and redo to its capabilities, hasMoves says whether the player made a move since it opened, undone or not, and canBeSaved whether save can be called (only when its variant saves games). levelId is empty for an endless game.
 
-- **Operations:** `+gameId() : String`, `+levelId() : String`, `+view() : SessionView`, `+isOver() : bool`, `+hasMoves() : bool`, `+canBeSaved() : bool`, `+earnsResult() : bool`, `+resultAt(at : DateTime) : GameResult`, `+beats(best : GameResult) : bool`, `+undo() : bool`, `+redo() : bool`, `+accepts(intent : PlayerIntent) : bool`, `+submit(intent : PlayerIntent) : bool`, `+pause() : void`, `+resume() : void`, `+save() : SavedGame`, `+addListener(listener : ISessionListener) : void`, `+rowsFilledBy(cells : List<List<int>>) : List<List<List<int>>>`
+- **Operations:** `+gameId() : String`, `+levelId() : String`, `+view() : SessionView`, `+isOver() : bool`, `+hasMoves() : bool`, `+canBeSaved() : bool`, `+earnsResult() : bool`, `+resultAt(at : DateTime) : GameResult`, `+beats(best : GameResult) : bool`, `+undo() : bool`, `+redo() : bool`, `+accepts(intent : PlayerIntent) : bool`, `+submit(intent : PlayerIntent) : bool`, `+pause() : void`, `+resume() : void`, `+save() : SavedGame`, `+addListener(listener : ISessionListener) : void`, `+rowsFilledBy(cells : List<List<int>>) : List<List<List<int>>>`, `+end() : GameEnd`
 
 **Folder `session`**
 
@@ -2148,7 +2158,7 @@ application · `hexablock_application` · `session` · Adapter (adapter), Strate
 The session of one typed game, in the use-case layer (MD-02), written once for every variant. It adapts GameEngine<TCell, TMove, TState> to the untyped IPlayableSession: the presenter turns intents into moves (only those it understands) and states into views; after each change it sends every listener a SessionUpdate with one effect per event (kind and the positions of its cells, never the class), plus one for an applied move, one for an undo or redo, one for a rejection and one for the end of the game. The application rules of a running game live here: the outcome adds the timer's seconds when the game is timed (FIT-3); the progress model, of which it is the Strategy context, decides earnsResult, resultAt and beats; undo and redo go through the CapabilitySet; the view hides the board while paused when the variant asks (CapabilitySet.hidesBoardWhilePaused(), FIT-6, MD-22); canBeSaved is true when its variant gave it a codec (Lines, Merge), and save encodes the state with it.
 
 - **Attributes:** `-gameId: String`, `-levelId: String`, `-capabilities: CapabilitySet`, `-progressModel: IProgressModel`, `-engine: GameEngine<TCell, TMove, TState>`, `-presenter: IVariantPresenter<TMove, TState>`, `-codec: IStateCodec<TState>`, `-listeners: List<ISessionListener>`, `-hasMoves: bool`
-- **Operations:** `+GameSession(gameId : String, levelId : String, engine : GameEngine<TCell, TMove, TState>, capabilities : CapabilitySet, progressModel : IProgressModel, presenter : IVariantPresenter<TMove, TState>, codec : IStateCodec<TState>)`, `+gameId() : String`, `+levelId() : String`, `+view() : SessionView`, `+isOver() : bool`, `+hasMoves() : bool`, `+canBeSaved() : bool`, `+earnsResult() : bool`, `+resultAt(at : DateTime) : GameResult`, `+beats(best : GameResult) : bool`, `+undo() : bool`, `+redo() : bool`, `+accepts(intent : PlayerIntent) : bool`, `+submit(intent : PlayerIntent) : bool`, `+pause() : void`, `+resume() : void`, `+save() : SavedGame`, `+addListener(listener : ISessionListener) : void`, `+onStateChanged(change : StateChange<TState>) : void`, `-outcome() : GameOutcome`, `+rowsFilledBy(cells : List<List<int>>) : List<List<List<int>>>`
+- **Operations:** `+GameSession(gameId : String, levelId : String, engine : GameEngine<TCell, TMove, TState>, capabilities : CapabilitySet, progressModel : IProgressModel, presenter : IVariantPresenter<TMove, TState>, codec : IStateCodec<TState>)`, `+gameId() : String`, `+levelId() : String`, `+view() : SessionView`, `+isOver() : bool`, `+hasMoves() : bool`, `+canBeSaved() : bool`, `+earnsResult() : bool`, `+resultAt(at : DateTime) : GameResult`, `+beats(best : GameResult) : bool`, `+undo() : bool`, `+redo() : bool`, `+accepts(intent : PlayerIntent) : bool`, `+submit(intent : PlayerIntent) : bool`, `+pause() : void`, `+resume() : void`, `+save() : SavedGame`, `+addListener(listener : ISessionListener) : void`, `+onStateChanged(change : StateChange<TState>) : void`, `-outcome() : GameOutcome`, `+rowsFilledBy(cells : List<List<int>>) : List<List<List<int>>>`, `+end() : GameEnd`
 - **Relations:** realization `IPlayableSession`; realization `IStateListener`; association `GameEngine` [1] engine; association `IVariantPresenter` [1] presenter; association `IStateCodec` codec; association `CapabilitySet` [1] capabilities; association `IProgressModel` [1] progressModel; association `ISessionListener` [*] listeners; association `SessionUpdate` (creates)
 
 #### `PlayerIntent` — request model

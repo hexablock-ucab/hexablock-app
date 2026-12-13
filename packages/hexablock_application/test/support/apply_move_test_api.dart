@@ -91,11 +91,14 @@ class ApplyMoveTestApi {
     );
     applyMove = ApplyMoveUseCase(
       sessions,
-      results,
-      savedGames,
-      LevelCatalogs(levels),
-      player,
-      clock,
+      GameClosing(
+        sessions,
+        results,
+        savedGames,
+        LevelCatalogs(levels),
+        player,
+        clock,
+      ),
     );
     canApplyMove = CanApplyMoveUseCase(sessions);
     undoMove = UndoMoveUseCase(sessions);

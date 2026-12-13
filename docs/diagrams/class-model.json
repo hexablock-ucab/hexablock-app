@@ -14428,32 +14428,8 @@
           "static": false
         },
         {
-          "name": "results",
-          "type": "BestResults",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "savedGames",
-          "type": "ISavedGameRepository",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "player",
-          "type": "CurrentPlayer",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "clock",
-          "type": "IClock",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "catalogs",
-          "type": "LevelCatalogs",
+          "name": "closing",
+          "type": "GameClosing",
           "visibility": "private",
           "static": false
         }
@@ -14467,24 +14443,8 @@
               "type": "SessionManager"
             },
             {
-              "name": "results",
-              "type": "BestResults"
-            },
-            {
-              "name": "savedGames",
-              "type": "ISavedGameRepository"
-            },
-            {
-              "name": "catalogs",
-              "type": "LevelCatalogs"
-            },
-            {
-              "name": "player",
-              "type": "CurrentPlayer"
-            },
-            {
-              "name": "clock",
-              "type": "IClock"
+              "name": "closing",
+              "type": "GameClosing"
             }
           ],
           "returns": null,
@@ -14530,51 +14490,6 @@
         },
         {
           "type": "association",
-          "target": "BestResults",
-          "targetType": "BestResults",
-          "label": null,
-          "multiplicity": "1",
-          "role": "results",
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "ISavedGameRepository",
-          "targetType": "ISavedGameRepository",
-          "label": null,
-          "multiplicity": "1",
-          "role": "savedGames",
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "CurrentPlayer",
-          "targetType": "CurrentPlayer",
-          "label": null,
-          "multiplicity": "1",
-          "role": "player",
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "IClock",
-          "targetType": "IClock",
-          "label": null,
-          "multiplicity": "1",
-          "role": "clock",
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "LevelCatalog",
-          "targetType": "LevelCatalog",
-          "label": "uses",
-          "multiplicity": null,
-          "role": null,
-          "bindings": null
-        },
-        {
-          "type": "association",
           "target": "MoveResult",
           "targetType": "MoveResult",
           "label": "creates",
@@ -14584,11 +14499,11 @@
         },
         {
           "type": "association",
-          "target": "LevelCatalogs",
-          "targetType": "LevelCatalogs",
+          "target": "GameClosing",
+          "targetType": "GameClosing",
           "label": null,
           "multiplicity": "1",
-          "role": "catalogs",
+          "role": "closing",
           "bindings": null
         }
       ],
@@ -16918,6 +16833,170 @@
       "summary": "Who plays, for every use case that needs it (one place for the rule, DRY): signed in only while the stored session's token is valid at the clock's time (AuthSession.isValidAt); an expired session is forgotten. owner() is the account of a valid session, or the guest (ProgressOwner.guest()), so progress never mixes accounts (ADR-0009 §5). session() answers only while isSignedIn()."
     },
     {
+      "name": "GameClosing",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "application",
+      "port": null,
+      "package": "hexablock_application",
+      "folder": "services",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "sessions",
+          "type": "SessionManager",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "results",
+          "type": "BestResults",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "savedGames",
+          "type": "ISavedGameRepository",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "catalogs",
+          "type": "LevelCatalogs",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "player",
+          "type": "CurrentPlayer",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "clock",
+          "type": "IClock",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "GameClosing",
+          "parameters": [
+            {
+              "name": "sessions",
+              "type": "SessionManager"
+            },
+            {
+              "name": "results",
+              "type": "BestResults"
+            },
+            {
+              "name": "savedGames",
+              "type": "ISavedGameRepository"
+            },
+            {
+              "name": "catalogs",
+              "type": "LevelCatalogs"
+            },
+            {
+              "name": "player",
+              "type": "CurrentPlayer"
+            },
+            {
+              "name": "clock",
+              "type": "IClock"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "close",
+          "parameters": [
+            {
+              "name": "session",
+              "type": "IPlayableSession"
+            }
+          ],
+          "returns": "Future<MoveResult>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "association",
+          "target": "SessionManager",
+          "targetType": "SessionManager",
+          "label": null,
+          "multiplicity": "1",
+          "role": "sessions",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "BestResults",
+          "targetType": "BestResults",
+          "label": null,
+          "multiplicity": "1",
+          "role": "results",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ISavedGameRepository",
+          "targetType": "ISavedGameRepository",
+          "label": null,
+          "multiplicity": "1",
+          "role": "savedGames",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "LevelCatalogs",
+          "targetType": "LevelCatalogs",
+          "label": null,
+          "multiplicity": "1",
+          "role": "catalogs",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "CurrentPlayer",
+          "targetType": "CurrentPlayer",
+          "label": null,
+          "multiplicity": "1",
+          "role": "player",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "IClock",
+          "targetType": "IClock",
+          "label": null,
+          "multiplicity": "1",
+          "role": "clock",
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "FR-06",
+        "FR-08",
+        "LEVEL-1"
+      ],
+      "invariant": null,
+      "summary": "What happens when a game ends: saved state, best result and next level."
+    },
+    {
       "name": "GameKeeper",
       "kind": "class",
       "stereotypes": [],
@@ -18938,6 +19017,15 @@
           "static": false,
           "abstract": true,
           "kind": "query"
+        },
+        {
+          "name": "end",
+          "parameters": [],
+          "returns": "GameEnd",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -19289,6 +19377,15 @@
             }
           ],
           "returns": "List<List<List<int>>>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "end",
+          "parameters": [],
+          "returns": "GameEnd",
           "visibility": "public",
           "static": false,
           "abstract": false,

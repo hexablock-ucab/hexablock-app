@@ -50,6 +50,9 @@ abstract interface class IPlayableSession {
   /// The rows that occupying [cells] would clear right now, without doing it.
   List<List<List<int>>> rowsFilledBy(List<List<int>> cells);
 
+  /// How the game ended, or that it is still going.
+  GameEnd get end;
+
   /// Submits a player [intent]; answers whether a valid move was applied.
   bool submit(PlayerIntent intent);
 

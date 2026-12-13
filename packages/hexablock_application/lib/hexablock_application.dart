@@ -40,6 +40,7 @@ export 'src/ports/output/sync_listener.dart';
 export 'src/ports/output/variant_presenter.dart';
 export 'src/services/best_results.dart';
 export 'src/services/current_player.dart';
+export 'src/services/game_closing.dart';
 export 'src/services/game_keeper.dart';
 export 'src/services/game_progress_sync.dart';
 export 'src/services/guest_progress_migration.dart';

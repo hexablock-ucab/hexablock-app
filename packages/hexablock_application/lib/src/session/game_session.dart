@@ -89,6 +89,13 @@ class GameSession<TCell, TMove, TState>
   }
 
   @override
+  GameEnd get end => switch (_engine.phase) {
+    PhaseKind.won => GameEnd.won,
+    PhaseKind.lost => GameEnd.lost,
+    _ => GameEnd.ongoing,
+  };
+
+  @override
   bool get isOver =>
       _engine.phase == PhaseKind.won || _engine.phase == PhaseKind.lost;
 

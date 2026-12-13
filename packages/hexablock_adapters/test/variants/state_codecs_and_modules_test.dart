@@ -403,11 +403,14 @@ void main() {
         );
         final applyMove = ApplyMoveUseCase(
           sessions,
-          results,
-          savedGames,
-          LevelCatalogs(levels),
-          player,
-          clock,
+          GameClosing(
+            sessions,
+            results,
+            savedGames,
+            LevelCatalogs(levels),
+            player,
+            clock,
+          ),
         );
         final listGames = ListGamesUseCase(
           registry,
