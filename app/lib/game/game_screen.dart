@@ -24,6 +24,7 @@ import '../theme/onix_motion.dart';
 import '../theme/onix_type.dart';
 import 'defeat_message.dart';
 import 'defeat_motion.dart';
+import 'drag_control.dart';
 import 'dragged_piece.dart';
 import 'fit_motion.dart';
 import 'game_hud.dart';
@@ -133,98 +134,16 @@ class GameScreen extends StatefulWidget {
   State<GameScreen> createState() => _GameScreenState();
 }
 
-class _ActiveDrag {
-  _ActiveDrag({
-    required this.piece,
-    required this.fromBoard,
-    required this.origin,
-    required this.held,
-    this.originScale = 1,
-    this.originCell = const [],
-    this.ownBoardCells = const {},
-  });
-
-  final PieceView piece;
-  final bool fromBoard;
-
-  /// The centre of the piece when the finger took it, on the stage.
-  final Offset origin;
-  final double originScale;
-
-  /// The cell the finger took a placed piece by.
-  final List<int> originCell;
-  final Set<String> ownBoardCells;
-
-  /// Where the held piece's centre goes once fully lifted: the finger,
-  /// raised by the renderer's lift rise.
-  Offset held;
-  List<int>? snappedTarget;
-  List<List<int>> previewCells = const [];
-  List<List<int>> blockedCells = const [];
-  List<List<List<int>>> filledRows = const [];
-  bool fits = false;
-  bool isOutsideBoard = true;
-  bool isSameOrigin = false;
-}
-
-class _ReturningPiece {
-  const _ReturningPiece({
-    required this.piece,
-    required this.from,
-    required this.to,
-    required this.hiddenBoardCells,
-    this.fromScale = 1,
-    this.toScale = 1,
-    this.placing = false,
-    this.squashes = false,
-  });
-
-  final PieceView piece;
-  final Offset from;
-  final Offset to;
-  final Set<String> hiddenBoardCells;
-  final double fromScale;
-  final double toScale;
-
-  /// Whether the piece is settling on its target rather than going back.
-  final bool placing;
-
-  /// Whether it lands like a stack: on its target at 60 % of the way,
-  /// squashed to .96, then back to its size (spec §8, `arrastre.soltar`).
-  final bool squashes;
-
-  static const double _touches = .6;
-
-  /// Where its centre is [e] of the way, already eased.
-  Offset centreAt(double e) =>
-      Offset.lerp(from, to, squashes ? math.min(1, e / _touches) : e)!;
-
-  /// Its scale [e] of the way, already eased.
-  double scaleAt(double e) {
-    if (!squashes) {
-      return fromScale + (toScale - fromScale) * e;
-    }
-    return e < _touches
-        ? fromScale + (.96 - fromScale) * e / _touches
-        : .96 +
-              .04 *
-                  OnixMotion.easeOutBack.transform(
-                    ((e - _touches) / (1 - _touches)).clamp(0, 1),
-                  );
-  }
-}
-
 /// The end of a game, kept while its sheet closes over the next one.
 typedef _Ending = ({ResultSummary summary, MoveResult result, int seconds});
 
 class _GameScreenState extends State<GameScreen>
     with TickerProviderStateMixin, SeenTimeTickers, WidgetsBindingObserver {
-  /// Short magnet radius (in board hex radii) to snap to the nearest valid
-  /// neighboring cell when slightly off-center.
-  static const double _magnetRadiusFactor = 1.45;
-
-  /// The same for a stack, which has one cell (spec §7.2).
-  static const double _stackMagnetFactor = 1.05;
+  late final DragControl _dragControl = DragControl(
+    widget.topology,
+    widget.viewModel.pieceFitsAt,
+    widget.viewModel.rowsFilledBy,
+  );
 
   final GlobalKey _stageKey = GlobalKey();
 
@@ -457,8 +376,8 @@ class _GameScreenState extends State<GameScreen>
   bool _leaving = false;
   SessionView? _lastView;
 
-  _ActiveDrag? _drag;
-  _ReturningPiece? _returning;
+  ActiveDrag? _drag;
+  ReturningPiece? _returning;
 
   /// The slot where a returned piece fades in with reduced motion, or null.
   int? _fadingSlot;
@@ -893,12 +812,6 @@ class _GameScreenState extends State<GameScreen>
         : global;
   }
 
-  /// The scale of a tray piece against the board's.
-  static double _trayScale(StageLayout layout) =>
-      layout.trayCell / layout.board.cellSize;
-
-  static String _cellKey(List<int> cell) => '${cell[0]},${cell[1]}';
-
   /// Whether the last drop or undo is still playing.
   bool get _resolving => _placing || _flying.isNotEmpty;
 
@@ -1024,11 +937,11 @@ class _GameScreenState extends State<GameScreen>
     _fadingSlot = null;
     final origin = layout.slots[piece.slot].centre;
     _hold(
-      _ActiveDrag(
+      ActiveDrag(
         piece: piece,
         fromBoard: false,
         origin: origin,
-        originScale: _trayScale(layout),
+        originScale: DragControl.trayScale(layout),
         held: origin,
       ),
       pointerGlobal,
@@ -1036,7 +949,7 @@ class _GameScreenState extends State<GameScreen>
     );
   }
 
-  void _hold(_ActiveDrag drag, Offset pointerGlobal, SessionView view) {
+  void _hold(ActiveDrag drag, Offset pointerGlobal, SessionView view) {
     _hoverKey = '';
     _feel(drag.fromBoard ? GameMoment.take : GameMoment.lift);
     if (MediaQuery.disableAnimationsOf(context)) {
@@ -1070,30 +983,24 @@ class _GameScreenState extends State<GameScreen>
     if (matched == null) {
       return;
     }
-    final own = _cellsOf(matched, view.board);
+    final own = DragControl.cellsOf(matched, view.board);
     final origin = layout.board.boundsOf(own).center;
     _returnController.stop();
     _returning = null;
     _fadingSlot = null;
     _hold(
-      _ActiveDrag(
+      ActiveDrag(
         piece: matched,
         fromBoard: true,
         origin: origin,
         held: origin,
         originCell: List<int>.unmodifiable(startCell),
-        ownBoardCells: {for (final cell in own) _cellKey(cell)},
+        ownBoardCells: {for (final cell in own) DragControl.cellKey(cell)},
       ),
       pointerGlobal,
       view,
     );
   }
-
-  /// The cells of [board] a placed [piece] covers.
-  static List<List<int>> _cellsOf(PieceView piece, BoardView board) => [
-    for (final cell in board.cells)
-      if (cell.fills.isNotEmpty && cell.fills.last == piece.fill) cell.position,
-  ];
 
   void _updateDrag(Offset pointerGlobal, SessionView view) {
     final drag = _drag;
@@ -1104,8 +1011,10 @@ class _GameScreenState extends State<GameScreen>
     _heldAt.value = drag.held;
   }
 
-  void _updateHover(_ActiveDrag drag, Offset pointerGlobal, SessionView view) {
-    _measureHover(drag, _onStage(pointerGlobal), view);
+  void _updateHover(ActiveDrag drag, Offset pointerGlobal, SessionView view) {
+    if (_layout case final layout?) {
+      _dragControl.measure(drag, _onStage(pointerGlobal), view, layout);
+    }
     final key = drag.previewCells.isEmpty
         ? ''
         : '${drag.fits}${drag.snappedTarget}';
@@ -1120,105 +1029,6 @@ class _GameScreenState extends State<GameScreen>
     }
   }
 
-  void _measureHover(_ActiveDrag drag, Offset finger, SessionView view) {
-    final layout = _layout;
-    if (layout == null) {
-      return;
-    }
-    final renderer = layout.board;
-    // The piece is held liftRise above the finger, and its target is read
-    // 0.9 R below its centre, so the silhouette shows under the held piece
-    // (specification §7.1).
-    drag
-      ..held = finger.translate(0, -renderer.liftRise)
-      ..snappedTarget = null
-      ..previewCells = const []
-      ..blockedCells = const []
-      ..filledRows = const []
-      ..fits = false
-      ..isOutsideBoard = true
-      ..isSameOrigin = false;
-    final middleCell = dropMiddleCell(widget.topology, drag.piece.cells);
-    final drawnMiddle =
-        drag.held.translate(0, renderer.cellSize * OnixMotion.liftElev) +
-        renderer.pieceCellOffset(drag.piece, middleCell);
-    final rawTarget = renderer.cellAt(drawnMiddle, view.board);
-
-    final onBoard = {for (final c in view.board.cells) _cellKey(c.position): c};
-
-    List<List<int>> boardCellsFor(List<int> target) => [
-      for (final pos in dropFootprint(
-        widget.topology,
-        drag.piece.cells,
-        target,
-      ))
-        if (onBoard.containsKey(_cellKey(pos))) pos,
-    ];
-
-    bool sameAsOrigin(List<int> target) {
-      if (!drag.fromBoard || drag.ownBoardCells.isEmpty) {
-        return false;
-      }
-      final fp = dropFootprint(widget.topology, drag.piece.cells, target);
-      return fp.length == drag.ownBoardCells.length &&
-          fp.every((pos) => drag.ownBoardCells.contains(_cellKey(pos)));
-    }
-
-    bool targetFits(List<int> target) =>
-        widget.viewModel.pieceFitsAt(drag.piece.slot, target) ||
-        sameAsOrigin(target);
-
-    // The cell under the piece or, within a short magnet, the closest of its
-    // neighbors where it fits.
-    var target = targetFits(rawTarget) ? rawTarget : null;
-    if (target == null) {
-      var best =
-          renderer.cellSize *
-          (renderer.stacks ? _stackMagnetFactor : _magnetRadiusFactor);
-      for (final neighbor in widget.topology.neighborsOf(
-        Coordinate(rawTarget),
-      )) {
-        final candidate = [
-          for (var i = 0; i < neighbor.dimension; i++) neighbor.component(i),
-        ];
-        final distance = (renderer.centreOf(candidate) - drawnMiddle).distance;
-        if (distance <= best && targetFits(candidate)) {
-          best = distance;
-          target = candidate;
-        }
-      }
-    }
-    if (target != null) {
-      final cells = boardCellsFor(target);
-      drag
-        ..snappedTarget = target
-        ..previewCells = cells
-        ..filledRows = widget.viewModel.rowsFilledBy(cells)
-        ..fits = true
-        ..isOutsideBoard = false
-        ..isSameOrigin = sameAsOrigin(target);
-      return;
-    }
-
-    // Over the tray, or a stack between cells: no mark (spec §7.1, §7.2).
-    final tray = layout.trayBox;
-    final overTray = tray != null && finger.dy >= tray.top;
-    final covered = boardCellsFor(rawTarget);
-    if (covered.isEmpty || overTray || renderer.stacks) {
-      return;
-    }
-    drag
-      ..snappedTarget = rawTarget
-      ..previewCells = covered
-      ..blockedCells = [
-        for (final cell in covered)
-          if (onBoard[_cellKey(cell)]!.fills.isNotEmpty &&
-              !drag.ownBoardCells.contains(_cellKey(cell)))
-            cell,
-      ]
-      ..isOutsideBoard = false;
-  }
-
   /// Ends the drag where the piece is; [goesBack] returns it to its slot and
   /// [takesBack] takes it off the board, wherever it is held.
   Future<void> _endDrag({bool goesBack = false, bool takesBack = false}) async {
@@ -1228,8 +1038,12 @@ class _GameScreenState extends State<GameScreen>
       return;
     }
     final lift = _lift;
-    final from = _heldCentre(drag, lift);
-    final scale = _heldScale(drag, lift);
+    final from = DragControl.heldCentre(drag, lift);
+    final scale = DragControl.heldScale(
+      drag,
+      lift,
+      _layout?.board.liftScale ?? 1,
+    );
     _liftController.stop();
     _hoverKey = '';
     setState(() => _drag = null);
@@ -1260,7 +1074,7 @@ class _GameScreenState extends State<GameScreen>
         from: from,
         to: layout.slots[drag.piece.slot].centre,
         fromScale: scale,
-        toScale: _trayScale(layout),
+        toScale: DragControl.trayScale(layout),
         hiddenBoardCells: drag.ownBoardCells,
       );
       await widget.viewModel.apply(PlayerIntent.lift(drag.originCell));
@@ -1283,7 +1097,7 @@ class _GameScreenState extends State<GameScreen>
   /// Drops the piece of [drag] on its target, from [centre] at [scale]: it
   /// settles, the move is applied and all it starts plays in turn, up to the
   /// result when it ends the game.
-  Future<void> _place(_ActiveDrag drag, Offset centre, double scale) async {
+  Future<void> _place(ActiveDrag drag, Offset centre, double scale) async {
     final view = widget.viewModel.view;
     if (view == null) {
       return;
@@ -1579,12 +1393,12 @@ class _GameScreenState extends State<GameScreen>
     final board = _layout!.board;
     final labels = {
       for (final cell in widget.viewModel.view?.board.cells ?? <CellView>[])
-        _cellKey(cell.position): cell.label,
+        DragControl.cellKey(cell.position): cell.label,
     };
     for (final cell in cue.cells) {
       _effects.float(
         _onLayer(board.centreOf(cell).translate(0, -board.cellSize * .9)),
-        '+${labels[_cellKey(cell)]}',
+        '+${labels[DragControl.cellKey(cell)]}',
         size: 15,
       );
     }
@@ -1671,9 +1485,9 @@ class _GameScreenState extends State<GameScreen>
       return;
     }
     final from = layout.slots[piece.slot].centre;
-    final scale = _trayScale(layout);
+    final scale = DragControl.trayScale(layout);
     final drag =
-        _ActiveDrag(
+        ActiveDrag(
             piece: piece,
             fromBoard: false,
             origin: from,
@@ -1688,21 +1502,11 @@ class _GameScreenState extends State<GameScreen>
 
   /// The centre of the held piece, [lift] of the way from its slot to above
   /// the finger.
-  static Offset _heldCentre(_ActiveDrag drag, double lift) =>
-      Offset.lerp(drag.origin, drag.held, lift)!;
-
-  /// The scale of the held piece, [lift] of the way from its slot's to the
-  /// board's.
-  double _heldScale(_ActiveDrag drag, double lift) {
-    final held = _layout?.board.liftScale ?? 1;
-    return drag.originScale + (held - drag.originScale) * lift;
-  }
-
   /// Moves the released piece onto its target at the board's scale before
   /// the move is applied; answers false when the drop was cancelled. Sort
   /// drops in `drop`, Fit snaps in `fSnap`, Lines in 0.73 × `drop` (the
   /// prototype's `place`), all easeOutCubic.
-  Future<bool> _settle(_ActiveDrag drag, Offset from, double fromScale) async {
+  Future<bool> _settle(ActiveDrag drag, Offset from, double fromScale) async {
     final view = widget.viewModel.view;
     final renderer = _layout?.board;
     final target = drag.snappedTarget;
@@ -1712,7 +1516,7 @@ class _GameScreenState extends State<GameScreen>
     final middle = dropMiddleCell(widget.topology, drag.piece.cells);
     setState(() {
       _fadingSlot = null;
-      _returning = _ReturningPiece(
+      _returning = ReturningPiece(
         piece: drag.piece,
         from: from,
         to:
@@ -1769,7 +1573,7 @@ class _GameScreenState extends State<GameScreen>
       return;
     }
     setState(() {
-      _returning = _ReturningPiece(
+      _returning = ReturningPiece(
         piece: piece,
         from: from,
         to: to,
@@ -2074,12 +1878,14 @@ class _GameScreenState extends State<GameScreen>
         if (piece.slot < layout.slots.length)
           piece.slot: piece.isPlaced
               ? (
-                  at: layout.board.boundsOf(_cellsOf(piece, view.board)).center,
+                  at: layout.board
+                      .boundsOf(DragControl.cellsOf(piece, view.board))
+                      .center,
                   scale: 1,
                 )
               : (
                   at: layout.slots[piece.slot].centre,
-                  scale: _trayScale(layout),
+                  scale: DragControl.trayScale(layout),
                 ),
     };
   }
@@ -2154,10 +1960,10 @@ class _GameScreenState extends State<GameScreen>
         cells.isEmpty) {
       return null;
     }
-    final keys = {for (final cell in cells) _cellKey(cell)};
+    final keys = {for (final cell in cells) DragControl.cellKey(cell)};
     return BoardView([
       for (final cell in view.board.cells)
-        keys.contains(_cellKey(cell.position))
+        keys.contains(DragControl.cellKey(cell.position))
             ? CellView(cell.position, [piece.fill], '', cell.marks)
             : cell,
     ]);
@@ -2290,14 +2096,15 @@ class _GameScreenState extends State<GameScreen>
       ...?_returning?.hiddenBoardCells,
       for (final piece in widget.viewModel.view?.tray ?? const <PieceView>[])
         if (piece.isPlaced && _flying.containsKey(piece.slot))
-          for (final cell in _cellsOf(piece, board)) _cellKey(cell),
+          for (final cell in DragControl.cellsOf(piece, board))
+            DragControl.cellKey(cell),
     };
     if (hidden.isEmpty) {
       return board;
     }
     return BoardView([
       for (final cell in board.cells)
-        hidden.contains(_cellKey(cell.position))
+        hidden.contains(DragControl.cellKey(cell.position))
             ? CellView(cell.position, const [], '', cell.marks)
             : cell,
     ]);
@@ -2615,11 +2422,11 @@ class _GameScreenState extends State<GameScreen>
       final lift = _lift;
       return DraggedPiece(
         piece: drag.piece,
-        center: _heldCentre(drag, lift),
+        center: DragControl.heldCentre(drag, lift),
         renderer: layout.board,
         palette: palette,
         symbols: symbols,
-        scale: _heldScale(drag, lift),
+        scale: DragControl.heldScale(drag, lift, _layout?.board.liftScale ?? 1),
         lift: lift,
       );
     }
