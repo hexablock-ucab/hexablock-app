@@ -60,7 +60,7 @@ void main() {
     await app.givenTheLevelIsOpen('hexa-fit', 1);
     await app.whenThePlayerPausesAndQuits();
 
-    await app.whenThePlayerPicksTheLevel(1);
+    await app.whenThePlayerPlaysTheLevel(1);
     await app.whenSecondsPass(1.2);
 
     app.thenTheClockShows('0:00');

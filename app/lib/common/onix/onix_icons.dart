@@ -84,6 +84,15 @@ abstract final class OnixIcons {
         '6.38L2.8 9.25l6.45-.75z',
   ];
 
+  /// A locked level: a padlock.
+  static const List<String> lock = [
+    'M7.5 10.5V8a4.5 4.5 0 0 1 9 0v2.5M6.5 10.5h11a1.5 1.5 0 0 1 1.5 1.5v6'
+        'a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 18v-6a1.5 1.5 0 0 1 1.5-1.5Z',
+  ];
+
+  /// A level with a saved game: a bookmark.
+  static const List<String> bookmark = ['M6.5 3.5h11v17L12 16l-5.5 4.5Z'];
+
   static const String _circle12r3 = 'M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0';
 
   static final Map<String, Path> _parsed = {};

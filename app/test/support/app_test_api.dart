@@ -273,7 +273,7 @@ class AppTestApi {
   /// The app is open on level [level] of [gameId].
   Future<AppTestApi> givenTheLevelIsOpen(String gameId, int level) async {
     await givenTheLevelSelectIsOpen(gameId);
-    await whenThePlayerPicksTheLevel(level);
+    await whenThePlayerPlaysTheLevel(level);
     return this;
   }
 
@@ -423,7 +423,7 @@ class AppTestApi {
   Future<void> whenThePlayerPlaysTheFirstLevelOf(String gameId) async {
     await whenThePlayerOpensTheGame(gameId);
     if (find.byKey(ScreenKeys.level(1)).evaluate().isNotEmpty) {
-      await whenThePlayerPicksTheLevel(1);
+      await whenThePlayerPlaysTheLevel(1);
     }
   }
 
@@ -482,6 +482,45 @@ class AppTestApi {
   Future<void> whenThePlayerPicksTheLevel(int level) =>
       _tap(ScreenKeys.level(level));
 
+  /// The player selects level [level] and starts it, with the button unless
+  /// the level was already selected and the tap started it.
+  Future<void> whenThePlayerPlaysTheLevel(int level) async {
+    await whenThePlayerPicksTheLevel(level);
+    if (find.byKey(ScreenKeys.levelPlay).evaluate().isNotEmpty) {
+      await whenThePlayerTapsPlayOnTheLevels();
+    }
+  }
+
+  /// The player taps the Play button under the levels.
+  Future<void> whenThePlayerTapsPlayOnTheLevels() => _tap(ScreenKeys.levelPlay);
+
+  /// The sheet under the levels is about level [level].
+  void thenTheSelectedLevelIs(int level) => expect(
+    find.descendant(
+      of: find.byKey(ScreenKeys.levelDock),
+      matching: find.text(
+        AppStrings.of(_tester.element(find.byKey(ScreenKeys.levelDock)))
+            .text('levelNumber', {'level': level}),
+      ),
+    ),
+    findsOneWidget,
+  );
+
+  /// The sheet says level [level] opens after completing level [after].
+  void thenTheLevelIsAnnouncedLocked(int level, {required int after}) => expect(
+    find.text(
+      AppStrings.of(_tester.element(find.byKey(ScreenKeys.levelDock)))
+          .text('levelLocked', {'level': level, 'required': after}),
+    ),
+    findsOneWidget,
+  );
+
+  /// The sheet offers to continue the saved level or to start it again.
+  void thenContinueAndNewGameAreOffered() {
+    expect(find.byKey(ScreenKeys.resumeContinue), findsOneWidget);
+    expect(find.byKey(ScreenKeys.resumeNewGame), findsOneWidget);
+  }
+
   /// The player taps the Continue card on the home screen.
   Future<void> whenThePlayerContinuesTheLastGame() =>
       _tap(ScreenKeys.continueCard);
@@ -526,6 +565,15 @@ class AppTestApi {
 
   /// The player pauses the game.
   Future<void> whenThePlayerPauses() => _tap(ScreenKeys.pauseButton);
+
+  /// The player places the first tray stack on an empty cell.
+  Future<void> whenThePlayerFillsTheFirstCell() async {
+    await whenThePlayerPicksTrayPiece(0);
+    await whenThePlayerTapsTheMiddleOfTheBoard();
+  }
+
+  /// The player leaves the game with the back arrow.
+  Future<void> whenThePlayerLeavesTheGame() => _tap(ScreenKeys.backHome);
 
   /// The player leaves the game and [after] passes.
   Future<void> whenThePlayerLeavesTheGameAnd(Duration after) async {
@@ -1253,9 +1301,9 @@ class AppTestApi {
     }
   }
 
-  /// The player taps the Continue saved-level card on level select.
+  /// The player continues the saved level from the level select.
   Future<void> whenThePlayerContinuesTheSavedLevel() =>
-      _tap(ScreenKeys.levelSelectContinueCard);
+      _tap(ScreenKeys.resumeContinue);
 
   /// The player picks Continue in the resume-or-new-game dialog.
   Future<void> whenThePlayerResumesTheSavedGame() =>
@@ -1470,9 +1518,9 @@ class AppTestApi {
     expect(find.byKey(ScreenKeys.savedGameBadge(gameId)), findsNothing);
   }
 
-  /// The Continue saved-level card is shown on level select.
+  /// The level select offers to continue the saved level.
   void thenLevelSelectContinueIsShown() {
-    expect(find.byKey(ScreenKeys.levelSelectContinueCard), findsOneWidget);
+    expect(find.byKey(ScreenKeys.resumeContinue), findsOneWidget);
   }
 
   /// A saved game for [gameId] is persisted in the local SQLite database.

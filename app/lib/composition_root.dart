@@ -8,6 +8,7 @@ import 'package:hexablock_engine/hexablock_engine.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'common/how_to_play.dart';
+import 'game/level_tile_look.dart';
 import 'hexablock_app.dart';
 import 'platform/audio_manager.dart';
 import 'platform/connectivity_plus_monitor.dart';
@@ -509,9 +510,17 @@ class CompositionRoot {
         graph.getLeaderboard,
         listLevels: graph.listLevels,
       ),
-      levelSelectHints: const {
-        'hexa-fit': 'levelSelectFitHint',
-        'hexa-sort': 'levelSelectSortHint',
+      levelSelects: const {
+        'hexa-fit': (
+          hintKey: 'levelSelectFitHint',
+          bestKey: 'levelBestFit',
+          tile: FlatLevelTileLook(),
+        ),
+        'hexa-sort': (
+          hintKey: 'levelSelectSortHint',
+          bestKey: 'levelBestSort',
+          tile: StackLevelTileLook(),
+        ),
       },
       howTo: _howTo,
       previews: _previews,

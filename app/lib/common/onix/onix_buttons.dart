@@ -161,7 +161,7 @@ class _OnixButtonState extends State<OnixButton> {
       padding: EdgeInsets.symmetric(horizontal: widget.small ? 14 : 18),
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: primary ? colors.color('primary') : const Color(0x0FFFFFFF),
+        color: colors.color(primary ? 'primary' : 'fill'),
         borderRadius: BorderRadius.circular(14),
         border: primary ? null : Border.all(color: colors.color('line')),
       ),
@@ -195,8 +195,12 @@ class _OnixButtonState extends State<OnixButton> {
 /// A gold chip (spec §2.4): 12 gold text, a 1 px `chip-border`, pill radius,
 /// padding 3/9.
 class OnixChip extends StatelessWidget {
-  /// A chip that says [label].
-  const OnixChip(this.label, {super.key});
+  /// A chip that says [label]; [quiet] writes it in gray, for what is not
+  /// an achievement.
+  const OnixChip(this.label, {this.quiet = false, super.key});
+
+  /// Whether the chip is gray.
+  final bool quiet;
 
   /// The text.
   final String label;
@@ -208,12 +212,16 @@ class OnixChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 9),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: colors.color('chip-border')),
+        border: Border.all(
+          color: colors.color(quiet ? 'line-strong' : 'chip-border'),
+        ),
       ),
       child: Text(
         label,
         maxLines: 1,
-        style: OnixType.label.copyWith(color: colors.color('primary-text')),
+        style: OnixType.label.copyWith(
+          color: colors.color(quiet ? 'text-muted' : 'primary-text'),
+        ),
       ),
     );
   }

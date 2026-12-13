@@ -56,6 +56,9 @@
   --toast-bg: rgba(21,23,26,0.94);
   --toast-border: rgba(214,185,131,0.45);
   --chip-border: rgba(214,185,131,0.42);
+  --fill: rgba(255,255,255,0.06); /* secondary button (spec §2.4) */
+  --field: #0E0F11; /* account fields and segmented selector (spec §6.7) */
+  --seg-thumb: rgba(255,255,255,0.10);
 
   /* Tile colors: Granate, Ocre, Hueso, Abeto, Cobalto, Ciruela (spec §2.2, §3.1) */
   --tile-red: #9C2F3F;
@@ -104,6 +107,7 @@
   --primary: #17181B;  --text-on-accent: #F3EEE4;
   --star: #7A5D26;  --secondary: #7A5D26;  --primary-text: #7A5D26;  --success: #7A5D26;
   --danger: #B0452E;  --drop-invalid: #B0452E;
+  --fill: rgba(0,0,0,0.05);  --field: #FBF9F5;  --seg-thumb: #FBF9F5;
   --scrim: rgba(238,233,223,0.7);  --scrim-opaque: rgba(238,233,223,0.975);
   --variant-lines: #17181B;  --variant-fit: #17181B;  --variant-sort: #17181B;  --variant-merge: #17181B;
   --glow-primary: 0 6px 18px rgba(122,93,38,0.22);  --glow-cyan: 0 0 0 4px rgba(23,24,27,0.14);

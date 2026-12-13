@@ -312,6 +312,26 @@ abstract final class OnixMotion {
   /// Re-arm delay after cancelled or completed hint cycles (20000 ms).
   static const Duration hintRearm = Duration(milliseconds: 20000);
 
+  // ── Secondary screens (§6.7) ───────────────────────────────────────────────
+
+  /// Stagger between levels as the board comes in (30 ms).
+  static const Duration levelStagger = Duration(milliseconds: 30);
+
+  /// A tile of a secondary screen comes in, easeOutBack (220 ms).
+  static const Duration tileIn = Duration(milliseconds: 220);
+
+  /// The selected level rises (150 ms).
+  static const Duration levelLift = Duration(milliseconds: 150);
+
+  /// The selected level rises this far, in px.
+  static const double levelLiftY = 6;
+
+  /// The content of an anchored sheet changes (180 ms).
+  static const Duration dockSwap = Duration(milliseconds: 180);
+
+  /// The new content of an anchored sheet rises this far, in px.
+  static const double dockRise = 6;
+
   /// Minimum swipe distance in px (Hexa Merge).
   static const double swipeMin = 24;
 

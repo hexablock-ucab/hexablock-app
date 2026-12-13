@@ -94,9 +94,10 @@ abstract final class ScreenKeys {
   static const continueCard = ValueKey<String>('home.continue');
 
   /// The Continue saved-level card on level select (FR-16).
-  static const levelSelectContinueCard = ValueKey<String>(
-    'level-select.continue',
-  );
+  static const levelDock = ValueKey<String>('level-select.dock');
+
+  /// The button that starts the selected level.
+  static const levelPlay = ValueKey<String>('level-select.play');
 
   /// The resume-or-new-game dialog when entering a variant with a save (FR-16).
   static const resumeDialog = ValueKey<String>('dialog.resume');

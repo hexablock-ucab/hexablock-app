@@ -261,5 +261,9 @@
   "hexa-fit-not-placed": "That piece is not on the board",
   "hexa-fit-rotate-off-board": "A piece only turns in the tray",
   "hexa-sort-cell-taken": "That cell already holds a stack",
-  "hexa-sort-slot-empty": "That tray slot is empty"
+  "hexa-sort-slot-empty": "That tray slot is empty",
+  "levelBestFit": "Best: {moves} moves · {time}",
+  "levelBestSort": "Best: {score} points · {moves} moves",
+  "levelNoBest": "Not completed yet",
+  "starsOf": "{n} of 3 stars"
 }

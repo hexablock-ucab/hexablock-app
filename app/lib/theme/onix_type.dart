@@ -53,6 +53,16 @@ abstract final class OnixType {
     fontFeatures: tabular,
   );
 
+  /// The title of an anchored sheet (spec §6.7).
+  static const TextStyle dockTitle = TextStyle(
+    fontFamily: family,
+    leadingDistribution: TextLeadingDistribution.even,
+    fontSize: 20,
+    fontWeight: FontWeight.w600,
+    height: 1.3,
+    letterSpacing: 20 * -0.02,
+  );
+
   /// «Combo ×L» and «Racha ×s» over the board, with a black shadow .5 two
   /// pixels below.
   static const TextStyle comboLabel = TextStyle(

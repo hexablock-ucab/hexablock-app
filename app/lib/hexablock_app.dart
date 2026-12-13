@@ -13,6 +13,7 @@ import 'common/pause_menu.dart';
 import 'common/touch_feedback.dart';
 import 'game/game_screen.dart';
 import 'game/level_select_screen.dart';
+import 'game/level_tile_look.dart';
 import 'home/home_screen.dart';
 import 'l10n/app_strings.dart';
 import 'leaderboard/leaderboard_screen.dart';
@@ -39,7 +40,7 @@ class HexaBlockApp extends StatefulWidget {
     required this.sounds,
     this.renderers = const {},
     this.previews = const {},
-    this.levelSelectHints = const {},
+    this.levelSelects = const {},
     this.howTo = const {},
     this.timedGameIds = const {},
     this.rowGameIds = const {},
@@ -49,8 +50,8 @@ class HexaBlockApp extends StatefulWidget {
   /// How each game is played, by game id (FR-17).
   final Map<String, HowToPlay> howTo;
 
-  /// The hint translation key on the level select of each level game.
-  final Map<String, String> levelSelectHints;
+  /// How the level select of each level game draws and describes its levels.
+  final Map<String, LevelSelectLook> levelSelects;
 
   /// Game ids whose per-level leaderboard displays elapsed time.
   final Set<String> timedGameIds;
@@ -243,43 +244,19 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
       LevelSelectScreen(
         gameId: game.gameId,
         nameKey: game.nameKey,
-        hintKey: widget.levelSelectHints[game.gameId] ?? '',
+        look:
+            widget.levelSelects[game.gameId] ??
+            (hintKey: '', bestKey: '', tile: const FlatLevelTileLook()),
         viewModel: widget.levelSelect,
         howTo: widget.howTo[game.gameId],
         settings: widget.settings,
-        onContinueSaved: () async {
-          await _openGameSession(
-            gameId: game.gameId,
-            nameKey: game.nameKey,
-            continueSaved: true,
-          );
-          await widget.levelSelect.load(game.gameId);
-        },
-        onPlay: (level) async {
-          var resume = false;
-          if (level.hasSavedGame) {
-            final navContext = _navigator.currentContext;
-            if (navContext == null) {
-              return;
-            }
-            final gameName = AppStrings(widget.settings.current.language)
-                .text(game.nameKey);
-            final choice = await showResumeOrNewDialog(
-              navContext,
-              gameName: gameName,
-              levelNumber: level.number,
-            );
-            if (choice == null) {
-              return;
-            }
-            resume = choice == ResumeChoice.continueSaved;
-          }
+        onPlay: (level, {required continueSaved}) async {
           await _openGameSession(
             gameId: game.gameId,
             nameKey: game.nameKey,
             levelId: level.levelId,
             levelNumber: level.number,
-            continueSaved: resume,
+            continueSaved: continueSaved,
           );
           await widget.levelSelect.load(game.gameId);
         },
