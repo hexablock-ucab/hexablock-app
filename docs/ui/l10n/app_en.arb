@@ -127,7 +127,7 @@
   "accountShowPassword": "Show password",
   "accountPasswordLength": "Use 12 to 128 characters (you have {count}). A long phrase is safer.",
   "accountEmailTaken": "There is already an account with this email. Sign in.",
-  "accountWrongCredentials": "The email or password does not match.",
+  "accountWrongCredentials": "The email or password does not match. If you do not have an account yet, create one.",
   "accountContinueGuest": "Continue as guest",
   "accountMergeNote": "The progress on this phone joins your account when you sign in.",
   "accountSignOut": "Sign out",
@@ -139,6 +139,7 @@
   "accountOfflineError": "Could not connect to the server. Try again later.",
   "accountTooManyAttempts": "Too many attempts. Wait a minute and try again.",
   "accountSyncNow": "Sync now",
+  "leaderboardSignInPrompt": "Sign in or create an account to appear in the ranking",
   "leaderboardStale": "Offline, data from {time}",
   "@leaderboardStale": {
     "placeholders": {

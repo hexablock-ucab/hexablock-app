@@ -168,6 +168,8 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
             if (value.timed) key,
         },
         initialGameId: gameId,
+        isSignedIn: () => widget.home.account.isSignedIn,
+        onOpenAccount: widget.account == null ? null : _openAccount,
       ),
     );
   }
