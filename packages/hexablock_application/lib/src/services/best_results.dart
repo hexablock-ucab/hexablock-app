@@ -17,7 +17,7 @@ class BestResults {
   /// be sent (ADR-0009).
   Future<bool> keepIfBest(
     ProgressOwner owner,
-    IPlayableSession session,
+    IScoredSession session,
     GameResult result,
   ) async {
     final gameId = session.gameId;

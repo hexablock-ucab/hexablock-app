@@ -1921,8 +1921,8 @@ application · `hexablock_application` · `services` · Traces: FR-08, FR-36, FR
 What ApplyMoveUseCase and StartGameUseCase share, created once by the composition root and injected into both: a game that is over, because it was won, lost or discarded (RANK-4), keeps its result when the owner has none yet or it beats the stored one (IPlayableSession.beats, RANK-1), and that marks the game pending sync (ADR-0009). It answers whether the result was kept.
 
 - **Attributes:** `-progress: IProgressRepository`
-- **Operations:** `+BestResults(progress : IProgressRepository)`, `+keepIfBest(owner : ProgressOwner, session : IPlayableSession, result : GameResult) : Future<bool>`
-- **Relations:** association `IProgressRepository` [1] progress; association `IPlayableSession` (uses)
+- **Operations:** `+BestResults(progress : IProgressRepository)`, `+keepIfBest(owner : ProgressOwner, session : IScoredSession, result : GameResult) : Future<bool>`
+- **Relations:** association `IProgressRepository` [1] progress; association `IScoredSession` (uses)
 
 #### `CurrentPlayer` — class
 
@@ -2171,7 +2171,34 @@ application · `hexablock_application` · `variants` · Adapter (target) · Trac
 
 A running game seen without its types (Adapter: target): it takes neutral intents and gives a neutral view. The use cases tell it what to do and never take its parts: earnsResult, resultAt and beats delegate to its progress model (with the time of the timer, when it has one), undo and redo to its capabilities, hasMoves says whether the player made a move since it opened, undone or not, and canBeSaved whether save can be called (only when its variant saves games). levelId is empty for an endless game.
 
-- **Operations:** `+gameId() : String`, `+levelId() : String`, `+view() : SessionView`, `+isOver() : bool`, `+hasMoves() : bool`, `+canBeSaved() : bool`, `+earnsResult() : bool`, `+resultAt(at : DateTime) : GameResult`, `+beats(best : GameResult) : bool`, `+undo() : bool`, `+redo() : bool`, `+accepts(intent : PlayerIntent) : bool`, `+submit(intent : PlayerIntent) : bool`, `+pause() : void`, `+resume() : void`, `+save() : SavedGame`, `+addListener(listener : ISessionListener) : void`, `+rowsFilledBy(cells : List<List<int>>) : List<List<List<int>>>`, `+end() : GameEnd`
+- **Operations:** `+view() : SessionView`, `+undo() : bool`, `+redo() : bool`, `+accepts(intent : PlayerIntent) : bool`, `+submit(intent : PlayerIntent) : bool`, `+pause() : void`, `+resume() : void`, `+addListener(listener : ISessionListener) : void`, `+rowsFilledBy(cells : List<List<int>>) : List<List<List<int>>>`
+- **Relations:** generalization `ISavableSession`; generalization `IScoredSession`
+
+#### `IScoredSession` — interface (output port)
+
+application · `hexablock_application` · `variants` · Traces: C-20, C-21, C-22, FR-03, FR-16
+
+A part of a running game for the callers that need only it.
+
+- **Operations:** `+earnsResult() : bool`, `+resultAt(at : DateTime) : GameResult`, `+beats(best : GameResult) : bool`, `+end() : GameEnd`
+- **Relations:** generalization `ISessionIdentity`
+
+#### `ISavableSession` — interface (output port)
+
+application · `hexablock_application` · `variants` · Traces: C-20, C-21, C-22, FR-03, FR-16
+
+A part of a running game for the callers that need only it.
+
+- **Operations:** `+isOver() : bool`, `+hasMoves() : bool`, `+canBeSaved() : bool`, `+save() : SavedGame`
+- **Relations:** generalization `ISessionIdentity`
+
+#### `ISessionIdentity` — interface (output port)
+
+application · `hexablock_application` · `variants` · Traces: C-20, C-21, C-22, FR-03, FR-16
+
+A part of a running game for the callers that need only it.
+
+- **Operations:** `+gameId() : String`, `+levelId() : String`
 
 **Folder `session`**
 

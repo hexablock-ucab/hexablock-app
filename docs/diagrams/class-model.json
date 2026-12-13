@@ -16392,7 +16392,7 @@
             },
             {
               "name": "session",
-              "type": "IPlayableSession"
+              "type": "IScoredSession"
             },
             {
               "name": "result",
@@ -16419,7 +16419,7 @@
         },
         {
           "type": "association",
-          "target": "IPlayableSession",
+          "target": "IScoredSession",
           "targetType": "IPlayableSession",
           "label": "uses",
           "multiplicity": null,
@@ -19014,91 +19014,9 @@
       "attributes": [],
       "operations": [
         {
-          "name": "gameId",
-          "parameters": [],
-          "returns": "String",
-          "visibility": "public",
-          "static": false,
-          "abstract": true,
-          "kind": "query"
-        },
-        {
-          "name": "levelId",
-          "parameters": [],
-          "returns": "String",
-          "visibility": "public",
-          "static": false,
-          "abstract": true,
-          "kind": "query"
-        },
-        {
           "name": "view",
           "parameters": [],
           "returns": "SessionView",
-          "visibility": "public",
-          "static": false,
-          "abstract": true,
-          "kind": "query"
-        },
-        {
-          "name": "isOver",
-          "parameters": [],
-          "returns": "bool",
-          "visibility": "public",
-          "static": false,
-          "abstract": true,
-          "kind": "query"
-        },
-        {
-          "name": "hasMoves",
-          "parameters": [],
-          "returns": "bool",
-          "visibility": "public",
-          "static": false,
-          "abstract": true,
-          "kind": "query"
-        },
-        {
-          "name": "canBeSaved",
-          "parameters": [],
-          "returns": "bool",
-          "visibility": "public",
-          "static": false,
-          "abstract": true,
-          "kind": "query"
-        },
-        {
-          "name": "earnsResult",
-          "parameters": [],
-          "returns": "bool",
-          "visibility": "public",
-          "static": false,
-          "abstract": true,
-          "kind": "query"
-        },
-        {
-          "name": "resultAt",
-          "parameters": [
-            {
-              "name": "at",
-              "type": "DateTime"
-            }
-          ],
-          "returns": "GameResult",
-          "visibility": "public",
-          "static": false,
-          "abstract": true,
-          "kind": "query"
-        },
-        {
-          "name": "beats",
-          "parameters": [
-            {
-              "name": "best",
-              "type": "GameResult"
-            }
-          ],
-          "returns": "bool",
           "visibility": "public",
           "static": false,
           "abstract": true,
@@ -19169,15 +19087,6 @@
           "kind": "command"
         },
         {
-          "name": "save",
-          "parameters": [],
-          "returns": "SavedGame",
-          "visibility": "public",
-          "static": false,
-          "abstract": true,
-          "kind": "query"
-        },
-        {
           "name": "addListener",
           "parameters": [
             {
@@ -19204,19 +19113,29 @@
           "static": false,
           "abstract": true,
           "kind": "query"
-        },
-        {
-          "name": "end",
-          "parameters": [],
-          "returns": "GameEnd",
-          "visibility": "public",
-          "static": false,
-          "abstract": true,
-          "kind": "query"
         }
       ],
       "literals": [],
-      "relations": [],
+      "relations": [
+        {
+          "type": "generalization",
+          "target": "ISavableSession",
+          "targetType": "ISavableSession",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        },
+        {
+          "type": "generalization",
+          "target": "IScoredSession",
+          "targetType": "IScoredSession",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        }
+      ],
       "patterns": [
         {
           "pattern": "Adapter",
@@ -19232,6 +19151,210 @@
       ],
       "invariant": null,
       "summary": "A running game seen without its types (Adapter: target): it takes neutral intents and gives a neutral view. The use cases tell it what to do and never take its parts: earnsResult, resultAt and beats delegate to its progress model (with the time of the timer, when it has one), undo and redo to its capabilities, hasMoves says whether the player made a move since it opened, undone or not, and canBeSaved whether save can be called (only when its variant saves games). levelId is empty for an endless game."
+    },
+    {
+      "name": "IScoredSession",
+      "kind": "interface",
+      "stereotypes": [
+        "interface"
+      ],
+      "layer": "application",
+      "port": "output",
+      "package": "hexablock_application",
+      "folder": "variants",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "earnsResult",
+          "parameters": [],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        },
+        {
+          "name": "resultAt",
+          "parameters": [
+            {
+              "name": "at",
+              "type": "DateTime"
+            }
+          ],
+          "returns": "GameResult",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        },
+        {
+          "name": "beats",
+          "parameters": [
+            {
+              "name": "best",
+              "type": "GameResult"
+            }
+          ],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        },
+        {
+          "name": "end",
+          "parameters": [],
+          "returns": "GameEnd",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "generalization",
+          "target": "ISessionIdentity",
+          "targetType": "ISessionIdentity",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "C-20",
+        "C-21",
+        "C-22",
+        "FR-03",
+        "FR-16"
+      ],
+      "invariant": null,
+      "summary": "A part of a running game for the callers that need only it."
+    },
+    {
+      "name": "ISavableSession",
+      "kind": "interface",
+      "stereotypes": [
+        "interface"
+      ],
+      "layer": "application",
+      "port": "output",
+      "package": "hexablock_application",
+      "folder": "variants",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "isOver",
+          "parameters": [],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        },
+        {
+          "name": "hasMoves",
+          "parameters": [],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        },
+        {
+          "name": "canBeSaved",
+          "parameters": [],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        },
+        {
+          "name": "save",
+          "parameters": [],
+          "returns": "SavedGame",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "generalization",
+          "target": "ISessionIdentity",
+          "targetType": "ISessionIdentity",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "C-20",
+        "C-21",
+        "C-22",
+        "FR-03",
+        "FR-16"
+      ],
+      "invariant": null,
+      "summary": "A part of a running game for the callers that need only it."
+    },
+    {
+      "name": "ISessionIdentity",
+      "kind": "interface",
+      "stereotypes": [
+        "interface"
+      ],
+      "layer": "application",
+      "port": "output",
+      "package": "hexablock_application",
+      "folder": "variants",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "gameId",
+          "parameters": [],
+          "returns": "String",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        },
+        {
+          "name": "levelId",
+          "parameters": [],
+          "returns": "String",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [],
+      "patterns": [],
+      "traces": [
+        "C-20",
+        "C-21",
+        "C-22",
+        "FR-03",
+        "FR-16"
+      ],
+      "invariant": null,
+      "summary": "A part of a running game for the callers that need only it."
     },
     {
       "name": "GameSession",
