@@ -7,6 +7,11 @@ import 'package:hexablock_application/hexablock_application.dart';
 import 'package:hexablock_engine/hexablock_engine.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'game/effects/effect_animator.dart';
+import 'game/effects/fit_snap_animator.dart';
+import 'game/effects/line_clear_animator.dart';
+import 'game/effects/merge_swipe_animator.dart';
+import 'game/effects/stack_cascade_animator.dart';
 import 'hexablock_app.dart';
 import 'platform/audio_manager.dart';
 import 'platform/connectivity_plus_monitor.dart';
@@ -396,6 +401,22 @@ class CompositionRoot {
             key: HexBoardRenderer(1, Offset.zero, look: look),
       },
       topology: _topology,
+      animators: const StandardAnimators(),
     );
   }
+}
+
+/// The motions this build of the game plays: a new mechanic registers its
+/// animator here.
+class StandardAnimators implements IAnimatorCatalog {
+  /// The catalog of the four variants.
+  const StandardAnimators();
+
+  @override
+  List<EffectAnimator> animatorsFor(IAnimationHost host) => [
+    StackCascadeAnimator(host),
+    LineClearAnimator(host),
+    FitSnapAnimator(host),
+    MergeSwipeAnimator(host),
+  ];
 }

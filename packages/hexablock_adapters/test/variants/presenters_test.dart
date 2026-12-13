@@ -181,6 +181,8 @@ void main() {
         expect(view.stats[1].shape, FigureShape.best);
         expect(view.stats[1].value, '${piece.cells.length}');
         expect(view.stats.last.value, '—');
+        expect(view.streak, 0);
+        expect(view.levelNumber, 0);
       },
     );
   });

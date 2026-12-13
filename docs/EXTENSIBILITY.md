@@ -72,6 +72,7 @@ Hexa Fill (assignment §3.1): paint cells under constraints. Say its cell holds 
 - `app/lib/variants/fill_presentation.dart` (new) and one line in `variant_presentations.dart`: everything the screens need to show it — How to play, the thumbnail of its card, its ranking miniature, its sounds, its renderer if it draws tiles its own way, the sample board of its entry or the look of its level select, what it says when it is lost, and whether its ranking is timed (`VariantPresentation`). No screen changes.
 - `app/pubspec.yaml`: for a level game, declare its folder `assets/levels/hexa-fill/` under `flutter: assets:` (Flutter bundles only the folders listed there, one level deep). Nothing else names its levels: `DriftLevelRepository` lists that folder.
 - `app/lib/rendering/board_palette.dart`: only if the presenter emits a fill key that is not a tile color, `piece-<id>` or `merge-<value>`.
+- A kind of motion the screen does not have yet: an `EffectAnimator` in `app/lib/game/effects/` and one line in `StandardAnimators` (`composition_root.dart`). It plays what the effects of a move report, after a drop or a swipe, through `IAnimationHost`; `GameScreen` does not change.
 - Audio: the sounds of one pitch play for any variant. If it needs a run of pitches (`land`, `pop`, `merge`), the `soundRuns` of its presentation entry has them ready when the game opens.
 - Idle hint (FR-70): a variant whose pieces are picked from the tray, or that is played by swipes, has it with no code: `HintPlan` finds a valid first move by asking which moves the rules accept.
 

@@ -19608,6 +19608,12 @@
           "type": "bool",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "levelNumber",
+          "type": "int",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -19641,6 +19647,10 @@
             {
               "name": "codec",
               "type": "IStateCodec<TState>"
+            },
+            {
+              "name": "levelNumber",
+              "type": "int"
             }
           ],
           "returns": null,
@@ -20325,6 +20335,18 @@
           "type": "bool",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "streak",
+          "type": "int",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "levelNumber",
+          "type": "int",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -20390,6 +20412,14 @@
             {
               "name": "isTimeRunning",
               "type": "bool"
+            },
+            {
+              "name": "streak",
+              "type": "int"
+            },
+            {
+              "name": "levelNumber",
+              "type": "int"
             }
           ],
           "returns": null,
@@ -20528,6 +20558,24 @@
           "name": "summary",
           "parameters": [],
           "returns": "ResultSummary",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "streak",
+          "parameters": [],
+          "returns": "int",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "levelNumber",
+          "parameters": [],
+          "returns": "int",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -30774,12 +30822,6 @@
           "static": false
         },
         {
-          "name": "levelNumber",
-          "type": "int",
-          "visibility": "private",
-          "static": false
-        },
-        {
           "name": "continueSaved",
           "type": "bool",
           "visibility": "private",
@@ -30838,6 +30880,12 @@
           "type": "ViewModel",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "animators",
+          "type": "IAnimatorCatalog",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -30861,6 +30909,10 @@
               "type": "ITopology"
             },
             {
+              "name": "animators",
+              "type": "IAnimatorCatalog"
+            },
+            {
               "name": "gameId",
               "type": "String"
             },
@@ -30875,10 +30927,6 @@
             {
               "name": "levelId",
               "type": "String"
-            },
-            {
-              "name": "levelNumber",
-              "type": "int"
             },
             {
               "name": "continueSaved",
@@ -30936,6 +30984,376 @@
           "static": false,
           "abstract": false,
           "kind": "query"
+        },
+        {
+          "name": "vsync",
+          "parameters": [],
+          "returns": "TickerProvider",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "screenContext",
+          "parameters": [],
+          "returns": "BuildContext",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "isShown",
+          "parameters": [],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "reducedMotion",
+          "parameters": [],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "gameView",
+          "parameters": [],
+          "returns": "SessionView",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "topology",
+          "parameters": [],
+          "returns": "ITopology",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "board",
+          "parameters": [],
+          "returns": "IBoardRenderer",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "effects",
+          "parameters": [],
+          "returns": "List<Effect>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "gained",
+          "parameters": [],
+          "returns": "int",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "move",
+          "parameters": [],
+          "returns": "int",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "streak",
+          "parameters": [],
+          "returns": "int",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "colorOf",
+          "parameters": [
+            {
+              "name": "fill",
+              "type": "String"
+            }
+          ],
+          "returns": "Color",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "onLayer",
+          "parameters": [
+            {
+              "name": "onStage",
+              "type": "Offset"
+            }
+          ],
+          "returns": "Offset",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "burst",
+          "parameters": [
+            {
+              "name": "at",
+              "type": "Offset"
+            },
+            {
+              "name": "color",
+              "type": "Color"
+            },
+            {
+              "name": "count",
+              "type": "int"
+            },
+            {
+              "name": "speed",
+              "type": "double"
+            },
+            {
+              "name": "withIvory",
+              "type": "bool"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "sparks",
+          "parameters": [
+            {
+              "name": "at",
+              "type": "Offset"
+            },
+            {
+              "name": "radius",
+              "type": "double"
+            },
+            {
+              "name": "color",
+              "type": "Color"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "floatText",
+          "parameters": [
+            {
+              "name": "at",
+              "type": "Offset"
+            },
+            {
+              "name": "text",
+              "type": "String"
+            },
+            {
+              "name": "size",
+              "type": "double"
+            },
+            {
+              "name": "color",
+              "type": "Color"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "addToFigures",
+          "parameters": [
+            {
+              "name": "move",
+              "type": "int"
+            },
+            {
+              "name": "points",
+              "type": "int"
+            },
+            {
+              "name": "goals",
+              "type": "int"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "releaseFigures",
+          "parameters": [
+            {
+              "name": "move",
+              "type": "int"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "sendOrb",
+          "parameters": [
+            {
+              "name": "from",
+              "type": "Offset"
+            },
+            {
+              "name": "color",
+              "type": "Color"
+            },
+            {
+              "name": "then",
+              "type": "void Function()"
+            },
+            {
+              "name": "time",
+              "type": "Duration"
+            }
+          ],
+          "returns": "Future<void>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "waitFor",
+          "parameters": [
+            {
+              "name": "orb",
+              "type": "Future<void>"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "feel",
+          "parameters": [
+            {
+              "name": "moment",
+              "type": "GameMoment"
+            },
+            {
+              "name": "step",
+              "type": "int"
+            },
+            {
+              "name": "note",
+              "type": "int"
+            },
+            {
+              "name": "streak",
+              "type": "int"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "showNotice",
+          "parameters": [],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "pause",
+          "parameters": [
+            {
+              "name": "time",
+              "type": "Duration"
+            }
+          ],
+          "returns": "Future<void>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "redraw",
+          "parameters": [
+            {
+              "name": "change",
+              "type": "void Function()"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "play",
+          "parameters": [
+            {
+              "name": "controller",
+              "type": "AnimationController"
+            },
+            {
+              "name": "length",
+              "type": "Duration"
+            },
+            {
+              "name": "cues",
+              "type": "List<MotionCue>"
+            },
+            {
+              "name": "onCue",
+              "type": "void Function(MotionCue)"
+            }
+          ],
+          "returns": "Future<void>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
         }
       ],
       "literals": [],
@@ -31011,6 +31429,24 @@
           "multiplicity": "1",
           "role": "syncChanges",
           "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "IAnimatorCatalog",
+          "targetType": "IAnimatorCatalog",
+          "label": null,
+          "multiplicity": "1",
+          "role": "animators",
+          "bindings": null
+        },
+        {
+          "type": "realization",
+          "target": "IAnimationHost",
+          "targetType": "IAnimationHost",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
         }
       ],
       "patterns": [
@@ -31031,6 +31467,2226 @@
       ],
       "invariant": null,
       "summary": "The one game screen for every variant, observer of its GameViewModel. Draws the SessionView with the board renderer, animates the cells of each effect, turns gestures into PlayerIntents (the renderer maps positions to cells and swipes to directions), shows undo, redo, the timer and the victory or defeat panel from the view model. Never names a variant. Strategy context of IBoardRenderer."
+    },
+    {
+      "name": "MergeSlide",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "game",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "after",
+          "type": "BoardView",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "before",
+          "type": "BoardView",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "bumpStart",
+          "type": "Map<String, double>",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "cues",
+          "type": "List<MotionCue>",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "duration",
+          "type": "Duration",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "merged",
+          "type": "Set<String>",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "moves",
+          "type": "Map<String, List<int>>",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "reduced",
+          "type": "bool",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "spawn",
+          "type": "String",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "spawnStart",
+          "type": "double",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "MergeSlide",
+          "parameters": [
+            {
+              "name": "before",
+              "type": "BoardView"
+            },
+            {
+              "name": "after",
+              "type": "BoardView"
+            },
+            {
+              "name": "effects",
+              "type": "List<Effect>"
+            },
+            {
+              "name": "reduced",
+              "type": "bool"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "cues",
+          "parameters": [],
+          "returns": "List<MotionCue>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "duration",
+          "parameters": [],
+          "returns": "Duration",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "frameAt",
+          "parameters": [
+            {
+              "name": "at",
+              "type": "Duration"
+            }
+          ],
+          "returns": "MergeFrame",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "plays",
+          "parameters": [
+            {
+              "name": "effects",
+              "type": "List<Effect>"
+            }
+          ],
+          "returns": "bool",
+          "visibility": "public",
+          "static": true,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "reduced",
+          "parameters": [],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [],
+      "patterns": [],
+      "traces": [
+        "NFR-07"
+      ],
+      "invariant": null,
+      "summary": "The sequence of a Merge swipe (spec §7.5)."
+    },
+    {
+      "name": "LineClear",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "game",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "before",
+          "type": "BoardView",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "cleared",
+          "type": "Set<String>",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "cues",
+          "type": "List<MotionCue>",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "duration",
+          "type": "Duration",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "flashStart",
+          "type": "Duration",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "lines",
+          "type": "int",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "placed",
+          "type": "List<String>",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "reduced",
+          "type": "bool",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "rings",
+          "type": "Map<String, int>",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "LineClear",
+          "parameters": [
+            {
+              "name": "before",
+              "type": "BoardView"
+            },
+            {
+              "name": "placed",
+              "type": "List<List<int>>"
+            },
+            {
+              "name": "effects",
+              "type": "List<Effect>"
+            },
+            {
+              "name": "topology",
+              "type": "ITopology"
+            },
+            {
+              "name": "reduced",
+              "type": "bool"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "cues",
+          "parameters": [],
+          "returns": "List<MotionCue>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "duration",
+          "parameters": [],
+          "returns": "Duration",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "frameAt",
+          "parameters": [
+            {
+              "name": "at",
+              "type": "Duration"
+            }
+          ],
+          "returns": "LineFrame",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "labelAt",
+          "parameters": [
+            {
+              "name": "at",
+              "type": "Duration"
+            },
+            {
+              "name": "reduced",
+              "type": "bool"
+            }
+          ],
+          "returns": "LabelFrame",
+          "visibility": "public",
+          "static": true,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "lines",
+          "parameters": [],
+          "returns": "int",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "reduced",
+          "parameters": [],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [],
+      "patterns": [],
+      "traces": [
+        "HL-5"
+      ],
+      "invariant": null,
+      "summary": "The sequence of a Lines placement and of the lines it clears (spec §7.3)."
+    },
+    {
+      "name": "StackCascade",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "game",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "cells",
+          "type": "List<List<int>>",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "duration",
+          "type": "Duration",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "reduced",
+          "type": "bool",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "start",
+          "type": "Map<String, List<String>>",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "steps",
+          "type": "List<_Step>",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "StackCascade",
+          "parameters": [
+            {
+              "name": "before",
+              "type": "BoardView"
+            },
+            {
+              "name": "effects",
+              "type": "List<Effect>"
+            },
+            {
+              "name": "reduced",
+              "type": "bool"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "cues",
+          "parameters": [],
+          "returns": "List<MotionCue>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "duration",
+          "parameters": [],
+          "returns": "Duration",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "frameAt",
+          "parameters": [
+            {
+              "name": "t",
+              "type": "Duration"
+            }
+          ],
+          "returns": "StackFrame",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "plays",
+          "parameters": [
+            {
+              "name": "effects",
+              "type": "List<Effect>"
+            }
+          ],
+          "returns": "bool",
+          "visibility": "public",
+          "static": true,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "reduced",
+          "parameters": [],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [],
+      "patterns": [],
+      "traces": [
+        "HS-3"
+      ],
+      "invariant": null,
+      "summary": "The sequence of a stack cascade: what the board shows at each moment and the cues it gives (spec §7.2)."
+    },
+    {
+      "name": "MergeSwipeAnimator",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "game/effects",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "controller",
+          "type": "AnimationController",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "slide",
+          "type": "MergeSlide",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "MergeSwipeAnimator",
+          "parameters": [
+            {
+              "name": "host",
+              "type": "IAnimationHost"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "dispose",
+          "parameters": [],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "finishNow",
+          "parameters": [],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "isSwiping",
+          "parameters": [],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "motion",
+          "parameters": [],
+          "returns": "List<Listenable>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "paint",
+          "parameters": [
+            {
+              "name": "frame",
+              "type": "StageFrame"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "playSwipe",
+          "parameters": [
+            {
+              "name": "before",
+              "type": "BoardView"
+            },
+            {
+              "name": "after",
+              "type": "BoardView"
+            }
+          ],
+          "returns": "Future<bool>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "playsSwipe",
+          "parameters": [
+            {
+              "name": "effects",
+              "type": "List<Effect>"
+            }
+          ],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "stop",
+          "parameters": [],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "generalization",
+          "target": "EffectAnimator",
+          "targetType": "EffectAnimator",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        }
+      ],
+      "patterns": [
+        {
+          "pattern": "Strategy",
+          "role": "ConcreteStrategy"
+        }
+      ],
+      "traces": [
+        "NFR-07"
+      ],
+      "invariant": null,
+      "summary": "Plays a swipe: tiles slide, merge and appear (spec §7.5)."
+    },
+    {
+      "name": "FitSnapAnimator",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "game/effects",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "sheen",
+          "type": "PlacedSheen",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "sheenController",
+          "type": "AnimationController",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "wave",
+          "type": "FitWave",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "waveController",
+          "type": "AnimationController",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "waved",
+          "type": "Future<void>",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "FitSnapAnimator",
+          "parameters": [
+            {
+              "name": "host",
+              "type": "IAnimationHost"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "afterDrop",
+          "parameters": [
+            {
+              "name": "drop",
+              "type": "DropShown"
+            }
+          ],
+          "returns": "Future<void>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "dispose",
+          "parameters": [],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "motion",
+          "parameters": [],
+          "returns": "List<Listenable>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "paint",
+          "parameters": [
+            {
+              "name": "frame",
+              "type": "StageFrame"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "settled",
+          "parameters": [],
+          "returns": "Future<void>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "stop",
+          "parameters": [],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "generalization",
+          "target": "EffectAnimator",
+          "targetType": "EffectAnimator",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        }
+      ],
+      "patterns": [
+        {
+          "pattern": "Strategy",
+          "role": "ConcreteStrategy"
+        }
+      ],
+      "traces": [
+        "FIT-4",
+        "NFR-07"
+      ],
+      "invariant": null,
+      "summary": "Plays the sheen of a placed Fit piece and the wave of a completed figure (spec §7.4)."
+    },
+    {
+      "name": "LineClearAnimator",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "game/effects",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "clear",
+          "type": "LineClear",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "controller",
+          "type": "AnimationController",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "label",
+          "type": "ComboLabel",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "labelController",
+          "type": "AnimationController",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "LineClearAnimator",
+          "parameters": [
+            {
+              "name": "host",
+              "type": "IAnimationHost"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "afterDrop",
+          "parameters": [
+            {
+              "name": "drop",
+              "type": "DropShown"
+            }
+          ],
+          "returns": "Future<void>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "dispose",
+          "parameters": [],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "motion",
+          "parameters": [],
+          "returns": "List<Listenable>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "overlay",
+          "parameters": [
+            {
+              "name": "labelY",
+              "type": "double"
+            }
+          ],
+          "returns": "Widget",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "paint",
+          "parameters": [
+            {
+              "name": "frame",
+              "type": "StageFrame"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "stop",
+          "parameters": [],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "generalization",
+          "target": "EffectAnimator",
+          "targetType": "EffectAnimator",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        }
+      ],
+      "patterns": [
+        {
+          "pattern": "Strategy",
+          "role": "ConcreteStrategy"
+        }
+      ],
+      "traces": [
+        "HL-5",
+        "NFR-07"
+      ],
+      "invariant": null,
+      "summary": "Plays a Lines placement and names the combo and the streak (spec §7.3)."
+    },
+    {
+      "name": "StackCascadeAnimator",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "game/effects",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "cascade",
+          "type": "StackCascade",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "controller",
+          "type": "AnimationController",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "StackCascadeAnimator",
+          "parameters": [
+            {
+              "name": "host",
+              "type": "IAnimationHost"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "afterDrop",
+          "parameters": [
+            {
+              "name": "drop",
+              "type": "DropShown"
+            }
+          ],
+          "returns": "Future<void>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "dispose",
+          "parameters": [],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "motion",
+          "parameters": [],
+          "returns": "List<Listenable>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "paint",
+          "parameters": [
+            {
+              "name": "frame",
+              "type": "StageFrame"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "stop",
+          "parameters": [],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "generalization",
+          "target": "EffectAnimator",
+          "targetType": "EffectAnimator",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        }
+      ],
+      "patterns": [
+        {
+          "pattern": "Strategy",
+          "role": "ConcreteStrategy"
+        }
+      ],
+      "traces": [
+        "HS-3",
+        "NFR-07"
+      ],
+      "invariant": null,
+      "summary": "Plays the cascade of the stacks after a drop (spec §7.2)."
+    },
+    {
+      "name": "CueKind",
+      "kind": "enum",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "game",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [],
+      "literals": [
+        "tileLands",
+        "tileLeaves",
+        "blockGone",
+        "linesStruck",
+        "cellLeaves",
+        "ringLeaves",
+        "linesGone",
+        "tileMerges",
+        "tilesMerged",
+        "tileSpawns",
+        "pieceEnters",
+        "columnRises"
+      ],
+      "relations": [],
+      "patterns": [],
+      "traces": [
+        "FR-09"
+      ],
+      "invariant": null,
+      "summary": "The moments of a motion that give off particles, sounds or vibration."
+    },
+    {
+      "name": "FitWave",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "game",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "column",
+          "type": "Map<String, int>",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "cues",
+          "type": "List<MotionCue>",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "duration",
+          "type": "Duration",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "reduced",
+          "type": "bool",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "FitWave",
+          "parameters": [
+            {
+              "name": "cells",
+              "type": "List<List<int>>"
+            },
+            {
+              "name": "xOf",
+              "type": "double Function(List<int>)"
+            },
+            {
+              "name": "reduced",
+              "type": "bool"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "cellAt",
+          "parameters": [
+            {
+              "name": "cell",
+              "type": "List<int>"
+            },
+            {
+              "name": "at",
+              "type": "Duration"
+            }
+          ],
+          "returns": "WaveCell",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "cues",
+          "parameters": [],
+          "returns": "List<MotionCue>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "duration",
+          "parameters": [],
+          "returns": "Duration",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "reduced",
+          "parameters": [],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [],
+      "patterns": [],
+      "traces": [
+        "FIT-4"
+      ],
+      "invariant": null,
+      "summary": "The wave of a completed Fit figure: each column rises and lights in turn (spec §7.4)."
+    },
+    {
+      "name": "StandardAnimators",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "lib",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "StandardAnimators",
+          "parameters": [],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "animatorsFor",
+          "parameters": [
+            {
+              "name": "host",
+              "type": "IAnimationHost"
+            }
+          ],
+          "returns": "List<EffectAnimator>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "realization",
+          "target": "IAnimatorCatalog",
+          "targetType": "IAnimatorCatalog",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "C-20",
+        "C-22",
+        "NFR-01"
+      ],
+      "invariant": null,
+      "summary": "The catalog of the four variants, registered in the composition root."
+    },
+    {
+      "name": "DropShown",
+      "kind": "class",
+      "stereotypes": [
+        "DTO"
+      ],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "game/effects",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "before",
+          "type": "BoardView",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "withPiece",
+          "type": "BoardView",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "placed",
+          "type": "List<List<int>>",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "fill",
+          "type": "String",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "DropShown",
+          "parameters": [
+            {
+              "name": "before",
+              "type": "BoardView"
+            },
+            {
+              "name": "withPiece",
+              "type": "BoardView"
+            },
+            {
+              "name": "placed",
+              "type": "List<List<int>>"
+            },
+            {
+              "name": "fill",
+              "type": "String"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "before",
+          "parameters": [],
+          "returns": "BoardView",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "withPiece",
+          "parameters": [],
+          "returns": "BoardView",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "placed",
+          "parameters": [],
+          "returns": "List<List<int>>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "fill",
+          "parameters": [],
+          "returns": "String",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [],
+      "patterns": [],
+      "traces": [
+        "C-20",
+        "C-22",
+        "NFR-01"
+      ],
+      "invariant": null,
+      "summary": "A piece just dropped: the boards its animation starts from, its cells and its color."
+    },
+    {
+      "name": "StageFrame",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "game/effects",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "board",
+          "type": "BoardView",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "stack",
+          "type": "StackFrame",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "merge",
+          "type": "MergeFrame",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "sheen",
+          "type": "SheenFrame",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "wave",
+          "type": "FitWave",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "waveAt",
+          "type": "Duration",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "shake",
+          "type": "Offset",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "StageFrame",
+          "parameters": [],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "board",
+          "parameters": [],
+          "returns": "BoardView",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "stack",
+          "parameters": [],
+          "returns": "StackFrame",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "merge",
+          "parameters": [],
+          "returns": "MergeFrame",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "sheen",
+          "parameters": [],
+          "returns": "SheenFrame",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "wave",
+          "parameters": [],
+          "returns": "FitWave",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "waveAt",
+          "parameters": [],
+          "returns": "Duration",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "shake",
+          "parameters": [],
+          "returns": "Offset",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "drawTiles",
+          "parameters": [
+            {
+              "name": "tiles",
+              "type": "StackFrame"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "drawSwipe",
+          "parameters": [
+            {
+              "name": "frame",
+              "type": "MergeFrame"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "drawSheen",
+          "parameters": [
+            {
+              "name": "sheen",
+              "type": "SheenFrame"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "drawWave",
+          "parameters": [
+            {
+              "name": "wave",
+              "type": "FitWave"
+            },
+            {
+              "name": "at",
+              "type": "Duration"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "shakeBy",
+          "parameters": [
+            {
+              "name": "offset",
+              "type": "Offset"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [],
+      "patterns": [],
+      "traces": [
+        "C-20",
+        "C-22",
+        "NFR-01"
+      ],
+      "invariant": null,
+      "summary": "What the animators draw over the stage in one frame."
+    },
+    {
+      "name": "EffectAnimator",
+      "kind": "abstract",
+      "stereotypes": [],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "game/effects",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "host",
+          "type": "IAnimationHost",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "EffectAnimator",
+          "parameters": [
+            {
+              "name": "host",
+              "type": "IAnimationHost"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "host",
+          "parameters": [],
+          "returns": "IAnimationHost",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "motion",
+          "parameters": [],
+          "returns": "List<Listenable>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "afterDrop",
+          "parameters": [
+            {
+              "name": "drop",
+              "type": "DropShown"
+            }
+          ],
+          "returns": "Future<void>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "playsSwipe",
+          "parameters": [
+            {
+              "name": "effects",
+              "type": "List<Effect>"
+            }
+          ],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "playSwipe",
+          "parameters": [
+            {
+              "name": "before",
+              "type": "BoardView"
+            },
+            {
+              "name": "after",
+              "type": "BoardView"
+            }
+          ],
+          "returns": "Future<bool>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "isSwiping",
+          "parameters": [],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "settled",
+          "parameters": [],
+          "returns": "Future<void>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "paint",
+          "parameters": [
+            {
+              "name": "frame",
+              "type": "StageFrame"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "overlay",
+          "parameters": [
+            {
+              "name": "labelY",
+              "type": "double"
+            }
+          ],
+          "returns": "Widget",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "finishNow",
+          "parameters": [],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "stop",
+          "parameters": [],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "command"
+        },
+        {
+          "name": "dispose",
+          "parameters": [],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "command"
+        },
+        {
+          "name": "controller",
+          "parameters": [
+            {
+              "name": "duration",
+              "type": "Duration"
+            }
+          ],
+          "returns": "AnimationController",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "association",
+          "target": "IAnimationHost",
+          "targetType": "IAnimationHost",
+          "label": null,
+          "multiplicity": "1",
+          "role": "host",
+          "bindings": null
+        }
+      ],
+      "patterns": [
+        {
+          "pattern": "Strategy",
+          "role": "Strategy"
+        }
+      ],
+      "traces": [
+        "C-20",
+        "C-22",
+        "NFR-01"
+      ],
+      "invariant": null,
+      "summary": "One kind of motion a move can start: what it plays after a drop or a swipe and what it draws over the stage."
+    },
+    {
+      "name": "IAnimatorCatalog",
+      "kind": "interface",
+      "stereotypes": [
+        "interface"
+      ],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "game/effects",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "animatorsFor",
+          "parameters": [
+            {
+              "name": "host",
+              "type": "IAnimationHost"
+            }
+          ],
+          "returns": "List<EffectAnimator>",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [],
+      "patterns": [
+        {
+          "pattern": "Strategy",
+          "role": "Context"
+        }
+      ],
+      "traces": [
+        "C-20",
+        "C-22",
+        "NFR-01"
+      ],
+      "invariant": null,
+      "summary": "The kinds of motion of the game. The composition root registers them, so a new mechanic does not edit the screen."
+    },
+    {
+      "name": "IAnimationHost",
+      "kind": "interface",
+      "stereotypes": [
+        "interface"
+      ],
+      "layer": "frameworks",
+      "port": null,
+      "package": "app",
+      "folder": "game/effects",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "vsync",
+          "parameters": [],
+          "returns": "TickerProvider",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        },
+        {
+          "name": "screenContext",
+          "parameters": [],
+          "returns": "BuildContext",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        },
+        {
+          "name": "isShown",
+          "parameters": [],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        },
+        {
+          "name": "reducedMotion",
+          "parameters": [],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        },
+        {
+          "name": "gameView",
+          "parameters": [],
+          "returns": "SessionView",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        },
+        {
+          "name": "topology",
+          "parameters": [],
+          "returns": "ITopology",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        },
+        {
+          "name": "board",
+          "parameters": [],
+          "returns": "IBoardRenderer",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        },
+        {
+          "name": "effects",
+          "parameters": [],
+          "returns": "List<Effect>",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        },
+        {
+          "name": "gained",
+          "parameters": [],
+          "returns": "int",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        },
+        {
+          "name": "move",
+          "parameters": [],
+          "returns": "int",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        },
+        {
+          "name": "streak",
+          "parameters": [],
+          "returns": "int",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        },
+        {
+          "name": "colorOf",
+          "parameters": [
+            {
+              "name": "fill",
+              "type": "String"
+            }
+          ],
+          "returns": "Color",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        },
+        {
+          "name": "onLayer",
+          "parameters": [
+            {
+              "name": "onStage",
+              "type": "Offset"
+            }
+          ],
+          "returns": "Offset",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "query"
+        },
+        {
+          "name": "burst",
+          "parameters": [
+            {
+              "name": "at",
+              "type": "Offset"
+            },
+            {
+              "name": "color",
+              "type": "Color"
+            },
+            {
+              "name": "count",
+              "type": "int"
+            },
+            {
+              "name": "speed",
+              "type": "double"
+            },
+            {
+              "name": "withIvory",
+              "type": "bool"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "command"
+        },
+        {
+          "name": "sparks",
+          "parameters": [
+            {
+              "name": "at",
+              "type": "Offset"
+            },
+            {
+              "name": "radius",
+              "type": "double"
+            },
+            {
+              "name": "color",
+              "type": "Color"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "command"
+        },
+        {
+          "name": "floatText",
+          "parameters": [
+            {
+              "name": "at",
+              "type": "Offset"
+            },
+            {
+              "name": "text",
+              "type": "String"
+            },
+            {
+              "name": "size",
+              "type": "double"
+            },
+            {
+              "name": "color",
+              "type": "Color"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "command"
+        },
+        {
+          "name": "addToFigures",
+          "parameters": [
+            {
+              "name": "move",
+              "type": "int"
+            },
+            {
+              "name": "points",
+              "type": "int"
+            },
+            {
+              "name": "goals",
+              "type": "int"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "command"
+        },
+        {
+          "name": "releaseFigures",
+          "parameters": [
+            {
+              "name": "move",
+              "type": "int"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "command"
+        },
+        {
+          "name": "sendOrb",
+          "parameters": [
+            {
+              "name": "from",
+              "type": "Offset"
+            },
+            {
+              "name": "color",
+              "type": "Color"
+            },
+            {
+              "name": "then",
+              "type": "void Function()"
+            },
+            {
+              "name": "time",
+              "type": "Duration"
+            }
+          ],
+          "returns": "Future<void>",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "command"
+        },
+        {
+          "name": "waitFor",
+          "parameters": [
+            {
+              "name": "orb",
+              "type": "Future<void>"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "command"
+        },
+        {
+          "name": "feel",
+          "parameters": [
+            {
+              "name": "moment",
+              "type": "GameMoment"
+            },
+            {
+              "name": "step",
+              "type": "int"
+            },
+            {
+              "name": "note",
+              "type": "int"
+            },
+            {
+              "name": "streak",
+              "type": "int"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "command"
+        },
+        {
+          "name": "showNotice",
+          "parameters": [],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "command"
+        },
+        {
+          "name": "pause",
+          "parameters": [
+            {
+              "name": "time",
+              "type": "Duration"
+            }
+          ],
+          "returns": "Future<void>",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "command"
+        },
+        {
+          "name": "redraw",
+          "parameters": [
+            {
+              "name": "change",
+              "type": "void Function()"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "command"
+        },
+        {
+          "name": "play",
+          "parameters": [
+            {
+              "name": "controller",
+              "type": "AnimationController"
+            },
+            {
+              "name": "length",
+              "type": "Duration"
+            },
+            {
+              "name": "cues",
+              "type": "List<MotionCue>"
+            },
+            {
+              "name": "onCue",
+              "type": "void Function(MotionCue)"
+            }
+          ],
+          "returns": "Future<void>",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [],
+      "patterns": [],
+      "traces": [
+        "C-20",
+        "C-22",
+        "NFR-01"
+      ],
+      "invariant": null,
+      "summary": "What the game screen lends to an animator: the game, the stage, the effects and a way to repaint. The state of GameScreen realizes it."
     },
     {
       "name": "DraggedPiece",
@@ -31262,6 +33918,12 @@
           "type": "Map<String, VariantPresentation>",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "animators",
+          "type": "IAnimatorCatalog",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -31299,6 +33961,10 @@
             {
               "name": "topology",
               "type": "ITopology"
+            },
+            {
+              "name": "animators",
+              "type": "IAnimatorCatalog"
             },
             {
               "name": "sounds",
@@ -31509,6 +34175,15 @@
           "label": null,
           "multiplicity": "*",
           "role": "variants",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "IAnimatorCatalog",
+          "targetType": "IAnimatorCatalog",
+          "label": null,
+          "multiplicity": "1",
+          "role": "animators",
           "bindings": null
         }
       ],
@@ -40431,6 +43106,189 @@
       "traces": [
         "FR-13"
       ]
+    },
+    {
+      "name": "SheenFrame",
+      "fields": "({List<List<int>> cells, String fill, double progress})",
+      "layer": "frameworks",
+      "package": "app",
+      "folder": "game/effects",
+      "scope": "generic",
+      "checkedBy": "Nothing to check: FitSnapAnimator builds it",
+      "summary": "The sheen over a placed piece and how far it has crossed it.",
+      "traces": [
+        "FIT-4"
+      ]
+    },
+    {
+      "name": "MotionCue",
+      "fields": "({Duration at, CueKind kind, List<List<int>> cells, int level, String fill, int step, int amount})",
+      "layer": "frameworks",
+      "package": "app",
+      "folder": "game",
+      "scope": "generic",
+      "checkedBy": "Nothing to check: each motion builds its own",
+      "summary": "One moment of a motion and what it is about.",
+      "traces": [
+        "FR-09"
+      ]
+    },
+    {
+      "name": "StackFrame",
+      "fields": "({BoardView board, List<FlyingTile> flights, List<LooseTile> loose})",
+      "layer": "frameworks",
+      "package": "app",
+      "folder": "game",
+      "scope": "generic",
+      "checkedBy": "Nothing to check: StackCascade and LineClearAnimator build it",
+      "summary": "What the board shows at one moment of a cascade.",
+      "traces": [
+        "HS-3"
+      ]
+    },
+    {
+      "name": "FlyingTile",
+      "fields": "({String fill, List<int> from, int fromLevel, List<int> to, int toLevel, int peakFrom, int peakTo, double progress})",
+      "layer": "frameworks",
+      "package": "app",
+      "folder": "game",
+      "scope": "generic",
+      "checkedBy": "Nothing to check: StackCascade builds it",
+      "summary": "One tile in the air between two stacks.",
+      "traces": [
+        "HS-3"
+      ]
+    },
+    {
+      "name": "LooseTile",
+      "fields": "({String fill, List<int> at, int level, double light, double scale, double opacity})",
+      "layer": "frameworks",
+      "package": "app",
+      "folder": "game",
+      "scope": "generic",
+      "checkedBy": "Nothing to check: StackCascade and LineClearAnimator build it",
+      "summary": "One tile drawn apart from its stack.",
+      "traces": [
+        "HS-3",
+        "HL-5"
+      ]
+    },
+    {
+      "name": "MergeFrame",
+      "fields": "({BoardView board, List<SlidingTile> tiles, List<MergeRing> rings})",
+      "layer": "frameworks",
+      "package": "app",
+      "folder": "game",
+      "scope": "generic",
+      "checkedBy": "Nothing to check: MergeSlide builds it",
+      "summary": "What the board shows at one moment of a swipe.",
+      "traces": [
+        "NFR-07"
+      ]
+    },
+    {
+      "name": "SlidingTile",
+      "fields": "({List<int> from, List<int> to, String label, double progress, double stretch, double scale, double light, double opacity, String oldLabel, double labelScale, double labelOpacity})",
+      "layer": "frameworks",
+      "package": "app",
+      "folder": "game",
+      "scope": "generic",
+      "checkedBy": "Nothing to check: MergeSlide builds it",
+      "summary": "One tile of a swipe in movement.",
+      "traces": [
+        "NFR-07"
+      ]
+    },
+    {
+      "name": "MergeRing",
+      "fields": "({List<int> at, double progress})",
+      "layer": "frameworks",
+      "package": "app",
+      "folder": "game",
+      "scope": "generic",
+      "checkedBy": "Nothing to check: MergeSlide builds it",
+      "summary": "A ring that widens around a great merge.",
+      "traces": [
+        "NFR-07"
+      ]
+    },
+    {
+      "name": "LineCell",
+      "fields": "({List<int> at, String fill, double scale, double light, double opacity})",
+      "layer": "frameworks",
+      "package": "app",
+      "folder": "game",
+      "scope": "generic",
+      "checkedBy": "Nothing to check: LineClear builds it",
+      "summary": "One cell of a placement drawn apart while it plays.",
+      "traces": [
+        "HL-5"
+      ]
+    },
+    {
+      "name": "LineFrame",
+      "fields": "({BoardView board, List<LineCell> cells, Offset shake})",
+      "layer": "frameworks",
+      "package": "app",
+      "folder": "game",
+      "scope": "generic",
+      "checkedBy": "Nothing to check: LineClear builds it",
+      "summary": "What the board shows at one moment of a placement.",
+      "traces": [
+        "HL-5"
+      ]
+    },
+    {
+      "name": "LabelFrame",
+      "fields": "({double opacity, double scale, double rise})",
+      "layer": "frameworks",
+      "package": "app",
+      "folder": "game",
+      "scope": "generic",
+      "checkedBy": "Nothing to check: LineClear builds it",
+      "summary": "Where the combo label is at one moment.",
+      "traces": [
+        "HL-5"
+      ]
+    },
+    {
+      "name": "WaveCell",
+      "fields": "({double lift, double light})",
+      "layer": "frameworks",
+      "package": "app",
+      "folder": "game",
+      "scope": "generic",
+      "checkedBy": "Nothing to check: FitWave builds it",
+      "summary": "How high and how lit a cell is at one moment of the wave.",
+      "traces": [
+        "FIT-4"
+      ]
+    },
+    {
+      "name": "PlacedSheen",
+      "fields": "({List<List<int>> cells, String fill})",
+      "layer": "frameworks",
+      "package": "app",
+      "folder": "game/effects",
+      "scope": "generic",
+      "checkedBy": "Nothing to check: FitSnapAnimator builds it",
+      "summary": "The piece the sheen crosses.",
+      "traces": [
+        "FIT-4"
+      ]
+    },
+    {
+      "name": "ComboLabel",
+      "fields": "({String text, String sub})",
+      "layer": "frameworks",
+      "package": "app",
+      "folder": "game/effects",
+      "scope": "generic",
+      "checkedBy": "Nothing to check: LineClearAnimator builds it",
+      "summary": "What the label over a clear says.",
+      "traces": [
+        "HL-5"
+      ]
     }
   ],
   "externalTypes": [
@@ -40528,6 +43386,21 @@
       "name": "Image",
       "from": "`dart:ui`",
       "usedBy": "`TileSpriteCache`"
+    },
+    {
+      "name": "AnimationController",
+      "from": "`package:flutter/animation.dart`",
+      "usedBy": "the effect animators of the game screen"
+    },
+    {
+      "name": "TickerProvider",
+      "from": "`package:flutter/scheduler.dart`",
+      "usedBy": "the effect animators of the game screen"
+    },
+    {
+      "name": "Listenable",
+      "from": "`package:flutter/foundation.dart`",
+      "usedBy": "the effect animators of the game screen"
     }
   ]
 }

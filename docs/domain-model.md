@@ -368,7 +368,7 @@ Participants by pattern (generated):
 
 | Pattern | Participants (role) |
 |---|---|
-| Strategy | `ITopology` (strategy), `HexTopology` (concrete strategy), `Board` (context), `IGameRules` (strategy), `GameEngine` (context), `ISlideMergeRule` (strategy), `ILineClearRule` (strategy), `IPieceRecipe` (strategy), `SeededPieceSource` (context), `IScoringPolicy` (strategy), `IProgressModel` (strategy), `HighScoreProgress` (concrete strategy), `CatalogRecipe` (concrete strategy), `HexaLinesRules` (concrete strategy), `HexaLinesRules` (context), `LinesScoringPolicy` (concrete strategy), `HexaFitRules` (concrete strategy), `FitLevelProgress` (concrete strategy), `HexaSortRules` (concrete strategy), `HexaSortRules` (context), `ICascadeRule` (strategy), `StackRecipe` (concrete strategy), `SortScoringPolicy` (concrete strategy), `SortLevelProgress` (concrete strategy), `HexaMergeRules` (concrete strategy), `HexaMergeRules` (context), `TileSpawnRecipe` (concrete strategy), `MergeScoringPolicy` (concrete strategy), `IVariantPresenter` (strategy), `GameSession` (context), `ILevelPresenter` (strategy), `LinesPresenter` (concrete strategy), `FitPresenter` (concrete strategy), `SortPresenter` (concrete strategy), `MergePresenter` (concrete strategy), `GameScreen` (context), `IBoardRenderer` (strategy), `HexBoardRenderer` (concrete strategy), `ILevelTileLook` (strategy), `FlatLevelTileLook` (concrete strategy), `StackLevelTileLook` (concrete strategy), `IGameMiniature` (strategy), `RowMiniature` (concrete strategy), `PieceMiniature` (concrete strategy), `PileMiniature` (concrete strategy), `GoalMiniature` (concrete strategy), `ITileLook` (strategy), `StackTileLook` (concrete strategy), `NumberTileLook` (concrete strategy), `OutlineTileLook` (concrete strategy) |
+| Strategy | `ITopology` (strategy), `HexTopology` (concrete strategy), `Board` (context), `IGameRules` (strategy), `GameEngine` (context), `ISlideMergeRule` (strategy), `ILineClearRule` (strategy), `IPieceRecipe` (strategy), `SeededPieceSource` (context), `IScoringPolicy` (strategy), `IProgressModel` (strategy), `HighScoreProgress` (concrete strategy), `CatalogRecipe` (concrete strategy), `HexaLinesRules` (concrete strategy), `HexaLinesRules` (context), `LinesScoringPolicy` (concrete strategy), `HexaFitRules` (concrete strategy), `FitLevelProgress` (concrete strategy), `HexaSortRules` (concrete strategy), `HexaSortRules` (context), `ICascadeRule` (strategy), `StackRecipe` (concrete strategy), `SortScoringPolicy` (concrete strategy), `SortLevelProgress` (concrete strategy), `HexaMergeRules` (concrete strategy), `HexaMergeRules` (context), `TileSpawnRecipe` (concrete strategy), `MergeScoringPolicy` (concrete strategy), `IVariantPresenter` (strategy), `GameSession` (context), `ILevelPresenter` (strategy), `LinesPresenter` (concrete strategy), `FitPresenter` (concrete strategy), `SortPresenter` (concrete strategy), `MergePresenter` (concrete strategy), `GameScreen` (context), `MergeSwipeAnimator` (concrete strategy), `FitSnapAnimator` (concrete strategy), `LineClearAnimator` (concrete strategy), `StackCascadeAnimator` (concrete strategy), `EffectAnimator` (strategy), `IAnimatorCatalog` (context), `IBoardRenderer` (strategy), `HexBoardRenderer` (concrete strategy), `ILevelTileLook` (strategy), `FlatLevelTileLook` (concrete strategy), `StackLevelTileLook` (concrete strategy), `IGameMiniature` (strategy), `RowMiniature` (concrete strategy), `PieceMiniature` (concrete strategy), `PileMiniature` (concrete strategy), `GoalMiniature` (concrete strategy), `ITileLook` (strategy), `StackTileLook` (concrete strategy), `NumberTileLook` (concrete strategy), `OutlineTileLook` (concrete strategy) |
 | Builder | `BoardBuilder` (builder), `HexaLinesFactory` (director), `FitLevel` (product), `FitLevel` (director), `FitLevelBuilder` (builder), `SortLevel` (product), `SortLevel` (director), `SortLevelBuilder` (builder), `HexaMergeFactory` (director), `FitLevelMapper` (director), `SortLevelMapper` (director) |
 | State | `GameEngine` (context), `GamePhase` (state), `PlayingPhase` (concrete state), `PausedPhase` (concrete state), `WonPhase` (concrete state), `LostPhase` (concrete state) |
 | Observer | `GameEngine` (concrete subject), `IStateListener` (observer), `SnapshotHistory` (concrete observer), `GameStopwatch` (concrete observer), `ISessionListener` (observer), `ISyncListener` (observer), `GameSession` (concrete observer), `GameSession` (concrete subject), `ViewModel` (subject), `HomeViewModel` (concrete subject), `LevelSelectViewModel` (concrete subject), `GameViewModel` (concrete observer), `GameViewModel` (concrete subject), `LeaderboardViewModel` (concrete subject), `SettingsViewModel` (concrete subject), `AccountViewModel` (concrete subject), `SyncAnnouncer` (concrete observer), `SyncAnnouncer` (concrete subject), `GameScreen` (concrete observer), `HexaBlockApp` (concrete observer), `HomeScreen` (concrete observer), `LevelSelectScreen` (concrete observer), `SettingsScreen` (concrete observer), `AccountScreen` (concrete observer), `LeaderboardScreen` (concrete observer), `IMomentListener` (observer), `GameFeedback` (concrete subject), `GameSounds` (concrete observer), `PhoneVibration` (concrete observer) |
@@ -451,6 +451,20 @@ Every group of values without behavior is a named record (a Dart `typedef` with 
 | `MergeTile` | `({Color color, int lap, double numberSize})` | frameworks · `rendering/onix` | OnixColors, which derives it | The face of a numbered tile: its color, how many times the color cycle repeated and the size of its number. | FR-60 |
 | `TileSprite` | `({Image image, Rect box})` | frameworks · `rendering/onix` | TileSpriteCache, which records it | A recorded tile: its image and where that image goes around the anchor. | NFR-07 |
 | `LeaderboardSnapshot` | `({List<LeaderboardEntry> entries, DateTime loadedAt, bool isStale})` | application · `session` | `GetLeaderboardUseCase.execute` | One loaded ranking page, when the server gave it and whether it is the remembered one. | FR-13 |
+| `SheenFrame` | `({List<List<int>> cells, String fill, double progress})` | frameworks · `game/effects` | Nothing to check: FitSnapAnimator builds it | The sheen over a placed piece and how far it has crossed it. | FIT-4 |
+| `MotionCue` | `({Duration at, CueKind kind, List<List<int>> cells, int level, String fill, int step, int amount})` | frameworks · `game` | Nothing to check: each motion builds its own | One moment of a motion and what it is about. | FR-09 |
+| `StackFrame` | `({BoardView board, List<FlyingTile> flights, List<LooseTile> loose})` | frameworks · `game` | Nothing to check: StackCascade and LineClearAnimator build it | What the board shows at one moment of a cascade. | HS-3 |
+| `FlyingTile` | `({String fill, List<int> from, int fromLevel, List<int> to, int toLevel, int peakFrom, int peakTo, double progress})` | frameworks · `game` | Nothing to check: StackCascade builds it | One tile in the air between two stacks. | HS-3 |
+| `LooseTile` | `({String fill, List<int> at, int level, double light, double scale, double opacity})` | frameworks · `game` | Nothing to check: StackCascade and LineClearAnimator build it | One tile drawn apart from its stack. | HS-3, HL-5 |
+| `MergeFrame` | `({BoardView board, List<SlidingTile> tiles, List<MergeRing> rings})` | frameworks · `game` | Nothing to check: MergeSlide builds it | What the board shows at one moment of a swipe. | NFR-07 |
+| `SlidingTile` | `({List<int> from, List<int> to, String label, double progress, double stretch, double scale, double light, double opacity, String oldLabel, double labelScale, double labelOpacity})` | frameworks · `game` | Nothing to check: MergeSlide builds it | One tile of a swipe in movement. | NFR-07 |
+| `MergeRing` | `({List<int> at, double progress})` | frameworks · `game` | Nothing to check: MergeSlide builds it | A ring that widens around a great merge. | NFR-07 |
+| `LineCell` | `({List<int> at, String fill, double scale, double light, double opacity})` | frameworks · `game` | Nothing to check: LineClear builds it | One cell of a placement drawn apart while it plays. | HL-5 |
+| `LineFrame` | `({BoardView board, List<LineCell> cells, Offset shake})` | frameworks · `game` | Nothing to check: LineClear builds it | What the board shows at one moment of a placement. | HL-5 |
+| `LabelFrame` | `({double opacity, double scale, double rise})` | frameworks · `game` | Nothing to check: LineClear builds it | Where the combo label is at one moment. | HL-5 |
+| `WaveCell` | `({double lift, double light})` | frameworks · `game` | Nothing to check: FitWave builds it | How high and how lit a cell is at one moment of the wave. | FIT-4 |
+| `PlacedSheen` | `({List<List<int>> cells, String fill})` | frameworks · `game/effects` | Nothing to check: FitSnapAnimator builds it | The piece the sheen crosses. | FIT-4 |
+| `ComboLabel` | `({String text, String sub})` | frameworks · `game/effects` | Nothing to check: LineClearAnimator builds it | What the label over a clear says. | HL-5 |
 
 <!-- END GENERATED RECORDS -->
 
@@ -482,6 +496,9 @@ The types of external packages that the model names. They are adaptees or subsys
 | `Rect` | `dart:ui` | the board renderer, the sprite cache and the tray painter |
 | `BlendMode` | `dart:ui` | `TileSpriteCache` |
 | `Image` | `dart:ui` | `TileSpriteCache` |
+| `AnimationController` | `package:flutter/animation.dart` | the effect animators of the game screen |
+| `TickerProvider` | `package:flutter/scheduler.dart` | the effect animators of the game screen |
+| `Listenable` | `package:flutter/foundation.dart` | the effect animators of the game screen |
 
 <!-- END GENERATED EXTERNAL-TYPES -->
 
@@ -2219,8 +2236,8 @@ application · `hexablock_application` · `session` · Adapter (adapter), Strate
 
 The session of one typed game, in the use-case layer (MD-02), written once for every variant. It adapts GameEngine<TCell, TMove, TState> to the untyped IPlayableSession: the presenter turns intents into moves (only those it understands) and states into views; after each change it sends every listener a SessionUpdate with one effect per event (kind and the positions of its cells, never the class), plus one for an applied move, one for an undo or redo, one for a rejection and one for the end of the game. The application rules of a running game live here: the outcome adds the timer's seconds when the game is timed (FIT-3); the progress model, of which it is the Strategy context, decides earnsResult, resultAt and beats; undo and redo go through the CapabilitySet; the view hides the board while paused when the variant asks (CapabilitySet.hidesBoardWhilePaused(), FIT-6, MD-22); canBeSaved is true when its variant gave it a codec (Lines, Merge), and save encodes the state with it.
 
-- **Attributes:** `-gameId: String`, `-levelId: String`, `-capabilities: CapabilitySet`, `-progressModel: IProgressModel`, `-engine: GameEngine<TCell, TMove, TState>`, `-presenter: IVariantPresenter<TMove, TState>`, `-codec: IStateCodec<TState>`, `-listeners: List<ISessionListener>`, `-hasMoves: bool`
-- **Operations:** `+GameSession(gameId : String, levelId : String, engine : GameEngine<TCell, TMove, TState>, capabilities : CapabilitySet, progressModel : IProgressModel, presenter : IVariantPresenter<TMove, TState>, codec : IStateCodec<TState>)`, `+gameId() : String`, `+levelId() : String`, `+view() : SessionView`, `+isOver() : bool`, `+hasMoves() : bool`, `+canBeSaved() : bool`, `+earnsResult() : bool`, `+resultAt(at : DateTime) : GameResult`, `+beats(best : GameResult) : bool`, `+undo() : bool`, `+redo() : bool`, `+accepts(intent : PlayerIntent) : bool`, `+submit(intent : PlayerIntent) : bool`, `+pause() : void`, `+resume() : void`, `+save() : SavedGame`, `+addListener(listener : ISessionListener) : void`, `+onStateChanged(change : StateChange<TState>) : void`, `-outcome() : GameOutcome`, `+rowsFilledBy(cells : List<List<int>>) : List<List<List<int>>>`, `+end() : GameEnd`
+- **Attributes:** `-gameId: String`, `-levelId: String`, `-capabilities: CapabilitySet`, `-progressModel: IProgressModel`, `-engine: GameEngine<TCell, TMove, TState>`, `-presenter: IVariantPresenter<TMove, TState>`, `-codec: IStateCodec<TState>`, `-listeners: List<ISessionListener>`, `-hasMoves: bool`, `-levelNumber: int`
+- **Operations:** `+GameSession(gameId : String, levelId : String, engine : GameEngine<TCell, TMove, TState>, capabilities : CapabilitySet, progressModel : IProgressModel, presenter : IVariantPresenter<TMove, TState>, codec : IStateCodec<TState>, levelNumber : int)`, `+gameId() : String`, `+levelId() : String`, `+view() : SessionView`, `+isOver() : bool`, `+hasMoves() : bool`, `+canBeSaved() : bool`, `+earnsResult() : bool`, `+resultAt(at : DateTime) : GameResult`, `+beats(best : GameResult) : bool`, `+undo() : bool`, `+redo() : bool`, `+accepts(intent : PlayerIntent) : bool`, `+submit(intent : PlayerIntent) : bool`, `+pause() : void`, `+resume() : void`, `+save() : SavedGame`, `+addListener(listener : ISessionListener) : void`, `+onStateChanged(change : StateChange<TState>) : void`, `-outcome() : GameOutcome`, `+rowsFilledBy(cells : List<List<int>>) : List<List<List<int>>>`, `+end() : GameEnd`
 - **Relations:** realization `IPlayableSession`; realization `IStateListener`; association `GameEngine` [1] engine; association `IVariantPresenter` [1] presenter; association `IStateCodec` codec; association `CapabilitySet` [1] capabilities; association `IProgressModel` [1] progressModel; association `ISessionListener` [*] listeners; association `SessionUpdate` (creates)
 
 #### `PlayerIntent` — request model
@@ -2247,8 +2264,8 @@ application · `hexablock_application` · `session` · Traces: C-20, C-22, FR-03
 
 Everything the game screen draws, the same for every variant. boardHidden copies the rule of the variant (CapabilitySet.hidesBoardWhilePaused(), FIT-6) while paused; canUndo, canRedo and elapsedSeconds come from the capabilities. The screen only obeys. trayUse and hintKeys come from the presenter of the variant: how the tray is used (TrayUse) and the translation keys of the hint under the board, so the screen never infers them from the number of tray pieces.
 
-- **Attributes:** `-board: BoardView`, `-tray: List<PieceView>`, `-stats: List<StatLine>`, `-phase: PhaseKind`, `-boardHidden: bool`, `-canUndo: bool`, `-canRedo: bool`, `-elapsedSeconds: int`, `-trayUse: TrayUse`, `-hintKeys: List<String>`, `-offersUndo: bool`, `-offersRedo: bool`, `-summary: ResultSummary`, `-traySlots: int`, `-isTimeRunning: bool`
-- **Operations:** `+SessionView(board : BoardView, tray : List<PieceView>, stats : List<StatLine>, phase : PhaseKind, boardHidden : bool, canUndo : bool, canRedo : bool, elapsedSeconds : int, trayUse : TrayUse, hintKeys : List<String>, offersUndo : bool, offersRedo : bool, summary : ResultSummary, traySlots : int, isTimeRunning : bool)`, `+board() : BoardView`, `+tray() : List<PieceView>`, `+traySlots() : int`, `+stats() : List<StatLine>`, `+phase() : PhaseKind`, `+boardHidden() : bool`, `+canUndo() : bool`, `+canRedo() : bool`, `+offersUndo() : bool`, `+offersRedo() : bool`, `+elapsedSeconds() : int`, `+isTimeRunning() : bool`, `+trayUse() : TrayUse`, `+hintKeys() : List<String>`, `+summary() : ResultSummary`
+- **Attributes:** `-board: BoardView`, `-tray: List<PieceView>`, `-stats: List<StatLine>`, `-phase: PhaseKind`, `-boardHidden: bool`, `-canUndo: bool`, `-canRedo: bool`, `-elapsedSeconds: int`, `-trayUse: TrayUse`, `-hintKeys: List<String>`, `-offersUndo: bool`, `-offersRedo: bool`, `-summary: ResultSummary`, `-traySlots: int`, `-isTimeRunning: bool`, `-streak: int`, `-levelNumber: int`
+- **Operations:** `+SessionView(board : BoardView, tray : List<PieceView>, stats : List<StatLine>, phase : PhaseKind, boardHidden : bool, canUndo : bool, canRedo : bool, elapsedSeconds : int, trayUse : TrayUse, hintKeys : List<String>, offersUndo : bool, offersRedo : bool, summary : ResultSummary, traySlots : int, isTimeRunning : bool, streak : int, levelNumber : int)`, `+board() : BoardView`, `+tray() : List<PieceView>`, `+traySlots() : int`, `+stats() : List<StatLine>`, `+phase() : PhaseKind`, `+boardHidden() : bool`, `+canUndo() : bool`, `+canRedo() : bool`, `+offersUndo() : bool`, `+offersRedo() : bool`, `+elapsedSeconds() : int`, `+isTimeRunning() : bool`, `+trayUse() : TrayUse`, `+hintKeys() : List<String>`, `+summary() : ResultSummary`, `+streak() : int`, `+levelNumber() : int`
 - **Relations:** composition `BoardView` [1] board; composition `PieceView` [*] tray
 
 #### `BoardView` — response model
@@ -2966,9 +2983,53 @@ frameworks · `app` · `game` · Strategy (context), Observer (concrete observer
 
 The one game screen for every variant, observer of its GameViewModel. Draws the SessionView with the board renderer, animates the cells of each effect, turns gestures into PlayerIntents (the renderer maps positions to cells and swipes to directions), shows undo, redo, the timer and the victory or defeat panel from the view model. Never names a variant. Strategy context of IBoardRenderer.
 
-- **Attributes:** `-viewModel: GameViewModel`, `-renderer: IBoardRenderer`, `-topology: ITopology`, `-defeat: DefeatWords`, `-gameId: String`, `-nameKey: String`, `-levelId: String`, `-levelNumber: int`, `-continueSaved: bool`, `-howTo: HowToPlay`, `-showHowToFirst: bool`, `-onHowToShown: void Function()`, `-onOpenSettings: Future<void> Function()`, `-feedback: GameFeedback`, `-settings: SettingsViewModel`, `-best: int`, `-syncLook: SyncLook Function()`, `-syncChanges: ViewModel`
-- **Operations:** `+GameScreen(viewModel : GameViewModel, feedback : GameFeedback, renderer : IBoardRenderer, topology : ITopology, gameId : String, nameKey : String, settings : SettingsViewModel, levelId : String, levelNumber : int, continueSaved : bool, howTo : HowToPlay, defeat : DefeatWords, showHowToFirst : bool, onHowToShown : void Function(), onOpenSettings : Future<void> Function(), best : int, syncLook : SyncLook Function(), syncChanges : ViewModel)`, `+build(context : BuildContext) : Widget`
-- **Relations:** association `GameViewModel` [1] viewModel; association `IBoardRenderer` [1] renderer; association `ITopology` [1] topology; association `DraggedPiece` (creates); association `DefeatMotion` [1] (creates); association `SettingsViewModel` [1] settings; association `GameFeedback` [1] feedback; association `ViewModel` [1] syncChanges
+- **Attributes:** `-viewModel: GameViewModel`, `-renderer: IBoardRenderer`, `-topology: ITopology`, `-defeat: DefeatWords`, `-gameId: String`, `-nameKey: String`, `-levelId: String`, `-continueSaved: bool`, `-howTo: HowToPlay`, `-showHowToFirst: bool`, `-onHowToShown: void Function()`, `-onOpenSettings: Future<void> Function()`, `-feedback: GameFeedback`, `-settings: SettingsViewModel`, `-best: int`, `-syncLook: SyncLook Function()`, `-syncChanges: ViewModel`, `-animators: IAnimatorCatalog`
+- **Operations:** `+GameScreen(viewModel : GameViewModel, feedback : GameFeedback, renderer : IBoardRenderer, topology : ITopology, animators : IAnimatorCatalog, gameId : String, nameKey : String, settings : SettingsViewModel, levelId : String, continueSaved : bool, howTo : HowToPlay, defeat : DefeatWords, showHowToFirst : bool, onHowToShown : void Function(), onOpenSettings : Future<void> Function(), best : int, syncLook : SyncLook Function(), syncChanges : ViewModel)`, `+build(context : BuildContext) : Widget`, `+vsync() : TickerProvider`, `+screenContext() : BuildContext`, `+isShown() : bool`, `+reducedMotion() : bool`, `+gameView() : SessionView`, `+topology() : ITopology`, `+board() : IBoardRenderer`, `+effects() : List<Effect>`, `+gained() : int`, `+move() : int`, `+streak() : int`, `+colorOf(fill : String) : Color`, `+onLayer(onStage : Offset) : Offset`, `+burst(at : Offset, color : Color, count : int, speed : double, withIvory : bool) : void`, `+sparks(at : Offset, radius : double, color : Color) : void`, `+floatText(at : Offset, text : String, size : double, color : Color) : void`, `+addToFigures(move : int, points : int, goals : int) : void`, `+releaseFigures(move : int) : void`, `+sendOrb(from : Offset, color : Color, then : void Function(), time : Duration) : Future<void>`, `+waitFor(orb : Future<void>) : void`, `+feel(moment : GameMoment, step : int, note : int, streak : int) : void`, `+showNotice() : void`, `+pause(time : Duration) : Future<void>`, `+redraw(change : void Function()) : void`, `+play(controller : AnimationController, length : Duration, cues : List<MotionCue>, onCue : void Function(MotionCue)) : Future<void>`
+- **Relations:** association `GameViewModel` [1] viewModel; association `IBoardRenderer` [1] renderer; association `ITopology` [1] topology; association `DraggedPiece` (creates); association `DefeatMotion` [1] (creates); association `SettingsViewModel` [1] settings; association `GameFeedback` [1] feedback; association `ViewModel` [1] syncChanges; association `IAnimatorCatalog` [1] animators; realization `IAnimationHost`
+
+#### `MergeSlide` — class
+
+frameworks · `app` · `game` · Traces: NFR-07
+
+The sequence of a Merge swipe (spec §7.5).
+
+- **Attributes:** `-after: BoardView`, `-before: BoardView`, `-bumpStart: Map<String, double>`, `-cues: List<MotionCue>`, `-duration: Duration`, `-merged: Set<String>`, `-moves: Map<String, List<int>>`, `-reduced: bool`, `-spawn: String`, `-spawnStart: double`
+- **Operations:** `+MergeSlide(before : BoardView, after : BoardView, effects : List<Effect>, reduced : bool)`, `+cues() : List<MotionCue>`, `+duration() : Duration`, `+frameAt(at : Duration) : MergeFrame`, `static +plays(effects : List<Effect>) : bool`, `+reduced() : bool`
+
+#### `LineClear` — class
+
+frameworks · `app` · `game` · Traces: HL-5
+
+The sequence of a Lines placement and of the lines it clears (spec §7.3).
+
+- **Attributes:** `-before: BoardView`, `-cleared: Set<String>`, `-cues: List<MotionCue>`, `-duration: Duration`, `-flashStart: Duration`, `-lines: int`, `-placed: List<String>`, `-reduced: bool`, `-rings: Map<String, int>`
+- **Operations:** `+LineClear(before : BoardView, placed : List<List<int>>, effects : List<Effect>, topology : ITopology, reduced : bool)`, `+cues() : List<MotionCue>`, `+duration() : Duration`, `+frameAt(at : Duration) : LineFrame`, `static +labelAt(at : Duration, reduced : bool) : LabelFrame`, `+lines() : int`, `+reduced() : bool`
+
+#### `StackCascade` — class
+
+frameworks · `app` · `game` · Traces: HS-3
+
+The sequence of a stack cascade: what the board shows at each moment and the cues it gives (spec §7.2).
+
+- **Attributes:** `-cells: List<List<int>>`, `-duration: Duration`, `-reduced: bool`, `-start: Map<String, List<String>>`, `-steps: List<_Step>`
+- **Operations:** `+StackCascade(before : BoardView, effects : List<Effect>, reduced : bool)`, `+cues() : List<MotionCue>`, `+duration() : Duration`, `+frameAt(t : Duration) : StackFrame`, `static +plays(effects : List<Effect>) : bool`, `+reduced() : bool`
+
+#### `CueKind` — enum
+
+frameworks · `app` · `game` · Traces: FR-09
+
+The moments of a motion that give off particles, sounds or vibration.
+
+- **Literals:** `tileLands`, `tileLeaves`, `blockGone`, `linesStruck`, `cellLeaves`, `ringLeaves`, `linesGone`, `tileMerges`, `tilesMerged`, `tileSpawns`, `pieceEnters`, `columnRises`
+
+#### `FitWave` — class
+
+frameworks · `app` · `game` · Traces: FIT-4
+
+The wave of a completed Fit figure: each column rises and lights in turn (spec §7.4).
+
+- **Attributes:** `-column: Map<String, int>`, `-cues: List<MotionCue>`, `-duration: Duration`, `-reduced: bool`
+- **Operations:** `+FitWave(cells : List<List<int>>, xOf : double Function(List<int>), reduced : bool)`, `+cellAt(cell : List<int>, at : Duration) : WaveCell`, `+cues() : List<MotionCue>`, `+duration() : Duration`, `+reduced() : bool`
 
 #### `DraggedPiece` — class
 
@@ -3025,7 +3086,102 @@ The timeline of a lost game: the tiles go dark from the centre out, the message 
 - **Attributes:** `-reduced: bool`
 - **Operations:** `+DefeatMotion(reduced : bool)`, `+spentAt(elapsed : Duration, position : List<int>) : double`, `+messageAt(elapsed : Duration) : double`, `+trayAt(elapsed : Duration) : double`, `+skippableAt(elapsed : Duration) : bool`, `+length() : Duration`, `+darkensAt() : Duration`, `+rises() : bool`
 
+**Folder `game/effects`**
+
+#### `MergeSwipeAnimator` — class
+
+frameworks · `app` · `game/effects` · Strategy (concrete strategy) · Traces: NFR-07
+
+Plays a swipe: tiles slide, merge and appear (spec §7.5).
+
+- **Attributes:** `-controller: AnimationController`, `-slide: MergeSlide`
+- **Operations:** `+MergeSwipeAnimator(host : IAnimationHost)`, `+dispose() : void`, `+finishNow() : void`, `+isSwiping() : bool`, `+motion() : List<Listenable>`, `+paint(frame : StageFrame) : void`, `+playSwipe(before : BoardView, after : BoardView) : Future<bool>`, `+playsSwipe(effects : List<Effect>) : bool`, `+stop() : void`
+- **Relations:** generalization `EffectAnimator`
+
+#### `FitSnapAnimator` — class
+
+frameworks · `app` · `game/effects` · Strategy (concrete strategy) · Traces: FIT-4, NFR-07
+
+Plays the sheen of a placed Fit piece and the wave of a completed figure (spec §7.4).
+
+- **Attributes:** `-sheen: PlacedSheen`, `-sheenController: AnimationController`, `-wave: FitWave`, `-waveController: AnimationController`, `-waved: Future<void>`
+- **Operations:** `+FitSnapAnimator(host : IAnimationHost)`, `+afterDrop(drop : DropShown) : Future<void>`, `+dispose() : void`, `+motion() : List<Listenable>`, `+paint(frame : StageFrame) : void`, `+settled() : Future<void>`, `+stop() : void`
+- **Relations:** generalization `EffectAnimator`
+
+#### `LineClearAnimator` — class
+
+frameworks · `app` · `game/effects` · Strategy (concrete strategy) · Traces: HL-5, NFR-07
+
+Plays a Lines placement and names the combo and the streak (spec §7.3).
+
+- **Attributes:** `-clear: LineClear`, `-controller: AnimationController`, `-label: ComboLabel`, `-labelController: AnimationController`
+- **Operations:** `+LineClearAnimator(host : IAnimationHost)`, `+afterDrop(drop : DropShown) : Future<void>`, `+dispose() : void`, `+motion() : List<Listenable>`, `+overlay(labelY : double) : Widget`, `+paint(frame : StageFrame) : void`, `+stop() : void`
+- **Relations:** generalization `EffectAnimator`
+
+#### `StackCascadeAnimator` — class
+
+frameworks · `app` · `game/effects` · Strategy (concrete strategy) · Traces: HS-3, NFR-07
+
+Plays the cascade of the stacks after a drop (spec §7.2).
+
+- **Attributes:** `-cascade: StackCascade`, `-controller: AnimationController`
+- **Operations:** `+StackCascadeAnimator(host : IAnimationHost)`, `+afterDrop(drop : DropShown) : Future<void>`, `+dispose() : void`, `+motion() : List<Listenable>`, `+paint(frame : StageFrame) : void`, `+stop() : void`
+- **Relations:** generalization `EffectAnimator`
+
+#### `DropShown` — dto
+
+frameworks · `app` · `game/effects` · Traces: C-20, C-22, NFR-01
+
+A piece just dropped: the boards its animation starts from, its cells and its color.
+
+- **Attributes:** `-before: BoardView`, `-withPiece: BoardView`, `-placed: List<List<int>>`, `-fill: String`
+- **Operations:** `+DropShown(before : BoardView, withPiece : BoardView, placed : List<List<int>>, fill : String)`, `+before() : BoardView`, `+withPiece() : BoardView`, `+placed() : List<List<int>>`, `+fill() : String`
+
+#### `StageFrame` — class
+
+frameworks · `app` · `game/effects` · Traces: C-20, C-22, NFR-01
+
+What the animators draw over the stage in one frame.
+
+- **Attributes:** `-board: BoardView`, `-stack: StackFrame`, `-merge: MergeFrame`, `-sheen: SheenFrame`, `-wave: FitWave`, `-waveAt: Duration`, `-shake: Offset`
+- **Operations:** `+StageFrame()`, `+board() : BoardView`, `+stack() : StackFrame`, `+merge() : MergeFrame`, `+sheen() : SheenFrame`, `+wave() : FitWave`, `+waveAt() : Duration`, `+shake() : Offset`, `+drawTiles(tiles : StackFrame) : void`, `+drawSwipe(frame : MergeFrame) : void`, `+drawSheen(sheen : SheenFrame) : void`, `+drawWave(wave : FitWave, at : Duration) : void`, `+shakeBy(offset : Offset) : void`
+
+#### `EffectAnimator` — abstract
+
+frameworks · `app` · `game/effects` · Strategy (strategy) · Traces: C-20, C-22, NFR-01
+
+One kind of motion a move can start: what it plays after a drop or a swipe and what it draws over the stage.
+
+- **Attributes:** `-host: IAnimationHost`
+- **Operations:** `+EffectAnimator(host : IAnimationHost)`, `+host() : IAnimationHost`, `+motion() : List<Listenable>`, `+afterDrop(drop : DropShown) : Future<void>`, `+playsSwipe(effects : List<Effect>) : bool`, `+playSwipe(before : BoardView, after : BoardView) : Future<bool>`, `+isSwiping() : bool`, `+settled() : Future<void>`, `+paint(frame : StageFrame) : void`, `+overlay(labelY : double) : Widget`, `+finishNow() : void`, `abstract +stop() : void`, `abstract +dispose() : void`, `+controller(duration : Duration) : AnimationController`
+- **Relations:** association `IAnimationHost` [1] host
+
+#### `IAnimatorCatalog` — interface
+
+frameworks · `app` · `game/effects` · Strategy (context) · Traces: C-20, C-22, NFR-01
+
+The kinds of motion of the game. The composition root registers them, so a new mechanic does not edit the screen.
+
+- **Operations:** `+animatorsFor(host : IAnimationHost) : List<EffectAnimator>`
+
+#### `IAnimationHost` — interface
+
+frameworks · `app` · `game/effects` · Traces: C-20, C-22, NFR-01
+
+What the game screen lends to an animator: the game, the stage, the effects and a way to repaint. The state of GameScreen realizes it.
+
+- **Operations:** `+vsync() : TickerProvider`, `+screenContext() : BuildContext`, `+isShown() : bool`, `+reducedMotion() : bool`, `+gameView() : SessionView`, `+topology() : ITopology`, `+board() : IBoardRenderer`, `+effects() : List<Effect>`, `+gained() : int`, `+move() : int`, `+streak() : int`, `+colorOf(fill : String) : Color`, `+onLayer(onStage : Offset) : Offset`, `+burst(at : Offset, color : Color, count : int, speed : double, withIvory : bool) : void`, `+sparks(at : Offset, radius : double, color : Color) : void`, `+floatText(at : Offset, text : String, size : double, color : Color) : void`, `+addToFigures(move : int, points : int, goals : int) : void`, `+releaseFigures(move : int) : void`, `+sendOrb(from : Offset, color : Color, then : void Function(), time : Duration) : Future<void>`, `+waitFor(orb : Future<void>) : void`, `+feel(moment : GameMoment, step : int, note : int, streak : int) : void`, `+showNotice() : void`, `+pause(time : Duration) : Future<void>`, `+redraw(change : void Function()) : void`, `+play(controller : AnimationController, length : Duration, cues : List<MotionCue>, onCue : void Function(MotionCue)) : Future<void>`
+
 **Folder `lib`**
+
+#### `StandardAnimators` — class
+
+frameworks · `app` · `lib` · Traces: C-20, C-22, NFR-01
+
+The catalog of the four variants, registered in the composition root.
+
+- **Operations:** `+StandardAnimators()`, `+animatorsFor(host : IAnimationHost) : List<EffectAnimator>`
+- **Relations:** realization `IAnimatorCatalog`
 
 #### `HexaBlockApp` — class
 
@@ -3033,9 +3189,9 @@ frameworks · `app` · `lib` · Observer (concrete observer) · Traces: FR-01, F
 
 The root widget and the navigation between screens: it opens each screen with the view model the composition root wired and the callbacks that lead to the next one, so no screen knows another. Observer of SettingsViewModel: a new language or theme applies to every screen at once (FR-10, FR-18).
 
-- **Attributes:** `-settings: SettingsViewModel`, `-home: HomeViewModel`, `-levelSelect: LevelSelectViewModel`, `-game: GameViewModel`, `-account: AccountViewModel`, `-leaderboard: LeaderboardViewModel`, `-renderer: IBoardRenderer`, `-topology: ITopology`, `-renderers: Map<String, IBoardRenderer>`, `-showsSplash: bool`, `-sounds: GameSounds`, `-variants: Map<String, VariantPresentation>`
-- **Operations:** `+HexaBlockApp(settings : SettingsViewModel, home : HomeViewModel, levelSelect : LevelSelectViewModel, game : GameViewModel, account : AccountViewModel, leaderboard : LeaderboardViewModel, renderer : IBoardRenderer, topology : ITopology, sounds : GameSounds, renderers : Map<String, IBoardRenderer>, variants : Map<String, VariantPresentation>, showsSplash : bool)`, `+build(context : BuildContext) : Widget`
-- **Relations:** association `SettingsViewModel` [1] settings; association `HomeViewModel` [1] home; association `LevelSelectViewModel` [1] levelSelect; association `GameViewModel` [1] game; association `AccountViewModel` [1] account; association `LeaderboardViewModel` [1] leaderboard; association `IBoardRenderer` [1] renderer; association `ITopology` [1] topology; association `HomeScreen` (opens); association `LevelSelectScreen` (opens); association `GameScreen` (opens); association `SettingsScreen` (opens); association `AccountScreen` (opens); association `LeaderboardScreen` (opens); association `GameSounds` [1] sounds; association `GameEntryScreen` [1] (opens); association `SplashScreen` [1] (creates); association `IBoardRenderer` [*] renderers; aggregation `VariantPresentation` [*] variants
+- **Attributes:** `-settings: SettingsViewModel`, `-home: HomeViewModel`, `-levelSelect: LevelSelectViewModel`, `-game: GameViewModel`, `-account: AccountViewModel`, `-leaderboard: LeaderboardViewModel`, `-renderer: IBoardRenderer`, `-topology: ITopology`, `-renderers: Map<String, IBoardRenderer>`, `-showsSplash: bool`, `-sounds: GameSounds`, `-variants: Map<String, VariantPresentation>`, `-animators: IAnimatorCatalog`
+- **Operations:** `+HexaBlockApp(settings : SettingsViewModel, home : HomeViewModel, levelSelect : LevelSelectViewModel, game : GameViewModel, account : AccountViewModel, leaderboard : LeaderboardViewModel, renderer : IBoardRenderer, topology : ITopology, animators : IAnimatorCatalog, sounds : GameSounds, renderers : Map<String, IBoardRenderer>, variants : Map<String, VariantPresentation>, showsSplash : bool)`, `+build(context : BuildContext) : Widget`
+- **Relations:** association `SettingsViewModel` [1] settings; association `HomeViewModel` [1] home; association `LevelSelectViewModel` [1] levelSelect; association `GameViewModel` [1] game; association `AccountViewModel` [1] account; association `LeaderboardViewModel` [1] leaderboard; association `IBoardRenderer` [1] renderer; association `ITopology` [1] topology; association `HomeScreen` (opens); association `LevelSelectScreen` (opens); association `GameScreen` (opens); association `SettingsScreen` (opens); association `AccountScreen` (opens); association `LeaderboardScreen` (opens); association `GameSounds` [1] sounds; association `GameEntryScreen` [1] (opens); association `SplashScreen` [1] (creates); association `IBoardRenderer` [*] renderers; aggregation `VariantPresentation` [*] variants; association `IAnimatorCatalog` [1] animators
 
 #### `CompositionRoot` — class
 

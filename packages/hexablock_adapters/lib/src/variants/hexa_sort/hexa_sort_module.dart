@@ -64,6 +64,7 @@ class HexaSortModule implements IVariantModule {
       assembled.progressModel,
       _presenter.forLevel(level),
       codec,
+      dto.number,
     );
   }
 
@@ -88,6 +89,7 @@ class HexaSortModule implements IVariantModule {
       assembled.progressModel,
       _presenter.forLevel(level),
       codec,
+      dto.number,
     );
   }
 
