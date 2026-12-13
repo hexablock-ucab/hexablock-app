@@ -1220,7 +1220,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 
 ## Critical evaluation
 
-- **Share of code with AI assistance:** almost all of it. Measured on 2026-12-13 as in the API, with `git blame` and counting the lines of commits that carry an AI `Co-Authored-By` trailer: on `main`, 100 % of the Dart lines of `app/lib` and `packages/*/lib` (30316 of 30316, generated files excluded), of the tests (22667) and of `tool/` (2463), with 51 of its 52 commits carrying the trailer; on the branch that adds the screens and these fixes, 100 % of the production lines (35606 of 35623), 100 % of the tests and 99 % of `tool/`. The trailer marks commits made with AI assistance, not lines written without a person.
+- **Share of code with AI assistance:** almost all of it. Measured on 2026-12-13 on `main` (commit `d80b943`) as in the API, with `git blame` and counting the lines of commits that carry an AI `Co-Authored-By` trailer: 100 % of the Dart lines of `app/lib` and `packages/*/lib` (36539 of 36539, generated files excluded), of the tests (26878) and of the Dart and Node.js scripts in `tool/` (13895), with 60 of its 61 commits carrying the trailer. The trailer marks commits made with AI assistance, not lines written without a person.
 - **Cases where the AI was wrong or suboptimal, and how we detected them:** the *Errors and corrections* field of each entry has the details. The table below collects them and is updated at every milestone, not only at the end.
 
 | Date | What the AI got wrong | How it was detected | Category |
