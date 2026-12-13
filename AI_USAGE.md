@@ -1195,6 +1195,72 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 
 - **Impact on productivity and quality:** TODO.
 
+## Reflections of each team member
+
+Each member writes their own section in the first person: what they asked the AI to do, what it did well, where it was wrong, what they would do differently, and their own estimate of the share of AI-assisted code. Each member answers in their own words. The AI may only translate and organise those answers and remind the member of facts already recorded in this file, without adding opinions; each member reviews and approves their own text.
+
+### Eduard Velasco
+
+**What I used the AI for.** I used it a lot, mainly as an orchestrator: one session coordinated and distributed micro tasks to separate sessions to implement, test and review pull requests, without accumulating context. Before that I spent time preparing the repositories, the agents, the skills and the controls. The app is where I worked most.
+
+**What I worked on.** Besides the screens, I spent a lot of time iterating on the core and the generic engine, and also on the game rules, the domain model, saving games and synchronisation. I reviewed the diagrams against the code a lot and ran audits when something did not match.
+
+**What I decided.** I made the decisions myself. The AI proposed options with their advantages and costs, and I chose, or sometimes I approved none and proposed another, according to the assignment, what the professor said and what we saw in class. I made sure it did not treat anything as decided without my approval. The architecture, the generics, the patterns and the principles we decided as a team; the AI was a tool for consultation and implementation.
+
+**What it did well.** It sped up the Dart and Flutter code and the resolution of conflicts a lot. The designs I asked for came quite close to what I wanted, although after several iterations and considerable time. When I asked it to check against a specific standard, it found real defects.
+
+**Where it failed and how I detected it.** Testing on the iPhone I saw that, with my session logged in, Sort and Hexa Fit only showed level 1 although I was on level 9, and the tests passed. The app only synchronised the games that had something to send. It worried me: I confirmed that it cannot be trusted as is, that it has to be audited, corrected and guided, and that this requires professional knowledge.
+
+**Other failures I detected.** At the start it proposed architecture written as a mandatory rule before the team had decided it. I required that every decision stay as a proposal until approved.
+
+**In the design and the code.** Testing I found bugs in the app. Reviewing I saw patterns used in odd ways, coupling in some use cases and classes, and a model that did not convince me: public attributes marked `readOnly`, which I changed to private with query operations, and interfaces drawn with attributes as if they stored state. I asked for all of that to be corrected. I was very attentive to making sure the engine was really generic.
+
+**How I reviewed.** With pull request reviews, tests, green CI and by testing the app.
+
+**What I would do differently.** Test earlier and more often on the phone. Otherwise, the method worked.
+
+**How my role changed.** I believe this is how AI should be used: with rules, guides and agents that it must follow. Our work moved to a plane of architects, designers, orchestrators, evaluators and auditors.
+
+**My estimate of the share of AI-assisted code in my work:** about 95 %. That figure measures the code, not the work: the planning, the decisions, the instructions, the reviews and the phone testing were mine, and the AI wrote most of the code and the documents following those decisions.
+
+_Based on my own answers in Spanish; the AI organised and translated them, and reminded me of facts already recorded in this file. I reviewed and approved the final text._
+
+### Valentina Maza
+
+**What I asked the AI to do.** In the app I used the AI as a programmer for my interface ideas, as a design assistant and as a reviewer:
+
+- **My interface ideas:** turning them into code and design: the high-fidelity mockups of every screen in both themes, the ARB strings in Spanish and English, and the Ónix interface blocks (tokens and Geist type, tiles and trays drawn from sprites, the home screen and HUD, gestures and animations). It also proposed colors, curves, timings and sounds, which I compared against the prototype.
+- **Reviews:** for example the offline-sync ADR (#28) checked against the domain model (#30), with port and use-case names, the `IProgressRepository` extension and where the level-format checks live.
+
+**What it did well.** It was especially useful for the repetitive and measurable parts: comparing colors and timings value by value and generating screenshots side by side at 390 and 360 px. Precise prompts, with the files, the steps, the rules and where to stop, gave consistent answers.
+
+**Where it was wrong, and how I detected it.**
+
+- **Interface design:** it drew the Merge swipe arrows pointing sideways and example boards for Sort and Lines that are impossible under the game rules.
+- **Tile placement:** it did not fully understand how the tiles had to be placed on the hexagonal board. I detected this when I ran the app on the iPhone simulator and the board did not behave as the rules say. The tests passed, but the real interaction was wrong.
+
+The lesson is that passing tests are not enough for an interface: I have to run it and look at it.
+
+**What I would do differently.** I would run the app on a device earlier, instead of trusting only the screenshots and the tests.
+
+**My estimate of the share of AI-assisted code in my work here:** about 95 %. I decided what to build, reviewed and tested it, and corrected it; the AI wrote most of the code and the documents.
+
+_Based on Valentina Maza's own answers in Spanish; the AI translated and organised them, and Valentina reviewed and approved the final text._
+
+### Ali Dahouk
+
+**What I asked the AI to do.** In the app I used the AI to draft the paired offline-sync ADR (`0009-offline-sync.md`), review pull requests, and help analyze issues found while testing the app on a physical iPhone.
+
+**What it did well.** It consistently produced well-structured code and outputs thanks to the organized structure of the prompts I gave it. The chats never lost context either because I used a dedicated chat per pull request and set up a `.agent` folder that kept the architecture and critical decisions present in every AI response.
+
+**Where it was wrong, and how I detected it.** Even though the automated tests passed, when I tested the app on my physical iPhone with two different accounts I detected that the second account still loaded the local saved games from the first account (and noticed initial sync gaps), which led to the fixes in PRs #61, #63, and #65.
+
+**What I would do differently.** Honestly nothing: I tried a new methodology to build the code while keeping my methodology for documentation, and it worked very well for me.
+
+**My estimate of the share of AI-assisted code in my work here:** about 99 %. The architecture and technical decisions were made by the team; the AI was used as a tool.
+
+_Based on Ali Dahouk's own answers in Spanish; the AI translated and organised them. Ali Dahouk reviewed and approved the final text._
+
 ## Effective prompts
 
 Prompts that produced the best results, kept as reusable examples.
