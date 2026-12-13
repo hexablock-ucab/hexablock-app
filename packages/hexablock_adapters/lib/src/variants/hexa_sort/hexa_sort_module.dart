@@ -2,6 +2,7 @@ import 'package:hexablock_application/hexablock_application.dart';
 import 'package:hexablock_engine/hexablock_engine.dart';
 
 import '../../levels/level_mapper.dart';
+import '../level_presenter.dart';
 import 'sort_level_mapper.dart';
 import 'sort_state_mapper.dart';
 
@@ -12,7 +13,7 @@ class HexaSortModule implements IVariantModule {
   HexaSortModule(
     SortLevelMapper levelMapper,
     IRandomSource random,
-    IVariantPresenter<SortMove, SortState> presenter, {
+    ILevelPresenter<SortLevel, SortMove, SortState> presenter, {
     this._levels = const LevelMapper(),
   }) : _levelMapper = levelMapper,
        _random = random,
@@ -20,7 +21,7 @@ class HexaSortModule implements IVariantModule {
 
   final SortLevelMapper _levelMapper;
   final IRandomSource _random;
-  final IVariantPresenter<SortMove, SortState> _presenter;
+  final ILevelPresenter<SortLevel, SortMove, SortState> _presenter;
   final LevelMapper _levels;
 
   @override
@@ -55,7 +56,7 @@ class HexaSortModule implements IVariantModule {
       assembled.engine,
       assembled.capabilities,
       assembled.progressModel,
-      _presenter,
+      _presenter.forLevel(level),
       codec,
     );
   }
@@ -79,7 +80,7 @@ class HexaSortModule implements IVariantModule {
       assembled.engine,
       assembled.capabilities,
       assembled.progressModel,
-      _presenter,
+      _presenter.forLevel(level),
       codec,
     );
   }

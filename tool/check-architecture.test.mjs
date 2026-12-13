@@ -24,3 +24,10 @@ test('should_refuse_an_import_of_the_application_layer_when_the_file_is_in_the_d
     true,
   );
 });
+
+test('should_refuse_a_literal_duration_when_the_file_is_outside_onix_motion', () => {
+  assert.equal(
+    forbids('no-literal-durations-outside-onix-motion', 'duration: const Duration(milliseconds: 180),'),
+    true,
+  );
+});

@@ -47,17 +47,19 @@ Board: radius 2, 19 cells **[hex]** (FR-50). Each cell holds a stack of colored 
 
 - **Decision:** after a stack is placed, the cascade repeats these steps until no transfer is possible:
   1. Find every eligible pair: two neighboring non-empty stacks whose top tiles have the same color.
-  2. If one or more pairs touch the most recently changed stack, take one of those. Among them, take the pair whose other cell is lowest in the fixed order.
+  2. If one or more pairs touch the most recently changed stack, take one of those. Among them, take the pair whose other stack has the smallest top block; if several are equally small, the one whose cell is lowest in the fixed order.
   3. Otherwise, take the pair whose lower cell is lowest in the fixed order; if two pairs share that cell, take the one whose other cell is lower.
   4. Run that one transfer (SORT-1, SORT-2), then apply SORT-4.
   5. The destination of that transfer becomes the most recently changed stack. At the start, the placed stack is the most recently changed stack.
 - **Reason:** FR-52 says "in cascade" but not in which order. Without a fixed order the same move could end in different boards, and the replay test of NFR-05 could not pass. Starting from the stack the player just changed keeps the chain local, as the player sees it.
+  Taking the smallest neighbor first makes the result depend on what the player sees, the size of each block, and not on the place of a cell, which the player cannot guess. It also gathers the small blocks on the changed stack before that stack moves, so more tiles of one color end up together (FR-52); the fixed order only breaks a tie (NFR-05).
 - **Example:** cells are named by their place in the fixed order (#1 is the lowest).
   - Before the move: #4 has red×3 on top; #11 has red×1 on top; #2 and #3 are neighbors and each has green×1 on top. #10 is empty. #10 neighbors #4 and #11; #4 and #11 are not neighbors. No other neighboring stacks share a top color.
   - The player places P = blue×1 under red×2 on #10.
-  - Step 1: pairs touching #10 are #10–#4 and #10–#11. #4 is lower than #11, so #10–#4 runs first. #10's red×2 is smaller than #4's red×3, so it moves to #4. #4 has red×5 on top; #10 shows blue×1. #4 is now the most recently changed stack.
-  - Step 2: no pair touches #4 (#10 is blue now, #11 is not its neighbor). The lowest pair is #2–#3. It is a tie, and neither cell was changed last, so the destination is #2, the lower cell. #2 has green×2 on top; #3 shows what was below or is empty.
-  - Step 3: no eligible pair remains, because the tiles exposed under the moved blocks match no neighbor's top color. The cascade stops.
+  - Step 1: pairs touching #10 are #10–#4 and #10–#11. #11's red×1 is smaller than #4's red×3, so #10–#11 runs first, though #4 is the lower cell. Red×1 moves onto #10's red×2. #10 has red×3 on top and is the most recently changed stack; #11 shows what was below or is empty.
+  - Step 2: the only pair touching #10 is #10–#4. Red×3 ties with red×3, and #10 was changed last, so #4's block moves to #10 (SORT-2). #10 has red×6 on top, over blue×1: the red tiles of the three cells are together.
+  - Step 3: no pair touches #10. The lowest pair is #2–#3. It is a tie, and neither cell was changed last, so the destination is #2, the lower cell. #2 has green×2 on top; #3 shows what was below or is empty.
+  - Step 4: no eligible pair remains, because the tiles exposed under the moved blocks match no neighbor's top color. The cascade stops.
   Running the same move on the same board always gives this final board.
 
 ### SORT-4 — Removal at 10 tiles
@@ -182,9 +184,9 @@ Board: radius 4, 61 cells **[hex]** (FR-30).
 
 ### LINES-6 — Drawing the pieces
 
-- **Decision:** each piece of the tray is drawn at random among the catalog entries, with a seeded generator, and with no check that it fits. The game ends when none of the available pieces fits (FR-35).
-- **Reason:** FR-31 asks for 3 pieces and a new tray when the 3 are used; FR-35 ends the game when none fits, which only happens if the draw does not guarantee a fit. NFR-05 requires the generator to be injectable and replayable.
-- **Example:** two games started with the same seed offer the same three pieces, in the same order, in their first tray.
+- **Decision:** each piece of the tray is drawn at random among the catalog entries, with a seeded generator. Each new tray brings at least one piece that fits on the board at that moment, as long as some piece of the catalog does: when none of the 3 drawn fits, the 3 are drawn again with the same generator, until one fits. The other two have no guarantee. When no piece of the catalog fits, the tray is drawn once. The game ends when none of the available pieces fits (FR-35).
+- **Reason:** FR-31 asks for 3 pieces and a new tray when the 3 are used. A new tray without any possible move would end the game by chance, with nothing the player could do; a piece that stops fitting after the others are placed is the result of how they were placed, so FR-35 still ends the game. NFR-05 requires the generator to be injectable and replayable: the same seed and the same moves give the same trays, also after saving and continuing, because the new draws go on from where the generator stands and depend only on the board.
+- **Example:** the only empty cells are three that do not touch each other. A tray with a bar of 3, a bar of 2 and a bar of 4 is drawn again, with the 3 pieces, until one has a single cell.
 
 ### LINES-7 — Piece colors
 
@@ -271,7 +273,7 @@ Besides the figure and the pieces (FR-40), each Hexa Fit level provides a move p
 ### MERGE-1 — Target tile and end of game
 
 - **Decision:** Hexa Merge is an endless game. Reaching the target tile (2048) does not end it: the first time the tile appears in a game, the app tells the player that the target was reached, and play continues.
-  The game ends only when no move changes the board (FR-64). Its result is the score (SCORE-2), which updates the high score (FR-67).
+  The game ends only when no move changes the board (FR-64), or when the player discards it for a new one (RANK-4). Its result is the score (SCORE-2), which updates the high score (FR-67).
 - **Reason:** assignment §1.4 names the target tile as the victory, while §1.5 (progress model: high score) and §5.1 item 4 ask for an endless game with a high score. Ending the game at the target would cap the score and contradict §1.5 and §5.1; marking the target as reached keeps the victory of §1.4 without ending the game.
 - **Example:** the score is 20 400 and the board has two 1024 tiles in line. A swipe merges them: a 2048 tile appears, the score becomes 22 448 (SCORE-2), the app shows that the target was reached, and the next swipe is accepted.
   Later, no swipe in any of the six directions changes the board: the game ends with its current score.
@@ -366,6 +368,14 @@ The leaderboard exists per `gameId` and, for level-based variants (Hexa Fit and 
 - **Reason:** FR-13 and FR-22 ask for a leaderboard per variant as well as per level, and RANK-1 only orders one level. Stars first rewards the quality of the play, then the number of levels rewards progress; the sums break ties the same way RANK-1 does inside a level.
 - **Example:** in Hexa Fit, two users have 45 stars and 15 levels each. One has 150 moves in total, the other 160: the one with 150 ranks first.
 
+### RANK-4 — A discarded game counts
+
+- **Decision:** in Hexa Lines and Hexa Merge, a game with at least one move is over when the player starts another one or restarts it, and its score counts exactly as if no move was left: it is stored when it beats the best one of whoever played it, an account or the guest, and is sent when there is a connection and a session.
+  Leaving the game only saves it, so its score does not count yet.
+  In Hexa Fit and Hexa Sort a discarded level counts nothing, since only a won level gives a result (LEVEL-1, SORT-7).
+- **Reason:** both games are endless and record the high score (FR-36, FR-67). A score the player reached is not lost for choosing a new game in place of playing until no move is left.
+- **Example:** the best score in Hexa Lines is 800. The player reaches 1 200, pauses and restarts: the best score is now 1 200 and the new game starts at 0. With a score of 500 the best one stays at 800.
+
 ## Rules and requirements
 
 | Rule | Topic | Requirement IDs |
@@ -402,6 +412,7 @@ The leaderboard exists per `gameId` and, for level-based variants (Hexa Fit and 
 | RANK-1 | Order | FR-22, FR-13 |
 | RANK-2 | One entry per user | FR-22, FR-13 |
 | RANK-3 | Global leaderboard of the level-based variants | FR-13, FR-22 |
+| RANK-4 | A discarded game counts | FR-08, FR-13, FR-36, FR-67 |
 | LEVEL-1 | Unlocking | FR-02, FR-14 |
 | LEVEL-2 | Progressive difficulty | FR-46, FR-55 |
 

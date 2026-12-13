@@ -21,12 +21,12 @@ void main() {
       final app = AppTestApi(tester).givenAFreshInstallation();
       await app.whenThePlayerStartsTheApp();
       await app.whenThePlayerOpensTheGame('hexa-sort');
-      await app.whenThePlayerPicksTheLevel(1);
+      await app.whenThePlayerPlaysTheLevel(1);
       await app.whenThePlayerPicksTrayPiece(1);
 
       await app.whenThePlayerTapsTheMiddleOfTheBoard();
 
-      app.thenTheStatShows('statMovesShort', '1');
+      app.thenTheStatShows('hudMoves', '1');
     },
   );
 
@@ -37,11 +37,11 @@ void main() {
     await app.whenThePlayerStartsTheApp();
     await app.whenThePlayerOpensTheGame('hexa-fit');
 
-    await app.whenThePlayerPicksTheLevel(1);
+    await app.whenThePlayerPlaysTheLevel(1);
 
     app
       ..thenTheGameScreenIsShown()
-      ..thenTheStatShows('statMoves', '0');
+      ..thenTheStatShows('hudMoves', '0');
   });
 
   testWidgets('should_go_back_to_the_levels_when_the_player_pauses_and_quits', (
@@ -50,7 +50,7 @@ void main() {
     final app = AppTestApi(tester).givenAFreshInstallation();
     await app.whenThePlayerStartsTheApp();
     await app.whenThePlayerOpensTheGame('hexa-sort');
-    await app.whenThePlayerPicksTheLevel(1);
+    await app.whenThePlayerPlaysTheLevel(1);
 
     await app.whenThePlayerPausesAndQuits();
 

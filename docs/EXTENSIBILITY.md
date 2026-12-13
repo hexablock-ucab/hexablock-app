@@ -28,13 +28,13 @@ Each dimension of variability of the assignment (§1.5) has its place; `docs/dom
 | State that can be undone | `ISnapshotable<TSelf, TSnapshot>` (Memento originator), only when the variant offers undo | `FitState`, `MergeState` | the variant's state | C-21 |
 | Events of one variant | subclasses of `GameEvent` (Observer) | `LinesCleared`; `StackTransferred`, `BlockRemoved`; `TilesMerged`, `TileSpawned`, `TargetReached` | the variant's rules, which return them | §3.3 |
 | Undo, redo, timer | `IUndoable`, `IRedoable`, `ITimed` in a `CapabilitySet` | `SnapshotHistory`, `RedoableSnapshotHistory`, `GameStopwatch` | the variant's factory (`createCapabilities`) | C-21 |
-| Intents, views and notices of one variant | `IVariantPresenter<TMove, TState>` (layer 2 port): `understands`/`toMove`, `present` (the `SessionView` with its `TrayUse` and `hintKeys`), `noticeOf` (its own events → `Notice`) | `LinesPresenter`, `FitPresenter`, `SortPresenter`, `MergePresenter` | the variant's module, into its `GameSession` | C-20, C-22 |
+| Intents, views and notices of one variant | `IVariantPresenter<TMove, TState>` (layer 2 port): `understands`/`toMove`, `present` (the `SessionView` with its `TrayUse` and `hintKeys`), `noticeOf` (its own events → `Notice`); a variant with levels implements `ILevelPresenter<TLevel, TMove, TState>` (layer 3), whose `forLevel` gives the presenter that also tells how the game goes against its level | `LinesPresenter`, `FitPresenter`, `SortPresenter`, `MergePresenter` | the variant's module, into its `GameSession` | C-20, C-22 |
 | Saved game in progress | `IStateCodec<TState>` (layer 2 port) | `LinesStateMapper`, `FitStateMapper`, `SortStateMapper`, `MergeStateMapper` | the variant's module | FR-16 |
 | Level file | a level entity and its builder (GoF Builder) | `FitLevel` with `FitLevelBuilder`, `SortLevel` with `SortLevelBuilder`, directed by `FitLevelMapper`, `SortLevelMapper` | the variant's module; `DriftLevelRepository` finds the files of every game in `assets/levels/<gameId>/` through `IAssetReader.pathsIn` | ADR-0006, FR-04 |
 | Lines piece catalog | configuration asset `app/assets/catalogs/hexa-lines.json` | read by `AssetLinesCatalog` (checks 1–5 cells and a known color) | `CompositionRoot`, which loads it once and gives it to `HexaLinesModule` | LINES-5 |
 | Cell shape | `ITopology` (Strategy) and `IBoardRenderer` | `HexTopology`, `HexBoardRenderer` | `CompositionRoot`, into `TopologyRegistry` | ADR-0004, C-31 |
 | Random algorithm | `IRandomSource` | `Mulberry32` (layer 3) | `CompositionRoot` | ADR-0011 |
-| Persistence, network, audio, connectivity | the output ports of layers 2 and 3 | `Drift…Repository`, `KeyValuePreferencesRepository`, `SecureSessionStore`, `SilentAudioOutput` and the plugin drivers (designed, not yet in the code: `Http…Gateway`, `AudioManager`, `ConnectivityPlusMonitor`) | `CompositionRoot` | ADR-0007, ADR-0012, NFR-02 |
+| Persistence, network, audio, connectivity | the output ports of layers 2 and 3 | `Drift…Repository`, `KeyValuePreferencesRepository`, `SecureSessionStore`, `AudioManager` and the plugin drivers (`Http…Gateway`, `ConnectivityPlusMonitor`) | `CompositionRoot` | ADR-0007, ADR-0012, NFR-02 |
 
 ## The engine never changes
 
@@ -71,7 +71,8 @@ Hexa Fill (assignment §3.1): paint cells under constraints. Say its cell holds 
 - `app/lib/composition_root.dart`: register the module in `VariantRegistry` (one line), add its entry to the How to play map (`_howTo`: step keys, stars key, whether it stops a clock) and, for a level game, its level-select hint (`levelSelectHints`).
 - `app/pubspec.yaml`: for a level game, declare its folder `assets/levels/hexa-fill/` under `flutter: assets:` (Flutter bundles only the folders listed there, one level deep). Nothing else names its levels: `DriftLevelRepository` lists that folder.
 - `app/lib/rendering/board_palette.dart`: only if the presenter emits a fill key that is not a tile color, `piece-<id>` or `merge-<value>`.
-- Audio: the app wires `SilentAudioOutput` today, so there is no cue map to extend yet.
+- Audio: the sounds of one pitch play for any variant. If it needs a run of pitches (`land`, `pop`, `merge`), one line in `CompositionRoot.soundRuns` has them ready when the game opens.
+- Idle hint (FR-70): a variant whose pieces are picked from the tray, or that is played by swipes, has it with no code: `HintPlan` finds a valid first move by asking which moves the rules accept.
 
 **An endless fifth variant** follows the same steps without a level entity, level mapper, level folder or level-select hint. Any variant (endless or level-based) that saves games in progress (FR-16) adds a codec `implements IStateCodec<TState>` in `variants/<id>/` and answers `savesGames` true; Continue, pausing, leaving and background saves then work through `ContinueGameUseCase`, `PauseGameUseCase` and `LeaveGameUseCase` unchanged. Its configuration (a radius, a target) is a value the composition root passes to its module.
 

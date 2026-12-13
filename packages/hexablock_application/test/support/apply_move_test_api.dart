@@ -57,10 +57,12 @@ class ApplyMoveTestApi {
       player,
       savedGames: savedGames,
     );
+    final results = BestResults(progress);
     startGame = StartGameUseCase(
       registry,
       levels,
       progress,
+      results,
       savedGames,
       clock,
       player,
@@ -70,6 +72,7 @@ class ApplyMoveTestApi {
       savedGames,
       levels,
       registry,
+      player,
       sessions,
       startGame,
     );
@@ -78,7 +81,7 @@ class ApplyMoveTestApi {
     leaveGame = LeaveGameUseCase(sessions, savedGames);
     applyMove = ApplyMoveUseCase(
       sessions,
-      progress,
+      results,
       savedGames,
       levels,
       player,
@@ -140,11 +143,82 @@ class ApplyMoveTestApi {
   Future<StartResult> whenPlayerStarts(String gameId, {String levelId = ''}) =>
       startGame.execute(gameId, levelId, screenListener);
 
+  /// The account [userId] is signed in on the phone.
+  Future<void> givenSignedInAs(String userId) => sessionStore.keep(
+    AuthSession(
+      userId,
+      userId,
+      'token-$userId',
+      clock.now.add(const Duration(days: 1)),
+    ),
+  );
+
+  /// The player signed out, so the guest plays.
+  Future<void> givenSignedOut() => sessionStore.clear();
+
+  /// Whether the home screen offers a saved game of [gameId] to the player.
+  Future<bool> whenPlayerSeesASavedGame(String gameId) async =>
+      (await listGames.execute())
+          .singleWhere((game) => game.gameId == gameId)
+          .hasSavedGame;
+
   /// The player played [gameId] (at [levelId] for a level game) and left
   /// it, so a game that saves keeps its game in progress.
   Future<void> givenPlayedAndLeft(String gameId, {String levelId = ''}) async {
     await startGame.execute(gameId, levelId, screenListener);
+    await _whenPlayerMakesAMove(gameId);
     await leaveGame.execute();
+  }
+
+  Future<void> _whenPlayerMakesAMove(String gameId) async {
+    switch (gameId) {
+      case 'hexa-merge':
+        await whenPlayerSwipesUntilTilesMove();
+      case 'hexa-fit':
+        await whenPlayerActs(PlayerIntent.rotate(0));
+      default:
+        await whenPlayerActs(PlayerIntent.drop(0, [0, 0]));
+    }
+  }
+
+  /// The id of the game that Continue offers; empty when it offers none.
+  Future<String> whenPlayerSeesTheGameToContinue() async => [
+    for (final game in await listGames.execute())
+      if (game.isLastPlayed) game.gameId,
+  ].join();
+
+  /// What [bestScoreOf] answers when no score is stored.
+  static const int noScore = -1;
+
+  /// The score on screen.
+  int get scoreShown => sessions.active.resultAt(clock.now).stats['score']!;
+
+  /// A Hexa Lines game with points was left; answers its score.
+  Future<int> givenALinesGameLeftWithItsScore() async {
+    await givenALinesLineCleared();
+    final score = scoreShown;
+    await leaveGame.execute();
+    return score;
+  }
+
+  /// The guest already has a synchronized best [score] in [gameId].
+  Future<void> givenABestScoreOf(String gameId, int score) async {
+    await progress.save(
+      ProgressOwner.guest(),
+      ProgressMother.endlessScore(gameId, score),
+    );
+    await progress.clearPending(ProgressOwner.guest(), gameId);
+  }
+
+  /// The stored best score of [account] in [gameId], of the guest without
+  /// one; [noScore] when there is none.
+  Future<int> bestScoreOf(String gameId, {String account = ''}) async {
+    final owner = account.isEmpty
+        ? ProgressOwner.guest()
+        : ProgressOwner.account(account);
+    return await progress.hasBest(owner, gameId, '')
+        ? (await progress.bestOf(owner, gameId, '')).best.stats['score']!
+        : noScore;
   }
 
   /// The player continues [gameId] and gets its [StartResult].
@@ -159,6 +233,24 @@ class ApplyMoveTestApi {
       [sessions.active.gameId, sessions.active.levelId],
       [gameId, levelId],
     );
+  }
+
+  /// Asserts that the account [userId] keeps a saved game of [gameId].
+  Future<void> thenTheSavedGameBelongsTo(String gameId, String userId) async {
+    final owner = ProgressOwner.account(userId);
+    expect(await savedGames.hasSaved(owner, gameId), isTrue);
+  }
+
+  /// Asserts that the account [userId] has no saved game of [gameId].
+  Future<void> thenHoldsNoSavedGame(String gameId, String userId) async {
+    final owner = ProgressOwner.account(userId);
+    expect(await savedGames.hasSaved(owner, gameId), isFalse);
+  }
+
+  /// Asserts that no cell of the active board holds a piece.
+  void thenTheBoardIsEmpty() {
+    final cells = sessions.active.view.board.cells;
+    expect(cells.every((cell) => cell.fills.isEmpty), isTrue);
   }
 
   /// Submits [intent] through [ApplyMoveUseCase].
@@ -303,8 +395,7 @@ class ApplyMoveTestApi {
   /// The game one piece from the end was paused, so saved, and resumed.
   Future<void> givenALinesGameOnePieceFromTheEndSaved() async {
     await givenALinesGameOnePieceFromTheEnd();
-    await pauseGame.execute();
-    resumeGame.execute();
+    await savedGames.save(sessions.owner, sessions.active.save());
   }
 
   /// The saved Hexa Lines game ended.
@@ -476,7 +567,17 @@ class _FitTestPresenter implements IVariantPresenter<FitMove, FitState> {
           for (final cell in piece.cells) _coords(cell),
         ], 'p${piece.id}'),
     ],
-    [(labelKey: 'statMoves', value: '${state.moves}')],
+    [
+      (
+        labelKey: 'statMoves',
+        value: '${state.moves}',
+        shape: FigureShape.plain,
+        total: 0,
+        clockLimit: 0,
+        noteKey: '',
+        noteArgs: const {},
+      ),
+    ],
     phase,
     false,
     false,
@@ -517,8 +618,24 @@ class _SortTestPresenter implements IVariantPresenter<SortMove, SortState> {
     ]),
     const [],
     [
-      (labelKey: 'statGoals', value: '${state.goals}'),
-      (labelKey: 'statMoves', value: '${state.moves}'),
+      (
+        labelKey: 'statGoals',
+        value: '${state.goals}',
+        shape: FigureShape.plain,
+        total: 0,
+        clockLimit: 0,
+        noteKey: '',
+        noteArgs: const {},
+      ),
+      (
+        labelKey: 'statMoves',
+        value: '${state.moves}',
+        shape: FigureShape.plain,
+        total: 0,
+        clockLimit: 0,
+        noteKey: '',
+        noteArgs: const {},
+      ),
     ],
     phase,
     false,
@@ -561,7 +678,17 @@ class _LinesTestPresenter implements IVariantPresenter<LinesMove, LinesState> {
           for (final cell in entry.value.cells) _coords(cell),
         ], entry.value.color.name),
     ],
-    [(labelKey: 'statScore', value: '${state.score}')],
+    [
+      (
+        labelKey: 'statScore',
+        value: '${state.score}',
+        shape: FigureShape.plain,
+        total: 0,
+        clockLimit: 0,
+        noteKey: '',
+        noteArgs: const {},
+      ),
+    ],
     phase,
     false,
     false,
@@ -600,7 +727,17 @@ class _MergeTestPresenter implements IVariantPresenter<MergeMove, MergeState> {
         ),
     ]),
     const [],
-    [(labelKey: 'statScore', value: '${state.score}')],
+    [
+      (
+        labelKey: 'statScore',
+        value: '${state.score}',
+        shape: FigureShape.plain,
+        total: 0,
+        clockLimit: 0,
+        noteKey: '',
+        noteArgs: const {},
+      ),
+    ],
     phase,
     false,
     false,

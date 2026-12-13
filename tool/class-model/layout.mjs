@@ -417,8 +417,8 @@ function assemble({ classes, byName, measures, relations, pieces, bands, tracks,
     }
     const pts = simplify(points);
     const nodeOf = new Map(nodes.map((n) => [n.id, n]));
-    snapEnd(pts, nodeOf.get(e.source), false);
-    snapEnd(pts, nodeOf.get(e.target), true);
+    snapEnd(pts, nodeOf.get(e.source), false, nodes);
+    snapEnd(pts, nodeOf.get(e.target), true, nodes);
     orthogonalize(pts);
     edges.push({ id: e.id, source: e.source, target: e.target, rel: e.rel, points: pts, labels });
   }
@@ -428,11 +428,14 @@ function assemble({ classes, byName, measures, relations, pieces, bands, tracks,
   return scene;
 }
 
+/** How far from a class a line turns when it cannot slide its whole last run onto the class. */
+const JOG = 8;
+
 /**
  * Moves the end of a line from the border of the node ELK placed (which also holds the template
  * box and the pattern note) onto the class box itself, keeping the line orthogonal.
  */
-export function snapEnd(points, node, atEnd) {
+export function snapEnd(points, node, atEnd, nodes = []) {
   if (!node || points.length < 2) return;
   const box = { x: node.x + node.m.box.x, y: node.y + node.m.box.y, w: node.m.box.width, h: node.m.box.height };
   const i = atEnd ? points.length - 1 : 0;
@@ -450,8 +453,15 @@ export function snapEnd(points, node, atEnd) {
       x = node.x + 8 + ((p.x - node.x) * (free - 8)) / node.width;
     }
     x = Math.min(Math.max(x, box.x + 8), box.x + box.w - 8);
-    // Slide the last vertical run sideways; the run before it (horizontal) follows.
-    if (points.length > 2) q.x = x;
+    // Slide the last vertical run sideways; the run before it (horizontal) follows. When the
+    // slid run would cross another class, it stays where ELK routed it and jogs beside this one.
+    const blocked = nodes.some((n) => n !== node && rectanglesOf(n).some((r) => x > r.x && x < r.x + r.w
+      && Math.max(y, q.y) > r.y && Math.min(y, q.y) < r.y + r.h));
+    if (points.length > 2 && !blocked) q.x = x;
+    if (blocked) {
+      const jog = top ? y - JOG : y + JOG;
+      points.splice(atEnd ? i : 1, 0, ...(atEnd ? [{ x: p.x, y: jog }, { x, y: jog }] : [{ x, y: jog }, { x: p.x, y: jog }]));
+    }
     p.x = x;
     p.y = y;
   } else {

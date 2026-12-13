@@ -31,7 +31,25 @@ void main() {
     expect(game.thenBoard, {(0, 0): 'y', (1, 0): 'gg'});
   });
 
-  test('should_run_first_the_pair_whose_other_cell_is_lowest_when_several_pairs_touch_the_changed_stack', () {
+  test('should_take_the_smallest_neighbor_first_when_several_pairs_touch_the_changed_stack', () {
+    final game = SortTestApi.onBoard({
+      (0, -1): 'rrrrr',
+      (1, 0): 'r',
+      (0, 1): 'rr',
+    }, offered: 'rrr');
+
+    game.whenPlacing(0, 0);
+
+    expect(game.thenLastEventCells, [
+      [(1, 0), (0, 0)],
+      [(0, 1), (0, 0)],
+      [(0, -1), (0, 0)],
+      [(0, 0)],
+    ]);
+    expect(game.thenLastEventAmounts, [1, 2, 5, 11]);
+  });
+
+  test('should_take_the_lowest_cell_first_when_the_smallest_neighbors_tie', () {
     final game = SortTestApi.onBoard({
       (1, 0): 'rr',
       (-1, 0): 'rr',
@@ -73,5 +91,45 @@ void main() {
 
     expect(game.thenBoard, {(0, 0): 'rc', (1, 0): 'r'});
     expect(game.thenLastEventKinds, isEmpty);
+  });
+
+  test('should_report_every_transfer_and_removal_with_its_tiles_when_a_stack_starts_a_long_cascade', () {
+    final game = SortTestApi.onBoard(
+      {
+        (0, -1): 'ooccccccc',
+        (1, -1): 'roooo',
+        (1, 0): 'yrrrrrrrr',
+        (-1, 0): 'ggg',
+        (-1, 1): 'vvvvv',
+        (0, 1): 'yyg',
+        (2, -2): 'vv',
+        (-2, 1): 'cccyy',
+        (2, 0): 'ggo',
+        (-1, -1): 'yyy',
+        (1, 1): 'rrc',
+      },
+      offered: 'rrccc',
+      goal: 3,
+    );
+
+    game.whenPlacing(0, 0);
+
+    expect(game.thenLastEventKinds, [
+      'stack-transferred',
+      'block-removed',
+      'stack-transferred',
+      'stack-transferred',
+      'block-removed',
+    ]);
+    expect(game.thenLastEventCells, [
+      [(0, 0), (0, -1)],
+      [(0, -1)],
+      [(0, -1), (1, -1)],
+      [(0, 0), (1, 0)],
+      [(1, 0)],
+    ]);
+    expect(game.thenLastEventAmounts, [3, 10, 2, 2, 10]);
+    expect(game.thenScore, 200);
+    expect(game.thenGoals, 2);
   });
 }

@@ -12,21 +12,37 @@ class _StillClock implements IClock {
   DateTime get now => DateTime.utc(2026, 12, 3);
 }
 
-HexaSortEngine _sortGame() {
-  final document = LevelFileMother.bundled('hexa-sort')['hexa-sort-001.json']!;
-  final level = LevelFileMother.sortMapper().toLevel(document);
-  return const GameAssembler()
-      .newGame(HexaSortFactory(level, RandomMother.seeded()))
-      .engine;
-}
+/// The first bundled Hexa Sort level: goal 1, thresholds 16 and 11.
+SortLevel _sortLevel() => LevelFileMother.sortMapper().toLevel(
+  LevelFileMother.bundled('hexa-sort')['hexa-sort-001.json']!,
+);
 
-HexaFitEngine _fitGame() {
-  final document = LevelFileMother.bundled('hexa-fit')['hexa-fit-001.json']!;
-  final level = LevelFileMother.fitMapper().toLevel(document);
-  return const GameAssembler()
-      .newGame(HexaFitFactory(level, _StillClock()))
-      .engine;
-}
+/// The first bundled Hexa Fit level: par of 5 moves and 30 seconds.
+FitLevel _fitLevel() => LevelFileMother.fitMapper().toLevel(
+  LevelFileMother.bundled('hexa-fit')['hexa-fit-001.json']!,
+);
+
+HexaSortEngine _sortGame() => const GameAssembler()
+    .newGame(HexaSortFactory(_sortLevel(), RandomMother.seeded()))
+    .engine;
+
+HexaFitEngine _fitGame() => const GameAssembler()
+    .newGame(HexaFitFactory(_fitLevel(), _StillClock()))
+    .engine;
+
+/// What the HUD reads of each figure: label, shape, value, total, note.
+List<Object> _figures(SessionView view) => [
+  for (final stat in view.stats)
+    [
+      stat.labelKey,
+      stat.shape,
+      stat.value,
+      stat.total,
+      stat.clockLimit,
+      stat.noteKey,
+      stat.noteArgs,
+    ],
+];
 
 HexaLinesEngine _linesGame() {
   final topology = HexTopology();
@@ -98,6 +114,19 @@ void main() {
       expect(understood, isFalse);
     });
 
+    test('should_still_offer_three_slots_when_a_piece_left_the_tray', () {
+      final game = _linesGame();
+      final slot = presenter.present(game.state, game.phase).tray.first.slot;
+
+      game.submit(
+        presenter.toMove(PlayerIntent.drop(slot, [0, 0]), game.state),
+      );
+
+      final view = presenter.present(game.state, game.phase);
+      expect(view.tray, hasLength(2));
+      expect(view.traySlots, 3);
+    });
+
     test(
       'should_place_the_tray_piece_when_the_player_drops_it_on_the_board',
       () {
@@ -117,9 +146,44 @@ void main() {
           hasLength(piece.cells.length),
         );
         expect(view.tray.map((p) => p.slot), isNot(contains(piece.slot)));
-        expect(view.stats.map((s) => s.labelKey), ['statScore', 'statStreak']);
+        expect(view.stats.map((s) => s.labelKey), [
+          'hudScore',
+          'hudBest',
+          'hudStreak',
+        ]);
         expect(view.stats.first.value, '${piece.cells.length}');
-        expect(view.stats.last.value, '0');
+        expect(view.stats[1].shape, FigureShape.best);
+        expect(view.stats[1].value, '${piece.cells.length}');
+        expect(view.stats.last.value, '—');
+      },
+    );
+  });
+
+  group('The end of an endless game', () {
+    test('should_tell_the_best_score_when_no_lines_piece_fits', () {
+      final game = _linesGame();
+      final presenter = LinesPresenter(HexTopology());
+
+      final summary = presenter.present(game.state, PhaseKind.lost).summary!;
+
+      expect(summary.leadKey, 'linesOverLead');
+      expect(summary.retryKey, 'overNewGame');
+      expect(summary.lines.single.shape, FigureShape.best);
+    });
+
+    test(
+      'should_tell_the_highest_tile_when_no_merge_swipe_changes_the_board',
+      () {
+        final game = _mergeGame();
+        const presenter = MergePresenter();
+
+        final summary = presenter.present(game.state, PhaseKind.lost).summary!;
+
+        expect(summary.leadKey, 'mergeOverLead');
+        expect(summary.lines.map((line) => line.labelKey), [
+          'resultHighest',
+          'resultBest',
+        ]);
       },
     );
   });
@@ -163,9 +227,9 @@ void main() {
       expect(view.board.cells, hasLength(19));
       expect(view.tray.map((p) => p.slot), [0, 1]);
       expect(view.stats.map((s) => s.labelKey), [
-        'statGoals',
-        'statScore',
-        'statMovesShort',
+        'hudBlocks',
+        'hudScore',
+        'hudMoves',
       ]);
       expect(view.stats.last.value, '1');
     });
@@ -185,6 +249,65 @@ void main() {
         expect(piece.fill, stack.topBlock.color.name);
       }
     });
+
+    test('should_sum_the_level_up_when_the_goal_is_met', () {
+      final game = _sortGame();
+      final leveled = presenter.forLevel(_sortLevel());
+
+      final summary = leveled.present(game.state, PhaseKind.won).summary!;
+
+      expect(summary.titleKey, 'winTitle');
+      expect(summary.leadKey, 'winSortLeadOne');
+      expect(summary.score, 0);
+      expect(summary.lines.map((line) => line.labelKey), [
+        'resultMoves',
+        'resultBlocks',
+        'winThreeStarsWith',
+      ]);
+      expect(summary.lines.last.noteArgs, {'n': 10});
+    });
+
+    test('should_tell_the_missing_block_when_the_board_fills_up', () {
+      final game = _sortGame();
+      final leveled = presenter.forLevel(_sortLevel());
+
+      final summary = leveled.present(game.state, PhaseKind.lost).summary!;
+
+      expect(summary.titleKey, 'sortLoseTitle');
+      expect(summary.leadKey, 'sortLoseLeadOne');
+      expect(summary.retryKey, 'overRetry');
+    });
+
+    test('should_have_no_summary_when_the_game_still_plays', () {
+      final game = _sortGame();
+      final leveled = presenter.forLevel(_sortLevel());
+
+      final view = leveled.present(game.state, PhaseKind.playing);
+
+      expect(view.summary, isNull);
+    });
+
+    test('should_show_the_blocks_goal_the_next_star_and_the_stars_in_play_when_the_level_is_known', () {
+      final game = _sortGame();
+      final leveled = presenter.forLevel(_sortLevel());
+
+      final view = leveled.present(game.state, game.phase);
+
+      expect(_figures(view), [
+        ['hudBlocks', FigureShape.goal, '0', 1, 0, '', <String, Object>{}],
+        ['hudScore', FigureShape.score, '0', 0, 0, '', <String, Object>{}],
+        [
+          'hudMoves',
+          FigureShape.plain,
+          '0',
+          0,
+          0,
+          'hudNextStar',
+          {'k': 3, 'n': 10},
+        ],
+        ['hudStars', FigureShape.stars, '3', 0, 0, '', <String, Object>{}],
+      ]);
+    });
   });
 
   group('FitPresenter', () {
@@ -197,7 +320,36 @@ void main() {
       game.submit(presenter.toMove(PlayerIntent.rotate(slot), game.state));
 
       final turned = presenter.present(game.state, game.phase);
-      expect(turned.stats.single.value, '1');
+      expect(turned.stats.first.value, '1');
+    });
+
+    test('should_show_the_moves_and_time_with_their_pars_and_the_stars_in_play_when_the_level_is_known', () {
+      final game = _fitGame();
+      final leveled = presenter.forLevel(_fitLevel());
+
+      final view = leveled.present(game.state, game.phase);
+
+      expect(_figures(view), [
+        [
+          'hudMoves',
+          FigureShape.plain,
+          '0',
+          0,
+          0,
+          'hudPar',
+          {'n': '5'},
+        ],
+        [
+          'hudTime',
+          FigureShape.clock,
+          '',
+          0,
+          0,
+          'hudPar',
+          {'n': '0:30'},
+        ],
+        ['hudStars', FigureShape.stars, '3', 0, 30, '', <String, Object>{}],
+      ]);
     });
 
     test('should_turn_counter_clockwise_in_one_move_when_rotation_steps_are_negative', () {
@@ -210,7 +362,7 @@ void main() {
 
       final turned = presenter.present(game.state, game.phase);
       expect(accepted, isTrue);
-      expect(turned.stats.single.value, '1');
+      expect(turned.stats.first.value, '1');
     });
 
     test('should_cover_the_cells_of_the_piece_when_the_player_drops_it', () {
@@ -281,7 +433,7 @@ void main() {
       final afterLift = presenter.present(game.state, game.phase);
       final pieceView = afterLift.tray.firstWhere((p) => p.slot == slot);
       expect([pieceView.isPlaced, pieceView.canRotate], [isFalse, isTrue]);
-      expect(afterLift.stats.single.value, '3');
+      expect(afterLift.stats.first.value, '3');
     });
 
     test('should_refuse_to_lift_when_the_cell_holds_no_piece', () {
@@ -341,8 +493,16 @@ void main() {
           expect(cell.fills, ['merge-${cell.label}']);
         }
         expect(view.tray, isEmpty);
-        expect(view.stats.map((s) => s.labelKey), ['statScore']);
-        expect(view.stats.single.value, '${game.state.score}');
+        expect(view.stats.map((s) => s.labelKey), [
+          'hudScore',
+          'hudBest',
+          'hudHighest',
+        ]);
+        expect(view.stats.first.value, '${game.state.score}');
+        final highest = occupied
+            .map((c) => int.parse(c.label))
+            .reduce((a, b) => a > b ? a : b);
+        expect(view.stats.last.value, '$highest');
       },
     );
 
@@ -352,8 +512,11 @@ void main() {
 
       final view = presenter.present(reached, game.phase);
 
-      expect(view.stats.map((s) => s.labelKey), ['statScore', 'mergeTarget']);
-      expect(view.stats.last.value, '2048');
+      expect(
+        [view.stats.last.labelKey, view.stats.last.noteKey],
+        ['hudHighest', 'hudTarget'],
+      );
+      expect(view.stats.last.noteArgs, {'n': 2048});
     });
   });
 

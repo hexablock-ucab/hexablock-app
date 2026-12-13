@@ -12,24 +12,23 @@ void main() {
           .givenASmallPhone();
       await app.whenThePlayerStartsTheApp();
       await app.whenThePlayerOpensTheGame('hexa-sort');
-      await app.whenThePlayerPicksTheLevel(1);
+      await app.whenThePlayerPlaysTheLevel(1);
       await app.whenThePlayerPicksTrayPiece(0);
       await app.whenThePlayerTapsTheMiddleOfTheBoard();
       await app.whenThePlayerPausesAndQuits();
       await app.whenThePlayerGoesBack();
-      app.thenTheSavedBadgeIsShownFor('hexa-sort');
+      await app.thenTheSavedBadgeIsShownFor('hexa-sort');
 
       await app.whenThePlayerOpensTheGame('hexa-fit');
-      await app.whenThePlayerPicksTheLevel(1);
+      await app.whenThePlayerPlaysTheLevel(1);
       await app.whenThePlayerPicksTrayPiece(0);
       await app.whenThePlayerTapsTheMiddleOfTheBoard();
       await app.whenThePlayerPausesAndQuits();
       await app.whenThePlayerGoesBack();
-      app
-        ..thenTheSavedBadgeIsShownFor('hexa-sort')
-        ..thenTheSavedBadgeIsShownFor('hexa-fit')
-        ..thenTheSavedBadgeIsHiddenFor('hexa-lines')
-        ..thenNothingOverflows();
+      await app.thenTheSavedBadgeIsShownFor('hexa-sort');
+      await app.thenTheSavedBadgeIsShownFor('hexa-fit');
+      await app.thenTheSavedBadgeIsHiddenFor('hexa-lines');
+      app.thenNothingOverflows();
 
       await app.whenThePlayerOpensTheGame('hexa-sort');
       app.thenLevelSelectContinueIsShown();
@@ -37,7 +36,7 @@ void main() {
 
       app
         ..thenTheGameScreenIsShown()
-        ..thenTheStatShows('statMovesShort', '1')
+        ..thenTheStatShows('hudMoves', '1')
         ..thenNothingOverflows();
     },
   );
@@ -51,23 +50,23 @@ void main() {
       await app.whenThePlayerPicksTrayPiece(0);
       await app.whenThePlayerTapsTheMiddleOfTheBoard();
       await app.whenThePlayerPausesAndQuits();
-      app.thenTheSavedBadgeIsShownFor('hexa-lines');
+      await app.thenTheSavedBadgeIsShownFor('hexa-lines');
 
       await app.whenThePlayerOpensTheGame('hexa-lines');
-      app.thenTheResumeDialogIsShown();
+      app.thenContinueAndNewGameAreOffered();
       await app.whenThePlayerResumesTheSavedGame();
       app
         ..thenTheGameScreenIsShown()
-        ..thenTheStatIsNot('statScore', '0');
+        ..thenTheStatIsNot('hudScore', '0');
 
       await app.whenThePlayerPausesAndQuits();
       await app.whenThePlayerOpensTheGame('hexa-lines');
-      app.thenTheResumeDialogIsShown();
+      app.thenContinueAndNewGameAreOffered();
       await app.whenThePlayerStartsANewGame();
 
       app
         ..thenTheGameScreenIsShown()
-        ..thenTheStatShows('statScore', '0');
+        ..thenTheStatShows('hudScore', '0');
     },
   );
 
@@ -77,21 +76,50 @@ void main() {
       final app = AppTestApi(tester).givenAFreshInstallation();
       await app.whenThePlayerStartsTheApp();
       await app.whenThePlayerOpensTheGame('hexa-fit');
-      await app.whenThePlayerPicksTheLevel(1);
+      await app.whenThePlayerPlaysTheLevel(1);
       await app.whenThePlayerPicksTrayPiece(0);
       await app.whenThePlayerTapsTheMiddleOfTheBoard();
       await app.whenThePlayerPausesAndQuits();
 
-      await app.whenThePlayerPicksTheLevel(1);
-      app.thenTheResumeDialogIsShown();
-      await app.whenThePlayerResumesTheSavedGame();
+      app.thenLevelSelectContinueIsShown();
+      await app.whenThePlayerContinuesTheSavedLevel();
 
       app
         ..thenTheGameScreenIsShown()
-        ..thenTheStatShows('statMoves', '1')
+        ..thenTheStatShows('hudMoves', '1')
         ..thenUndoIsEnabled();
     },
   );
+
+  testWidgets('should_offer_nothing_to_continue_when_a_game_had_no_move', (
+    tester,
+  ) async {
+    final app = AppTestApi(tester).givenAFreshInstallation();
+    await app.whenThePlayerStartsTheApp();
+    await app.whenThePlayerOpensTheGame('hexa-lines');
+
+    await app.whenThePlayerPausesAndQuits();
+
+    app
+      ..thenTheHomeScreenIsShown()
+      ..thenContinueCardIsHidden();
+    await app.thenTheSavedBadgeIsHiddenFor('hexa-lines');
+  });
+
+  testWidgets('should_save_the_game_when_the_browser_hides_the_app', (
+    tester,
+  ) async {
+    final app = await AppTestApi(tester)
+        .givenAFreshInstallation()
+        .givenTheLevelIsOpen('hexa-fit', 1);
+    await app.whenThePlayerPicksTrayPiece(0);
+    await app.whenThePlayerTapsTheMiddleOfTheBoard();
+
+    await app.whenTheAppLifecycleChangesTo(AppLifecycleState.hidden);
+
+    await app.thenASavedGameExistsFor('hexa-fit');
+    await app.whenTheAppLifecycleChangesTo(AppLifecycleState.resumed);
+  });
 
   testWidgets(
     'should_pause_and_save_on_background_and_resume_on_foreground_when_lifecycle_changes',
@@ -99,7 +127,7 @@ void main() {
       final app = AppTestApi(tester).givenAFreshInstallation();
       await app.whenThePlayerStartsTheApp();
       await app.whenThePlayerOpensTheGame('hexa-fit');
-      await app.whenThePlayerPicksTheLevel(1);
+      await app.whenThePlayerPlaysTheLevel(1);
       await app.whenThePlayerPicksTrayPiece(0);
       await app.whenThePlayerTapsTheMiddleOfTheBoard();
 
@@ -108,7 +136,7 @@ void main() {
 
       await app.whenTheAppLifecycleChangesTo(AppLifecycleState.resumed);
       app
-        ..thenTheStatShows('statMoves', '1')
+        ..thenTheStatShows('hudMoves', '1')
         ..thenUndoIsEnabled();
     },
   );

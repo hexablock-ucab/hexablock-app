@@ -351,10 +351,12 @@ void main() {
           clock,
         );
         final sessions = SessionManager();
+        final results = BestResults(progress);
         final startGame = StartGameUseCase(
           registry,
           levels,
           progress,
+          results,
           savedGames,
           clock,
           player,
@@ -364,6 +366,7 @@ void main() {
           savedGames,
           levels,
           registry,
+          player,
           sessions,
           startGame,
         );
@@ -371,7 +374,7 @@ void main() {
         final pauseGame = PauseGameUseCase(sessions, savedGames);
         final applyMove = ApplyMoveUseCase(
           sessions,
-          progress,
+          results,
           savedGames,
           levels,
           player,
@@ -396,7 +399,10 @@ void main() {
         final sortCells = sessions.active.view.board.cells;
         await applyMove.execute(PlayerIntent.drop(0, sortCells[0].position));
         await applyMove.execute(PlayerIntent.drop(1, sortCells[1].position));
-        final sortMovesBeforeLeave = sessions.active.view.stats;
+        final sortMovesBeforeLeave = [
+          for (final stat in sessions.active.view.stats)
+            (stat.labelKey, stat.value),
+        ];
         final sortTrayBeforeLeave = sessions.active.view.tray.single.cells;
         await leaveGame.execute();
 
@@ -415,11 +421,19 @@ void main() {
         await pauseGame.execute();
         await leaveGame.execute();
 
-        // 3. Play Lines, leave; play Merge, swipe, leave.
+        // 3. Play Lines, place a piece, leave; play Merge, swipe, leave.
         await startGame.execute('hexa-lines', '', listener);
+        for (final cell in sessions.active.view.board.cells) {
+          await applyMove.execute(PlayerIntent.drop(0, cell.position));
+          if (sessions.active.hasMoves) {
+            break;
+          }
+        }
         await leaveGame.execute();
         await startGame.execute('hexa-merge', '', listener);
-        await applyMove.execute(PlayerIntent.swipe(0));
+        for (var way = 0; !sessions.active.hasMoves && way < 6; way++) {
+          await applyMove.execute(PlayerIntent.swipe(way));
+        }
         await leaveGame.execute();
 
         // All four variants report a saved game independently.
@@ -440,7 +454,10 @@ void main() {
         final resumedSort = await continueGame.execute('hexa-sort', listener);
         expect(resumedSort.gameId, 'hexa-sort');
         expect(resumedSort.levelId, 'hexa-sort-001');
-        expect(resumedSort.view.stats, sortMovesBeforeLeave);
+        expect([
+          for (final stat in resumedSort.view.stats)
+            (stat.labelKey, stat.value),
+        ], sortMovesBeforeLeave);
         expect(resumedSort.view.tray.single.cells, sortTrayBeforeLeave);
         await leaveGame.execute();
 

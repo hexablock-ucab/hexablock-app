@@ -254,6 +254,31 @@ class Box<TCell extends IMergeable<TCell>> {
   });
 
   group('members', () {
+    test(
+      'should_agree_when_an_interface_specializes_another_interface',
+      () async {
+        api.givenCode('core/board.dart', '''
+abstract interface class IBoard { void clear(); }
+abstract interface class ISquareBoard implements IBoard { void fill(); }
+''');
+        api.givenModelClass(
+          'IBoard',
+          kind: 'interface',
+          operations: [operation('clear')],
+        );
+        api.givenModelClass(
+          'ISquareBoard',
+          kind: 'interface',
+          operations: [operation('fill')],
+          relations: [relation('generalization', 'IBoard')],
+        );
+
+        await api.whenCompared();
+
+        api.thenTheyAgree();
+      },
+    );
+
     test('should_report_the_supertype_when_the_code_does_not_implement_the_interface', () async {
       api.givenCode(
         'core/board.dart',

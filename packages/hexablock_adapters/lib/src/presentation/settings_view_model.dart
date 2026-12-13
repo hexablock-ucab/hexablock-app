@@ -34,6 +34,9 @@ class SettingsViewModel extends ViewModel {
   /// Switches the effects.
   Future<void> changeEffects(bool on) => _change(_current.withEffects(on));
 
+  /// Turns the vibration [on] or off.
+  Future<void> changeHaptics(bool on) => _change(_current.withHaptics(on));
+
   /// Picks the language.
   Future<void> changeLanguage(Language language) =>
       _change(_current.withLanguage(language));

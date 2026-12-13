@@ -129,7 +129,13 @@ class _LibraryReader {
         if (c.supertype case final s? when _isOurs(s.element))
           SupertypeFact(typeText(s), isExtends: true),
         for (final i in [...c.interfaces, ...c.mixins])
-          if (_isOurs(i.element)) SupertypeFact(typeText(i), isExtends: false),
+          // An interface that implements another one specializes it: UML draws
+          // a generalization, although Dart writes `implements`.
+          if (_isOurs(i.element))
+            SupertypeFact(
+              typeText(i),
+              isExtends: _kind(c) == DeclarationKind.interfaceKind,
+            ),
       ],
       attributes: [
         for (final m in members) ..._attributes(m, inState: m == state),

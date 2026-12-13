@@ -259,8 +259,13 @@ export function layersFigure(classes, { title = 'HexaBlock Suite — Clean Archi
     const h = heightOf(lines) + 12;
     add({ type: 'box', id: name, x: cx + x - w / 2, y: cy + y - h / 2, w, h, rx: c.port ? 20 : 5, fill: c.port ? PORT_FILL[c.layer] : st.fill, stroke: st.stroke, strokeWidth: c.port ? 3 : 1.6, lines });
   };
+  const specializes = (name, general) => ((byName.get(name) || {}).relations || [])
+    .some((r) => r.type === 'generalization' && (r.target === general || specializes(r.target, general)));
   const related = (from, to) => {
-    const relation = ((byName.get(from) || {}).relations || []).find((r) => r.target === to);
+    const own = (byName.get(from) || {}).relations || [];
+    // A class also implements a port through an interface that specializes it (UML: the
+    // realization of an interface is a realization of its generals).
+    const relation = own.find((r) => r.target === to) || own.find((r) => r.type === 'realization' && specializes(r.target, to));
     if (!relation) errors.push(`layers diagram: the model has no relation from ${from} to ${to}`);
     return relation;
   };
@@ -410,6 +415,7 @@ const POINT_PURPOSE = {
   IVariantModule: 'registers the variant in the app',
   IVariantPresenter: 'turns gestures into moves and the state into a view',
   IStateCodec: 'saves and restores a game in progress',
+  ILevelPresenter: 'gives the presenter of one level',
 };
 
 const ENGINE_COLOR = { fill: '#FFFBEA', stroke: '#A67C00', text: '#5C4500' };

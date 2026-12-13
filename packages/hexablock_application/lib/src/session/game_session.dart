@@ -46,6 +46,7 @@ class GameSession<TCell, TMove, TState>
   final IVariantPresenter<TMove, TState> _presenter;
   final IStateCodec<TState>? _codec;
   final List<ISessionListener> _listeners = [];
+  bool _hasMoves = false;
 
   @override
   String get gameId => _gameId;
@@ -79,12 +80,20 @@ class GameSession<TCell, TMove, TState>
       _capabilities.elapsedSeconds,
       raw.trayUse,
       raw.hintKeys,
+      offersUndo: _capabilities.offersUndo,
+      offersRedo: _capabilities.offersRedo,
+      summary: raw.summary,
+      traySlots: raw.traySlots,
+      isTimeRunning: _capabilities.isTimeRunning,
     );
   }
 
   @override
   bool get isOver =>
       _engine.phase == PhaseKind.won || _engine.phase == PhaseKind.lost;
+
+  @override
+  bool get hasMoves => _hasMoves;
 
   @override
   bool get canBeSaved => _codec != null;
@@ -123,7 +132,9 @@ class GameSession<TCell, TMove, TState>
       return false;
     }
     final move = _presenter.toMove(intent, _engine.state);
-    return _engine.submit(move);
+    final accepted = _engine.submit(move);
+    _hasMoves = _hasMoves || accepted;
+    return accepted;
   }
 
   @override
@@ -173,19 +184,20 @@ class GameSession<TCell, TMove, TState>
                 for (var i = 0; i < cell.dimension; i++) cell.component(i),
               ]),
           ]),
+          amount: event.amount,
         ),
       if (change.cause == ChangeCause.moveApplied)
-        (kind: 'move-applied', cells: const <List<int>>[]),
+        (kind: 'move-applied', cells: const <List<int>>[], amount: 0),
       if (change.cause == ChangeCause.restored)
-        (kind: 'state-restored', cells: const <List<int>>[]),
+        (kind: 'state-restored', cells: const <List<int>>[], amount: 0),
       if (change.cause == ChangeCause.moveRejected)
-        (kind: 'move-rejected', cells: const <List<int>>[]),
+        (kind: 'move-rejected', cells: const <List<int>>[], amount: 0),
       if (change.cause == ChangeCause.moveApplied &&
           change.phase == PhaseKind.won)
-        (kind: 'game-won', cells: const <List<int>>[]),
+        (kind: 'game-won', cells: const <List<int>>[], amount: 0),
       if (change.cause == ChangeCause.moveApplied &&
           change.phase == PhaseKind.lost)
-        (kind: 'game-lost', cells: const <List<int>>[]),
+        (kind: 'game-lost', cells: const <List<int>>[], amount: 0),
     ];
     final update = SessionUpdate(
       view,

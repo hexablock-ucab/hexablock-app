@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:hexablock_application/hexablock_application.dart';
 
@@ -55,12 +56,18 @@ class GameViewModel extends ViewModel implements ISessionListener {
   bool _locked = false;
   String _gameId = '';
   String _levelId = '';
+  int _bestReached = 0;
 
   /// The current neutral view, or null before a session starts.
   SessionView? get view => _view;
 
   /// The end-of-game result of the finished session, or null while ongoing.
   MoveResult? get lastResult => _lastResult;
+
+  /// The best score of the games that ended since the player opened this one,
+  /// the discarded ones included; 0 when none did. The game in play does not
+  /// count yet.
+  int get bestReached => _bestReached;
 
   /// Effects from the latest session update.
   List<Effect> get lastEffects => _lastEffects;
@@ -82,13 +89,17 @@ class GameViewModel extends ViewModel implements ISessionListener {
   String get levelId => _levelId;
 
   /// Starts [gameId] at [levelId] (empty for endless games).
-  Future<bool> start(String gameId, String levelId) async =>
-      _open(await _startGame.execute(gameId, levelId, this));
+  Future<bool> start(String gameId, String levelId) async {
+    _bestReached = 0;
+    return _open(await _startGame.execute(gameId, levelId, this));
+  }
 
   /// Continues [gameId]: resumes its saved game or restarts its last level
   /// played; the game and level shown are the ones the use case started.
-  Future<bool> continueGame(String gameId) async =>
-      _open(await _continueGame.execute(gameId, this));
+  Future<bool> continueGame(String gameId) async {
+    _bestReached = 0;
+    return _open(await _continueGame.execute(gameId, this));
+  }
 
   /// Submits [intent] to the active session.
   Future<void> apply(PlayerIntent intent) async {
@@ -99,10 +110,9 @@ class GameViewModel extends ViewModel implements ISessionListener {
     final result = await _applyMove.execute(intent);
     if (result.isOver) {
       _lastResult = result;
+      _reached(result.stats);
       notifyListeners();
-      if (_sync != null) {
-        unawaited(_sync.execute());
-      }
+      _send();
     }
   }
 
@@ -117,6 +127,11 @@ class GameViewModel extends ViewModel implements ISessionListener {
   /// without modifying it (FR-42, FIT-8).
   bool canLiftPieceAt(List<int> cell) =>
       _view != null && _canApplyMove.execute(PlayerIntent.lift(cell));
+
+  /// Whether a swipe in [direction] would change the board of the active
+  /// session, without modifying it (FR-61, FR-70).
+  bool swipeMoves(int direction) =>
+      _view != null && _canApplyMove.execute(PlayerIntent.swipe(direction));
 
   /// Undoes the last move when supported and allowed.
   void undo() {
@@ -189,8 +204,21 @@ class GameViewModel extends ViewModel implements ISessionListener {
     }
     _gameId = result.gameId;
     _levelId = result.levelId;
+    _reached(result.newBest);
     _resetWith(result.view);
+    if (result.newBest.isNotEmpty) {
+      _send();
+    }
     return true;
+  }
+
+  void _reached(Map<String, int> stats) =>
+      _bestReached = math.max(_bestReached, stats['score'] ?? 0);
+
+  void _send() {
+    if (_sync != null) {
+      unawaited(_sync.execute());
+    }
   }
 
   void _resetWith(SessionView initial) {

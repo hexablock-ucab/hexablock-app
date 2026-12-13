@@ -69,6 +69,32 @@ void main() {
       expect(game.thenCapabilities.elapsedSeconds, 12);
     });
 
+    test('should_not_run_when_the_player_has_not_moved', () {
+      final game = GameEngineTestApi.newGame(timed: true);
+
+      game.whenClockAdvances(_seconds(10));
+
+      expect(game.thenCapabilities.isTimeRunning, isFalse);
+    });
+
+    test('should_run_when_the_player_makes_the_first_move', () {
+      final game = GameEngineTestApi.newGame(timed: true);
+
+      game.whenPlacing(0, 0);
+
+      expect(game.thenCapabilities.isTimeRunning, isTrue);
+    });
+
+    test('should_not_run_when_the_game_is_paused', () {
+      final game = GameEngineTestApi.newGame(timed: true).givenPlacedAt([
+        [0, 0],
+      ]).givenPaused();
+
+      game.whenClockAdvances(_seconds(1));
+
+      expect(game.thenCapabilities.isTimeRunning, isFalse);
+    });
+
     test('should_count_nothing_when_no_move_was_made', () {
       final game = GameEngineTestApi.newGame(timed: true)
           .givenClockAdvanced(_seconds(10))

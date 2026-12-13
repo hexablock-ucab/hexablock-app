@@ -16,6 +16,8 @@ gh run download <run-id> -n HexaBlock-unsigned-ipa
 
 The same is possible on the web: *Actions > iOS unsigned IPA > Run workflow*, then download the artifact of the run and unzip it. GitHub offers the *Run workflow* button only once the workflow file is on `main`.
 
+The workflow builds the app with the address of the deployed API, `https://hexablock-api-200z.onrender.com/api/v1` (`--dart-define=API_BASE_URL=…`), so the accounts, the synchronization and the rankings work on the phone. If the API moves, change the address in the workflow. The games do not need it.
+
 ## 2. Prepare the PC (once)
 
 1. Install iTunes and iCloud from **Apple's own installers**, not from the Microsoft Store. If the Store versions are installed, uninstall them first; Sideloadly cannot use them.

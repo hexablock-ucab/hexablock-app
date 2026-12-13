@@ -158,6 +158,31 @@ void main() {
       expect(game.thenLastEvents.single.cells, hasLength(13));
     });
 
+    test(
+      'should_say_it_cleared_two_lines_when_one_piece_completes_a_combo_of_two',
+      () {
+        final game = LinesTestApi.onBoard(
+          occupied: {
+            (1, -4): TileColor.cyan,
+            (2, -4): TileColor.cyan,
+            (3, -4): TileColor.cyan,
+            (4, -4): TileColor.cyan,
+            for (var r = -3; r <= 4; r++) (0, r): TileColor.yellow,
+          },
+          pieces: [
+            LinesMother.monomino(color: TileColor.red),
+            LinesMother.domino(),
+            LinesMother.bar3(),
+          ],
+        );
+
+        game.whenPlacing(0, 0, -4);
+
+        expect(game.thenLastEvents.single.kind, 'lines-cleared');
+        expect(game.thenLastEvents.single.amount, 2);
+      },
+    );
+
     test('should_clear_three_lines_when_piece_completes_all_axes', () {
       final game = LinesTestApi.onBoard(
         radius: 2,

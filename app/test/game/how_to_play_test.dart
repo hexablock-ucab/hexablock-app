@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hexablock_application/hexablock_application.dart';
 
 import '../support/app_test_api.dart';
 
@@ -36,10 +37,48 @@ void main() {
     await app.whenThePlayerStartsTheApp();
     await app.whenThePlayerOpensTheGame('hexa-lines');
 
-    await app.whenThePlayerOpensHowToPlay();
+    await app.whenThePlayerPausesAndOpensHowToPlay();
 
     app.thenHowToPlayIsShown(clock: false);
   });
+
+  testWidgets(
+    'should_name_the_pars_of_the_level_when_the_player_asks_how_to_play_fit',
+    (tester) async {
+      final app = await AppTestApi(tester)
+          .givenAFreshInstallation()
+          .givenTheLevelIsOpen('hexa-fit', 1);
+
+      await app.whenThePlayerPausesAndOpensHowToPlay();
+
+      app.thenHowToPlayReads(
+        Language.es,
+        headings: ['howToGoal', 'howToControls', 'howToStarsHeading'],
+        endKey: 'howToFitStarsOfLevel',
+        args: {'moves': 5, 'time': '0:30'},
+      );
+    },
+  );
+
+  testWidgets(
+    'should_read_in_english_when_the_player_picks_it_in_how_to_play',
+    (tester) async {
+      final app = await AppTestApi(tester)
+          .givenAFreshInstallation()
+          .givenTheGameIsOpen('hexa-merge');
+      await app.whenThePlayerPausesAndOpensHowToPlay();
+
+      await app.whenThePlayerReadsHowToPlayIn(Language.en);
+
+      app
+        ..thenHowToPlayReads(
+          Language.en,
+          headings: ['howToGoal', 'howToControls', 'howToEnd'],
+          endKey: 'howToMergeStep3',
+        )
+        ..thenNothingOverflows();
+    },
+  );
 
   testWidgets(
     'should_return_to_the_pause_menu_when_the_player_closes_how_to_play',
@@ -47,7 +86,7 @@ void main() {
       final app = AppTestApi(tester).givenAFreshInstallation();
       await app.whenThePlayerStartsTheApp();
       await app.whenThePlayerOpensTheGame('hexa-fit');
-      await app.whenThePlayerPicksTheLevel(1);
+      await app.whenThePlayerPlaysTheLevel(1);
       await app.whenThePlayerPausesAndOpensHowToPlay();
 
       await app.whenThePlayerClosesHowToPlay();
@@ -67,7 +106,7 @@ void main() {
       await app.whenThePlayerStartsTheApp();
       await app.whenThePlayerOpensTheGame('hexa-fit');
 
-      await app.whenThePlayerPicksTheLevel(1);
+      await app.whenThePlayerPlaysTheLevel(1);
 
       app.thenHowToPlayIsShown(clock: true);
     },
@@ -81,12 +120,11 @@ void main() {
           .givenAPlayerNewToTheGames();
       await app.whenThePlayerStartsTheApp();
       await app.whenThePlayerOpensTheGame('hexa-fit');
-      await app.whenThePlayerPicksTheLevel(1);
+      await app.whenThePlayerPlaysTheLevel(1);
       await app.whenThePlayerClosesHowToPlay();
       await app.whenThePlayerPausesAndQuits();
 
-      await app.whenThePlayerPicksTheLevel(1);
-      await app.whenThePlayerStartsANewGame();
+      await app.whenThePlayerPlaysTheLevel(1);
 
       app
         ..thenTheGameScreenIsShown()

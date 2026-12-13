@@ -50,10 +50,12 @@ class GameViewModelTestApi {
       _clock,
     );
     final sessions = SessionManager();
+    final results = BestResults(progress);
     final startGame = StartGameUseCase(
       registry,
       levels,
       progress,
+      results,
       savedGames,
       _clock,
       player,
@@ -61,21 +63,30 @@ class GameViewModelTestApi {
     );
     _game = GameViewModel(
       startGame,
-      ContinueGameUseCase(savedGames, levels, registry, sessions, startGame),
+      ContinueGameUseCase(
+        savedGames,
+        levels,
+        registry,
+        player,
+        sessions,
+        startGame,
+      ),
       RetryGameUseCase(sessions, startGame),
       PlayNextLevelUseCase(sessions, levels, startGame),
       LeaveGameUseCase(sessions, savedGames),
-      ApplyMoveUseCase(sessions, progress, savedGames, levels, player, _clock),
+      ApplyMoveUseCase(sessions, results, savedGames, levels, player, _clock),
       CanApplyMoveUseCase(sessions),
       UndoMoveUseCase(sessions),
       RedoMoveUseCase(sessions),
       PauseGameUseCase(sessions, savedGames),
       ResumeGameUseCase(sessions),
+      sync: _sync,
     );
   }
 
   final AppDatabase _database = AppDatabase(NativeDatabase.memory());
   final IClock _clock = _StillClock();
+  final _CountingSync _sync = _CountingSync();
   late final GameViewModel _game;
 
   /// Closes the database.
@@ -86,6 +97,21 @@ class GameViewModelTestApi {
     await _game.start(gameId, levelId);
     await _game.leave();
   }
+
+  /// The player played Hexa Merge until a tile moved, and left.
+  Future<void> givenAMergeGameLeftHalfway() async {
+    await _game.start('hexa-merge', '');
+    for (var way = 0; way < 6 && !_game.view!.canUndo; way++) {
+      await _game.apply(PlayerIntent.swipe(way));
+    }
+    await _game.leave();
+  }
+
+  /// The player starts a new game of [gameId].
+  Future<bool> whenThePlayerStarts(String gameId) => _game.start(gameId, '');
+
+  /// The progress was sent [times] times.
+  void thenTheProgressWasSent(int times) => expect(_sync.runs, times);
 
   /// The player continues [gameId] from the home screen.
   Future<bool> whenThePlayerContinues(String gameId) =>
@@ -137,8 +163,21 @@ class GameViewModelTestApi {
   bool whenCheckingPieceFitsAt(int slot, List<int> cell) =>
       _game.pieceFitsAt(slot, cell);
 
+  /// Queries whether a swipe in [direction] changes the board.
+  bool whenCheckingSwipeMoves(int direction) => _game.swipeMoves(direction);
+
   /// Queries whether a placed piece can be lifted from [cell].
   bool whenCheckingCanLiftAt(List<int> cell) => _game.canLiftPieceAt(cell);
+}
+
+class _CountingSync implements ISyncWithServerUseCase {
+  int runs = 0;
+
+  @override
+  Future<SyncStatus> execute({bool includeAllGames = false}) async {
+    runs++;
+    return SyncStatus.synced;
+  }
 }
 
 class _StillClock implements IClock {

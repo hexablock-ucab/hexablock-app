@@ -7,6 +7,7 @@ import '../../core/engine/game_rules.dart';
 import '../../core/progress/scoring_policy.dart';
 import '../../core/rules/line_clear_rule.dart';
 import 'lines_events.dart';
+import 'lines_piece.dart';
 import 'lines_state.dart';
 
 /// The generic engine bound to Hexa Lines (C-19, C-19a, C-11a).
@@ -18,15 +19,19 @@ typedef HexaLinesEngine = GameEngine<TileColor, LinesMove, LinesState>;
 /// Orchestrates the game cycle; [LinesState] and [LineClearRule] hold the
 /// domain rules.
 class HexaLinesRules implements IGameRules<TileColor, LinesMove, LinesState> {
-  /// Creates the rules with [scoring] and [clearRule].
+  /// Creates the rules with [scoring], [clearRule] and the [catalog] the
+  /// trays are drawn from (LINES-6).
   HexaLinesRules(
     IScoringPolicy<LinesState> scoring,
     LineClearRule<TileColor> clearRule,
+    List<LinesPiece> catalog,
   ) : _scoring = scoring,
-      _clearRule = clearRule;
+      _clearRule = clearRule,
+      _catalog = List.unmodifiable(catalog);
 
   final IScoringPolicy<LinesState> _scoring;
   final LineClearRule<TileColor> _clearRule;
+  final List<LinesPiece> _catalog;
 
   @override
   Board<TileColor> boardOf(LinesState state) => state.board;
@@ -47,7 +52,7 @@ class HexaLinesRules implements IGameRules<TileColor, LinesMove, LinesState> {
     final afterClear = state.withLinesCleared(cleared.lines, cleared.cleared);
     final scored = afterClear.withPointsAdded(_scoring.pointsFor(afterClear));
     return (
-      state: scored.withTrayRefilled(),
+      state: scored.withTrayRefilled(_catalog),
       events: cleared.lines.isEmpty ? const [] : [LinesCleared(cleared.lines)],
     );
   }

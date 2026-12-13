@@ -21,6 +21,23 @@ void main() {
   );
 
   test(
+    'should_send_the_progress_when_a_new_game_discards_the_saved_one',
+    () async {
+      await api.givenAMergeGameLeftHalfway();
+
+      await api.whenThePlayerStarts('hexa-merge');
+
+      api.thenTheProgressWasSent(1);
+    },
+  );
+
+  test('should_send_nothing_when_a_new_game_replaces_none', () async {
+    await api.whenThePlayerStarts('hexa-merge');
+
+    api.thenTheProgressWasSent(0);
+  });
+
+  test(
     'should_play_the_continued_game_when_another_game_was_played_last',
     () async {
       await api.givenPlayedAndLeft('hexa-fit', levelId: 'hexa-fit-001');
@@ -65,6 +82,14 @@ void main() {
       expect(fits, isTrue);
     },
   );
+
+  test('should_answer_whether_a_swipe_moves_when_merge_is_playing', () async {
+    await api.givenStarted('hexa-merge');
+
+    final moves = [for (var i = 0; i < 6; i++) api.whenCheckingSwipeMoves(i)];
+
+    expect(moves, contains(true));
+  });
 
   test(
     'should_answer_whether_a_placed_piece_can_be_lifted_when_fit_is_playing',
