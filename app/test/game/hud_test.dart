@@ -191,11 +191,30 @@ void main() {
   );
 
   testWidgets(
+    'should_show_the_score_of_the_last_game_as_the_best_when_the_player_restarts',
+    (tester) async {
+      final app = AppTestApi(tester).givenAFreshInstallation();
+      await app.givenTheGameIsOpen('hexa-lines');
+      await app.whenThePlayerPicksTrayPiece(0);
+      await app.whenThePlayerTapsTheMiddleOfTheBoard();
+      final score = app.scoreOfTheGame;
+
+      await app.whenThePlayerPausesAndRestarts();
+
+      app
+        ..thenTheStatShows('hudScore', '0')
+        ..thenTheStatShows('hudBest', score);
+    },
+  );
+
+  testWidgets(
     'should_return_home_without_asking_and_keep_the_game_when_the_player_taps_back_to_home',
     (tester) async {
       final app = AppTestApi(tester).givenAPhoneOf(360, 640);
       await app.givenTheAppIsOpen();
       await app.whenThePlayerPlaysTheFirstLevelOf('hexa-lines');
+      await app.whenThePlayerPicksTrayPiece(0);
+      await app.whenThePlayerTapsTheMiddleOfTheBoard();
 
       await app.whenThePlayerTapsBackToHome();
 

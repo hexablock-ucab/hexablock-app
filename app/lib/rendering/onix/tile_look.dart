@@ -52,6 +52,15 @@ abstract interface class ITileLook {
     bool symbols = false,
   });
 
+  /// Draws what [cell] holds as it looks in a lost game, in graphite (spec
+  /// §7.6), on a cell of [radius] centred on [centre].
+  void paintSpentCell(
+    Canvas canvas,
+    Offset centre,
+    double radius,
+    CellView cell,
+  );
+
   /// The centre of the tile at [level] (0 is the bottom) of the stack on the
   /// cell centred on [centre]; [centre] itself for a look without stacks.
   Offset tileCentre(Offset centre, double radius, int level);
@@ -64,6 +73,7 @@ abstract interface class ITileLook {
   /// [labelScale] (spec §7.5).
   void paintLooseTile(
     Canvas canvas,
+    TileSpriteCache sprites,
     Offset at,
     double radius,
     String fill,
@@ -122,12 +132,7 @@ class StackTileLook implements ITileLook {
     final painter = SortTilePainter(radius * tileScale);
     final rt = painter.radius;
     final t = painter.depth;
-    final tileBox = Rect.fromLTWH(
-      -rt - 3,
-      -rt * squash - 3,
-      2 * rt + 6,
-      2 * rt * squash + t + 7,
-    );
+    final tileBox = _tileBox(painter);
     sprites.draw(
       canvas,
       'sort-shadow:${rt.toStringAsFixed(2)}',
@@ -141,12 +146,13 @@ class StackTileLook implements ITileLook {
       (c) => painter.paintShadow(c, Offset.zero),
     );
     final fills = cell.fills;
+    final size = rt.toStringAsFixed(2);
     for (var i = 0; i < fills.length; i++) {
       final top = i == fills.length - 1;
       final color = palette[fills[i]] ?? const Color(0xFF888888);
       sprites.draw(
         canvas,
-        'sort-${top ? 'top' : 'side'}:${color.toARGB32()}:${rt.toStringAsFixed(2)}',
+        top ? _topKey(color, size) : 'sort-side:${color.toARGB32()}:$size',
         tileBox,
         painter.tileCentre(centre, i),
         (c) => painter.paintTile(c, Offset.zero, color, face: top),
@@ -176,6 +182,36 @@ class StackTileLook implements ITileLook {
     }
   }
 
+  /// The room a tile of [painter] takes around its centre.
+  Rect _tileBox(SortTilePainter painter) => Rect.fromLTWH(
+    -painter.radius - 3,
+    -painter.radius * squash - 3,
+    2 * painter.radius + 6,
+    2 * painter.radius * squash + painter.depth + 7,
+  );
+
+  // The same image for the tile on top of a stack and for one in motion.
+  static String _topKey(Color color, String size) =>
+      'sort-top:${color.toARGB32()}:$size';
+
+  @override
+  void paintSpentCell(
+    Canvas canvas,
+    Offset centre,
+    double radius,
+    CellView cell,
+  ) {
+    final painter = SortTilePainter(radius * tileScale);
+    for (var i = 0; i < cell.fills.length; i++) {
+      painter.paintTile(
+        canvas,
+        painter.tileCentre(centre, i),
+        OnixColors.spentFace,
+        face: i == cell.fills.length - 1,
+      );
+    }
+  }
+
   @override
   Offset tileCentre(Offset centre, double radius, int level) =>
       SortTilePainter(radius * tileScale).tileCentre(centre, level);
@@ -183,6 +219,7 @@ class StackTileLook implements ITileLook {
   @override
   void paintLooseTile(
     Canvas canvas,
+    TileSpriteCache sprites,
     Offset at,
     double radius,
     String fill,
@@ -217,21 +254,24 @@ class StackTileLook implements ITileLook {
       ..scale(flip < .1 ? .1 : flip, 1)
       ..rotate(-angle)
       ..scale(scale, scale);
-    final layer = opacity < 1;
-    if (layer) {
-      canvas.saveLayer(null, Paint()..color = Color.fromRGBO(0, 0, 0, opacity));
+    final box = _tileBox(painter);
+    final size = painter.radius.toStringAsFixed(2);
+    void draw(Color tone, double share) => sprites.draw(
+      canvas,
+      _topKey(tone, size),
+      box,
+      Offset.zero,
+      (c) => painter.paintTile(c, Offset.zero, tone),
+      opacity: share,
+    );
+    // Two images whose mix is the tile lit by [light] and faded to
+    // [opacity], without a layer: the lit one covers its share of the other.
+    final over = light.clamp(0.0, 1.0) * opacity;
+    if (over < 1) {
+      draw(color, (opacity - over) / (1 - over));
     }
-    painter.paintTile(canvas, Offset.zero, color);
-    if (light > 0) {
-      canvas.saveLayer(
-        null,
-        Paint()..color = Color.fromRGBO(0, 0, 0, light.clamp(0, 1)),
-      );
-      painter.paintTile(canvas, Offset.zero, lit);
-      canvas.restore();
-    }
-    if (layer) {
-      canvas.restore();
+    if (over > 0) {
+      draw(lit, over);
     }
     canvas.restore();
   }
@@ -332,11 +372,29 @@ class NumberTileLook implements ITileLook {
   }
 
   @override
+  void paintSpentCell(
+    Canvas canvas,
+    Offset centre,
+    double radius,
+    CellView cell,
+  ) {
+    final value = int.tryParse(cell.label);
+    if (value != null && value >= 2) {
+      MergeTilePainter(
+        radius,
+        _colors,
+        squash: squash,
+      ).paintSpent(canvas, centre, value);
+    }
+  }
+
+  @override
   Offset tileCentre(Offset centre, double radius, int level) => centre;
 
   @override
   void paintLooseTile(
     Canvas canvas,
+    TileSpriteCache sprites,
     Offset at,
     double radius,
     String fill,
@@ -463,11 +521,27 @@ class OutlineTileLook implements ITileLook {
   }
 
   @override
+  void paintSpentCell(
+    Canvas canvas,
+    Offset centre,
+    double radius,
+    CellView cell,
+  ) {
+    if (cell.fills.isNotEmpty) {
+      LineTilePainter(
+        radius * tileScale,
+        squash: squash,
+      ).paint(canvas, centre, OnixColors.spentFace);
+    }
+  }
+
+  @override
   Offset tileCentre(Offset centre, double radius, int level) => centre;
 
   @override
   void paintLooseTile(
     Canvas canvas,
+    TileSpriteCache sprites,
     Offset at,
     double radius,
     String fill,
@@ -486,34 +560,33 @@ class OutlineTileLook implements ITileLook {
     if (scale <= 0 || opacity <= 0) {
       return;
     }
-    final painter = LineTilePainter(radius * tileScale, squash: squash);
-    final symbol = _symbolOf(fill, symbols);
-    final color = palette[fill] ?? const Color(0xFF888888);
-    canvas
-      ..save()
-      ..translate(at.dx, at.dy)
-      ..scale(scale, scale);
-    final layer = opacity < 1;
-    if (layer) {
-      canvas.saveLayer(null, Paint()..color = Color.fromRGBO(0, 0, 0, opacity));
-    }
-    painter.paint(canvas, Offset.zero, color, symbol: symbol);
+    _tile(
+      canvas,
+      sprites,
+      at,
+      radius,
+      fill,
+      palette,
+      symbols,
+      scale: scale,
+      opacity: opacity,
+    );
     if (light > 0) {
       // The flash of a clearing line or a completed figure: the same tile
       // added on top at [light] (the prototype's `lighter` composite).
-      canvas.saveLayer(
-        null,
-        Paint()
-          ..blendMode = BlendMode.plus
-          ..color = Color.fromRGBO(0, 0, 0, light.clamp(0, 1)),
+      _tile(
+        canvas,
+        sprites,
+        at,
+        radius,
+        fill,
+        palette,
+        symbols,
+        scale: scale,
+        opacity: light.clamp(0, 1) * opacity,
+        blend: BlendMode.plus,
       );
-      painter.paint(canvas, Offset.zero, color, symbol: symbol);
-      canvas.restore();
     }
-    if (layer) {
-      canvas.restore();
-    }
-    canvas.restore();
   }
 
   @override
@@ -537,8 +610,11 @@ class OutlineTileLook implements ITileLook {
     double radius,
     String key,
     Map<String, Color> palette,
-    bool symbols,
-  ) {
+    bool symbols, {
+    double scale = 1,
+    double opacity = 1,
+    BlendMode blend = BlendMode.srcOver,
+  }) {
     final rt = radius * tileScale;
     final color = palette[key] ?? const Color(0xFF888888);
     final painter = LineTilePainter(rt, squash: squash);
@@ -554,6 +630,9 @@ class OutlineTileLook implements ITileLook {
       ),
       centre,
       (c) => painter.paint(c, Offset.zero, color, symbol: symbol),
+      scale: scale,
+      opacity: opacity,
+      blend: blend,
     );
   }
 }

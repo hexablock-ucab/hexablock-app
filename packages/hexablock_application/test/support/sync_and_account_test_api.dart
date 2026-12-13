@@ -263,8 +263,12 @@ class SyncTestApi {
       registry,
       player,
       connectivity,
+      listener,
     );
   }
+
+  /// Counts the syncs that ended.
+  final CountingSyncListener listener = CountingSyncListener();
 
   /// Controllable clock.
   final FakeClock clock = FakeClock(DateTime.utc(2026, 12, 8, 12));
@@ -309,4 +313,13 @@ class SyncTestApi {
       clock.now.add(const Duration(days: 7)),
     ),
   );
+}
+
+/// Counts how often it is told that a sync ended.
+class CountingSyncListener implements ISyncListener {
+  /// The syncs that ended.
+  int ended = 0;
+
+  @override
+  void onSyncEnded() => ended++;
 }

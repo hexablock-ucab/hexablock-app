@@ -229,6 +229,77 @@ class HexBoardRenderer implements IBoardRenderer {
   }
 
   @override
+  void paintSpentCell(Canvas canvas, CellView cell, double amount) {
+    if (amount <= 0 || (cell.fills.isEmpty && cell.label.isEmpty)) {
+      return;
+    }
+    _faded(
+      canvas,
+      amount,
+      () => _look.paintSpentCell(
+        canvas,
+        centreOf(cell.position),
+        _cellSize,
+        cell,
+      ),
+    );
+  }
+
+  @override
+  void paintSpentPiece(
+    Canvas canvas,
+    PieceView piece,
+    Offset at,
+    double amount,
+  ) {
+    if (amount <= 0 || piece.cells.isEmpty) {
+      return;
+    }
+    final middle = _middleOf(piece);
+    _faded(canvas, amount, () {
+      for (final cell in piece.cells) {
+        final centre = at + (centreOf(cell) - _origin) - middle;
+        _look.paintSpentCell(
+          canvas,
+          centre,
+          _cellSize,
+          CellView(const [0, 0], piece.fills, '', const []),
+        );
+      }
+    });
+  }
+
+  static void _faded(Canvas canvas, double amount, VoidCallback paint) {
+    if (amount >= 1) {
+      paint();
+      return;
+    }
+    canvas.saveLayer(null, Paint()..color = Color.fromRGBO(0, 0, 0, amount));
+    paint();
+    canvas.restore();
+  }
+
+  @override
+  Path plateOutline(BoardView board) {
+    var path = Path();
+    for (final cell in board.cells) {
+      path = Path.combine(
+        PathOperation.union,
+        path,
+        HexGeometry.polygon(
+          HexGeometry.shape(
+            centreOf(cell.position),
+            _cellSize * 1.07,
+            _squash,
+            _cellSize * .14,
+          ),
+        ),
+      );
+    }
+    return path;
+  }
+
+  @override
   void paintPiece(
     Canvas canvas,
     PieceView piece,
@@ -429,6 +500,7 @@ class HexBoardRenderer implements IBoardRenderer {
     bool symbols = false,
   }) => _look.paintLooseTile(
     canvas,
+    _sprites,
     at,
     _cellSize,
     fill,

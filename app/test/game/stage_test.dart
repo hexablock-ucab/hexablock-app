@@ -16,7 +16,7 @@ void main() {
     final app = AppTestApi(tester).givenAFreshInstallation();
     await app.whenThePlayerStartsTheApp();
     await app.whenThePlayerOpensTheGame('hexa-sort');
-    await app.whenThePlayerPicksTheLevel(1);
+    await app.whenThePlayerPlaysTheLevel(1);
     final slots = app.whereTheTraySlotsAre();
 
     await app.whenThePlayerDragsTrayPieceToCell(0, const [0, 0]);
@@ -24,6 +24,19 @@ void main() {
     app
       ..thenTrayPieceIsGone(0)
       ..thenTheTraySlotsAre(slots);
+  });
+
+  testWidgets('should_draw_only_the_moving_layer_when_tiles_fly', (
+    tester,
+  ) async {
+    final app = await AppTestApi(tester)
+        .givenAFreshInstallation()
+        .givenASortLevelOfTwoStacks()
+        .givenTheLevelIsOpen('hexa-sort', 1);
+
+    await app.whenTwoStacksMeet();
+
+    app.thenOnlyTheTilesWereDrawnInFlight();
   });
 
   testWidgets('should_lift_the_piece_when_the_finger_lands_on_it', (
@@ -62,7 +75,7 @@ void main() {
     final app = AppTestApi(tester).givenAFreshInstallation();
     await app.whenThePlayerStartsTheApp();
     await app.whenThePlayerOpensTheGame('hexa-fit');
-    await app.whenThePlayerPicksTheLevel(1);
+    await app.whenThePlayerPlaysTheLevel(1);
     await app.whenThePlayerDragsTrayPieceToCell(0, const [
       0,
       -1,

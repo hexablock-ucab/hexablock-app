@@ -2,6 +2,7 @@ import 'package:hexablock_application/hexablock_application.dart';
 import 'package:hexablock_engine/hexablock_engine.dart';
 
 import '../hud_figure.dart';
+import '../level_presenter.dart';
 
 /// Hexa Sort for the game screen (C-20, FR-51, FR-54).
 ///
@@ -12,7 +13,7 @@ import '../hud_figure.dart';
 /// the blocks removed, the score and the moves are the figures of the HUD.
 /// With its level ([forLevel]) the blocks read against the goal, the moves
 /// tell the next star limit and the stars still in play are shown (spec §6.3).
-class SortPresenter implements IVariantPresenter<SortMove, SortState> {
+class SortPresenter implements ILevelPresenter<SortLevel, SortMove, SortState> {
   /// The presenter without a level; it holds no state.
   const SortPresenter() : _level = null;
 
@@ -20,8 +21,9 @@ class SortPresenter implements IVariantPresenter<SortMove, SortState> {
 
   final SortLevel? _level;
 
-  /// The presenter of a game of [level].
-  SortPresenter forLevel(SortLevel level) => SortPresenter._(level);
+  @override
+  IVariantPresenter<SortMove, SortState> forLevel(SortLevel level) =>
+      SortPresenter._(level);
 
   @override
   bool understands(PlayerIntent intent) => intent.gesture == Gesture.drop;

@@ -170,6 +170,10 @@ abstract final class OnixMotion {
   /// Stage shake duration on combos (140 ms).
   static const Duration shake = Duration(milliseconds: 140);
 
+  /// How late a sound may start (300 ms): later it would not go with what
+  /// the player sees.
+  static const Duration soundDelay = Duration(milliseconds: 300);
+
   /// Stage shake amplitude in px.
   static const double shakeAmp = 3;
 
@@ -270,8 +274,86 @@ abstract final class OnixMotion {
   /// prototype's `260·t²`.
   static const double gravity = 260;
 
-  /// Defeat dim veil fade-in over stage (500 ms).
-  static const Duration loseDim = Duration(milliseconds: 500);
+  /// Loading: the left column comes in (120 ms).
+  static const Duration splashLeft = Duration(milliseconds: 120);
+
+  /// Loading: the right column comes in (210 ms).
+  static const Duration splashRight = Duration(milliseconds: 210);
+
+  /// Loading: each column moving (220 ms).
+  static const Duration splashPiece = Duration(milliseconds: 220);
+
+  /// Loading: the bar falls (360 ms).
+  static const Duration splashBar = Duration(milliseconds: 360);
+
+  /// Loading: the bar falling (200 ms).
+  static const Duration splashBarIn = Duration(milliseconds: 200);
+
+  /// Loading: the name appears (420 ms).
+  static const Duration splashName = Duration(milliseconds: 420);
+
+  /// Loading: the name fading in (200 ms).
+  static const Duration splashNameIn = Duration(milliseconds: 200);
+
+  /// Loading: the sheen starts (580 ms).
+  static const Duration splashSheen = Duration(milliseconds: 580);
+
+  /// Loading: the sheen crossing (280 ms).
+  static const Duration splashSheenIn = Duration(milliseconds: 280);
+
+  /// Loading: the snap of the bar landing (440 ms).
+  static const Duration splashSnap = Duration(milliseconds: 440);
+
+  /// Loading: the segments show (1000 ms).
+  static const Duration splashSlow = Duration(milliseconds: 1000);
+
+  /// Loading: one round of the segments (1200 ms).
+  static const Duration splashSegments = Duration(milliseconds: 1200);
+
+  /// Loading: delay between segments (200 ms).
+  static const Duration splashSegmentStep = Duration(milliseconds: 200);
+
+  /// Loading: the home screen takes over (1300 ms).
+  static const Duration splashEnd = Duration(milliseconds: 1300);
+
+  /// Defeat: the tiles start to go dark (150 ms).
+  static const Duration loseOff = Duration(milliseconds: 150);
+
+  /// Defeat: each tile going dark (520 ms).
+  static const Duration loseCell = Duration(milliseconds: 520);
+
+  /// Defeat: delay per step from the centre (35 ms).
+  static const Duration loseStep = Duration(milliseconds: 35);
+
+  /// Defeat: the message appears (520 ms).
+  static const Duration loseMessage = Duration(milliseconds: 520);
+
+  /// Defeat: the message coming in (280 ms).
+  static const Duration loseMessageIn = Duration(milliseconds: 280);
+
+  /// Defeat: the tray goes dark (570 ms).
+  static const Duration loseTray = Duration(milliseconds: 570);
+
+  /// Defeat: the sheet rises (1700 ms).
+  static const Duration loseSheet = Duration(milliseconds: 1700);
+
+  /// Defeat with reduced motion: the sheet rises (1400 ms).
+  static const Duration loseSheetReduced = Duration(milliseconds: 1400);
+
+  /// Defeat with reduced motion: all go dark (120 ms).
+  static const Duration loseOffReduced = Duration(milliseconds: 120);
+
+  /// Defeat with reduced motion: the darkening (200 ms).
+  static const Duration loseCellReduced = Duration(milliseconds: 200);
+
+  /// Defeat with reduced motion: the message (200 ms).
+  static const Duration loseMessageReduced = Duration(milliseconds: 200);
+
+  /// Defeat with reduced motion: its fade (120 ms).
+  static const Duration loseMessageInReduced = Duration(milliseconds: 120);
+
+  /// Defeat: time in which a tap is ignored (250 ms).
+  static const Duration loseTapGuard = Duration(milliseconds: 250);
 
   /// HUD star loss pulse duration (240 ms).
   static const Duration hudStar = Duration(milliseconds: 240);
@@ -307,6 +389,38 @@ abstract final class OnixMotion {
 
   /// Re-arm delay after cancelled or completed hint cycles (20000 ms).
   static const Duration hintRearm = Duration(milliseconds: 20000);
+
+  // ── Secondary screens (§6.7) ───────────────────────────────────────────────
+
+  /// Stagger between levels as the board comes in (30 ms).
+  static const Duration levelStagger = Duration(milliseconds: 30);
+
+  /// A tile of a secondary screen comes in, easeOutBack (220 ms).
+  static const Duration tileIn = Duration(milliseconds: 220);
+
+  /// Stagger per step from the middle as an entry board comes in (60 ms).
+  static const Duration entryStep = Duration(milliseconds: 60);
+
+  /// One turn of the light around the account rosette (1.2 s).
+  static const Duration rosetteChase = Duration(milliseconds: 1200);
+
+  /// Between the places of the podium as they appear (90 ms).
+  static const Duration podiumStagger = Duration(milliseconds: 90);
+
+  /// The thumb of a segmented selector slides (200 ms).
+  static const Duration segment = Duration(milliseconds: 200);
+
+  /// The selected level rises (150 ms).
+  static const Duration levelLift = Duration(milliseconds: 150);
+
+  /// The selected level rises this far, in px.
+  static const double levelLiftY = 6;
+
+  /// The content of an anchored sheet changes (180 ms).
+  static const Duration dockSwap = Duration(milliseconds: 180);
+
+  /// The new content of an anchored sheet rises this far, in px.
+  static const double dockRise = 6;
 
   /// Minimum swipe distance in px (Hexa Merge).
   static const double swipeMin = 24;

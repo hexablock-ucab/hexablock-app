@@ -2,6 +2,7 @@
 /// view models (layer 3, ADR-0003).
 library;
 
+export 'src/controllers/sync_announcer.dart';
 export 'src/controllers/sync_controller.dart';
 export 'src/levels/asset_reader.dart';
 export 'src/levels/drift_level_repository.dart';
@@ -47,3 +48,4 @@ export 'src/variants/hexa_sort/hexa_sort_module.dart';
 export 'src/variants/hexa_sort/sort_level_mapper.dart';
 export 'src/variants/hexa_sort/sort_presenter.dart';
 export 'src/variants/hexa_sort/sort_state_mapper.dart';
+export 'src/variants/level_presenter.dart';

@@ -31,7 +31,25 @@ void main() {
     expect(game.thenBoard, {(0, 0): 'y', (1, 0): 'gg'});
   });
 
-  test('should_run_first_the_pair_whose_other_cell_is_lowest_when_several_pairs_touch_the_changed_stack', () {
+  test('should_take_the_smallest_neighbor_first_when_several_pairs_touch_the_changed_stack', () {
+    final game = SortTestApi.onBoard({
+      (0, -1): 'rrrrr',
+      (1, 0): 'r',
+      (0, 1): 'rr',
+    }, offered: 'rrr');
+
+    game.whenPlacing(0, 0);
+
+    expect(game.thenLastEventCells, [
+      [(1, 0), (0, 0)],
+      [(0, 1), (0, 0)],
+      [(0, -1), (0, 0)],
+      [(0, 0)],
+    ]);
+    expect(game.thenLastEventAmounts, [1, 2, 5, 11]);
+  });
+
+  test('should_take_the_lowest_cell_first_when_the_smallest_neighbors_tie', () {
     final game = SortTestApi.onBoard({
       (1, 0): 'rr',
       (-1, 0): 'rr',

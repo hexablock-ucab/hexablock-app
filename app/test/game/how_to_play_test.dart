@@ -86,7 +86,7 @@ void main() {
       final app = AppTestApi(tester).givenAFreshInstallation();
       await app.whenThePlayerStartsTheApp();
       await app.whenThePlayerOpensTheGame('hexa-fit');
-      await app.whenThePlayerPicksTheLevel(1);
+      await app.whenThePlayerPlaysTheLevel(1);
       await app.whenThePlayerPausesAndOpensHowToPlay();
 
       await app.whenThePlayerClosesHowToPlay();
@@ -106,7 +106,7 @@ void main() {
       await app.whenThePlayerStartsTheApp();
       await app.whenThePlayerOpensTheGame('hexa-fit');
 
-      await app.whenThePlayerPicksTheLevel(1);
+      await app.whenThePlayerPlaysTheLevel(1);
 
       app.thenHowToPlayIsShown(clock: true);
     },
@@ -120,12 +120,11 @@ void main() {
           .givenAPlayerNewToTheGames();
       await app.whenThePlayerStartsTheApp();
       await app.whenThePlayerOpensTheGame('hexa-fit');
-      await app.whenThePlayerPicksTheLevel(1);
+      await app.whenThePlayerPlaysTheLevel(1);
       await app.whenThePlayerClosesHowToPlay();
       await app.whenThePlayerPausesAndQuits();
 
-      await app.whenThePlayerPicksTheLevel(1);
-      await app.whenThePlayerStartsANewGame();
+      await app.whenThePlayerPlaysTheLevel(1);
 
       app
         ..thenTheGameScreenIsShown()

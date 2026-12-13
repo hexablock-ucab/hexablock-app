@@ -78,7 +78,7 @@ class ContinueGameUseCase implements IContinueGameUseCase {
           output,
         );
       }
-      final view = _sessions.activate(session, owner, output);
+      final view = _sessions.activate(session, owner, output, isResumed: true);
       await _savedGames.rememberLastPlayed(owner, (
         gameId: session.gameId,
         levelId: session.levelId,

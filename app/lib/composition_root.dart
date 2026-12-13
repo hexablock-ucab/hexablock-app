@@ -8,7 +8,9 @@ import 'package:hexablock_engine/hexablock_engine.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'common/how_to_play.dart';
+import 'game/level_tile_look.dart';
 import 'hexablock_app.dart';
+import 'leaderboard/game_miniature.dart';
 import 'platform/audio_manager.dart';
 import 'platform/connectivity_plus_monitor.dart';
 import 'platform/flutter_asset_reader.dart';
@@ -76,6 +78,7 @@ class CompositionRoot {
     IConnectivity? connectivity,
     Uri? apiBaseUrl,
     this.deviceLanguage,
+    this.showsSplash = false,
   }) : _assets = assets ?? const FlutterAssetReader(),
        _audio = audio ?? const SilentAudioOutput(),
        _clock = clock ?? const SystemClock(),
@@ -99,6 +102,9 @@ class CompositionRoot {
 
   /// Local SQLite database.
   final AppDatabase database;
+
+  /// Whether the app opens on its loading screen; a device does.
+  final bool showsSplash;
 
   /// The phone's language code; null means the device's.
   final String? deviceLanguage;
@@ -188,6 +194,48 @@ class CompositionRoot {
       (1, 0): ['merge-16'],
       (-1, 1): ['merge-8'],
       (0, 1): ['merge-2048'],
+    }, label: (tiles) => tiles.single.substring('merge-'.length)),
+  };
+
+  /// The sample board of the entry of each game without levels (§6.7).
+  static final Map<String, BoardView> _entryBoards = {
+    'hexa-lines': _preview(3, {
+      (-1, -2): ['red'],
+      (0, -2): ['red'],
+      (1, -3): ['cyan'],
+      (2, -3): ['cyan'],
+      (2, -2): ['cyan'],
+      (-3, 1): ['violet'],
+      (-2, 1): ['violet'],
+      (-1, 1): ['orange'],
+      (0, 0): ['yellow'],
+      (1, 0): ['yellow'],
+      (0, 1): ['yellow'],
+      (3, -2): ['orange'],
+      (2, 0): ['green'],
+      (1, 1): ['green'],
+      (-3, 3): ['cyan'],
+      (-2, 3): ['cyan'],
+      (-1, 2): ['violet'],
+      (0, 3): ['red'],
+      (-3, 0): ['orange'],
+      (3, 0): ['green'],
+    }),
+    'hexa-merge': _preview(2, {
+      (0, -2): ['merge-2'],
+      (1, -2): ['merge-16'],
+      (2, -2): ['merge-64'],
+      (-1, -1): ['merge-8'],
+      (0, -1): ['merge-32'],
+      (1, -1): ['merge-128'],
+      (-2, 0): ['merge-4'],
+      (-1, 0): ['merge-256'],
+      (0, 0): ['merge-2048'],
+      (1, 0): ['merge-512'],
+      (-2, 1): ['merge-2'],
+      (-1, 1): ['merge-1024'],
+      (0, 1): ['merge-8'],
+      (-1, 2): ['merge-4'],
     }, label: (tiles) => tiles.single.substring('merge-'.length)),
   };
 
@@ -313,6 +361,9 @@ class CompositionRoot {
   // The cell shape of every board: the rules and the screen share it (C-31).
   final ITopology _topology = HexTopology();
 
+  // Told when a sync ends; the screens subscribe to it.
+  final SyncAnnouncer _syncs = SyncAnnouncer();
+
   /// Assembles Layer 3 repositories, all four variant modules and Layer 2
   /// gameplay use cases (ADR-0012); it reads the Lines catalog asset first
   /// (LINES-5).
@@ -368,10 +419,12 @@ class CompositionRoot {
     final player = CurrentPlayer(sessions, _clock);
     final sessionManager = SessionManager(const []);
 
+    final results = BestResults(progress);
     final startGame = StartGameUseCase(
       registry,
       levels,
       progress,
+      results,
       savedGames,
       _clock,
       player,
@@ -395,6 +448,7 @@ class CompositionRoot {
       registry,
       player,
       _connectivity,
+      _syncs,
     );
 
     return (
@@ -432,7 +486,7 @@ class CompositionRoot {
       leaveGame: LeaveGameUseCase(sessionManager, savedGames),
       applyMove: ApplyMoveUseCase(
         sessionManager,
-        progress,
+        results,
         savedGames,
         levels,
         player,
@@ -465,6 +519,12 @@ class CompositionRoot {
       sync: graph.syncWithServer,
       getAccount: graph.getAccount,
     );
+    final levelSelect = LevelSelectViewModel(graph.listLevels);
+    // Whatever synced, the screens that show progress read it again (FR-12).
+    _syncs.addListener(() {
+      unawaited(home.load(triggerSync: false));
+      unawaited(levelSelect.refresh());
+    });
     SyncController(
       graph.connectivity,
       graph.syncWithServer,
@@ -481,7 +541,7 @@ class CompositionRoot {
         ChangePreferencesUseCase(preferences, _audio),
       ),
       home: home,
-      levelSelect: LevelSelectViewModel(graph.listLevels),
+      levelSelect: levelSelect,
       game: GameViewModel(
         graph.startGame,
         graph.continueGame,
@@ -507,12 +567,33 @@ class CompositionRoot {
         graph.getLeaderboard,
         listLevels: graph.listLevels,
       ),
-      levelSelectHints: const {
-        'hexa-fit': 'levelSelectFitHint',
-        'hexa-sort': 'levelSelectSortHint',
+      levelSelects: const {
+        'hexa-fit': (
+          hintKey: 'levelSelectFitHint',
+          bestKey: 'levelBestFit',
+          tile: FlatLevelTileLook(),
+        ),
+        'hexa-sort': (
+          hintKey: 'levelSelectSortHint',
+          bestKey: 'levelBestSort',
+          tile: StackLevelTileLook(),
+        ),
       },
       howTo: _howTo,
       previews: _previews,
+      entryBoards: _entryBoards,
+      showsSplash: showsSplash,
+      defeats: const {
+        'hexa-lines': (titleKey: 'noMoves', reasonKey: 'linesOverLead'),
+        'hexa-sort': (titleKey: 'defeatBoardFull', reasonKey: 'sortReason'),
+        'hexa-merge': (titleKey: 'noMoves', reasonKey: 'mergeOverLead'),
+      },
+      miniatures: const {
+        'hexa-lines': RowMiniature(),
+        'hexa-fit': PieceMiniature(),
+        'hexa-sort': PileMiniature(),
+        'hexa-merge': GoalMiniature(),
+      },
       sounds: GameSounds(_audio, runs: soundRuns),
       timedGameIds: const {'hexa-fit'},
       rowGameIds: const {'hexa-lines'},

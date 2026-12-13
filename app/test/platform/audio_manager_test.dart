@@ -65,6 +65,22 @@ void main() {
     },
   );
 
+  test('should_silence_the_effects_when_the_app_hides', () {
+    final effects = _RecordingEffectsPlayer();
+    final audio = AudioManager(effects, _RecordingMusicPlayer(), '')
+      ..applyPreferences(Preferences.firstLaunch('es'))
+      ..play('audio/drop.wav');
+
+    audio
+      ..appHidden()
+      ..play('audio/orb.wav')
+      ..appShown()
+      ..play('audio/lift.wav');
+
+    expect(effects.played, ['audio/drop.wav', 'audio/lift.wav']);
+    expect(effects.silences, 1);
+  });
+
   test('should_play_no_music_when_the_app_has_no_music_asset', () {
     final music = _RecordingMusicPlayer();
     final audio = AudioManager(_RecordingEffectsPlayer(), music, '');
@@ -83,6 +99,11 @@ class _RecordingEffectsPlayer implements IEffectsPlayer {
 
   @override
   void play(String asset) => played.add(asset);
+
+  int silences = 0;
+
+  @override
+  void silence() => silences++;
 }
 
 class _RecordingMusicPlayer implements IMusicPlayer {

@@ -12,7 +12,7 @@ void main() {
           .givenASmallPhone();
       await app.whenThePlayerStartsTheApp();
       await app.whenThePlayerOpensTheGame('hexa-sort');
-      await app.whenThePlayerPicksTheLevel(1);
+      await app.whenThePlayerPlaysTheLevel(1);
       await app.whenThePlayerPicksTrayPiece(0);
       await app.whenThePlayerTapsTheMiddleOfTheBoard();
       await app.whenThePlayerPausesAndQuits();
@@ -20,7 +20,7 @@ void main() {
       await app.thenTheSavedBadgeIsShownFor('hexa-sort');
 
       await app.whenThePlayerOpensTheGame('hexa-fit');
-      await app.whenThePlayerPicksTheLevel(1);
+      await app.whenThePlayerPlaysTheLevel(1);
       await app.whenThePlayerPicksTrayPiece(0);
       await app.whenThePlayerTapsTheMiddleOfTheBoard();
       await app.whenThePlayerPausesAndQuits();
@@ -53,7 +53,7 @@ void main() {
       await app.thenTheSavedBadgeIsShownFor('hexa-lines');
 
       await app.whenThePlayerOpensTheGame('hexa-lines');
-      app.thenTheResumeDialogIsShown();
+      app.thenContinueAndNewGameAreOffered();
       await app.whenThePlayerResumesTheSavedGame();
       app
         ..thenTheGameScreenIsShown()
@@ -61,7 +61,7 @@ void main() {
 
       await app.whenThePlayerPausesAndQuits();
       await app.whenThePlayerOpensTheGame('hexa-lines');
-      app.thenTheResumeDialogIsShown();
+      app.thenContinueAndNewGameAreOffered();
       await app.whenThePlayerStartsANewGame();
 
       app
@@ -76,14 +76,13 @@ void main() {
       final app = AppTestApi(tester).givenAFreshInstallation();
       await app.whenThePlayerStartsTheApp();
       await app.whenThePlayerOpensTheGame('hexa-fit');
-      await app.whenThePlayerPicksTheLevel(1);
+      await app.whenThePlayerPlaysTheLevel(1);
       await app.whenThePlayerPicksTrayPiece(0);
       await app.whenThePlayerTapsTheMiddleOfTheBoard();
       await app.whenThePlayerPausesAndQuits();
 
-      await app.whenThePlayerPicksTheLevel(1);
-      app.thenTheResumeDialogIsShown();
-      await app.whenThePlayerResumesTheSavedGame();
+      app.thenLevelSelectContinueIsShown();
+      await app.whenThePlayerContinuesTheSavedLevel();
 
       app
         ..thenTheGameScreenIsShown()
@@ -92,13 +91,43 @@ void main() {
     },
   );
 
+  testWidgets('should_offer_nothing_to_continue_when_a_game_had_no_move', (
+    tester,
+  ) async {
+    final app = AppTestApi(tester).givenAFreshInstallation();
+    await app.whenThePlayerStartsTheApp();
+    await app.whenThePlayerOpensTheGame('hexa-lines');
+
+    await app.whenThePlayerPausesAndQuits();
+
+    app
+      ..thenTheHomeScreenIsShown()
+      ..thenContinueCardIsHidden();
+    await app.thenTheSavedBadgeIsHiddenFor('hexa-lines');
+  });
+
+  testWidgets('should_save_the_game_when_the_browser_hides_the_app', (
+    tester,
+  ) async {
+    final app = await AppTestApi(tester)
+        .givenAFreshInstallation()
+        .givenTheLevelIsOpen('hexa-fit', 1);
+    await app.whenThePlayerPicksTrayPiece(0);
+    await app.whenThePlayerTapsTheMiddleOfTheBoard();
+
+    await app.whenTheAppLifecycleChangesTo(AppLifecycleState.hidden);
+
+    await app.thenASavedGameExistsFor('hexa-fit');
+    await app.whenTheAppLifecycleChangesTo(AppLifecycleState.resumed);
+  });
+
   testWidgets(
     'should_pause_and_save_on_background_and_resume_on_foreground_when_lifecycle_changes',
     (tester) async {
       final app = AppTestApi(tester).givenAFreshInstallation();
       await app.whenThePlayerStartsTheApp();
       await app.whenThePlayerOpensTheGame('hexa-fit');
-      await app.whenThePlayerPicksTheLevel(1);
+      await app.whenThePlayerPlaysTheLevel(1);
       await app.whenThePlayerPicksTrayPiece(0);
       await app.whenThePlayerTapsTheMiddleOfTheBoard();
 

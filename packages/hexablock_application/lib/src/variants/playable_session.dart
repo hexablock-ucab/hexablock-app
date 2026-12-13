@@ -23,6 +23,9 @@ abstract interface class IPlayableSession {
   /// Whether the game has ended (won or lost).
   bool get isOver;
 
+  /// Whether the player made a move since the session opened, undone or not.
+  bool get hasMoves;
+
   /// Whether this variant supports saving a game in progress (FR-16).
   bool get canBeSaved;
 

@@ -12,14 +12,19 @@ typedef MergeTile = ({Color color, int lap, double numberSize});
 /// (`shade`, `hl`, `tone3`, `inkFor`, `ratio`, `mInfo`), with the same
 /// rounding, so the derived colors are the ones of tables 3.1 and 3.2.
 class OnixColors {
-  /// The derivations for the six tile colors of [tokens] (the `tile-*`
-  /// tokens of one theme).
+  /// The derivations for the tile colors of [tokens] (the `tile-*` and
+  /// `merge-*` tokens of one theme).
   OnixColors.fromTokens(Map<String, int> tokens)
     : _mergeCycle = [
         for (final name in _mergeCycleTokens) Color(tokens[name] ?? 0),
+      ],
+      _bright = [
+        for (var value = 128; value <= 16384; value *= 2)
+          Color(tokens['merge-$value'] ?? 0),
       ];
 
   final List<Color> _mergeCycle;
+  final List<Color> _bright;
 
   /// The order of the Merge cycle: Hueso, Cobalto, Ocre, Abeto, Granate,
   /// Ciruela.
@@ -44,6 +49,15 @@ class OnixColors {
     0.25,
   ];
 
+  /// The face of a tile of a lost game (spec §7.6).
+  static const Color spentFace = Color(0xFF25272B);
+
+  /// The number on a tile of a lost game.
+  static const Color spentInk = Color(0xFF5A5D64);
+
+  /// The reason of a loss, over the shadow on the board.
+  static const Color defeatReason = Color(0xFFCFCCC5);
+
   /// Ivory: the ink of dark tiles.
   static const Color ivory = Color(0xFFF3EEE4);
 
@@ -53,14 +67,16 @@ class OnixColors {
   /// Graphite: the ink of light tiles.
   static const Color graphite = Color(0xFF15161A);
 
-  /// The look of the Merge tile of [value]: its place `i = log2(value) − 1`
-  /// in the cycle picks the hue, and each lap of six darkens and saturates
-  /// it, up to the third.
+  /// The look of the Merge tile of [value] (spec §3.2). Its place
+  /// `i = log2(value) − 1` picks the color: up to 64, one of the six tiles;
+  /// from 128, the tile's own, more intense one, and past 16384 those again.
+  /// Each six places raise the sides, up to the third lap.
   MergeTile mergeTile(int value) {
     final index = (math.log(value) / math.ln2).round() - 1;
     final lap = math.min(2, index ~/ 6);
-    final base = _mergeCycle[index % 6];
-    final color = lap == 0 ? base : shade(base, -0.03 * lap, 0.06 * lap);
+    final color = lap == 0
+        ? _mergeCycle[index]
+        : _bright[(index - _mergeCycle.length) % _bright.length];
     final digits = '$value'.length;
     return (
       color: color,

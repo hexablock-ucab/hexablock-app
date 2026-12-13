@@ -82,4 +82,20 @@ class Tray<TPiece> {
     }
     return (tray: Tray(pieces), source: rest);
   }
+
+  /// A full tray with at least one piece that [fits]: like [refilled], and
+  /// the whole tray is drawn again, from where [source] stands, while none
+  /// does. The same source and answers give the same tray (NFR-05).
+  ///
+  /// Only where some piece [source] can give fits: otherwise no draw ends it.
+  TrayRefill<TPiece> refilledWithOneThat(
+    bool Function(TPiece piece) fits,
+    IPieceSource<TPiece> source,
+  ) {
+    var refill = refilled(source);
+    while (!refill.tray.offered.values.any(fits)) {
+      refill = refilled(refill.source);
+    }
+    return refill;
+  }
 }

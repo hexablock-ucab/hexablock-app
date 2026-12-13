@@ -53,14 +53,14 @@ void main() {
     app.thenTheClockShows('0:01');
   });
 
-  testWidgets('should_keep_the_clock_at_zero_when_a_saved_game_had_no_move', (
+  testWidgets('should_start_the_level_anew_when_it_was_left_without_a_move', (
     tester,
   ) async {
     final app = AppTestApi(tester).givenAFreshInstallation();
     await app.givenTheLevelIsOpen('hexa-fit', 1);
     await app.whenThePlayerPausesAndQuits();
-    await app.whenThePlayerContinuesTheSavedLevel();
 
+    await app.whenThePlayerPlaysTheLevel(1);
     await app.whenSecondsPass(1.2);
 
     app.thenTheClockShows('0:00');

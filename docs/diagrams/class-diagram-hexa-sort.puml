@@ -173,7 +173,7 @@ package "hexablock_adapters / variants/hexa_sort" {
     -hasLevels : bool
     -random : IRandomSource
     --
-    +HexaSortModule(levelMapper : SortLevelMapper, random : IRandomSource, presenter : IVariantPresenter<SortMove, SortState>)
+    +HexaSortModule(levelMapper : SortLevelMapper, random : IRandomSource, presenter : ILevelPresenter<SortLevel, SortMove, SortState>)
     +gameId() : String
     +nameKey() : String
     +rulesKey() : String
@@ -194,7 +194,7 @@ package "hexablock_adapters / variants/hexa_sort" {
     -level : SortLevel
     --
     +SortPresenter()
-    +forLevel(level : SortLevel) : SortPresenter
+    +forLevel(level : SortLevel) : IVariantPresenter<SortMove, SortState>
     +understands(intent : PlayerIntent) : bool
     +toMove(intent : PlayerIntent, state : SortState) : SortMove
     +present(state : SortState, phase : PhaseKind) : SessionView
@@ -247,12 +247,12 @@ package "hexablock_application / session" {
   class GameSession<TCell, TMove, TState> << (■,#7E57C2) >> #ECE2F7
   class SessionView << (■,#7E57C2) Response Model >> #ECE2F7
 }
-package "hexablock_application / ports/output" {
-  interface IVariantPresenter<TMove, TState> << (►,#7E57C2) interface >> #ECE2F7
-  interface IStateCodec<TState> << (►,#7E57C2) interface >> #ECE2F7
-}
 package "hexablock_adapters / variants" {
+  interface ILevelPresenter<TLevel, TMove, TState> << (●,#2F6DB5) interface >> #DCEBFA
   class HudFigure << (●,#2F6DB5) >> #DCEBFA
+}
+package "hexablock_application / ports/output" {
+  interface IStateCodec<TState> << (►,#7E57C2) interface >> #ECE2F7
 }
 package "hexablock_adapters / levels" {
   class LevelMapper << (●,#2F6DB5) Mapper >> #DCEBFA
@@ -278,7 +278,7 @@ hide GameEvent members
 hide IVariantModule members
 hide GameSession members
 hide GameAssembler members
-hide IVariantPresenter members
+hide ILevelPresenter members
 hide IStateCodec members
 hide SessionView members
 hide HudFigure members
@@ -323,12 +323,12 @@ HexaSortModule --> GameSession : creates >
 HexaSortModule --> GameAssembler : uses >
 HexaSortModule --> HexaSortFactory : creates >
 HexaSortModule --> "1" SortLevelMapper : levelMapper
-HexaSortModule --> "1" IVariantPresenter : presenter
+HexaSortModule --> "1" ILevelPresenter : presenter
 HexaSortModule --> SortStateMapper : creates >
 SortStateMapper ..|> IStateCodec : <TState -> SortState>
 SortStateMapper --> "1" ITopology : topology
 SortStateMapper --> "1" IPieceSource : source
-SortPresenter ..|> IVariantPresenter : <TMove -> SortMove, TState -> SortState>
+SortPresenter ..|> ILevelPresenter : <TLevel -> SortLevel, TMove -> SortMove, TState -> SortState>
 SortPresenter --> SessionView : creates >
 SortPresenter --> SortLevel : reads >
 SortPresenter --> HudFigure : uses >
