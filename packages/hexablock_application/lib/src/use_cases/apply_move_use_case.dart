@@ -1,10 +1,10 @@
 import 'package:hexablock_engine/hexablock_engine.dart';
 
 import '../ports/input/apply_move_use_case.dart';
-import '../ports/output/level_repository.dart';
 import '../ports/output/saved_game_repository.dart';
 import '../services/best_results.dart';
 import '../services/current_player.dart';
+import '../services/level_catalogs.dart';
 import '../services/session_manager.dart';
 import '../session/move_result.dart';
 import '../session/player_intent.dart';
@@ -17,20 +17,20 @@ class ApplyMoveUseCase implements IApplyMoveUseCase {
     SessionManager sessions,
     BestResults results,
     ISavedGameRepository savedGames,
-    ILevelRepository levels,
+    LevelCatalogs catalogs,
     CurrentPlayer player,
     IClock clock,
   ) : _sessions = sessions,
       _results = results,
       _savedGames = savedGames,
-      _levels = levels,
+      _catalogs = catalogs,
       _player = player,
       _clock = clock;
 
   final SessionManager _sessions;
   final BestResults _results;
   final ISavedGameRepository _savedGames;
-  final ILevelRepository _levels;
+  final LevelCatalogs _catalogs;
   final CurrentPlayer _player;
   final IClock _clock;
 
@@ -67,8 +67,7 @@ class ApplyMoveUseCase implements IApplyMoveUseCase {
 
     var nextLevelId = '';
     if (session.levelId.isNotEmpty && end == GameEnd.won) {
-      final catalog = (await _levels.bundled(session.gameId))
-          .mergedWith(await _levels.downloaded(session.gameId));
+      final catalog = await _catalogs.of(session.gameId);
       if (catalog.hasNextAfter(session.levelId)) {
         nextLevelId = catalog.nextAfter(session.levelId).id;
       }

@@ -52,7 +52,7 @@ class ApplyMoveTestApi {
       player: player,
     );
     listLevels = ListLevelsUseCase(
-      levels,
+      LevelCatalogs(levels),
       progress,
       player,
       savedGames: savedGames,
@@ -61,6 +61,7 @@ class ApplyMoveTestApi {
     startGame = StartGameUseCase(
       registry,
       levels,
+      LevelCatalogs(levels),
       progress,
       results,
       savedGames,
@@ -71,19 +72,24 @@ class ApplyMoveTestApi {
     continueGame = ContinueGameUseCase(
       savedGames,
       levels,
+      LevelCatalogs(levels),
       registry,
       player,
       sessions,
       startGame,
     );
     retryGame = RetryGameUseCase(sessions, startGame);
-    playNextLevel = PlayNextLevelUseCase(sessions, levels, startGame);
+    playNextLevel = PlayNextLevelUseCase(
+      sessions,
+      LevelCatalogs(levels),
+      startGame,
+    );
     leaveGame = LeaveGameUseCase(sessions, savedGames);
     applyMove = ApplyMoveUseCase(
       sessions,
       results,
       savedGames,
-      levels,
+      LevelCatalogs(levels),
       player,
       clock,
     );

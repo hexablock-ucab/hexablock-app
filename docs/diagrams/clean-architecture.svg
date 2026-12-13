@@ -289,11 +289,9 @@
 <text x="2003.89" y="1607.65" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Repository</text>
 <path d="M2143.7,1579 L2079.89,1579" fill="none" stroke="#333333" stroke-width="2" stroke-dasharray="7 5"/>
 <path d="M2079.89,1579 L2095.89,1587 L2095.89,1571 z" fill="#FFFFFF" stroke="#333333" stroke-width="2"/>
-<rect x="1737.89" y="1525" width="152" height="108" rx="5" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
-<text x="1813.89" y="1544.71" font-size="15" text-anchor="middle" fill="#3E2370">«Use Case»</text>
-<text x="1813.89" y="1568.71" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">PlayNext</text>
-<text x="1813.89" y="1594.67" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Level</text>
-<text x="1813.89" y="1620.63" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">UseCase</text>
+<rect x="1737.89" y="1547" width="152" height="64" rx="5" fill="#E9DDF8" stroke="#6A44B0" stroke-width="1.6"/>
+<text x="1813.89" y="1572.84" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Level</text>
+<text x="1813.89" y="1598.8" font-size="22" font-weight="bold" text-anchor="middle" fill="#1A1A1A">Catalogs</text>
 <path d="M1889.89,1579 L1927.89,1579" fill="none" stroke="#333333" stroke-width="2"/>
 <path d="M1915.89,1573 L1927.89,1579 L1915.89,1585" fill="none" stroke="#333333" stroke-width="2"/>
 <rect x="2107.08" y="1638" width="152" height="90" rx="5" fill="#D9E8FA" stroke="#2F6DB5" stroke-width="1.6"/>

@@ -6,6 +6,7 @@ import '../ports/output/level_repository.dart';
 import '../ports/output/saved_game_repository.dart';
 import '../ports/output/session_listener.dart';
 import '../services/current_player.dart';
+import '../services/level_catalogs.dart';
 import '../services/session_manager.dart';
 import '../session/progress_owner.dart';
 import '../session/start_result.dart';
@@ -25,12 +26,14 @@ class ContinueGameUseCase implements IContinueGameUseCase {
   ContinueGameUseCase(
     ISavedGameRepository savedGames,
     ILevelRepository levels,
+    LevelCatalogs catalogs,
     VariantRegistry registry,
     CurrentPlayer player,
     SessionManager sessions,
     IStartGameUseCase startGame,
   ) : _savedGames = savedGames,
       _levels = levels,
+      _catalogs = catalogs,
       _registry = registry,
       _player = player,
       _sessions = sessions,
@@ -38,6 +41,7 @@ class ContinueGameUseCase implements IContinueGameUseCase {
 
   final ISavedGameRepository _savedGames;
   final ILevelRepository _levels;
+  final LevelCatalogs _catalogs;
   final VariantRegistry _registry;
   final CurrentPlayer _player;
   final SessionManager _sessions;
@@ -51,8 +55,7 @@ class ContinueGameUseCase implements IContinueGameUseCase {
       final saved = await _savedGames.load(owner, gameId);
       var levelDocument = '';
       if (module.hasLevels) {
-        final catalog = (await _levels.bundled(gameId))
-            .mergedWith(await _levels.downloaded(gameId));
+        final catalog = await _catalogs.of(gameId);
         if (!catalog.contains(saved.levelId)) {
           await _savedGames.discard(owner, gameId);
           return _startGame.execute(
@@ -103,8 +106,7 @@ class ContinueGameUseCase implements IContinueGameUseCase {
     if (!hasLevels) {
       return '';
     }
-    final catalog = (await _levels.bundled(gameId))
-        .mergedWith(await _levels.downloaded(gameId));
+    final catalog = await _catalogs.of(gameId);
     if (await _savedGames.hasLastPlayed(owner)) {
       final last = await _savedGames.lastPlayed(owner);
       if (last.gameId == gameId && catalog.contains(last.levelId)) {

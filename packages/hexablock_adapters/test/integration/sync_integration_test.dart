@@ -330,7 +330,7 @@ void main() {
 
       final status = await sync.execute();
       final listed = await ListLevelsUseCase(
-        levels,
+        LevelCatalogs(levels),
         progress,
         player,
       ).execute('hexa-fit');

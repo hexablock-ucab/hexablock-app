@@ -183,7 +183,7 @@ const RIGHT = [
   { y: -54, adapter: 'HttpAccountGateway', ports: ['IAccountGateway'], client: 'RegisterUseCase' },
   { y: 50, adapter: 'DriftProgressRepository', ports: ['IProgressRepository'] },
   { y: 154, adapter: 'DriftSavedGameRepository', ports: ['ISavedGameRepository'], client: 'LeaveGameUseCase' },
-  { y: 258, adapter: 'DriftLevelRepository', ports: ['ILevelRepository'], client: 'PlayNextLevelUseCase' },
+  { y: 258, adapter: 'DriftLevelRepository', ports: ['ILevelRepository'], client: 'LevelCatalogs' },
   { y: 362, adapter: 'SecureSessionStore', ports: ['ISessionStore'], client: 'CurrentPlayer' },
   { y: 466, adapter: 'KeyValuePreferencesRepository', ports: ['IPreferencesRepository'] },
   { y: 570, framework: 'FlutterSecureStore', adapter: 'ISecureStorage', ports: [] },

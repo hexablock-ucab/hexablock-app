@@ -1693,9 +1693,9 @@ application · `hexablock_application` · `use_cases` · Traces: FR-02, FR-14, L
 
 The bundled catalog merged with the downloaded one (LevelCatalog.mergedWith: the higher version wins, MD-12), each level with its lock computed from the levels the current player completed (LEVEL-1) and its best result, as LevelSummary response models: no domain object leaves the use case (Martin, ch. 22).
 
-- **Attributes:** `-levels: ILevelRepository`, `-progress: IProgressRepository`, `-player: CurrentPlayer`, `-savedGames: ISavedGameRepository`
-- **Operations:** `+ListLevelsUseCase(levels : ILevelRepository, progress : IProgressRepository, player : CurrentPlayer, savedGames : ISavedGameRepository)`, `+execute(gameId : String) : Future<List<LevelSummary>>`
-- **Relations:** realization `IListLevelsUseCase`; association `ILevelRepository` [1] levels; association `IProgressRepository` [1] progress; association `CurrentPlayer` [1] player; association `LevelCatalog` (uses); association `LevelSummary` (creates); association `ISavedGameRepository` [1] savedGames
+- **Attributes:** `-progress: IProgressRepository`, `-player: CurrentPlayer`, `-savedGames: ISavedGameRepository`, `-catalogs: LevelCatalogs`
+- **Operations:** `+ListLevelsUseCase(catalogs : LevelCatalogs, progress : IProgressRepository, player : CurrentPlayer, savedGames : ISavedGameRepository)`, `+execute(gameId : String) : Future<List<LevelSummary>>`
+- **Relations:** realization `IListLevelsUseCase`; association `IProgressRepository` [1] progress; association `CurrentPlayer` [1] player; association `LevelCatalog` (uses); association `LevelSummary` (creates); association `ISavedGameRepository` [1] savedGames; association `LevelCatalogs` [1] catalogs
 
 #### `StartGameUseCase` — use case
 
@@ -1703,9 +1703,9 @@ application · `hexablock_application` · `use_cases` · Traces: FR-03, C-20, C-
 
 Answers a locked level as a StartResult with isLocked and starts nothing (LEVEL-1, MD-13; a locked level is not an invalid value, decision of 2026-12-02); takes a fresh seed from the clock (32 bits, NFR-05); reads the document of the level version that won (LevelCatalog.mergedWith); asks the variant's module for a session (IVariantModule.startSession) and hands it to SessionManager with the caller's output boundary. Otherwise it answers the first view in its StartResult, never the session, so every move goes through IApplyMoveUseCase. An endless game has an empty levelId. The saved game it replaces is over: before discarding it, its result goes to BestResults as if the player had lost it (RANK-4); a level in progress earns none.
 
-- **Attributes:** `-registry: VariantRegistry`, `-levels: ILevelRepository`, `-progress: IProgressRepository`, `-savedGames: ISavedGameRepository`, `-clock: IClock`, `-player: CurrentPlayer`, `-sessions: SessionManager`, `-results: BestResults`
-- **Operations:** `+StartGameUseCase(registry : VariantRegistry, levels : ILevelRepository, progress : IProgressRepository, results : BestResults, savedGames : ISavedGameRepository, clock : IClock, player : CurrentPlayer, sessions : SessionManager)`, `+execute(gameId : String, levelId : String, output : ISessionListener) : Future<StartResult>`
-- **Relations:** realization `IStartGameUseCase`; association `VariantRegistry` [1] registry; association `ILevelRepository` [1] levels; association `IProgressRepository` [1] progress; association `ISavedGameRepository` [1] savedGames; association `IClock` [1] clock; association `CurrentPlayer` [1] player; association `SessionManager` [1] sessions; association `LevelCatalog` (uses); association `BestResults` [1] results; association `StartResult` (creates)
+- **Attributes:** `-registry: VariantRegistry`, `-levels: ILevelRepository`, `-progress: IProgressRepository`, `-savedGames: ISavedGameRepository`, `-clock: IClock`, `-player: CurrentPlayer`, `-sessions: SessionManager`, `-results: BestResults`, `-catalogs: LevelCatalogs`
+- **Operations:** `+StartGameUseCase(registry : VariantRegistry, levels : ILevelRepository, catalogs : LevelCatalogs, progress : IProgressRepository, results : BestResults, savedGames : ISavedGameRepository, clock : IClock, player : CurrentPlayer, sessions : SessionManager)`, `+execute(gameId : String, levelId : String, output : ISessionListener) : Future<StartResult>`
+- **Relations:** realization `IStartGameUseCase`; association `VariantRegistry` [1] registry; association `ILevelRepository` [1] levels; association `IProgressRepository` [1] progress; association `ISavedGameRepository` [1] savedGames; association `IClock` [1] clock; association `CurrentPlayer` [1] player; association `SessionManager` [1] sessions; association `LevelCatalog` (uses); association `BestResults` [1] results; association `StartResult` (creates); association `LevelCatalogs` [1] catalogs
 
 #### `ContinueGameUseCase` — use case
 
@@ -1713,9 +1713,9 @@ application · `hexablock_application` · `use_cases` · Traces: FR-16, FR-19, C
 
 Continues the game it is given (gameId) for the current player (CurrentPlayer.owner(), ADR-0009 §6): resumes that game's saved game when its variant saves games and one is stored (IVariantModule.savesGames(), ISavedGameRepository.hasSaved, IVariantModule.resumeSession, FR-16) and remembers it as the last game played; otherwise starts again, through IStartGameUseCase, the last level played when that game is the last one played (ISavedGameRepository.lastPlayed()), a new game when it is endless, or its first level (LevelCatalog.inOrder(), always unlocked by LEVEL-1) when another game was played last. Its answer is a StartResult that names the game and the level that actually started, locked only when the last level is no longer unlocked for the current player. A save whose level left the catalog, or that its codec refuses (InvalidValueError), is discarded and its level starts again.
 
-- **Attributes:** `-savedGames: ISavedGameRepository`, `-levels: ILevelRepository`, `-registry: VariantRegistry`, `-player: CurrentPlayer`, `-sessions: SessionManager`, `-startGame: IStartGameUseCase`
-- **Operations:** `+ContinueGameUseCase(savedGames : ISavedGameRepository, levels : ILevelRepository, registry : VariantRegistry, player : CurrentPlayer, sessions : SessionManager, startGame : IStartGameUseCase)`, `+execute(gameId : String, output : ISessionListener) : Future<StartResult>`
-- **Relations:** realization `IContinueGameUseCase`; association `ISavedGameRepository` [1] savedGames; association `ILevelRepository` [1] levels; association `VariantRegistry` [1] registry; association `CurrentPlayer` [1] player; association `SessionManager` [1] sessions; association `IStartGameUseCase` [1] startGame; association `StartResult` (creates)
+- **Attributes:** `-savedGames: ISavedGameRepository`, `-levels: ILevelRepository`, `-registry: VariantRegistry`, `-player: CurrentPlayer`, `-sessions: SessionManager`, `-startGame: IStartGameUseCase`, `-catalogs: LevelCatalogs`
+- **Operations:** `+ContinueGameUseCase(savedGames : ISavedGameRepository, levels : ILevelRepository, catalogs : LevelCatalogs, registry : VariantRegistry, player : CurrentPlayer, sessions : SessionManager, startGame : IStartGameUseCase)`, `+execute(gameId : String, output : ISessionListener) : Future<StartResult>`
+- **Relations:** realization `IContinueGameUseCase`; association `ISavedGameRepository` [1] savedGames; association `ILevelRepository` [1] levels; association `VariantRegistry` [1] registry; association `CurrentPlayer` [1] player; association `SessionManager` [1] sessions; association `IStartGameUseCase` [1] startGame; association `StartResult` (creates); association `LevelCatalogs` [1] catalogs
 
 #### `RetryGameUseCase` — use case
 
@@ -1733,9 +1733,9 @@ application · `hexablock_application` · `use_cases` · Traces: FR-06, LEVEL-1,
 
 Finds the level after the active one in the merged catalog (LevelCatalog.hasNextAfter, nextAfter) and starts it through IStartGameUseCase, which answers it as locked (StartResult.isLocked()) while it is. Offered only when MoveResult.hasNextLevel().
 
-- **Attributes:** `-sessions: SessionManager`, `-levels: ILevelRepository`, `-startGame: IStartGameUseCase`
-- **Operations:** `+PlayNextLevelUseCase(sessions : SessionManager, levels : ILevelRepository, startGame : IStartGameUseCase)`, `+execute(output : ISessionListener) : Future<StartResult>`
-- **Relations:** realization `IPlayNextLevelUseCase`; association `SessionManager` [1] sessions; association `ILevelRepository` [1] levels; association `IStartGameUseCase` [1] startGame; association `LevelCatalog` (uses)
+- **Attributes:** `-sessions: SessionManager`, `-startGame: IStartGameUseCase`, `-catalogs: LevelCatalogs`
+- **Operations:** `+PlayNextLevelUseCase(sessions : SessionManager, catalogs : LevelCatalogs, startGame : IStartGameUseCase)`, `+execute(output : ISessionListener) : Future<StartResult>`
+- **Relations:** realization `IPlayNextLevelUseCase`; association `SessionManager` [1] sessions; association `IStartGameUseCase` [1] startGame; association `LevelCatalog` (uses); association `LevelCatalogs` [1] catalogs
 
 #### `LeaveGameUseCase` — use case
 
@@ -1753,9 +1753,9 @@ application · `hexablock_application` · `use_cases` · Adapter (client) · Tra
 
 Submits the intent to the active session. When the move ends the game and the session earns a result (IPlayableSession.earnsResult(): a lost level earns none, SORT-7, LEVEL-1), it takes the result at the clock's time (resultAt), gives it to BestResults, which keeps it when it beats the current player's saved best (RANK-1), discards the saved game of whoever opened the game (SessionManager.owner(), ADR-0009 §6), and answers a MoveResult with the next level when there is one (FR-06). It also remembers the ended game as the last played (FR-19). While the game goes on, the MoveResult only says so (isOver() is false).
 
-- **Attributes:** `-sessions: SessionManager`, `-results: BestResults`, `-savedGames: ISavedGameRepository`, `-levels: ILevelRepository`, `-player: CurrentPlayer`, `-clock: IClock`
-- **Operations:** `+ApplyMoveUseCase(sessions : SessionManager, results : BestResults, savedGames : ISavedGameRepository, levels : ILevelRepository, player : CurrentPlayer, clock : IClock)`, `+execute(intent : PlayerIntent) : Future<MoveResult>`
-- **Relations:** realization `IApplyMoveUseCase`; association `SessionManager` [1] sessions; association `BestResults` [1] results; association `ISavedGameRepository` [1] savedGames; association `ILevelRepository` [1] levels; association `CurrentPlayer` [1] player; association `IClock` [1] clock; association `LevelCatalog` (uses); association `MoveResult` (creates)
+- **Attributes:** `-sessions: SessionManager`, `-results: BestResults`, `-savedGames: ISavedGameRepository`, `-player: CurrentPlayer`, `-clock: IClock`, `-catalogs: LevelCatalogs`
+- **Operations:** `+ApplyMoveUseCase(sessions : SessionManager, results : BestResults, savedGames : ISavedGameRepository, catalogs : LevelCatalogs, player : CurrentPlayer, clock : IClock)`, `+execute(intent : PlayerIntent) : Future<MoveResult>`
+- **Relations:** realization `IApplyMoveUseCase`; association `SessionManager` [1] sessions; association `BestResults` [1] results; association `ISavedGameRepository` [1] savedGames; association `CurrentPlayer` [1] player; association `IClock` [1] clock; association `LevelCatalog` (uses); association `MoveResult` (creates); association `LevelCatalogs` [1] catalogs
 
 #### `CanApplyMoveUseCase` — use case
 
@@ -1929,6 +1929,16 @@ Who plays, for every use case that needs it (one place for the rule, DRY): signe
 - **Attributes:** `-sessions: ISessionStore`, `-clock: IClock`
 - **Operations:** `+CurrentPlayer(sessions : ISessionStore, clock : IClock)`, `+isSignedIn() : Future<bool>`, `+owner() : Future<ProgressOwner>`, `+session() : Future<AuthSession>`, `+keep(session : AuthSession) : Future<void>`, `+forget() : Future<void>`
 - **Relations:** association `ISessionStore` [1] sessions; association `IClock` [1] clock; association `ProgressOwner` (creates)
+
+#### `LevelCatalogs` — class
+
+application · `hexablock_application` · `services` · Traces: FR-14, ADR-0012
+
+The levels of a game as the player sees them.
+
+- **Attributes:** `-levels: ILevelRepository`
+- **Operations:** `+LevelCatalogs(levels : ILevelRepository)`, `+of(gameId : String) : Future<LevelCatalog>`
+- **Relations:** association `ILevelRepository` [1] levels
 
 #### `GameProgressSync` — class
 

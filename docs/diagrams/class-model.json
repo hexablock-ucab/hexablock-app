@@ -13127,12 +13127,6 @@
       "typeParameters": [],
       "attributes": [
         {
-          "name": "levels",
-          "type": "ILevelRepository",
-          "visibility": "private",
-          "static": false
-        },
-        {
           "name": "progress",
           "type": "IProgressRepository",
           "visibility": "private",
@@ -13149,6 +13143,12 @@
           "type": "ISavedGameRepository",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "catalogs",
+          "type": "LevelCatalogs",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -13156,8 +13156,8 @@
           "name": "ListLevelsUseCase",
           "parameters": [
             {
-              "name": "levels",
-              "type": "ILevelRepository"
+              "name": "catalogs",
+              "type": "LevelCatalogs"
             },
             {
               "name": "progress",
@@ -13206,15 +13206,6 @@
         },
         {
           "type": "association",
-          "target": "ILevelRepository",
-          "targetType": "ILevelRepository",
-          "label": null,
-          "multiplicity": "1",
-          "role": "levels",
-          "bindings": null
-        },
-        {
-          "type": "association",
           "target": "IProgressRepository",
           "targetType": "IProgressRepository",
           "label": null,
@@ -13256,6 +13247,15 @@
           "label": null,
           "multiplicity": "1",
           "role": "savedGames",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "LevelCatalogs",
+          "targetType": "LevelCatalogs",
+          "label": null,
+          "multiplicity": "1",
+          "role": "catalogs",
           "bindings": null
         }
       ],
@@ -13380,6 +13380,12 @@
           "type": "BestResults",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "catalogs",
+          "type": "LevelCatalogs",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -13393,6 +13399,10 @@
             {
               "name": "levels",
               "type": "ILevelRepository"
+            },
+            {
+              "name": "catalogs",
+              "type": "LevelCatalogs"
             },
             {
               "name": "progress",
@@ -13548,6 +13558,15 @@
           "multiplicity": null,
           "role": null,
           "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "LevelCatalogs",
+          "targetType": "LevelCatalogs",
+          "label": null,
+          "multiplicity": "1",
+          "role": "catalogs",
+          "bindings": null
         }
       ],
       "patterns": [],
@@ -13654,6 +13673,12 @@
           "type": "IStartGameUseCase",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "catalogs",
+          "type": "LevelCatalogs",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -13667,6 +13692,10 @@
             {
               "name": "levels",
               "type": "ILevelRepository"
+            },
+            {
+              "name": "catalogs",
+              "type": "LevelCatalogs"
             },
             {
               "name": "registry",
@@ -13782,6 +13811,15 @@
           "label": "creates",
           "multiplicity": null,
           "role": null,
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "LevelCatalogs",
+          "targetType": "LevelCatalogs",
+          "label": null,
+          "multiplicity": "1",
+          "role": "catalogs",
           "bindings": null
         }
       ],
@@ -13991,14 +14029,14 @@
           "static": false
         },
         {
-          "name": "levels",
-          "type": "ILevelRepository",
+          "name": "startGame",
+          "type": "IStartGameUseCase",
           "visibility": "private",
           "static": false
         },
         {
-          "name": "startGame",
-          "type": "IStartGameUseCase",
+          "name": "catalogs",
+          "type": "LevelCatalogs",
           "visibility": "private",
           "static": false
         }
@@ -14012,8 +14050,8 @@
               "type": "SessionManager"
             },
             {
-              "name": "levels",
-              "type": "ILevelRepository"
+              "name": "catalogs",
+              "type": "LevelCatalogs"
             },
             {
               "name": "startGame",
@@ -14063,15 +14101,6 @@
         },
         {
           "type": "association",
-          "target": "ILevelRepository",
-          "targetType": "ILevelRepository",
-          "label": null,
-          "multiplicity": "1",
-          "role": "levels",
-          "bindings": null
-        },
-        {
-          "type": "association",
           "target": "IStartGameUseCase",
           "targetType": "IStartGameUseCase",
           "label": null,
@@ -14086,6 +14115,15 @@
           "label": "uses",
           "multiplicity": null,
           "role": null,
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "LevelCatalogs",
+          "targetType": "LevelCatalogs",
+          "label": null,
+          "multiplicity": "1",
+          "role": "catalogs",
           "bindings": null
         }
       ],
@@ -14383,12 +14421,6 @@
           "static": false
         },
         {
-          "name": "levels",
-          "type": "ILevelRepository",
-          "visibility": "private",
-          "static": false
-        },
-        {
           "name": "player",
           "type": "CurrentPlayer",
           "visibility": "private",
@@ -14397,6 +14429,12 @@
         {
           "name": "clock",
           "type": "IClock",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "catalogs",
+          "type": "LevelCatalogs",
           "visibility": "private",
           "static": false
         }
@@ -14418,8 +14456,8 @@
               "type": "ISavedGameRepository"
             },
             {
-              "name": "levels",
-              "type": "ILevelRepository"
+              "name": "catalogs",
+              "type": "LevelCatalogs"
             },
             {
               "name": "player",
@@ -14491,15 +14529,6 @@
         },
         {
           "type": "association",
-          "target": "ILevelRepository",
-          "targetType": "ILevelRepository",
-          "label": null,
-          "multiplicity": "1",
-          "role": "levels",
-          "bindings": null
-        },
-        {
-          "type": "association",
           "target": "CurrentPlayer",
           "targetType": "CurrentPlayer",
           "label": null,
@@ -14532,6 +14561,15 @@
           "label": "creates",
           "multiplicity": null,
           "role": null,
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "LevelCatalogs",
+          "targetType": "LevelCatalogs",
+          "label": null,
+          "multiplicity": "1",
+          "role": "catalogs",
           "bindings": null
         }
       ],
@@ -16859,6 +16897,74 @@
       ],
       "invariant": null,
       "summary": "Who plays, for every use case that needs it (one place for the rule, DRY): signed in only while the stored session's token is valid at the clock's time (AuthSession.isValidAt); an expired session is forgotten. owner() is the account of a valid session, or the guest (ProgressOwner.guest()), so progress never mixes accounts (ADR-0009 §5). session() answers only while isSignedIn()."
+    },
+    {
+      "name": "LevelCatalogs",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "application",
+      "port": null,
+      "package": "hexablock_application",
+      "folder": "services",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "levels",
+          "type": "ILevelRepository",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "LevelCatalogs",
+          "parameters": [
+            {
+              "name": "levels",
+              "type": "ILevelRepository"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "of",
+          "parameters": [
+            {
+              "name": "gameId",
+              "type": "String"
+            }
+          ],
+          "returns": "Future<LevelCatalog>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "association",
+          "target": "ILevelRepository",
+          "targetType": "ILevelRepository",
+          "label": null,
+          "multiplicity": "1",
+          "role": "levels",
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "FR-14",
+        "ADR-0012"
+      ],
+      "invariant": null,
+      "summary": "The levels of a game as the player sees them."
     },
     {
       "name": "GameProgressSync",

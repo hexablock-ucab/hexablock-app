@@ -208,6 +208,7 @@ class CompositionRoot {
     final startGame = StartGameUseCase(
       registry,
       levels,
+      LevelCatalogs(levels),
       progress,
       results,
       savedGames,
@@ -252,7 +253,7 @@ class CompositionRoot {
         player: player,
       ),
       listLevels: ListLevelsUseCase(
-        levels,
+        LevelCatalogs(levels),
         progress,
         player,
         savedGames: savedGames,
@@ -261,19 +262,24 @@ class CompositionRoot {
       continueGame: ContinueGameUseCase(
         savedGames,
         levels,
+        LevelCatalogs(levels),
         registry,
         player,
         sessionManager,
         startGame,
       ),
       retryGame: RetryGameUseCase(sessionManager, startGame),
-      playNextLevel: PlayNextLevelUseCase(sessionManager, levels, startGame),
+      playNextLevel: PlayNextLevelUseCase(
+        sessionManager,
+        LevelCatalogs(levels),
+        startGame,
+      ),
       leaveGame: LeaveGameUseCase(sessionManager, savedGames),
       applyMove: ApplyMoveUseCase(
         sessionManager,
         results,
         savedGames,
-        levels,
+        LevelCatalogs(levels),
         player,
         _clock,
       ),

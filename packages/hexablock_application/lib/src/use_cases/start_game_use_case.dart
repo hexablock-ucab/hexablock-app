@@ -7,6 +7,7 @@ import '../ports/output/saved_game_repository.dart';
 import '../ports/output/session_listener.dart';
 import '../services/best_results.dart';
 import '../services/current_player.dart';
+import '../services/level_catalogs.dart';
 import '../services/session_manager.dart';
 import '../session/progress_owner.dart';
 import '../session/start_result.dart';
@@ -21,6 +22,7 @@ class StartGameUseCase implements IStartGameUseCase {
   StartGameUseCase(
     VariantRegistry registry,
     ILevelRepository levels,
+    LevelCatalogs catalogs,
     IProgressRepository progress,
     BestResults results,
     ISavedGameRepository savedGames,
@@ -29,6 +31,7 @@ class StartGameUseCase implements IStartGameUseCase {
     SessionManager sessions,
   ) : _registry = registry,
       _levels = levels,
+      _catalogs = catalogs,
       _progress = progress,
       _results = results,
       _savedGames = savedGames,
@@ -38,6 +41,7 @@ class StartGameUseCase implements IStartGameUseCase {
 
   final VariantRegistry _registry;
   final ILevelRepository _levels;
+  final LevelCatalogs _catalogs;
   final IProgressRepository _progress;
   final BestResults _results;
   final ISavedGameRepository _savedGames;
@@ -55,8 +59,7 @@ class StartGameUseCase implements IStartGameUseCase {
     final owner = await _player.owner();
     var levelDocument = '';
     if (module.hasLevels) {
-      final catalog = (await _levels.bundled(gameId))
-          .mergedWith(await _levels.downloaded(gameId));
+      final catalog = await _catalogs.of(gameId);
       final records = await _progress.allOf(owner, gameId);
       final completed = {for (final record in records) record.levelId};
       if (!catalog.isUnlocked(levelId, completed)) {

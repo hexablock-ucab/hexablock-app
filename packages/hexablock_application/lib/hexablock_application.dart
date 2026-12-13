@@ -42,6 +42,7 @@ export 'src/services/best_results.dart';
 export 'src/services/current_player.dart';
 export 'src/services/game_progress_sync.dart';
 export 'src/services/guest_progress_migration.dart';
+export 'src/services/level_catalogs.dart';
 export 'src/services/level_downloader.dart';
 export 'src/services/session_manager.dart';
 export 'src/session/account_view.dart';

@@ -375,6 +375,7 @@ void main() {
         final startGame = StartGameUseCase(
           registry,
           levels,
+          LevelCatalogs(levels),
           progress,
           results,
           savedGames,
@@ -385,6 +386,7 @@ void main() {
         final continueGame = ContinueGameUseCase(
           savedGames,
           levels,
+          LevelCatalogs(levels),
           registry,
           player,
           sessions,
@@ -396,7 +398,7 @@ void main() {
           sessions,
           results,
           savedGames,
-          levels,
+          LevelCatalogs(levels),
           player,
           clock,
         );
@@ -407,7 +409,7 @@ void main() {
           player: player,
         );
         final listLevels = ListLevelsUseCase(
-          levels,
+          LevelCatalogs(levels),
           progress,
           player,
           savedGames: savedGames,
