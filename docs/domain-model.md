@@ -1076,7 +1076,8 @@ domain · `hexablock_engine` · `variants/hexa_lines` · Traces: FR-33, FR-09, C
 
 One or more lines were cleared (kind "lines-cleared"); the cells are the cleared cells, line by line. The LineCleared event of assignment §3.3.
 
-- **Operations:** `+LinesCleared(lines : List<List<Coordinate>>)`, `+kind() : String`
+- **Attributes:** `{static} -kindName: String`
+- **Operations:** `+LinesCleared(lines : List<List<Coordinate>>)`, `+kind() : String`, `static +kindName() : String`
 - **Relations:** generalization `GameEvent`
 
 ### Hexa Fit (domain)
@@ -1351,7 +1352,8 @@ domain · `hexablock_engine` · `variants/hexa_sort` · Traces: FR-52, SORT-1
 
 A top block moved from one stack to a neighbor (kind "stack-transferred"); the cells are [from, to]. The StackMerged event of assignment §3.3.
 
-- **Operations:** `+StackTransferred(from : Coordinate, to : Coordinate, tiles : int)`, `+kind() : String`
+- **Attributes:** `{static} -kindName: String`
+- **Operations:** `+StackTransferred(from : Coordinate, to : Coordinate, tiles : int)`, `+kind() : String`, `static +kindName() : String`
 - **Relations:** generalization `GameEvent`
 
 #### `BlockRemoved` — event
@@ -1465,7 +1467,8 @@ domain · `hexablock_engine` · `variants/hexa_merge` · Traces: FR-61, C-06
 
 Tiles moved on a swipe (kind "tiles-slid"); the cells come in pairs, the cell a tile left and the cell it reached, and the amount is the number of tiles that moved, so the screen can slide each tile.
 
-- **Operations:** `+TilesSlid(moves : Map<Coordinate, Coordinate>)`, `+kind() : String`
+- **Attributes:** `{static} -kindName: String`
+- **Operations:** `+TilesSlid(moves : Map<Coordinate, Coordinate>)`, `+kind() : String`, `static +kindName() : String`
 - **Relations:** generalization `GameEvent`
 
 #### `TilesMerged` — event
@@ -1492,7 +1495,8 @@ domain · `hexablock_engine` · `variants/hexa_merge` · Traces: FR-64, MERGE-1
 
 The target tile (2048) appeared for the first time (kind "target-reached"); the cells are those whose merged tile reached the target on that move.
 
-- **Operations:** `+TargetReached(cells : Iterable<Coordinate>)`, `+kind() : String`
+- **Attributes:** `{static} -kindName: String`
+- **Operations:** `+TargetReached(cells : Iterable<Coordinate>)`, `+kind() : String`, `static +kindName() : String`
 - **Relations:** generalization `GameEvent`
 
 ### Use cases (`hexablock_application`)
@@ -2365,6 +2369,17 @@ application · `hexablock_application` · `session` · Traces: FR-15, FR-12
 What the last sync achieved, for the indicator of ADR-0009 §1: everything synced, results still pending, or no network.
 
 - **Literals:** `synced`, `pending`, `offline`
+
+#### `EffectKind` — enum
+
+application · `hexablock_application` · `session` · Traces: FR-07
+
+The names of the effects a session reports.
+
+- **Literals:** `moveApplied`, `moveRejected`, `stateRestored`, `gameWon`, `gameLost`, `linesCleared`, `tilesSlid`, `targetReached`, `stackTransferred`
+- **Attributes:** `-id: String`
+- **Operations:** `+id() : String`
+- **Relations:** association `LinesCleared` (uses); association `TilesSlid` (uses); association `TargetReached` (uses); association `StackTransferred` (uses)
 
 #### `FigureShape` — enum
 

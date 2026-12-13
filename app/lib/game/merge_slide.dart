@@ -116,7 +116,7 @@ class MergeSlide {
       OnixMotion.mSlide * (ms / OnixMotion.mSlide.inMilliseconds);
 
   /// The kinds of the effects it plays.
-  static const slidKind = 'tiles-slid';
+  static final String slidKind = EffectKind.tilesSlid.id;
 
   /// See [slidKind].
   static const mergedKind = 'tiles-merged';

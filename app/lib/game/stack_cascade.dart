@@ -103,7 +103,7 @@ class StackCascade {
   }
 
   /// The effect kind of a transfer.
-  static const transferKind = 'stack-transferred';
+  static final String transferKind = EffectKind.stackTransferred.id;
 
   /// The effect kind of a removed block.
   static const removalKind = 'block-removed';

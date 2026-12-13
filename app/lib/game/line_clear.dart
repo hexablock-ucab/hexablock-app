@@ -125,7 +125,7 @@ class LineClear {
   }
 
   /// The kind of the effect that clears lines.
-  static const clearKind = 'lines-cleared';
+  static final String clearKind = EffectKind.linesCleared.id;
 
   /// How long a combo label stays on screen.
   static final labelLength =

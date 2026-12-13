@@ -6912,7 +6912,14 @@
       "folder": "variants/hexa_lines",
       "scope": "hexa-lines",
       "typeParameters": [],
-      "attributes": [],
+      "attributes": [
+        {
+          "name": "kindName",
+          "type": "String",
+          "visibility": "private",
+          "static": true
+        }
+      ],
       "operations": [
         {
           "name": "LinesCleared",
@@ -6934,6 +6941,15 @@
           "returns": "String",
           "visibility": "public",
           "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "kindName",
+          "parameters": [],
+          "returns": "String",
+          "visibility": "public",
+          "static": true,
           "abstract": false,
           "kind": "query"
         }
@@ -11121,7 +11137,14 @@
       "folder": "variants/hexa_sort",
       "scope": "hexa-sort",
       "typeParameters": [],
-      "attributes": [],
+      "attributes": [
+        {
+          "name": "kindName",
+          "type": "String",
+          "visibility": "private",
+          "static": true
+        }
+      ],
       "operations": [
         {
           "name": "StackTransferred",
@@ -11151,6 +11174,15 @@
           "returns": "String",
           "visibility": "public",
           "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "kindName",
+          "parameters": [],
+          "returns": "String",
+          "visibility": "public",
+          "static": true,
           "abstract": false,
           "kind": "query"
         }
@@ -12676,7 +12708,14 @@
       "folder": "variants/hexa_merge",
       "scope": "hexa-merge",
       "typeParameters": [],
-      "attributes": [],
+      "attributes": [
+        {
+          "name": "kindName",
+          "type": "String",
+          "visibility": "private",
+          "static": true
+        }
+      ],
       "operations": [
         {
           "name": "TilesSlid",
@@ -12698,6 +12737,15 @@
           "returns": "String",
           "visibility": "public",
           "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "kindName",
+          "parameters": [],
+          "returns": "String",
+          "visibility": "public",
+          "static": true,
           "abstract": false,
           "kind": "query"
         }
@@ -12849,7 +12897,14 @@
       "folder": "variants/hexa_merge",
       "scope": "hexa-merge",
       "typeParameters": [],
-      "attributes": [],
+      "attributes": [
+        {
+          "name": "kindName",
+          "type": "String",
+          "visibility": "private",
+          "static": true
+        }
+      ],
       "operations": [
         {
           "name": "TargetReached",
@@ -12871,6 +12926,15 @@
           "returns": "String",
           "visibility": "public",
           "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "kindName",
+          "parameters": [],
+          "returns": "String",
+          "visibility": "public",
+          "static": true,
           "abstract": false,
           "kind": "query"
         }
@@ -22423,6 +22487,91 @@
       ],
       "invariant": null,
       "summary": "How the synchronization of one game ended."
+    },
+    {
+      "name": "EffectKind",
+      "kind": "enum",
+      "stereotypes": [],
+      "layer": "application",
+      "port": null,
+      "package": "hexablock_application",
+      "folder": "session",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "id",
+          "type": "String",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "id",
+          "parameters": [],
+          "returns": "String",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [
+        "moveApplied",
+        "moveRejected",
+        "stateRestored",
+        "gameWon",
+        "gameLost",
+        "linesCleared",
+        "tilesSlid",
+        "targetReached",
+        "stackTransferred"
+      ],
+      "relations": [
+        {
+          "type": "association",
+          "target": "LinesCleared",
+          "targetType": "LinesCleared",
+          "label": "uses",
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "TilesSlid",
+          "targetType": "TilesSlid",
+          "label": "uses",
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "TargetReached",
+          "targetType": "TargetReached",
+          "label": "uses",
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "StackTransferred",
+          "targetType": "StackTransferred",
+          "label": "uses",
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "FR-07"
+      ],
+      "invariant": null,
+      "summary": "The names of the effects a session reports."
     },
     {
       "name": "LevelDto",

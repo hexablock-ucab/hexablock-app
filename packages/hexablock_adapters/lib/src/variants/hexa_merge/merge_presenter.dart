@@ -83,7 +83,7 @@ class MergePresenter implements IVariantPresenter<MergeMove, MergeState> {
       ? (key: 'mergeReachedTitle', args: {'target': state.target.value})
       : (key: '', args: const {});
 
-  static const String _targetReached = 'target-reached';
+  static final String _targetReached = EffectKind.targetReached.id;
 
   // The highest tile on the board, 0 on an empty board.
   static int _highest(Board<NumberTile> board) => board.coordinates

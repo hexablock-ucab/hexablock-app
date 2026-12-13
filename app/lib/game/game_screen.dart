@@ -671,7 +671,9 @@ class _GameScreenState extends State<GameScreen>
     if (!mounted) {
       return;
     }
-    if (widget.viewModel.lastEffects.any((e) => e.kind == 'move-applied')) {
+    if (widget.viewModel.lastEffects.any(
+      (e) => e.kind == EffectKind.moveApplied.id,
+    )) {
       _hint.stop();
     }
     final view = widget.viewModel.view;
@@ -1616,7 +1618,7 @@ class _GameScreenState extends State<GameScreen>
   }
 
   /// The effect of a move that reaches the target of the game.
-  static const String _goalKind = 'target-reached';
+  static final String _goalKind = EffectKind.targetReached.id;
 
   void _feel(GameMoment moment, {int step = 0, int note = 0, int streak = 1}) =>
       widget.feedback.give(moment, step: step, note: note, streak: streak);
@@ -1910,7 +1912,7 @@ class _GameScreenState extends State<GameScreen>
   }
 
   /// The effect of a move the rules refuse.
-  static const String _refusedKind = 'move-rejected';
+  static final String _refusedKind = EffectKind.moveRejected.id;
 
   /// Ends the swipe that plays, if any, as if its time had passed: the next
   /// one starts at once and no gesture is lost.
