@@ -33,6 +33,8 @@ The findings of the audit of 2026-12-13 about the app are fixed without changing
 - [x] **T7** C1–C3: README excerpts checked in CI, ADR-0009, 0011 and 0012 accepted through the review, the layer table. C4 needed no change on this base.
 - [x] **T8** The rate limit of sign-in and registration (429) shows its own message in both languages.
 - [x] **T9** The ranking keeps the last page loaded, in memory and per account, and shows it with its time without connection.
+- [x] **T11** Second audit: the layers diagram names the Fit and Sort presenters; keeping the better result is decided by the services, inside the transaction of the repository.
+- [x] **T12** Play test: a guest is invited to the account under the ranking; the sign-in error suggests creating one; effects are no longer asked for their position at every frame.
 
 ## Verification
 
