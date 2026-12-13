@@ -294,6 +294,43 @@ void main() {
         expect(answer.merged, isEmpty);
       },
     );
+
+    test('should_name_the_refused_levels_when_the_api_points_at_entries', () {
+      client.handler = (req) async => (
+        statusCode: 404,
+        headers: const <String, String>{},
+        body: jsonEncode({
+          'success': false,
+          'error': {
+            'code': 'LEVEL_NOT_FOUND',
+            'message': 'Unknown level',
+            'details': [
+              {'field': 'levels[1].levelId', 'issue': 'Unknown levelId'},
+            ],
+          },
+          'meta': {'timestamp': '2026-12-08T12:00:00.000Z'},
+        }),
+      );
+
+      expect(
+        gateway.sync('hexa-fit', [
+          for (final id in ['hexa-fit-001', 'hexa-fit-999'])
+            (
+              gameId: 'hexa-fit',
+              levelId: id,
+              best: (
+                stats: const {'stars': 3},
+                achievedAt: DateTime.utc(2026, 12, 8),
+              ),
+            ),
+        ], AuthSession('user-1', 'ana', 'token', DateTime.utc(2027))),
+        throwsA(
+          isA<ProgressRejected>().having((e) => e.levelIds, 'levelIds', {
+            'hexa-fit-999',
+          }),
+        ),
+      );
+    });
   });
 
   group('HttpLeaderboardGateway and HttpLevelGateway', () {

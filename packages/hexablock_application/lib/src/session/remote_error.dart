@@ -55,6 +55,10 @@ class RemoteError implements Exception {
   final String _message;
   final List<RemoteErrorDetail> _details;
 
+  /// Whether the server was never reached, so trying later may work.
+  bool get isUnreachable =>
+      _kind == RemoteErrorKind.offline || _kind == RemoteErrorKind.timeout;
+
   /// The category of failure.
   RemoteErrorKind get kind => _kind;
 

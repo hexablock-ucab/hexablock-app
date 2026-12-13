@@ -1805,9 +1805,9 @@ application · `hexablock_application` · `use_cases` · Traces: FR-12, FR-14, F
 
 The sync rules of ADR-0009. Without network it changes nothing and answers offline (FR-15). Levels: the definitions changed since the stored cursor, each one kept only when its variant accepts it (IVariantModule.checkLevel: the level builder runs every check; a bad level is dropped alone), then the cursor the server returned. Progress, only with a valid session: first the guest's results move to the account (the better of the two by IVariantModule.isBetter, RANK-1); then, for each game pending sync, the local results go up, and each result the server answers is reconciled with the local one by the same isBetter, so a better record reached while the request was in flight is kept; the game stays pending while the device holds a better result. A refused token (SyncAnswer.authorized false, 401) forgets the session and keeps every local result (ADR-0009 §5). Answers synced, pending or offline, for the indicator.
 
-- **Attributes:** `-levels: ILevelRepository`, `-levelGateway: ILevelGateway`, `-progress: IProgressRepository`, `-progressGateway: IProgressGateway`, `-registry: VariantRegistry`, `-player: CurrentPlayer`, `-connectivity: IConnectivity`, `-listener: ISyncListener`
-- **Operations:** `+SyncWithServerUseCase(levels : ILevelRepository, levelGateway : ILevelGateway, progress : IProgressRepository, progressGateway : IProgressGateway, registry : VariantRegistry, player : CurrentPlayer, connectivity : IConnectivity, listener : ISyncListener)`, `+execute(includeAllGames : bool) : Future<SyncStatus>`
-- **Relations:** realization `ISyncWithServerUseCase`; association `ILevelRepository` [1] levels; association `ILevelGateway` [1] levelGateway; association `IProgressRepository` [1] progress; association `IProgressGateway` [1] progressGateway; association `VariantRegistry` [1] registry; association `CurrentPlayer` [1] player; association `IConnectivity` [1] connectivity; association `ISyncListener` [1] listener
+- **Attributes:** `-levels: LevelDownloader`, `-migration: GuestProgressMigration`, `-games: GameProgressSync`, `-progress: IProgressRepository`, `-registry: VariantRegistry`, `-player: CurrentPlayer`, `-connectivity: IConnectivity`, `-listener: ISyncListener`
+- **Operations:** `+SyncWithServerUseCase(levels : LevelDownloader, migration : GuestProgressMigration, games : GameProgressSync, progress : IProgressRepository, registry : VariantRegistry, player : CurrentPlayer, connectivity : IConnectivity, listener : ISyncListener)`, `+execute(includeAllGames : bool) : Future<SyncStatus>`
+- **Relations:** realization `ISyncWithServerUseCase`; association `IProgressRepository` [1] progress; association `VariantRegistry` [1] registry; association `CurrentPlayer` [1] player; association `IConnectivity` [1] connectivity; association `ISyncListener` [1] listener; association `LevelDownloader` [1] levels; association `GuestProgressMigration` [1] migration; association `GameProgressSync` [1] games
 
 #### `GetLeaderboardUseCase` — use case
 
@@ -1912,6 +1912,44 @@ Who plays, for every use case that needs it (one place for the rule, DRY): signe
 - **Operations:** `+CurrentPlayer(sessions : ISessionStore, clock : IClock)`, `+isSignedIn() : Future<bool>`, `+owner() : Future<ProgressOwner>`, `+session() : Future<AuthSession>`, `+keep(session : AuthSession) : Future<void>`, `+forget() : Future<void>`
 - **Relations:** association `ISessionStore` [1] sessions; association `IClock` [1] clock; association `ProgressOwner` (creates)
 
+#### `GameProgressSync` — class
+
+application · `hexablock_application` · `services` · Traces: ADR-0009
+
+Synchronizes the progress of one game of an account.
+
+- **Attributes:** `-progress: IProgressRepository`, `-gateway: IProgressGateway`
+- **Operations:** `+GameProgressSync(progress : IProgressRepository, gateway : IProgressGateway)`, `+sync(module : IVariantModule, account : ProgressOwner, session : AuthSession) : Future<GameSyncOutcome>`
+- **Relations:** association `IProgressRepository` [1] progress; association `IProgressGateway` [1] gateway
+
+#### `GuestProgressMigration` — class
+
+application · `hexablock_application` · `services` · Traces: ADR-0009
+
+Moves the progress of the guest into the account that signs in.
+
+- **Attributes:** `-progress: IProgressRepository`, `-registry: VariantRegistry`
+- **Operations:** `+GuestProgressMigration(progress : IProgressRepository, registry : VariantRegistry)`, `+migrateTo(account : ProgressOwner) : Future<void>`
+- **Relations:** association `IProgressRepository` [1] progress; association `VariantRegistry` [1] registry
+
+#### `LevelDownloader` — class
+
+application · `hexablock_application` · `services` · Traces: ADR-0009
+
+Downloads the levels published since the last download.
+
+- **Attributes:** `-levels: ILevelRepository`, `-gateway: ILevelGateway`, `-registry: VariantRegistry`
+- **Operations:** `+LevelDownloader(levels : ILevelRepository, gateway : ILevelGateway, registry : VariantRegistry)`, `+download() : Future<void>`
+- **Relations:** association `ILevelRepository` [1] levels; association `ILevelGateway` [1] gateway; association `VariantRegistry` [1] registry
+
+#### `GameSyncOutcome` — enum
+
+application · `hexablock_application` · `services` · Traces: FR-15, FR-12
+
+How the synchronization of one game ended.
+
+- **Literals:** `synced`, `pending`, `offline`, `unauthorized`
+
 **Folder `ports/output`**
 
 #### `IConnectivity` — interface (output port)
@@ -1968,7 +2006,7 @@ application · `hexablock_application` · `ports/output` · Traces: FR-12, FR-21
 
 Remote progress, as the contract offers it: PUT /progress/sync for one game id, which answers the merged progress (openapi.yaml, MD-05), or that the token was refused (401).
 
-- **Operations:** `+sync(gameId : String, local : List<ProgressRecord>, session : AuthSession) : Future<SyncAnswer> {exception RemoteError}`
+- **Operations:** `+sync(gameId : String, local : List<ProgressRecord>, session : AuthSession) : Future<SyncAnswer> {exception ProgressRejected}`
 
 #### `ILeaderboardGateway` — interface (output port)
 
@@ -2052,7 +2090,7 @@ The registered modules, keyed by game id. The composition root registers them; n
 
 - **Invariant:** one module per game id.
 - **Attributes:** `-modules: Map<String, IVariantModule>`
-- **Operations:** `+VariantRegistry()`, `+register(module : IVariantModule) : void {exception InvalidValueError}`, `+moduleFor(gameId : String) : IVariantModule`, `+all() : List<IVariantModule>`
+- **Operations:** `+VariantRegistry()`, `+register(module : IVariantModule) : void {exception InvalidValueError}`, `+moduleFor(gameId : String) : IVariantModule`, `+all() : List<IVariantModule>`, `+has(gameId : String) : bool`
 - **Relations:** aggregation `IVariantModule` [*] modules
 
 #### `IPlayableSession` — interface (output port)
@@ -2291,7 +2329,16 @@ application · `hexablock_application` · `session` · Traces: FR-11, FR-15, FR-
 Application error raised by remote gateways when an API call returns an FR-25 error envelope or fails at the transport layer.
 
 - **Attributes:** `-kind: RemoteErrorKind`, `-code: String`, `-message: String`, `-details: List<RemoteErrorDetail>`
-- **Operations:** `+RemoteError(kind : RemoteErrorKind, code : String, message : String, details : List<RemoteErrorDetail>)`, `+kind() : RemoteErrorKind`, `+code() : String`, `+message() : String`, `+details() : List<RemoteErrorDetail>`
+- **Operations:** `+RemoteError(kind : RemoteErrorKind, code : String, message : String, details : List<RemoteErrorDetail>)`, `+kind() : RemoteErrorKind`, `+code() : String`, `+message() : String`, `+details() : List<RemoteErrorDetail>`, `+isUnreachable() : bool`
+
+#### `ProgressRejected` — error
+
+application · `hexablock_application` · `session` · Traces: FR-11, FR-15, FR-25, ADR-0009
+
+The server refused these entries of an upload for good.
+
+- **Attributes:** `-levelIds: Set<String>`
+- **Operations:** `+ProgressRejected(levelIds : Set<String>)`, `+levelIds() : Set<String>`
 
 ### Interface adapters, generic (`hexablock_adapters`)
 
@@ -2435,7 +2482,7 @@ adapters · `hexablock_adapters` · `remote` · Adapter (adapter) · Traces: FR-
 PUT /progress/sync with the bearer token; maps the SyncProgressRequest body and the GameProgress answer itself (each gateway maps its own resource of the contract, AM-81), and answers authorized false on 401. A request timeout above the cold start of the server (ADR-0009 §1).
 
 - **Attributes:** `-client: IHttpClient`, `-baseUrl: Uri`, `-timeout: Duration`
-- **Operations:** `+HttpProgressGateway(client : IHttpClient, baseUrl : Uri, timeout : Duration)`, `+sync(gameId : String, local : List<ProgressRecord>, session : AuthSession) : Future<SyncAnswer> {exception RemoteError}`
+- **Operations:** `+HttpProgressGateway(client : IHttpClient, baseUrl : Uri, timeout : Duration)`, `+sync(gameId : String, local : List<ProgressRecord>, session : AuthSession) : Future<SyncAnswer> {exception ProgressRejected}`
 - **Relations:** realization `IProgressGateway`; association `IHttpClient` [1] client
 
 #### `HttpLeaderboardGateway` — class

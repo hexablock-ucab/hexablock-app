@@ -99,10 +99,10 @@ void main() {
       progressGateway = HttpProgressGateway(httpClient, baseUrl);
       levelGateway = HttpLevelGateway(httpClient, baseUrl, levelMapper);
       sync = SyncWithServerUseCase(
-        levels,
-        levelGateway,
+        LevelDownloader(levels, levelGateway, variants),
+        GuestProgressMigration(progress, variants),
+        GameProgressSync(progress, progressGateway),
         progress,
-        progressGateway,
         variants,
         player,
         connectivity,

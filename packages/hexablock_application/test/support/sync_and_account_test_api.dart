@@ -261,10 +261,10 @@ class SyncTestApi {
       ..register(StubVariantModule('hexa-merge', hasLevels: false));
     player = CurrentPlayer(sessions, clock);
     useCase = SyncWithServerUseCase(
-      levels,
-      levelGateway,
+      LevelDownloader(levels, levelGateway, registry),
+      GuestProgressMigration(progress, registry),
+      GameProgressSync(progress, progressGateway),
       progress,
-      progressGateway,
       registry,
       player,
       connectivity,

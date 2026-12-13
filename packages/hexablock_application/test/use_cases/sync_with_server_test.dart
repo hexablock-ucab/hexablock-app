@@ -183,12 +183,7 @@ void main() {
         attempt++;
         if (attempt == 1) {
           final badIndex = local.indexWhere((r) => r.levelId == 'hexa-fit-999');
-          throw RemoteError(
-            RemoteErrorKind.notFound,
-            'LEVEL_NOT_FOUND',
-            'Unknown level',
-            [(field: 'levels[$badIndex].levelId', issue: 'Unknown levelId')],
-          );
+          throw ProgressRejected({local[badIndex].levelId});
         }
         return (authorized: true, merged: local);
       };
@@ -227,12 +222,7 @@ void main() {
       api.progressGateway.handler = (gameId, local, session) async {
         final bad = local.indexWhere((r) => r.levelId != 'hexa-fit-001');
         if (bad >= 0) {
-          throw RemoteError(
-            RemoteErrorKind.notFound,
-            'LEVEL_NOT_FOUND',
-            'Unknown level',
-            [(field: 'levels[$bad].levelId', issue: 'Unknown levelId')],
-          );
+          throw ProgressRejected({local[bad].levelId});
         }
         return (authorized: true, merged: local);
       };

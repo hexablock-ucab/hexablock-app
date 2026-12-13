@@ -225,10 +225,10 @@ class CompositionRoot {
     );
 
     final syncWithServer = SyncWithServerUseCase(
-      levels,
-      levelGateway,
+      LevelDownloader(levels, levelGateway, registry),
+      GuestProgressMigration(progress, registry),
+      GameProgressSync(progress, progressGateway),
       progress,
-      progressGateway,
       registry,
       player,
       _connectivity,

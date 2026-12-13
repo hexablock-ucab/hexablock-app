@@ -15084,25 +15084,25 @@
       "attributes": [
         {
           "name": "levels",
-          "type": "ILevelRepository",
+          "type": "LevelDownloader",
           "visibility": "private",
           "static": false
         },
         {
-          "name": "levelGateway",
-          "type": "ILevelGateway",
+          "name": "migration",
+          "type": "GuestProgressMigration",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "games",
+          "type": "GameProgressSync",
           "visibility": "private",
           "static": false
         },
         {
           "name": "progress",
           "type": "IProgressRepository",
-          "visibility": "private",
-          "static": false
-        },
-        {
-          "name": "progressGateway",
-          "type": "IProgressGateway",
           "visibility": "private",
           "static": false
         },
@@ -15137,19 +15137,19 @@
           "parameters": [
             {
               "name": "levels",
-              "type": "ILevelRepository"
+              "type": "LevelDownloader"
             },
             {
-              "name": "levelGateway",
-              "type": "ILevelGateway"
+              "name": "migration",
+              "type": "GuestProgressMigration"
+            },
+            {
+              "name": "games",
+              "type": "GameProgressSync"
             },
             {
               "name": "progress",
               "type": "IProgressRepository"
-            },
-            {
-              "name": "progressGateway",
-              "type": "IProgressGateway"
             },
             {
               "name": "registry",
@@ -15202,38 +15202,11 @@
         },
         {
           "type": "association",
-          "target": "ILevelRepository",
-          "targetType": "ILevelRepository",
-          "label": null,
-          "multiplicity": "1",
-          "role": "levels",
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "ILevelGateway",
-          "targetType": "ILevelGateway",
-          "label": null,
-          "multiplicity": "1",
-          "role": "levelGateway",
-          "bindings": null
-        },
-        {
-          "type": "association",
           "target": "IProgressRepository",
           "targetType": "IProgressRepository",
           "label": null,
           "multiplicity": "1",
           "role": "progress",
-          "bindings": null
-        },
-        {
-          "type": "association",
-          "target": "IProgressGateway",
-          "targetType": "IProgressGateway",
-          "label": null,
-          "multiplicity": "1",
-          "role": "progressGateway",
           "bindings": null
         },
         {
@@ -15270,6 +15243,33 @@
           "label": null,
           "multiplicity": "1",
           "role": "listener",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "LevelDownloader",
+          "targetType": "LevelDownloader",
+          "label": null,
+          "multiplicity": "1",
+          "role": "levels",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "GuestProgressMigration",
+          "targetType": "GuestProgressMigration",
+          "label": null,
+          "multiplicity": "1",
+          "role": "migration",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "GameProgressSync",
+          "targetType": "GameProgressSync",
+          "label": null,
+          "multiplicity": "1",
+          "role": "games",
           "bindings": null
         }
       ],
@@ -16709,6 +16709,286 @@
       "summary": "Who plays, for every use case that needs it (one place for the rule, DRY): signed in only while the stored session's token is valid at the clock's time (AuthSession.isValidAt); an expired session is forgotten. owner() is the account of a valid session, or the guest (ProgressOwner.guest()), so progress never mixes accounts (ADR-0009 §5). session() answers only while isSignedIn()."
     },
     {
+      "name": "GameProgressSync",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "application",
+      "port": null,
+      "package": "hexablock_application",
+      "folder": "services",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "progress",
+          "type": "IProgressRepository",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "gateway",
+          "type": "IProgressGateway",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "GameProgressSync",
+          "parameters": [
+            {
+              "name": "progress",
+              "type": "IProgressRepository"
+            },
+            {
+              "name": "gateway",
+              "type": "IProgressGateway"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "sync",
+          "parameters": [
+            {
+              "name": "module",
+              "type": "IVariantModule"
+            },
+            {
+              "name": "account",
+              "type": "ProgressOwner"
+            },
+            {
+              "name": "session",
+              "type": "AuthSession"
+            }
+          ],
+          "returns": "Future<GameSyncOutcome>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "association",
+          "target": "IProgressRepository",
+          "targetType": "IProgressRepository",
+          "label": null,
+          "multiplicity": "1",
+          "role": "progress",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "IProgressGateway",
+          "targetType": "IProgressGateway",
+          "label": null,
+          "multiplicity": "1",
+          "role": "gateway",
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "ADR-0009"
+      ],
+      "invariant": null,
+      "summary": "Synchronizes the progress of one game of an account."
+    },
+    {
+      "name": "GuestProgressMigration",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "application",
+      "port": null,
+      "package": "hexablock_application",
+      "folder": "services",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "progress",
+          "type": "IProgressRepository",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "registry",
+          "type": "VariantRegistry",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "GuestProgressMigration",
+          "parameters": [
+            {
+              "name": "progress",
+              "type": "IProgressRepository"
+            },
+            {
+              "name": "registry",
+              "type": "VariantRegistry"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "migrateTo",
+          "parameters": [
+            {
+              "name": "account",
+              "type": "ProgressOwner"
+            }
+          ],
+          "returns": "Future<void>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "association",
+          "target": "IProgressRepository",
+          "targetType": "IProgressRepository",
+          "label": null,
+          "multiplicity": "1",
+          "role": "progress",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "VariantRegistry",
+          "targetType": "VariantRegistry",
+          "label": null,
+          "multiplicity": "1",
+          "role": "registry",
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "ADR-0009"
+      ],
+      "invariant": null,
+      "summary": "Moves the progress of the guest into the account that signs in."
+    },
+    {
+      "name": "LevelDownloader",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "application",
+      "port": null,
+      "package": "hexablock_application",
+      "folder": "services",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "levels",
+          "type": "ILevelRepository",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "gateway",
+          "type": "ILevelGateway",
+          "visibility": "private",
+          "static": false
+        },
+        {
+          "name": "registry",
+          "type": "VariantRegistry",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "LevelDownloader",
+          "parameters": [
+            {
+              "name": "levels",
+              "type": "ILevelRepository"
+            },
+            {
+              "name": "gateway",
+              "type": "ILevelGateway"
+            },
+            {
+              "name": "registry",
+              "type": "VariantRegistry"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "download",
+          "parameters": [],
+          "returns": "Future<void>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "association",
+          "target": "ILevelRepository",
+          "targetType": "ILevelRepository",
+          "label": null,
+          "multiplicity": "1",
+          "role": "levels",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ILevelGateway",
+          "targetType": "ILevelGateway",
+          "label": null,
+          "multiplicity": "1",
+          "role": "gateway",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "VariantRegistry",
+          "targetType": "VariantRegistry",
+          "label": null,
+          "multiplicity": "1",
+          "role": "registry",
+          "bindings": null
+        }
+      ],
+      "patterns": [],
+      "traces": [
+        "ADR-0009"
+      ],
+      "invariant": null,
+      "summary": "Downloads the levels published since the last download."
+    },
+    {
       "name": "IConnectivity",
       "kind": "interface",
       "stereotypes": [
@@ -17346,7 +17626,7 @@
           "abstract": true,
           "kind": "command",
           "exceptions": [
-            "RemoteError"
+            "ProgressRejected"
           ]
         }
       ],
@@ -18035,6 +18315,20 @@
           "name": "all",
           "parameters": [],
           "returns": "List<IVariantModule>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        },
+        {
+          "name": "has",
+          "parameters": [
+            {
+              "name": "gameId",
+              "type": "String"
+            }
+          ],
+          "returns": "bool",
           "visibility": "public",
           "static": false,
           "abstract": false,
@@ -21458,6 +21752,33 @@
       "summary": "What the last sync achieved, for the indicator of ADR-0009 §1: everything synced, results still pending, or no network."
     },
     {
+      "name": "GameSyncOutcome",
+      "kind": "enum",
+      "stereotypes": [],
+      "layer": "application",
+      "port": null,
+      "package": "hexablock_application",
+      "folder": "services",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [],
+      "literals": [
+        "synced",
+        "pending",
+        "offline",
+        "unauthorized"
+      ],
+      "relations": [],
+      "patterns": [],
+      "traces": [
+        "FR-15",
+        "FR-12"
+      ],
+      "invariant": null,
+      "summary": "How the synchronization of one game ended."
+    },
+    {
       "name": "LevelDto",
       "kind": "class",
       "stereotypes": [
@@ -23153,7 +23474,7 @@
           "abstract": false,
           "kind": "command",
           "exceptions": [
-            "RemoteError"
+            "ProgressRejected"
           ]
         }
       ],
@@ -34243,6 +34564,15 @@
           "static": false,
           "abstract": false,
           "kind": "query"
+        },
+        {
+          "name": "isUnreachable",
+          "parameters": [],
+          "returns": "bool",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
         }
       ],
       "literals": [],
@@ -34256,6 +34586,63 @@
       ],
       "invariant": null,
       "summary": "Application error raised by remote gateways when an API call returns an FR-25 error envelope or fails at the transport layer."
+    },
+    {
+      "name": "ProgressRejected",
+      "kind": "class",
+      "stereotypes": [
+        "Error"
+      ],
+      "layer": "application",
+      "port": null,
+      "package": "hexablock_application",
+      "folder": "session",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "levelIds",
+          "type": "Set<String>",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "ProgressRejected",
+          "parameters": [
+            {
+              "name": "levelIds",
+              "type": "Set<String>"
+            }
+          ],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "levelIds",
+          "parameters": [],
+          "returns": "Set<String>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "query"
+        }
+      ],
+      "literals": [],
+      "relations": [],
+      "patterns": [],
+      "traces": [
+        "FR-11",
+        "FR-15",
+        "FR-25",
+        "ADR-0009"
+      ],
+      "invariant": null,
+      "summary": "The server refused these entries of an upload for good."
     },
     {
       "name": "HttpTransportFailure",
