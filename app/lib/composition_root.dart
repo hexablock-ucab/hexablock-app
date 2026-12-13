@@ -14,6 +14,8 @@ import 'platform/flutter_asset_reader.dart';
 import 'platform/flutter_secure_store.dart';
 import 'platform/game_audio.dart';
 import 'platform/game_sounds.dart';
+import 'platform/haptic_device.dart';
+import 'platform/launch_appearance.dart';
 import 'platform/shared_preferences_store.dart';
 import 'platform/silent_audio_output.dart';
 import 'platform/sound_player.dart';
@@ -76,8 +78,12 @@ class CompositionRoot {
     Uri? apiBaseUrl,
     this._deviceLanguage,
     this.showsSplash = false,
+    IHapticDevice? haptics,
+    ILaunchAppearance? launchAppearance,
   }) : _assets = assets ?? const FlutterAssetReader(),
        _audio = audio ?? const SilentAudioOutput(),
+       _haptics = haptics ?? const SystemHaptics(),
+       _launchAppearance = launchAppearance ?? const PhoneLaunchAppearance(),
        _clock = clock ?? const SystemClock(),
        _random = random ?? Mulberry32(0),
        _httpClient = httpClient ?? PackageHttpClient(),
@@ -108,6 +114,8 @@ class CompositionRoot {
 
   final IAssetReader _assets;
   final IGameAudio _audio;
+  final IHapticDevice _haptics;
+  final ILaunchAppearance _launchAppearance;
   final IClock _clock;
   final IRandomSource _random;
   final IHttpClient _httpClient;
@@ -133,6 +141,18 @@ class CompositionRoot {
       'audio/music_loop.wav',
     );
   }
+
+  /// What makes the phone of [platform] shake.
+  static IHapticDevice deviceHaptics(TargetPlatform platform) =>
+      platform == TargetPlatform.android
+      ? const AndroidVibrator()
+      : const SystemHaptics();
+
+  /// The launch screen of [platform].
+  static ILaunchAppearance deviceLaunchAppearance(TargetPlatform platform) =>
+      platform == TargetPlatform.android
+      ? AndroidLaunchAppearance()
+      : const PhoneLaunchAppearance();
 
   static const int _linesBoardRadius = 4;
   static const int _mergeBoardRadius = 2;
@@ -352,15 +372,26 @@ class CompositionRoot {
 
     final variants = variantPresentations();
 
-    return HexaBlockApp(
-      settings: SettingsViewModel(
-        GetPreferencesUseCase(
-          preferences,
-          _audio,
-          _deviceLanguage ?? device.locale.languageCode,
-        ),
-        ChangePreferencesUseCase(preferences, _audio),
+    final settings = SettingsViewModel(
+      GetPreferencesUseCase(
+        preferences,
+        _audio,
+        _deviceLanguage ?? device.locale.languageCode,
       ),
+      ChangePreferencesUseCase(preferences, _audio),
+    );
+    settings.addListener(
+      () => _launchAppearance.follow(settings.current.theme),
+    );
+    // Read before the first frame, so the app never starts with the theme or
+    // the language of the phone when the player chose another. A read that
+    // fails starts it as on a first launch.
+    await settings.load().catchError(
+      (Object error) => debugPrint('preferences: $error'),
+    );
+
+    return HexaBlockApp(
+      settings: settings,
       home: home,
       levelSelect: levelSelect,
       game: GameViewModel(
@@ -389,6 +420,7 @@ class CompositionRoot {
       variants: variants,
       showsSplash: showsSplash,
       sounds: GameSounds(_audio, runs: soundRuns),
+      haptics: _haptics,
       renderer: HexBoardRenderer(1, Offset.zero),
       renderers: {
         for (final MapEntry(:key, :value) in variants.entries)

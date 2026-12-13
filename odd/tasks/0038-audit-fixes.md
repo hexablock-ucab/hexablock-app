@@ -35,6 +35,8 @@ The findings of the audit of 2026-12-13 about the app are fixed without changing
 - [x] **T9** The ranking keeps the last page loaded, in memory and per account, and shows it with its time without connection.
 - [x] **T11** Second audit: the layers diagram names the Fit and Sort presenters; keeping the better result is decided by the services, inside the transaction of the repository.
 - [x] **T12** Play test: a guest is invited to the account under the ranking; the sign-in error suggests creating one; effects are no longer asked for their position at every frame.
+- [x] **T13** Play test on Android: the vibration uses the vibrator of the phone, behind `IHapticDevice`, instead of the haptics of touching a key.
+- [x] **T14** Play test: the preferences are read before the first frame, so the loading screen uses the chosen theme; Android 12 or later is told the theme for its splash screen; the carousel snaps also when the games arrive after its first build.
 
 ## Verification
 

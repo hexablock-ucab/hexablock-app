@@ -482,6 +482,7 @@ The types of external packages that the model names. They are adaptees or subsys
 | `Rect` | `dart:ui` | the board renderer, the sprite cache and the tray painter |
 | `BlendMode` | `dart:ui` | `TileSpriteCache` |
 | `Image` | `dart:ui` | `TileSpriteCache` |
+| `TargetPlatform` | `package:flutter` (foundation) | `CompositionRoot`: which haptics and launch screen the device has |
 
 <!-- END GENERATED EXTERNAL-TYPES -->
 
@@ -2880,6 +2881,67 @@ Who answers the moments of a game: the sound and the vibration. step is the plac
 
 - **Operations:** `+onMoment(moment : GameMoment, step : int, note : int, streak : int) : void`
 
+#### `TouchStrength` — enum
+
+frameworks · `app` · `platform` · Traces: C-06
+
+How strong a touch the player feels is.
+
+- **Literals:** `selection`, `light`, `medium`, `heavy`
+
+#### `IHapticDevice` — interface
+
+frameworks · `app` · `platform` · Traces: C-06
+
+What makes the phone shake, so the vibration of the moments does not depend on how each system does it.
+
+- **Operations:** `+touch(strength : TouchStrength) : void`
+
+#### `SystemHaptics` — class
+
+frameworks · `app` · `platform` · Traces: C-06
+
+The haptics of the system, the ones felt on an iPhone.
+
+- **Operations:** `+SystemHaptics()`, `+touch(strength : TouchStrength) : void`
+- **Relations:** realization `IHapticDevice`
+
+#### `AndroidVibrator` — class
+
+frameworks · `app` · `platform` · Traces: C-06
+
+The vibrator of an Android phone, reached through a channel: the system haptics of touching a key stay silent while the phone has touch vibration off, and many phones do not make them felt.
+
+- **Operations:** `+AndroidVibrator()`, `+touch(strength : TouchStrength) : void`
+- **Relations:** realization `IHapticDevice`
+
+#### `ILaunchAppearance` — interface
+
+frameworks · `app` · `platform` · Traces: FR-18
+
+The screen the system shows before the app draws its first frame, which takes the theme the player chose where the system lets it.
+
+- **Operations:** `+follow(choice : ThemeChoice) : void`
+
+#### `PhoneLaunchAppearance` — class
+
+frameworks · `app` · `platform` · Traces: FR-18
+
+A system whose launch screen only follows the phone, as on an iPhone: it changes nothing.
+
+- **Operations:** `+PhoneLaunchAppearance()`, `+follow(choice : ThemeChoice) : void`
+- **Relations:** realization `ILaunchAppearance`
+
+#### `AndroidLaunchAppearance` — class
+
+frameworks · `app` · `platform` · Traces: FR-18
+
+Tells Android 12 or later the theme of the app, which the system keeps for the splash screen of the next start; it tells each choice once.
+
+- **Attributes:** `-told: ThemeChoice`
+- **Operations:** `+AndroidLaunchAppearance()`, `+follow(choice : ThemeChoice) : void`
+- **Relations:** realization `ILaunchAppearance`
+
 #### `GameFeedback` — class
 
 frameworks · `app` · `platform` · Observer (concrete subject) · Traces: C-06, FR-09
@@ -2906,9 +2968,9 @@ frameworks · `app` · `platform` · Observer (concrete observer) · Traces: C-0
 
 Makes the phone vibrate at each moment, with the touch of the table of the interface specification, while the vibration of the settings is on.
 
-- **Attributes:** `-hapticsOn: bool Function()`
-- **Operations:** `+PhoneVibration(hapticsOn : bool Function())`, `+onMoment(moment : GameMoment, step : int, note : int, streak : int) : void`
-- **Relations:** realization `IMomentListener`
+- **Attributes:** `-hapticsOn: bool Function()`, `-device: IHapticDevice`
+- **Operations:** `+PhoneVibration(device : IHapticDevice, hapticsOn : bool Function())`, `+onMoment(moment : GameMoment, step : int, note : int, streak : int) : void`
+- **Relations:** realization `IMomentListener`; association `IHapticDevice` [1] device
 
 #### `FlutterAssetReader` — class
 
@@ -3033,9 +3095,9 @@ frameworks · `app` · `lib` · Observer (concrete observer) · Traces: FR-01, F
 
 The root widget and the navigation between screens: it opens each screen with the view model the composition root wired and the callbacks that lead to the next one, so no screen knows another. Observer of SettingsViewModel: a new language or theme applies to every screen at once (FR-10, FR-18).
 
-- **Attributes:** `-settings: SettingsViewModel`, `-home: HomeViewModel`, `-levelSelect: LevelSelectViewModel`, `-game: GameViewModel`, `-account: AccountViewModel`, `-leaderboard: LeaderboardViewModel`, `-renderer: IBoardRenderer`, `-topology: ITopology`, `-renderers: Map<String, IBoardRenderer>`, `-showsSplash: bool`, `-sounds: GameSounds`, `-variants: Map<String, VariantPresentation>`
-- **Operations:** `+HexaBlockApp(settings : SettingsViewModel, home : HomeViewModel, levelSelect : LevelSelectViewModel, game : GameViewModel, account : AccountViewModel, leaderboard : LeaderboardViewModel, renderer : IBoardRenderer, topology : ITopology, sounds : GameSounds, renderers : Map<String, IBoardRenderer>, variants : Map<String, VariantPresentation>, showsSplash : bool)`, `+build(context : BuildContext) : Widget`
-- **Relations:** association `SettingsViewModel` [1] settings; association `HomeViewModel` [1] home; association `LevelSelectViewModel` [1] levelSelect; association `GameViewModel` [1] game; association `AccountViewModel` [1] account; association `LeaderboardViewModel` [1] leaderboard; association `IBoardRenderer` [1] renderer; association `ITopology` [1] topology; association `HomeScreen` (opens); association `LevelSelectScreen` (opens); association `GameScreen` (opens); association `SettingsScreen` (opens); association `AccountScreen` (opens); association `LeaderboardScreen` (opens); association `GameSounds` [1] sounds; association `GameEntryScreen` [1] (opens); association `SplashScreen` [1] (creates); association `IBoardRenderer` [*] renderers; aggregation `VariantPresentation` [*] variants
+- **Attributes:** `-settings: SettingsViewModel`, `-home: HomeViewModel`, `-levelSelect: LevelSelectViewModel`, `-game: GameViewModel`, `-account: AccountViewModel`, `-leaderboard: LeaderboardViewModel`, `-renderer: IBoardRenderer`, `-topology: ITopology`, `-renderers: Map<String, IBoardRenderer>`, `-showsSplash: bool`, `-sounds: GameSounds`, `-variants: Map<String, VariantPresentation>`, `-haptics: IHapticDevice`
+- **Operations:** `+HexaBlockApp(settings : SettingsViewModel, home : HomeViewModel, levelSelect : LevelSelectViewModel, game : GameViewModel, account : AccountViewModel, leaderboard : LeaderboardViewModel, renderer : IBoardRenderer, topology : ITopology, sounds : GameSounds, haptics : IHapticDevice, renderers : Map<String, IBoardRenderer>, variants : Map<String, VariantPresentation>, showsSplash : bool)`, `+build(context : BuildContext) : Widget`
+- **Relations:** association `SettingsViewModel` [1] settings; association `HomeViewModel` [1] home; association `LevelSelectViewModel` [1] levelSelect; association `GameViewModel` [1] game; association `AccountViewModel` [1] account; association `LeaderboardViewModel` [1] leaderboard; association `IBoardRenderer` [1] renderer; association `ITopology` [1] topology; association `HomeScreen` (opens); association `LevelSelectScreen` (opens); association `GameScreen` (opens); association `SettingsScreen` (opens); association `AccountScreen` (opens); association `LeaderboardScreen` (opens); association `GameSounds` [1] sounds; association `GameEntryScreen` [1] (opens); association `SplashScreen` [1] (creates); association `IBoardRenderer` [*] renderers; aggregation `VariantPresentation` [*] variants; association `IHapticDevice` [1] haptics
 
 #### `CompositionRoot` — class
 
@@ -3043,9 +3105,9 @@ frameworks · `app` · `lib` · Traces: C-20, C-22, NFR-01, NFR-02
 
 The Main component (Martin, ch. 26): creates every object with a single scope (the topology registry with HexTopology, the Mulberry32 generator, the clock, the variant registry, SessionManager, CurrentPlayer, AudioManager, the sounds each game has ready, the database, the repositories, gateways and use cases), loads the Lines catalog (AssetLinesCatalog), picks the board renderer of the registered topology, registers the four variant modules with their configuration (radius, target, odds, catalog), wires the view models (buildApp) and starts the SyncController. The only place that names the variants, the topologies and the generator.
 
-- **Attributes:** `-database: AppDatabase`, `-topology: ITopology`, `-httpClient: IHttpClient`, `-connectivity: IConnectivity`, `-apiBaseUrl: Uri`, `-assets: IAssetReader`, `-audio: IGameAudio`, `-clock: IClock`, `-deviceLanguage: String`, `-random: IRandomSource`, `-secureStorage: ISecureStorage`, `-store: IKeyValueStore`, `-showsSplash: bool`, `-syncs: SyncAnnouncer`
-- **Operations:** `+CompositionRoot(database : AppDatabase, store : IKeyValueStore, secureStorage : ISecureStorage, assets : IAssetReader, audio : IGameAudio, clock : IClock, random : IRandomSource, httpClient : IHttpClient, connectivity : IConnectivity, apiBaseUrl : Uri, deviceLanguage : String, showsSplash : bool)`, `+buildGraph() : Future<ApplicationGraph>`, `+buildApp() : Future<Widget>`, `static +deviceAudio() : AudioManager`, `+showsSplash() : bool`, `static +soundRuns() : Map<String, List<String>>`
-- **Relations:** association `AppDatabase` [1] database; association `HexTopology` (creates); association `TopologyRegistry` (creates); association `Mulberry32` (creates); association `SystemClock` (creates); association `AudioManager` (creates); association `HexBoardRenderer` (creates); association `HexaLinesModule` (creates); association `HexaFitModule` (creates); association `HexaSortModule` (creates); association `HexaMergeModule` (creates); association `SessionManager` (creates); association `AssetLinesCatalog` (creates); association `SyncController` (creates); association `SilentAudioOutput` [1] (creates); association `IHttpClient` [1] httpClient; association `IConnectivity` [1] connectivity; association `GameSounds` (creates); association `IAssetReader` [1] assets; association `IGameAudio` [1] audio; association `IClock` [1] clock; association `IRandomSource` [1] random; association `ISecureStorage` [1] secureStorage; association `IKeyValueStore` [1] store; association `VariantRegistry` (creates); association `HexaBlockApp` (creates); association `SyncAnnouncer` [1] syncs; association `VariantPresentation` (uses)
+- **Attributes:** `-database: AppDatabase`, `-topology: ITopology`, `-httpClient: IHttpClient`, `-connectivity: IConnectivity`, `-apiBaseUrl: Uri`, `-assets: IAssetReader`, `-audio: IGameAudio`, `-clock: IClock`, `-deviceLanguage: String`, `-random: IRandomSource`, `-secureStorage: ISecureStorage`, `-store: IKeyValueStore`, `-showsSplash: bool`, `-syncs: SyncAnnouncer`, `-haptics: IHapticDevice`, `-launchAppearance: ILaunchAppearance`
+- **Operations:** `+CompositionRoot(database : AppDatabase, store : IKeyValueStore, secureStorage : ISecureStorage, assets : IAssetReader, audio : IGameAudio, clock : IClock, random : IRandomSource, httpClient : IHttpClient, connectivity : IConnectivity, apiBaseUrl : Uri, deviceLanguage : String, showsSplash : bool, haptics : IHapticDevice, launchAppearance : ILaunchAppearance)`, `+buildGraph() : Future<ApplicationGraph>`, `+buildApp() : Future<Widget>`, `static +deviceAudio() : AudioManager`, `+showsSplash() : bool`, `static +soundRuns() : Map<String, List<String>>`, `static +deviceHaptics(platform : TargetPlatform) : IHapticDevice`, `static +deviceLaunchAppearance(platform : TargetPlatform) : ILaunchAppearance`
+- **Relations:** association `AppDatabase` [1] database; association `HexTopology` (creates); association `TopologyRegistry` (creates); association `Mulberry32` (creates); association `SystemClock` (creates); association `AudioManager` (creates); association `HexBoardRenderer` (creates); association `HexaLinesModule` (creates); association `HexaFitModule` (creates); association `HexaSortModule` (creates); association `HexaMergeModule` (creates); association `SessionManager` (creates); association `AssetLinesCatalog` (creates); association `SyncController` (creates); association `SilentAudioOutput` [1] (creates); association `IHttpClient` [1] httpClient; association `IConnectivity` [1] connectivity; association `GameSounds` (creates); association `IAssetReader` [1] assets; association `IGameAudio` [1] audio; association `IClock` [1] clock; association `IRandomSource` [1] random; association `ISecureStorage` [1] secureStorage; association `IKeyValueStore` [1] store; association `VariantRegistry` (creates); association `HexaBlockApp` (creates); association `SyncAnnouncer` [1] syncs; association `VariantPresentation` (uses); association `IHapticDevice` [1] haptics; association `ILaunchAppearance` [1] launchAppearance
 
 **Folder `variants`**
 

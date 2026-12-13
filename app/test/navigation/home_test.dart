@@ -57,4 +57,18 @@ void main() {
 
     app.thenContinueIsHidden();
   });
+
+  // The games are read after the first frame, when the carousel is built.
+  testWidgets('should_rest_a_card_in_the_centre_when_the_player_swipes', (
+    tester,
+  ) async {
+    final app = await AppTestApi(tester)
+        .givenAFreshInstallation()
+        .givenAPhoneOf(360, 640)
+        .givenTheAppIsOpen();
+
+    await app.whenThePlayerSwipesTheCarousel();
+
+    app.thenTheCardIsCentred('hexa-fit');
+  });
 }
