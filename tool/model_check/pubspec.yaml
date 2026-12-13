@@ -1,0 +1,15 @@
+name: hexablock_model_check
+description: Development tool that compares docs/diagrams/class-model.json with the Dart code. Not part of the app.
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  # The official Dart analyzer: reads the code as the compiler does (resolved types, not text).
+  analyzer: ^13.3.0
+  path: ^1.9.1
+
+dev_dependencies:
+  test: ^1.31.1

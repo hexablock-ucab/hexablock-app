@@ -129,12 +129,21 @@ class InMemoryProgressRepository implements IProgressRepository {
   ) async => List.unmodifiable(_records[owner]?[gameId]?.values ?? const []);
 
   @override
-  Future<void> save(ProgressOwner owner, ProgressRecord record) async {
+  Future<bool> saveWhen(
+    ProgressOwner owner,
+    ProgressRecord record,
+    bool Function(ProgressRecord stored) replaces,
+  ) async {
+    final stored = _records[owner]?[record.gameId]?[record.levelId];
+    if (stored != null && !replaces(stored)) {
+      return false;
+    }
     _records
             .putIfAbsent(owner, () => {})
             .putIfAbsent(record.gameId, () => {})[record.levelId] =
         record;
     _pending.putIfAbsent(owner, () => {}).add(record.gameId);
+    return true;
   }
 
   @override
@@ -280,4 +289,10 @@ class InMemorySessionStore implements ISessionStore {
   Future<void> clear() async {
     _session = null;
   }
+}
+
+/// Seeds a stored best in a test, whatever was there.
+extension SeedProgress on IProgressRepository {
+  Future<void> save(ProgressOwner owner, ProgressRecord record) =>
+      saveWhen(owner, record, (_) => true);
 }

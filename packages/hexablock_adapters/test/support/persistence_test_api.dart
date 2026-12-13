@@ -5,6 +5,7 @@ import 'package:hexablock_engine/hexablock_engine.dart';
 
 import 'disk_asset_reader.dart';
 import 'ranked_variants.dart';
+import 'seed_progress.dart';
 
 /// Testing API of the drift repositories and the secure session store
 /// (AGENTS.md §5).
@@ -19,7 +20,6 @@ class PersistenceTestApi {
   late final DriftProgressRepository progress = DriftProgressRepository(
     _database,
     const ProgressRowMapper(),
-    variants: rankedVariants(),
   );
 
   /// The saved-game repository under test.
@@ -81,6 +81,16 @@ class PersistenceTestApi {
   ) async {
     await progress.save(owner, record);
     await progress.clearPending(owner, record.gameId);
+  }
+
+  /// Keeps [record] for [owner] under the RANK-1 order of its game.
+  Future<void> keep(ProgressOwner owner, ProgressRecord record) async {
+    final module = rankedVariants().moduleFor(record.gameId);
+    await progress.saveWhen(
+      owner,
+      record,
+      (stored) => module.isBetter(record.best, stored.best),
+    );
   }
 
   /// [owner] holds [record] as its best.

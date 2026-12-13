@@ -23,7 +23,14 @@ FitLevel _fitLevel() => LevelFileMother.fitMapper().toLevel(
 );
 
 HexaSortEngine _sortGame() => const GameAssembler()
-    .newGame(HexaSortFactory(_sortLevel(), RandomMother.seeded()))
+    .newGame(
+      HexaSortFactory(
+        _sortLevel(),
+        RandomMother.seeded(),
+        const SortScoringPolicy(),
+        const CascadeTransferRule(),
+      ),
+    )
     .engine;
 
 HexaFitEngine _fitGame() => const GameAssembler()
@@ -60,12 +67,31 @@ HexaLinesEngine _linesGame() {
     ], TileColor.cyan),
   ];
   return const GameAssembler()
-      .newGame(HexaLinesFactory(catalog, 7, RandomMother.seeded(), topology, 4))
+      .newGame(
+        HexaLinesFactory(
+          catalog,
+          7,
+          RandomMother.seeded(),
+          topology,
+          4,
+          const LinesScoringPolicy(),
+          LineClearRule<TileColor>(),
+        ),
+      )
       .engine;
 }
 
 HexaMergeEngine _mergeGame() => const GameAssembler()
-    .newGame(HexaMergeFactory(7, RandomMother.seeded(), HexTopology(), 2))
+    .newGame(
+      HexaMergeFactory(
+        7,
+        RandomMother.seeded(),
+        HexTopology(),
+        2,
+        const MergeScoringPolicy(),
+        SlideMergeRule<NumberTile>(),
+      ),
+    )
     .engine;
 
 /// The cell [at] as the screen names it.
@@ -96,7 +122,7 @@ Coordinate _firstFitFor(HexaFitEngine game, int slot) {
 
 void main() {
   group('LinesPresenter', () {
-    final presenter = LinesPresenter(HexTopology());
+    final presenter = LinesPresenter(HexTopology(), LineClearRule<TileColor>());
 
     test('should_understand_the_drop_when_the_player_plays_lines', () {
       final intent = PlayerIntent.drop(0, [0, 0]);
@@ -162,7 +188,10 @@ void main() {
   group('The end of an endless game', () {
     test('should_tell_the_best_score_when_no_lines_piece_fits', () {
       final game = _linesGame();
-      final presenter = LinesPresenter(HexTopology());
+      final presenter = LinesPresenter(
+        HexTopology(),
+        LineClearRule<TileColor>(),
+      );
 
       final summary = presenter.present(game.state, PhaseKind.lost).summary!;
 

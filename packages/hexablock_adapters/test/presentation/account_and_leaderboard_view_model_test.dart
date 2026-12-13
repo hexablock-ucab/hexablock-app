@@ -6,6 +6,32 @@ import 'package:test/test.dart';
 
 void main() {
   group('AccountViewModel', () {
+    test(
+      'should_say_there_were_too_many_attempts_when_signing_in_is_limited',
+      () async {
+        final signIn = _StubSignIn()
+          ..error = RemoteError(
+            RemoteErrorKind.tooManyRequests,
+            'TOO_MANY_REQUESTS',
+            'Too many requests',
+          );
+        final vm = AccountViewModel(
+          _StubRegister(),
+          signIn,
+          _StubSignOut(),
+          _StubGetAccount(),
+          sync: _StubSync(),
+        );
+
+        await vm.submitSignIn(
+          'player@example.com',
+          'correct horse battery staple',
+        );
+
+        expect(vm.generalErrorKey, 'accountTooManyAttempts');
+      },
+    );
+
     test('should_validate_credentials_and_map_remote_errors_when_registering_and_signing_in', () async {
       final register = _StubRegister();
       final signIn = _StubSignIn();
@@ -61,11 +87,35 @@ void main() {
   });
 
   group('LeaderboardViewModel', () {
+    test(
+      'should_say_since_when_the_ranking_is_and_refresh_it_when_back_online',
+      () async {
+        final leaderboard = _StubGetLeaderboard()
+          ..staleSince = DateTime.utc(2026, 12, 13, 9, 30);
+        final vm = LeaderboardViewModel(
+          leaderboard,
+          gameId: 'hexa-lines',
+          listLevels: _StubListLevels(),
+        );
+        await vm.selectGame('hexa-lines', hasLevels: false);
+
+        expect(vm.isStale, isTrue);
+        expect(vm.loadedAt, DateTime.utc(2026, 12, 13, 9, 30));
+        expect(vm.isOffline, isFalse);
+
+        leaderboard.staleSince = null;
+        await vm.refreshIfOutdated();
+
+        expect(vm.isStale, isFalse);
+      },
+    );
+
     test('should_switch_games_scopes_and_levels_and_handle_offline_when_loading_leaderboard', () async {
       final leaderboard = _StubGetLeaderboard();
       final listLevels = _StubListLevels();
       final vm = LeaderboardViewModel(
         leaderboard,
+        gameId: 'hexa-lines',
         listLevels: listLevels,
         pageSize: 2,
       );
@@ -105,7 +155,7 @@ void main() {
       expect(vm.myEntry?.username, 'valen');
       expect(vm.hasMore, isTrue);
 
-      await vm.setScope(byLevel: false);
+      await vm.selectScope(byLevel: false);
       expect(vm.byLevel, isFalse);
       expect(vm.levelId, isEmpty);
 
@@ -123,7 +173,11 @@ void main() {
       'should_keep_the_selected_ranking_when_an_earlier_answer_arrives_late',
       () async {
         final leaderboard = _HeldLeaderboard();
-        final vm = LeaderboardViewModel(leaderboard);
+        final vm = LeaderboardViewModel(
+          leaderboard,
+          gameId: 'hexa-lines',
+          listLevels: _StubListLevels(),
+        );
         final first = vm.selectGame('hexa-lines', hasLevels: false);
         final second = vm.selectGame('hexa-merge', hasLevels: false);
         leaderboard.answer('hexa-merge', 'merge-player');
@@ -184,8 +238,11 @@ class _StubSync implements ISyncWithServerUseCase {
 class _StubGetLeaderboard implements IGetLeaderboardUseCase {
   List<LeaderboardEntry> next = const [];
   RemoteError? error;
+
+  /// When set, the answer is the one remembered from this moment.
+  DateTime? staleSince;
   @override
-  Future<List<LeaderboardEntry>> execute(
+  Future<LeaderboardSnapshot> execute(
     String gameId,
     String levelId,
     int page,
@@ -193,35 +250,43 @@ class _StubGetLeaderboard implements IGetLeaderboardUseCase {
     if (error != null) {
       throw error!;
     }
-    return next;
+    return (
+      entries: next,
+      loadedAt: staleSince ?? DateTime.utc(2026, 12, 13),
+      isStale: staleSince != null,
+    );
   }
 }
 
 /// Answers each game when the test says so.
 class _HeldLeaderboard implements IGetLeaderboardUseCase {
-  final Map<String, Completer<List<LeaderboardEntry>>> _pending = {};
+  final Map<String, Completer<LeaderboardSnapshot>> _pending = {};
 
   @override
-  Future<List<LeaderboardEntry>> execute(
+  Future<LeaderboardSnapshot> execute(
     String gameId,
     String levelId,
     int page,
   ) => (_pending[gameId] = Completer()).future;
 
-  void answer(String gameId, String username) => _pending[gameId]!.complete([
-    LeaderboardEntry(
-      1,
-      'u-1',
-      username,
-      10,
-      0,
-      0,
-      0,
-      0,
-      DateTime.utc(2026, 12, 1),
-      false,
-    ),
-  ]);
+  void answer(String gameId, String username) => _pending[gameId]!.complete((
+    loadedAt: DateTime.utc(2026, 12, 13),
+    isStale: false,
+    entries: [
+      LeaderboardEntry(
+        1,
+        'u-1',
+        username,
+        10,
+        0,
+        0,
+        0,
+        0,
+        DateTime.utc(2026, 12, 1),
+        false,
+      ),
+    ],
+  ));
 }
 
 class _StubListLevels implements IListLevelsUseCase {

@@ -105,6 +105,8 @@ class StagePainter extends CustomPainter {
     this.waveAt = Duration.zero,
     this.shake = Offset.zero,
     this.boardOpacity = 1,
+    this.spentAt,
+    this.traySpent = 0,
   });
 
   /// Where everything goes.
@@ -149,6 +151,12 @@ class StagePainter extends CustomPainter {
   /// How visible the tiles are while an undo fades them.
   final double boardOpacity;
 
+  /// How a lost game has darkened what is on each cell (spec §7.6).
+  final double Function(List<int> position)? spentAt;
+
+  /// How much it has darkened the pieces left in the tray.
+  final double traySpent;
+
   @override
   void paint(Canvas canvas, Size size) {
     canvas
@@ -177,9 +185,12 @@ class StagePainter extends CustomPainter {
       board,
       palette,
       symbols,
-      over: cascade == null
-          ? null
-          : (position) => _paintCascade(canvas, cascade, position),
+      over: (position) {
+        if (cascade != null) {
+          _paintCascade(canvas, cascade, position);
+        }
+        _paintSpent(canvas, position);
+      },
     );
     if (merge != null) {
       _paintMerge(canvas, merge);
@@ -216,6 +227,19 @@ class StagePainter extends CustomPainter {
           );
     }
     canvas.restore();
+  }
+
+  void _paintSpent(Canvas canvas, List<int> position) {
+    final amount = spentAt?.call(position) ?? 0;
+    if (amount <= 0) {
+      return;
+    }
+    for (final cell in board.cells) {
+      if (listEquals(cell.position, position)) {
+        layout.board.paintSpentCell(canvas, cell, amount);
+        return;
+      }
+    }
   }
 
   void _paintPreview(Canvas canvas, DropPreview preview) {
@@ -272,6 +296,9 @@ class StagePainter extends CustomPainter {
             palette,
             symbols: symbols,
           );
+      layout.board
+          .sized(layout.trayCell)
+          .paintSpentPiece(canvas, look.piece, Offset.zero, traySpent);
       canvas.restore();
       if (layered) {
         canvas.restore();

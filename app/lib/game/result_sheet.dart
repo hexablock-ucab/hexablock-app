@@ -74,7 +74,7 @@ class _ResultSheetState extends State<ResultSheet>
   );
   ResultMotion? _motion;
 
-  int get _stars => widget.result.stats['stars'] ?? 0;
+  int get _stars => widget.result.stats.stars;
 
   @override
   void didChangeDependencies() {

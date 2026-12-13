@@ -52,6 +52,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-11-25 | [Requirements baseline](#2026-11-25--requirements-baseline-docs-no-task-document) |
 | 2026-11-25 | [ADRs of the app accepted](#2026-11-25--adrs-of-the-app-accepted-oddtasks0006-accept-adrsmd) |
 | 2026-11-24 | [Script that copies the levels from hexablock-api](#2026-11-24--script-that-copies-the-levels-from-hexablock-api-oddtasks0004-sync-levelsmd) |
+| 2026-12-01 | [Diagram renderer: one UML class diagram, layers, extensibility and explorer](#2026-12-01--diagram-renderer-one-uml-class-diagram-layers-extensibility-and-explorer-oddtasks0010-diagram-renderermd) |
 | 2026-12-01 | [Client without value objects (requirements and ADR-0010)](#2026-12-01--client-without-value-objects-requirements-and-adr-0010-oddtasks0009-domain-model-reviewmd) |
 | 2026-12-01 | [Domain model review: 198 classes, session in layer 2, generator as adapter](#2026-12-01--domain-model-review-198-classes-session-in-layer-2-generator-as-adapter-oddtasks0009-domain-model-reviewmd) |
 | 2026-12-02 | [Automatic check of the class model and the model corrected to pass it](#2026-12-02--automatic-check-of-the-class-model-and-the-model-corrected-to-pass-it-oddtasks0009-domain-model-reviewmd) |
@@ -88,7 +89,10 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-12-09 | [Shared OpenAPI 3.1 JSON Schema contract tests and CI drift check](#2026-12-09--shared-openapi-31-json-schema-contract-tests-and-ci-drift-check-oddtasks0038-openapi-schema-contractmd) |
 | 2026-12-10 | [Ónix UI Block A: design tokens, Geist font and motion constants](#2026-12-10--ónix-ui-block-a-design-tokens-geist-font-and-motion-constants-oddtasks0030-onix-block-amd) |
 | 2026-12-10 | [Hexa Sort offers three stacks in a generic tray](#2026-12-10--hexa-sort-offers-three-stacks-in-a-generic-tray-oddtasks0031-sort-three-stacksmd) |
+| 2026-12-11 | [Check that the class model and the code agree](#2026-12-11--check-that-the-class-model-and-the-code-agree-oddtasks0034-model-code-checkmd) |
 | 2026-12-12 | [Saved games per account and guest](#2026-12-12--saved-games-per-account-and-guest-oddtasks0035-saved-games-per-ownermd-pr-61) |
+| 2026-12-12 | [Ónix UI: remaining screens, defeat, icon, loading screen and Merge colors](#2026-12-12--ónix-ui-remaining-screens-defeat-icon-loading-screen-and-merge-colors-oddtasks0037-onix-screensmd) |
+| 2026-12-13 | [The three diagrams follow the Ónix code](#2026-12-13--the-three-diagrams-follow-the-ónix-code-oddtasks0034-model-code-checkmd) |
 
 
 ### 2026-10-27 to 2026-10-28 — Project foundation: course analysis, repositories, tooling and documentation (setup; no task document)
@@ -347,6 +351,31 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Errors and corrections:** The first version printed every file as "missing" on the first copy and a stack trace when the API had no `levels/` folder — detected by running it; it now prints a summary and a one-line message. It also deleted the whole destination folder before copying and only warned in CI — Eduard's review; it now copies only what changed, deletes only stale levels, and the CI step fails.
 - **Verification:** 4 tool tests on temporary folders (first copy, other files kept, only changed and stale levels touched, every difference listed); run against hexablock-api `main`: 25 levels copied, a `README.md` in the folder kept, an extra level reported and then removed.
 - **Lessons:** A script that writes into someone else's folder should touch only what it owns.
+
+### 2026-12-01 — Diagram renderer: one UML class diagram, layers, extensibility and explorer (odd/tasks/0010-diagram-renderer.md)
+
+- **Author:** Eduard
+- **Tool / model:** Claude Code (VS Code extension), model Claude Opus 5.5, one session without sub-agents.
+- **Task:** Replace the 14 PlantUML views and the Cytoscape explorer with one UML 2.5 class diagram, the Clean layers diagram and the extensibility diagram, each with an image and an editable source, plus a UML explorer, all generated from `docs/diagrams/class-model.json` (C-11, C-12; Eduard's decision 7 of 2026-12-01).
+- **Prompts:**
+  - "construye la herramienta que genera, desde docs/diagrams/class-model.json, (1) el diagrama de clases único para entregar: imagen de alta resolución (SVG y PNG) con cajas UML 2.5 completas, franja o color por capa con leyenda, «bind», «create», {readOnly}, dependencias punteadas, patrones marcados, líneas ortogonales con pocos cruces; (2) el fuente editable (.puml o .drawio, elige el que quede mejor y justifícalo); (3) el explorador interactivo que reemplaza class-explorer.html"
+  - "Prepara también el diagrama de capas (§4.2, con las pruebas como anillo exterior verde) y el de extensibilidad (§4.3) desde el mismo JSON. Otra sesión está cambiando el contenido del modelo: no edites class-model.json"
+  - "Haz merge de origin/main (sin rebase), regenera con el class-model.json actual y revisa sus comentarios antes de empezar" (2026-12-11, after the review)
+  - The full prompts are in the task document's log.
+- **Result (2026-12-11):** the team decided to deliver one image and one editable source per diagram, so the explorer described below was removed.
+- **Result:** `tool/class-model/uml.mjs` (UML boxes and relations as SVG, sizes from Arial's width table), `layout.mjs` (one ELK Layered layout per Clean layer, ports on the band border kept in the order of the neighbour band, crossing-free tracks between bands), `figures.mjs` (layers and extensibility diagrams, extension points computed from the model), `drawio.mjs` (editable sources with the image's positions), a rewritten `generate.mjs` (PNG through resvg with the SVG's hash inside, so `--check` needs no rasterizer), a new explorer template (same boxes, highlighting, filters, re-layout in the browser) and 17 tests on a fixture model. The PlantUML views and Cytoscape are removed.
+- **Team modifications:** In the review the team rejected the images, because they drew the model from before #29 and #30, and asked for the new model. Eduard then fixed the notation the generator must follow: constructors without «create», private attributes without `{readOnly}`, no dependency arrows, the diamond alone on the side of the whole, only the names of the type parameters in the template box, the pattern as a badge under the class name instead of a note, real class names in the layers diagram instead of "folder · number of classes", one single class diagram image in the README, and no line through a box, checked by the program. The generator, its tests and `docs/diagrams/README.md` were rewritten to follow it on 2026-12-11.
+- **Errors and corrections:**
+  - The first layout (one ELK graph with nested layer and folder containers) had 2,720 crossings and long detours around the containers. Detected by counting crossings and looking at the PNG; replaced by the band layout (1,111 crossings, none between bands).
+  - Ports on the band border were first given to ELK as in-layer constraints, which ELK ignored (424 inversions in one gap). Detected with a small probe; replaced by semi-interactive ordering with positions.
+  - Line ends landed on the room reserved for the template box and the pattern note instead of the class box. Detected in a crop of the PNG; the ends are now snapped to the box and a test checks it.
+  - The first layers diagram put chips over the ports and the ring titles under the dependency arrow. Detected by looking at the PNG; chips moved to rows in the bottom of each ring.
+  - After the merge, 39 lines crossed a box in the class diagram and 32 arrows in the layers diagram. Detected by the new checks (`linesThroughBoxes`, `arrowsThroughBoxes`); fixed by attaching each line outside the template box and by aligning each adapter with its port.
+  - Lines of the same kind into the same class were drawn one over another, so a dashed line looked solid. Detected by looking at the PNG; each shared stretch is now drawn once.
+  - About 30 boxes of the layers diagram had no line. The team saw it in the review; the diagram is laid out again with the relations of the model, and the generator now fails when a box has none.
+- **Verification (2026-12-11, current model of 254 classes):** `generate.mjs --check` passes and the 75 tests of the generator and the model rules pass; 0 lines through boxes and 0 labels over boxes; 1,467 crossings between lines (1,999 with the first version on the same model). After the last change of the team: the same checks pass, no box of the layers diagram is left without a line, and the PNG of the class diagram weighs 2.4 MB.
+- **Verification (2026-12-01):** `node tool/class-model/generate.mjs --check` passes in a second process (the output is deterministic); `node --test "tool/**/*.test.mjs"`: 17 of 17 generator tests pass (the one failing test, `sync-levels` on Windows paths, predates this branch); the explorer driven in headless Brave with no console errors; the `.drawio` files parsed as XML with no dangling references. The `.drawio` files were not opened in the draw.io app in this session.
+- **Lessons:** Measure before tuning: counting crossings per region showed where they came from (lines between bands, and association ends the boxes already listed) and decided the design.
 
 ### 2026-12-01 — Client without value objects: requirements and ADR-0010 (odd/tasks/0009-domain-model-review.md)
 
@@ -1075,6 +1104,22 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** `flutter analyze --fatal-infos`, `node tool/run-tests.mjs` (640 tests), `node tool/check-architecture.mjs`, `node tool/check-test-names.mjs`, `node tool/generate-ui.mjs --check`, `node tool/check-coverage.mjs` (engine 98.1 %, application 97.1 %), `node tool/class-model/generate.mjs --check`, `node --test "tool/**/*.test.mjs"` (69). Each commit ran alone in a separate worktree. The diagram images were opened and read.
 - **Lessons:** Moving a type to the core first, with its own tests, let the Sort change touch only the variant, its mapper and its presenter.
 
+### 2026-12-11 — Check that the class model and the code agree ([odd/tasks/0034-model-code-check.md](odd/tasks/0034-model-code-check.md))
+
+- **Author:** Eduard Velasco
+- **Pull request:** `feat/model-code-check` (#60, draft, targets `main`, contains #31)
+- **Tool / model:** Claude Code (desktop app), model Claude Opus 5.5.
+- **Task:** Write a check that compares `docs/diagrams/class-model.json` with the Dart code in both directions, correct every difference, and review the three diagram images again (C-11, C-12).
+- **Prompts (faithful paraphrase; original in Spanish in the task log):**
+  - "Read and run the instructions of prompts/2026-12-08-noche/I-diagramas-y-coherencia-app.md" (a check with the official analyzer, from the model to the code and from the code to the model, with actionable messages and tests over minimal projects; run it, correct the model where it is wrong, and say where the code breaks a rule without changing behavior; finish the diagrams of #31 and look at each image by zones).
+- **Result:** `tool/model_check` (package of its own, 32 tests), a step of the CI and of the `pre-push` hook. The first run found 207 differences; now there are none and the list of exceptions is empty. The root widget entered the model. In the code, without a change of behavior: five public fields nobody reads are private (`CompositionRoot`, `JsonFields`), `GameSession.outcome` is private, `LeaderboardViewModel.setScope` is `selectScope`, and the unused class `ListedGame` is gone.
+- **Team modifications:** Pending review in the pull request.
+- **Errors and corrections:**
+  - The first version reported 361 differences, and 154 of them came from the tool and not from the project: it asked for low-level widgets, read the named fields of a record in order although Dart gives them none, took a record alias for a `«bind»`, and did not see that a named constructor creates its class. Each one was corrected in the tool before touching the model.
+  - The check did not see a field of a screen when its private `State` had one with the same name. Looking at the image showed it (`GameScreen.levelNumber`); a test reproduces it.
+  - The corrected model made some boxes taller, and two lines crossed the titles of their blocks. The check of the generator caught it; a block without a free place for its title now keeps a column for it.
+- **Verification:** The tests of the check, `dart run tool/model_check/bin/check.dart`, `node tool/class-model/generate.mjs --check`, `node --test "tool/**/*.test.mjs"`, `flutter analyze --fatal-infos`, `node tool/run-tests.mjs`, and the rest of the checks of the CI. The images were opened at full size and read by zones.
+- **Lessons:** A diagram generated from a model can be consistent and still be wrong: only a comparison with the code shows it.
 ### 2026-12-12 — Ónix UI Block F: fixes from the play test on an iPhone ([odd/tasks/0036-onix-block-f.md](odd/tasks/0036-onix-block-f.md))
 
 - **Author:** Eduard Velasco, through an orchestrating Claude Code session
@@ -1135,9 +1180,32 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Verification:** the red commit comes before the code; every check of the CI ran locally; two deliberate faults (the repository ignoring the owner, the session not keeping it) make the new tests fail.
 - **Lessons:** a rule about who owns the data must name every table: the ADR named the progress, and the saved games stayed without an owner.
 
+### 2026-12-12 — Ónix UI: remaining screens, defeat, icon, loading screen and Merge colors ([odd/tasks/0037-onix-screens.md](odd/tasks/0037-onix-screens.md))
+
+- **Tool:** Claude Code (Sonnet 5.5), one session, no sub-agents.
+- **What it did:** programmed steps 21b, 21c and 21d of the implementation specification, test first, and the new Merge colors from 128; drew the icons and launch images with the painters of the app; updated the class model.
+- **Prompts:** paraphrased in the task document.
+- **Errors found and fixed:** a test with an interpolated name; license tests that hung on a real asset load; a test helper that tapped once more after the last move; a loading screen that failed to build for a color name that does not exist; a test name without its condition, stopped by the pre-push hook.
+- **Verification:** `flutter analyze --fatal-infos`, the app and package tests, the checks of `tool/`, and screenshots compared with the prototype. The golden image of the Merge tiles was rendered on a Linux runner. Not checked on a device.
+- **Found on a device afterwards:** the levels of an account did not show until a level was played. Cause, already on `main`: outside sign-in only the games with pending items were synced. Fixed with tests first.
+- **Open:** the team approves the Merge color scale in the pull request.
+
+### 2026-12-13 — Fixes of the pre-delivery audit ([odd/tasks/0038-audit-fixes.md](odd/tasks/0038-audit-fixes.md))
+
+- **Author:** Eduard Velasco
+- **Tool / model:** Claude Code (Sonnet 5.5), one session, no sub-agents.
+- **Task:** fix the findings of the audit of 2026-12-13 in the app (A2, B1, B2, B3, B5, C1–C4, D1–D7, D9–D12), one commit per finding or group, without new coupling.
+- **Prompts (faithful paraphrase; original in Spanish):** "Fix the audit findings in the app, quality first and without breaking anything: production API by default; inject scoring and rules behind interfaces; a presentation registry per variant; keep the API error format inside the adapter; the architecture findings D1 to D12; the README excerpts, the ADR statuses and the layer table; the share of AI-assisted code. Keep the model and the diagrams in step with every class change and do not weaken any check."
+- **Result:** the commits listed in the task document; `tool/check-readme.mjs`, ported from the API, runs in CI.
+- **Team modifications:** pending the review of the pull request.
+- **Errors and corrections:** the first test of the injected scoring called only the rules and failed for the wrong reason (it now plays through the engine); the architecture check refused a renderer built outside the composition root; an empty interface in the first split of the session broke the rule against empty classes.
+- **Verification:** each commit passed the model checks, format, analyze, the architecture and test-name checks and the tests; the three golden images that only match on Linux were left to CI. Not checked on a device.
+- **Added the same day:** the rate limit of sign-in and registration has its own message instead of the generic server error, and the ranking keeps what it last loaded of each game, level and account in memory, showing it with its time when the request fails and loading again when the connection returns. Test first; the class model caught a nullable record field and a connectivity test double that kept only one action was corrected.
+- **Second audit and play test, the same day:** the layers diagram names every presenter; which result replaces a stored one moved from the repository to the services (a test showed two games closed at once kept the worse one); the ranking invites a guest to the account. For a sound cut reported on an Android phone, the AI found that the audio package asked every played effect for its position at every frame and stopped it; the cut itself was not reproduced, so the cause is not confirmed.
+
 ## Critical evaluation
 
-- **Approximate share of code with AI assistance:** TODO (updated at the end of the project).
+- **Share of code with AI assistance:** almost all of it. Measured on 2026-12-13 as in the API, with `git blame` and counting the lines of commits that carry an AI `Co-Authored-By` trailer: on `main`, 100 % of the Dart lines of `app/lib` and `packages/*/lib` (30316 of 30316, generated files excluded), of the tests (22667) and of `tool/` (2463), with 51 of its 52 commits carrying the trailer; on the branch that adds the screens and these fixes, 100 % of the production lines (35606 of 35623), 100 % of the tests and 99 % of `tool/`. The trailer marks commits made with AI assistance, not lines written without a person.
 - **Cases where the AI was wrong or suboptimal, and how we detected them:** the *Errors and corrections* field of each entry has the details. The table below collects them and is updated at every milestone, not only at the end.
 
 | Date | What the AI got wrong | How it was detected | Category |
@@ -1157,6 +1225,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 | 2026-11-25 | State transitions that needed the points before the scoring policy could compute them | The AI noticed it while applying the review fixes | Design |
 | 2026-11-25 | PlantUML files that did not parse, and PNGs cut at 4096 px | `plantuml -checkonly` and inspection of the PNGs | Tooling |
 | 2026-11-24 | `sync-levels.mjs` deleted the whole destination folder and the CI only warned | Eduard's review of #20 | Tooling |
+| 2026-12-01 | First class-diagram layout with 2,720 crossings; port order ignored by ELK; line ends off the class boxes; chips over the ports in the layers diagram | Crossing counts per region, a probe of ELK's options and crops of the PNGs | Tooling |
 | 2026-11-25 | The test-name check skipped tests whose name `dart format` moved to the next line | The count it printed (2) did not match the tests that ran (4) | Tooling |
 | 2026-12-01 | A static constant and a field with the same name in `SortLevelBuilder`; one-line `if` statements against the lint set | `flutter test` and `flutter analyze` on the MacBook Neo | Code |
 | 2026-12-02 | A helper defined twice in the test support; upper-case check codes in test names | `dart analyze` and `check-test-names.mjs` in the workspace | Code |
@@ -1185,9 +1254,88 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 
 - **Impact on productivity and quality:** TODO.
 
+## Reflections of each team member
+
+Each member writes their own section in the first person: what they asked the AI to do, what it did well, where it was wrong, what they would do differently, and their own estimate of the share of AI-assisted code. Each member answers in their own words. The AI may only translate and organise those answers and remind the member of facts already recorded in this file, without adding opinions; each member reviews and approves their own text.
+
+### Eduard Velasco
+
+**What I used the AI for.** I used it a lot, mainly as an orchestrator: one session coordinated and distributed micro tasks to separate sessions to implement, test and review pull requests, without accumulating context. Before that I spent time preparing the repositories, the agents, the skills and the controls. The app is where I worked most.
+
+**What I worked on.** Besides the screens, I spent a lot of time iterating on the core and the generic engine, and also on the game rules, the domain model, saving games and synchronisation. I reviewed the diagrams against the code a lot and ran audits when something did not match.
+
+**What I decided.** I made the decisions myself. The AI proposed options with their advantages and costs, and I chose, or sometimes I approved none and proposed another, according to the assignment, what the professor said and what we saw in class. I made sure it did not treat anything as decided without my approval. The architecture, the generics, the patterns and the principles we decided as a team; the AI was a tool for consultation and implementation.
+
+**What it did well.** It sped up the Dart and Flutter code and the resolution of conflicts a lot. The designs I asked for came quite close to what I wanted, although after several iterations and considerable time. When I asked it to check against a specific standard, it found real defects.
+
+**Where it failed and how I detected it.** Testing on the iPhone I saw that, with my session logged in, Sort and Hexa Fit only showed level 1 although I was on level 9, and the tests passed. The app only synchronised the games that had something to send. It worried me: I confirmed that it cannot be trusted as is, that it has to be audited, corrected and guided, and that this requires professional knowledge.
+
+**Other failures I detected.** At the start it proposed architecture written as a mandatory rule before the team had decided it. I required that every decision stay as a proposal until approved.
+
+**In the design and the code.** Testing I found bugs in the app. Reviewing I saw patterns used in odd ways, coupling in some use cases and classes, and a model that did not convince me: public attributes marked `readOnly`, which I changed to private with query operations, and interfaces drawn with attributes as if they stored state. I asked for all of that to be corrected. I was very attentive to making sure the engine was really generic.
+
+**How I reviewed.** With pull request reviews, tests, green CI and by testing the app.
+
+**What I would do differently.** Test earlier and more often on the phone. Otherwise, the method worked.
+
+**How my role changed.** I believe this is how AI should be used: with rules, guides and agents that it must follow. Our work moved to a plane of architects, designers, orchestrators, evaluators and auditors.
+
+**My estimate of the share of AI-assisted code in my work:** about 95 %. That figure measures the code, not the work: the planning, the decisions, the instructions, the reviews and the phone testing were mine, and the AI wrote most of the code and the documents following those decisions.
+
+_Based on my own answers in Spanish; the AI organised and translated them, and reminded me of facts already recorded in this file. I reviewed and approved the final text._
+
+### Valentina Maza
+
+**What I asked the AI to do.** In the app I used the AI as a programmer for my interface ideas, as a design assistant and as a reviewer:
+
+- **My interface ideas:** turning them into code and design: the high-fidelity mockups of every screen in both themes, the ARB strings in Spanish and English, and the Ónix interface blocks (tokens and Geist type, tiles and trays drawn from sprites, the home screen and HUD, gestures and animations). It also proposed colors, curves, timings and sounds, which I compared against the prototype.
+- **Reviews:** for example the offline-sync ADR (#28) checked against the domain model (#30), with port and use-case names, the `IProgressRepository` extension and where the level-format checks live.
+
+**What it did well.** It was especially useful for the repetitive and measurable parts: comparing colors and timings value by value and generating screenshots side by side at 390 and 360 px. Precise prompts, with the files, the steps, the rules and where to stop, gave consistent answers.
+
+**Where it was wrong, and how I detected it.**
+
+- **Interface design:** it drew the Merge swipe arrows pointing sideways and example boards for Sort and Lines that are impossible under the game rules.
+- **Tile placement:** it did not fully understand how the tiles had to be placed on the hexagonal board. I detected this when I ran the app on the iPhone simulator and the board did not behave as the rules say. The tests passed, but the real interaction was wrong.
+
+The lesson is that passing tests are not enough for an interface: I have to run it and look at it.
+
+**What I would do differently.** I would run the app on a device earlier, instead of trusting only the screenshots and the tests.
+
+**My estimate of the share of AI-assisted code in my work here:** about 95 %. I decided what to build, reviewed and tested it, and corrected it; the AI wrote most of the code and the documents.
+
+_Based on Valentina Maza's own answers in Spanish; the AI translated and organised them, and Valentina reviewed and approved the final text._
+
+### Ali Dahouk
+
+**What I asked the AI to do.** In the app I used the AI to draft the paired offline-sync ADR (`0009-offline-sync.md`), review pull requests, and help analyze issues found while testing the app on a physical iPhone.
+
+**What it did well.** It consistently produced well-structured code and outputs thanks to the organized structure of the prompts I gave it. The chats never lost context either because I used a dedicated chat per pull request and set up a `.agent` folder that kept the architecture and critical decisions present in every AI response.
+
+**Where it was wrong, and how I detected it.** Even though the automated tests passed, when I tested the app on my physical iPhone with two different accounts I detected that the second account still loaded the local saved games from the first account (and noticed initial sync gaps), which led to the fixes in PRs #61, #63, and #65.
+
+**What I would do differently.** Honestly nothing: I tried a new methodology to build the code while keeping my methodology for documentation, and it worked very well for me.
+
+**My estimate of the share of AI-assisted code in my work here:** about 99 %. The architecture and technical decisions were made by the team; the AI was used as a tool.
+
+_Based on Ali Dahouk's own answers in Spanish; the AI translated and organised them. Ali Dahouk reviewed and approved the final text._
+
 ## Effective prompts
 
 Prompts that produced the best results, kept as reusable examples.
 
 - "Are you sure about X? Check it against <standard or source> and tell me what is wrong before changing anything." — made the AI find and fix defects in its own catalog.
 - "Ask me everything that is not explicit; assume nothing." — turned silent assumptions into explicit decisions.
+
+### 2026-12-13 — The three diagrams follow the Ónix code ([odd/tasks/0034-model-code-check.md](odd/tasks/0034-model-code-check.md))
+
+- **Author:** Eduard Velasco, through an orchestrating Claude Code session
+- **Pull request:** `feat/model-code-check` (#60, draft)
+- **Tool / model:** Claude Code (desktop app), model Claude Sonnet 5.5.
+- **Task:** Merge the newest app code into the diagram branch, bring the class model up to it and regenerate the three diagrams (C-11, C-12).
+- **Prompt (paraphrase of the brief, in English):** "Leave the app's three mandatory diagrams complete, faithful to the newest code and passing the model and code check; merge only, no rebase; do not weaken the check."
+- **Result:** `class-model.json` covers the Ónix screens, tile looks, sounds, loading screen, licenses and the sync announcer; the model and the code agree. Code changes without a change of behavior: the two lists of `LicenseGroups` are private with queries, the private `_Sprite` class of the tile cache is the record `TileSprite`, and two unused imports of a test are gone.
+- **Team modifications:** Pending review in the pull request.
+- **Errors and corrections:** The check read an interface that implements another as a realization, although UML draws a generalization; corrected in the check, with a red test first. A line was moved through other boxes when it was fitted to a generic class, first through classes and then through the parameter box; the generator now makes the line turn beside the class.
+- **Verification:** every check of the CI, run locally, and the tests of `tool/model_check`; the images were opened and read by zones, the class diagram not tile by tile in full.
+- **Lessons:** A second program that reads the code finds what a manual update of the model misses.

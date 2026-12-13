@@ -2,6 +2,9 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
+/// A recorded tile: its image and where that image goes around the anchor.
+typedef TileSprite = ({ui.Image image, Rect box});
+
 /// Each Ónix tile painted once (specification §5.5): the first time a key is
 /// drawn its picture is recorded and turned into an image at the device
 /// density × 1.25; after that the board only places, scales and fades that
@@ -12,7 +15,7 @@ class TileSpriteCache {
   TileSpriteCache({this._density});
 
   final double? _density;
-  final Map<String, _Sprite> _sprites = {};
+  final Map<String, TileSprite> _sprites = {};
   int _recordings = 0;
 
   /// How many sprites were recorded; each key is recorded once.
@@ -69,7 +72,7 @@ class TileSpriteCache {
     _sprites.clear();
   }
 
-  _Sprite _record(Rect box, void Function(Canvas canvas) record) {
+  TileSprite _record(Rect box, void Function(Canvas canvas) record) {
     final k = resolution;
     final width = (box.width * k).ceil();
     final height = (box.height * k).ceil();
@@ -83,16 +86,9 @@ class TileSpriteCache {
     picture.dispose();
     _recordings++;
     // The image covers whole device pixels, so its box grows to match them.
-    return _Sprite(
-      image,
-      Rect.fromLTWH(box.left, box.top, width / k, height / k),
+    return (
+      image: image,
+      box: Rect.fromLTWH(box.left, box.top, width / k, height / k),
     );
   }
-}
-
-class _Sprite {
-  _Sprite(this.image, this.box);
-
-  final ui.Image image;
-  final Rect box;
 }

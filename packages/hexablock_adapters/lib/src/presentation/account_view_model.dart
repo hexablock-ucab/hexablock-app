@@ -170,7 +170,7 @@ class AccountViewModel extends ViewModel {
     notifyListeners();
     try {
       final wasSignedIn = _account.isSignedIn;
-      _syncStatus = await sync.execute();
+      _syncStatus = await sync.execute(includeAllGames: true);
       _account = await _getAccount.execute();
       if (wasSignedIn && !_account.isSignedIn) {
         _sessionExpired = true;
@@ -218,6 +218,8 @@ class AccountViewModel extends ViewModel {
       case RemoteErrorKind.offline:
       case RemoteErrorKind.timeout:
         _generalErrorKey = 'accountOfflineError';
+      case RemoteErrorKind.tooManyRequests:
+        _generalErrorKey = 'accountTooManyAttempts';
       case RemoteErrorKind.validation:
         for (final detail in error.details) {
           if (detail.field == 'email') {

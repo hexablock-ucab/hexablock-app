@@ -59,18 +59,6 @@ class HexaFitFactory implements IGameFactory<int, FitMove, FitState> {
   final Duration _initialElapsed;
   final List<FitSnapshot> _initialPast;
   final List<FitSnapshot> _initialFuture;
-  RedoableSnapshotHistory<FitState, FitSnapshot>? _history;
-  GameStopwatch<FitState>? _stopwatch;
-
-  /// The time tracked by the active stopwatch, for saving (FR-16, FIT-5).
-  Duration get elapsed => _stopwatch?.elapsed ?? _initialElapsed;
-
-  /// The undo snapshots tracked by the active history, for saving (FR-16).
-  List<FitSnapshot> get pastSnapshots => _history?.past ?? _initialPast;
-
-  /// The redo snapshots tracked by the active history, for saving (FR-16).
-  List<FitSnapshot> get futureSnapshots => _history?.future ?? _initialFuture;
-
   @override
   Board<int> createBoard() => _level.emptyBoard();
 
@@ -98,8 +86,6 @@ class HexaFitFactory implements IGameFactory<int, FitMove, FitState> {
             started: _initialElapsed > Duration.zero || engine.state.moves > 0,
           )
         : GameStopwatch<FitState>(_clock);
-    _history = history;
-    _stopwatch = stopwatch;
     engine
       ..addListener(history)
       ..addListener(stopwatch);

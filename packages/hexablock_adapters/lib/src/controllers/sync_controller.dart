@@ -32,7 +32,8 @@ class SyncController {
       return;
     }
     _started = true;
-    _connectivity.whenOnline(() => unawaited(syncNow()));
+    // What another device did while this one was away arrives too (FR-12).
+    _connectivity.whenOnline(() => unawaited(syncNow(includeAllGames: true)));
   }
 
   /// Triggers a sync cycle, coalescing concurrent calls onto the active run.

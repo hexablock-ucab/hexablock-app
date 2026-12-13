@@ -3,11 +3,17 @@ import 'package:hexablock_application/hexablock_application.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../common/onix/onix_background.dart';
+import '../common/onix/onix_icons.dart';
 import '../common/onix/onix_route.dart';
-import '../common/touch_feedback.dart';
+import '../common/onix/row_card.dart';
+import '../common/onix/segmented_selector.dart';
+import '../common/onix/tile_token.dart';
 import '../l10n/app_strings.dart';
 import '../screen_keys.dart';
+import '../theme/hexablock_theme.dart';
+import '../theme/onix_type.dart';
 import 'credits_screen.dart';
+import 'symbol_sample.dart';
 
 /// The settings screen (FR-09, FR-10, FR-18, mockup 11): music, effects,
 /// vibration, language, theme and symbols on the tiles. Every change applies at once.
@@ -51,19 +57,82 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   void _redraw() => setState(() {});
 
+  String _syncLabel(AppStrings strings) {
+    final account = widget.account;
+    if (!(account?.account.isSignedIn ?? false)) {
+      return strings.text('accountTitle');
+    }
+    return switch (account!.syncStatus) {
+      SyncStatus.synced => strings.text('syncUpToDateShort'),
+      SyncStatus.pending => strings.text('syncFailed'),
+      SyncStatus.offline => strings.text('syncOffline'),
+    };
+  }
+
+  Widget _accountRow(AppStrings strings, DesignColors colors) {
+    final account = widget.account;
+    final signedIn = account?.account.isSignedIn ?? false;
+    final muted = colors.color('text-muted');
+    final name = signedIn
+        ? account!.account.username
+        : strings.text('accountSignIn');
+    return OnixRow(
+      key: ScreenKeys.settingsAccountRow,
+      leading: TileToken(
+        color: colors.color('tile-yellow'),
+        label: signedIn && name.isNotEmpty
+            ? name.characters.first.toUpperCase()
+            : '',
+        icon: signedIn ? const [] : OnixIcons.account,
+        textShare: .8,
+      ),
+      title: name,
+      subtitle: strings.text('settingsAccountBody'),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 6,
+        children: [
+          if (signedIn)
+            StrokeIcon(
+              account!.syncStatus == SyncStatus.synced
+                  ? OnixIcons.syncOk
+                  : OnixIcons.syncOff,
+              size: 18,
+              color: muted,
+            ),
+          Text(
+            _syncLabel(strings),
+            style: OnixType.rowDetail.copyWith(color: muted),
+          ),
+        ],
+      ),
+      onTap: widget.onOpenAccount,
+    );
+  }
+
+  Widget _choice(String label, Widget selector) => Padding(
+    padding: const EdgeInsets.fromLTRB(0, 12, 0, 14),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
+      children: [
+        Text(
+          label,
+          style: OnixType.body.copyWith(
+            color: DesignColors.of(context).color('text'),
+          ),
+        ),
+        selector,
+      ],
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
+    final colors = DesignColors.of(context);
     final vm = widget.viewModel;
     final current = vm.current;
-    final theme = Theme.of(context);
-    Widget header(String key) => Padding(
-      padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
-      child: Text(
-        strings.text(key).toUpperCase(),
-        style: theme.textTheme.labelMedium?.copyWith(letterSpacing: 0.6),
-      ),
-    );
     return OnixScaffold(
       key: ScreenKeys.settings,
       appBar: AppBar(
@@ -73,120 +142,107 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       ),
       body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         children: [
           if (widget.onOpenAccount != null) ...[
-            header('settingsAccount'),
-            ListTile(
-              key: ScreenKeys.settingsAccountRow,
-              leading: const Icon(Icons.sync),
-              title: Text(
-                widget.account?.account.isSignedIn ?? false
-                    ? widget.account!.account.username
-                    : strings.text('accountSignIn'),
-              ),
-              subtitle: Text(strings.text('settingsAccountBody')),
-              trailing: Chip(
-                label: Text(
-                  !(widget.account?.account.isSignedIn ?? false)
-                      ? strings.text('accountTitle')
-                      : switch (widget.account!.syncStatus) {
-                          SyncStatus.synced => strings.text(
-                            'syncUpToDateShort',
-                          ),
-                          SyncStatus.pending => strings.text('syncFailed'),
-                          SyncStatus.offline => strings.text('syncOffline'),
-                        },
-                ),
-              ),
-              onTap: context.tapped(widget.onOpenAccount),
-            ),
+            OnixGroupTitle(strings.text('settingsAccount')),
+            OnixRowCard([_accountRow(strings, colors)]),
           ],
-          header('settingsSound'),
-          SwitchListTile(
-            key: ScreenKeys.musicSwitch,
-            title: Text(strings.text('settingsMusic')),
-            subtitle: Text(strings.text('settingsMusicBody')),
-            value: current.musicOn,
-            onChanged: context.switched(vm.changeMusic),
-          ),
-          SwitchListTile(
-            key: ScreenKeys.effectsSwitch,
-            title: Text(strings.text('settingsEffects')),
-            subtitle: Text(strings.text('settingsEffectsBody')),
-            value: current.effectsOn,
-            onChanged: context.switched(vm.changeEffects),
-          ),
-          SwitchListTile(
-            key: ScreenKeys.hapticsSwitch,
-            title: Text(strings.text('settingsHaptics')),
-            subtitle: Text(strings.text('settingsHapticsBody')),
-            value: current.hapticsOn,
-            onChanged: context.switched(vm.changeHaptics),
-          ),
-          header('settingsDisplay'),
-          ListTile(title: Text(strings.text('settingsLanguage'))),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: SegmentedButton<Language>(
-              segments: [
-                ButtonSegment(
-                  value: Language.es,
-                  label: Text('Español', key: ScreenKeys.language('es')),
-                ),
-                ButtonSegment(
-                  value: Language.en,
-                  label: Text('English', key: ScreenKeys.language('en')),
-                ),
-              ],
-              selected: {current.language},
-              onSelectionChanged: context.chosen(
-                (picked) => vm.changeLanguage(picked.first),
+          OnixGroupTitle(strings.text('settingsSound')),
+          OnixRowCard([
+            OnixSwitchRow(
+              key: ScreenKeys.musicSwitch,
+              title: strings.text('settingsMusic'),
+              subtitle: strings.text('settingsMusicBody'),
+              value: current.musicOn,
+              onChanged: vm.changeMusic,
+            ),
+            OnixSwitchRow(
+              key: ScreenKeys.effectsSwitch,
+              title: strings.text('settingsEffects'),
+              subtitle: strings.text('settingsEffectsBody'),
+              value: current.effectsOn,
+              onChanged: vm.changeEffects,
+            ),
+            OnixSwitchRow(
+              key: ScreenKeys.hapticsSwitch,
+              title: strings.text('settingsHaptics'),
+              subtitle: strings.text('settingsHapticsBody'),
+              value: current.hapticsOn,
+              onChanged: vm.changeHaptics,
+            ),
+          ]),
+          OnixGroupTitle(strings.text('settingsDisplay')),
+          OnixRowCard([
+            _choice(
+              strings.text('settingsLanguage'),
+              SegmentedSelector<Language>(
+                selected: current.language,
+                onSelected: vm.changeLanguage,
+                segments: [
+                  for (final (language, label) in const [
+                    (Language.es, 'Español'),
+                    (Language.en, 'English'),
+                  ])
+                    (
+                      value: language,
+                      label: label,
+                      icon: const [],
+                      key: ScreenKeys.language(language.name),
+                    ),
+                ],
               ),
             ),
-          ),
-          ListTile(title: Text(strings.text('settingsTheme'))),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: SegmentedButton<ThemeChoice>(
-              segments: [
-                for (final (choice, key) in const [
-                  (ThemeChoice.light, 'settingsThemeLight'),
-                  (ThemeChoice.dark, 'settingsThemeDark'),
-                  (ThemeChoice.system, 'settingsThemeSystem'),
-                ])
-                  ButtonSegment(
-                    value: choice,
-                    label: Text(
-                      strings.text(key),
+            _choice(
+              strings.text('settingsTheme'),
+              SegmentedSelector<ThemeChoice>(
+                selected: current.theme,
+                onSelected: vm.changeTheme,
+                segments: [
+                  for (final (choice, key, icon) in const [
+                    (ThemeChoice.light, 'settingsThemeLight', OnixIcons.sun),
+                    (ThemeChoice.dark, 'settingsThemeDark', OnixIcons.moon),
+                    (
+                      ThemeChoice.system,
+                      'settingsThemeSystem',
+                      OnixIcons.display,
+                    ),
+                  ])
+                    (
+                      value: choice,
+                      label: strings.text(key),
+                      icon: icon,
                       key: ScreenKeys.theme(choice.name),
                     ),
-                  ),
-              ],
-              selected: {current.theme},
-              onSelectionChanged: context.chosen(
-                (picked) => vm.changeTheme(picked.first),
+                ],
               ),
             ),
-          ),
-          SwitchListTile(
-            key: ScreenKeys.symbolsSwitch,
-            title: Text(strings.text('settingsGlyphs')),
-            subtitle: Text(strings.text('settingsGlyphsBody')),
-            value: current.tileSymbols,
-            onChanged: context.switched(vm.changeTileSymbols),
-          ),
-          header('settingsAbout'),
-          ListTile(
-            key: ScreenKeys.creditsRow,
-            title: Text(strings.text('settingsCredits')),
-            subtitle: Text(strings.text('settingsCreditsBody')),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: context.tapped(
-              () => Navigator.of(context)
+            Column(
+              children: [
+                OnixSwitchRow(
+                  key: ScreenKeys.symbolsSwitch,
+                  title: strings.text('settingsGlyphs'),
+                  subtitle: strings.text('settingsGlyphsBody'),
+                  value: current.tileSymbols,
+                  onChanged: vm.changeTileSymbols,
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: SymbolSample(symbols: current.tileSymbols),
+                ),
+              ],
+            ),
+          ]),
+          OnixGroupTitle(strings.text('settingsAbout')),
+          OnixRowCard([
+            OnixRow(
+              key: ScreenKeys.creditsRow,
+              title: strings.text('settingsCredits'),
+              subtitle: strings.text('settingsCreditsBody'),
+              onTap: () => Navigator.of(context)
                   .push(OnixRoute<void>(builder: (_) => const CreditsScreen())),
             ),
-          ),
-          const SizedBox(height: 24),
+          ]),
         ],
       ),
     );

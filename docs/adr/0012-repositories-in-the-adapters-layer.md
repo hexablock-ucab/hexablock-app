@@ -1,9 +1,9 @@
 # ADR-0012: Every repository lives in the interface adapters layer
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-02
 - **Proposed by:** Eduard Velasco
-- **Deciders:** pending (the three members accept it in its pull request, ADR-0001)
+- **Deciders:** Eduard Velasco, Ali Dahouk, Valentina Maza, through the review of the pull request that sets this status
 - **Requirements:** C-05, C-24a, FR-09, FR-10, FR-11, FR-18, NFR-02, NFR-03, NFR-06
 - **Amends:** ADR-0007 (the sentence that puts the adapters over `shared_preferences` and `flutter_secure_storage` in `app/`)
 

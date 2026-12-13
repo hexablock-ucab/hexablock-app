@@ -94,8 +94,12 @@ abstract final class SortMother {
       level.trayFrom(FakeRandomSource(seed));
 
   /// The factory of a game of [level], with a fake random source.
-  static HexaSortFactory factory(SortLevel level) =>
-      HexaSortFactory(level, FakeRandomSource());
+  static HexaSortFactory factory(SortLevel level) => HexaSortFactory(
+    level,
+    FakeRandomSource(),
+    const SortScoringPolicy(),
+    const CascadeTransferRule(),
+  );
 
   /// A game on a board of [radius] holding [stacks]. The tray of three
   /// stacks offers [offered] in slot 0 and [alsoOffered] in slots 1 and 2;

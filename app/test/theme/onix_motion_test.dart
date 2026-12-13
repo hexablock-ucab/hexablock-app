@@ -96,7 +96,7 @@ void main() {
       'starIn': (OnixMotion.starIn, 320),
       'starStagger': (OnixMotion.starStagger, 260),
       'scoreCount': (OnixMotion.scoreCount, 900),
-      'loseDim': (OnixMotion.loseDim, 500),
+      'loseSheet': (OnixMotion.loseSheet, 1700),
       'hudStar': (OnixMotion.hudStar, 240),
       'hintWait': (OnixMotion.hintWait, 6000),
       'hintCycle': (OnixMotion.hintCycle, 2400),

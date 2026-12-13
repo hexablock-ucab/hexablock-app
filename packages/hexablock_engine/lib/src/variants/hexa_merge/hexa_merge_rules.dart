@@ -22,12 +22,12 @@ class HexaMergeRules implements IGameRules<NumberTile, MergeMove, MergeState> {
   /// Creates the rules with [scoring] and [slideRule].
   HexaMergeRules(
     IScoringPolicy<MergeState> scoring,
-    SlideMergeRule<NumberTile> slideRule,
+    ISlideMergeRule<NumberTile> slideRule,
   ) : _scoring = scoring,
       _slideRule = slideRule;
 
   final IScoringPolicy<MergeState> _scoring;
-  final SlideMergeRule<NumberTile> _slideRule;
+  final ISlideMergeRule<NumberTile> _slideRule;
 
   @override
   Board<NumberTile> boardOf(MergeState state) => state.board;

@@ -52,6 +52,14 @@ class CapabilitySet {
   final ITimed? _timer;
   final bool _hidesBoardWhilePaused;
 
+  /// The redo of this game, for what saves its history; absent when the game
+  /// has none.
+  IRedoable? get redoable => _redoable;
+
+  /// The timer of this game, for what saves its time; absent when the game is
+  /// not timed.
+  ITimed? get timer => _timer;
+
   /// Whether the game offers undo at all, so the screen shows the button
   /// even while there is nothing to undo.
   bool get offersUndo => _undoable != null;

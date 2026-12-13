@@ -138,6 +138,9 @@ class FakeLeaderboardGateway implements ILeaderboardGateway {
   /// Entries returned by [fetch].
   List<LeaderboardEntry> entries = const [];
 
+  /// Failure thrown by [fetch] instead of answering.
+  RemoteError? error;
+
   @override
   Future<List<LeaderboardEntry>> fetch(
     String gameId,
@@ -146,20 +149,24 @@ class FakeLeaderboardGateway implements ILeaderboardGateway {
     int offset,
   ) async {
     calls.add((gameId: gameId, levelId: levelId, limit: limit, offset: offset));
+    final failure = error;
+    if (failure != null) {
+      throw failure;
+    }
     return entries;
   }
 }
 
 /// Recording stub for [ISyncWithServerUseCase].
-class RecordingSyncUseCase implements ISyncWithServerUseCase {
+class RecordingServerSync implements ServerSync {
   /// Calls recorded (`includeAllGames` flag).
   final List<bool> calls = [];
 
-  /// Status returned by [execute].
+  /// Status returned by [run].
   SyncStatus nextStatus = SyncStatus.synced;
 
   @override
-  Future<SyncStatus> execute({bool includeAllGames = false}) async {
+  Future<SyncStatus> run({bool includeAllGames = false}) async {
     calls.add(includeAllGames);
     return nextStatus;
   }
@@ -203,6 +210,11 @@ class StubVariantModule implements IVariantModule {
         ? !document.contains('INVALID')
         : valid.contains(document);
   }
+
+  @override
+  int headlineOf(List<GameResult> records) => hasLevels
+      ? records.fold(0, (sum, record) => sum + record.stats.stars)
+      : records.first.stats.score;
 
   @override
   bool isBetter(GameResult candidate, GameResult best) {
@@ -255,16 +267,21 @@ class SyncTestApi {
       ..register(StubVariantModule('hexa-sort', hasLevels: true))
       ..register(StubVariantModule('hexa-merge', hasLevels: false));
     player = CurrentPlayer(sessions, clock);
-    useCase = SyncWithServerUseCase(
-      levels,
-      levelGateway,
+    final serverSync = ServerSync(
+      LevelDownloader(levels, levelGateway, registry),
+      GuestProgressMigration(progress, registry),
+      GameProgressSync(progress, progressGateway),
       progress,
-      progressGateway,
       registry,
       player,
       connectivity,
+      listener,
     );
+    useCase = SyncWithServerUseCase(serverSync);
   }
+
+  /// Counts the syncs that ended.
+  final CountingSyncListener listener = CountingSyncListener();
 
   /// Controllable clock.
   final FakeClock clock = FakeClock(DateTime.utc(2026, 12, 8, 12));
@@ -309,4 +326,13 @@ class SyncTestApi {
       clock.now.add(const Duration(days: 7)),
     ),
   );
+}
+
+/// Counts how often it is told that a sync ended.
+class CountingSyncListener implements ISyncListener {
+  /// The syncs that ended.
+  int ended = 0;
+
+  @override
+  void onSyncEnded() => ended++;
 }

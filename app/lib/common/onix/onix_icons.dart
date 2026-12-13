@@ -84,6 +84,53 @@ abstract final class OnixIcons {
         '6.38L2.8 9.25l6.45-.75z',
   ];
 
+  static const String _eye =
+      'M2.8 12C2.8 12 6.2 5.8 12 5.8C17.8 5.8 21.2 12 21.2 12'
+      'C21.2 12 17.8 18.2 12 18.2C6.2 18.2 2.8 12 2.8 12Z'
+      'M9.4 12a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0';
+
+  /// Show what is hidden: an eye.
+  static const List<String> eye = [_eye];
+
+  /// Hide it again: the eye crossed out.
+  static const List<String> eyeOff = [_eye, 'M4.5 4.5l15 15'];
+
+  /// An email: an envelope.
+  static const List<String> mail = [
+    'M5.5 6h13a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V8a2 2 0 0 1 '
+        '2-2ZM4 7.5l8 6 8-6',
+  ];
+
+  /// Something went wrong: a triangle with a mark.
+  static const List<String> warn = ['M12 4.2 21 19.5H3ZM12 10v4.2M12 16.9v.1'];
+
+  /// The light theme: a sun.
+  static const List<String> sun = [
+    'M8.4 12a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0 -7.2 0M12 3.4v1.8M12 18.8v1.8'
+        'M3.4 12h1.8M18.8 12h1.8M5.9 5.9l1.3 1.3M16.8 16.8l1.3 1.3'
+        'M5.9 18.1l1.3-1.3M16.8 7.2l1.3-1.3',
+  ];
+
+  /// The dark theme: a moon.
+  static const List<String> moon = [
+    'M19.5 14.2A8 8 0 0 1 9.8 4.5a8 8 0 1 0 9.7 9.7Z',
+  ];
+
+  /// The theme of the system: a screen.
+  static const List<String> display = [
+    'M4.5 5h15a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 '
+        '1 3 15.5v-9A1.5 1.5 0 0 1 4.5 5ZM9 20.5h6',
+  ];
+
+  /// A locked level: a padlock.
+  static const List<String> lock = [
+    'M7.5 10.5V8a4.5 4.5 0 0 1 9 0v2.5M6.5 10.5h11a1.5 1.5 0 0 1 1.5 1.5v6'
+        'a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 18v-6a1.5 1.5 0 0 1 1.5-1.5Z',
+  ];
+
+  /// A level with a saved game: a bookmark.
+  static const List<String> bookmark = ['M6.5 3.5h11v17L12 16l-5.5 4.5Z'];
+
   static const String _circle12r3 = 'M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0';
 
   static final Map<String, Path> _parsed = {};

@@ -44,7 +44,7 @@ When the assignment is ambiguous, or a choice affects grading and is not the tea
 
 ## 3. Architecture rules (Clean Architecture)
 
-> **Decision status.** The assignment fixes Clean Architecture and the Dependency Rule (C-05). The team accepted Flutter and Dart (ADR-0002), one Dart package per layer (ADR-0003), the grid-topology extension point (ADR-0004), the board and level builders (ADR-0006), local data with drift and view models in plain Dart (ADR-0007), the iOS installation from a Mac (ADR-0008) and a client without value objects (ADR-0010). All of these are binding. ADR-0011 (proposed) moves the generator's implementation to the adapters and ADR-0012 (proposed) puts every repository in the adapters layer; the rules below already follow them.
+> **Decision status.** The assignment fixes Clean Architecture and the Dependency Rule (C-05). The team accepted Flutter and Dart (ADR-0002), one Dart package per layer (ADR-0003), the grid-topology extension point (ADR-0004), the board and level builders (ADR-0006), local data with drift and view models in plain Dart (ADR-0007), the iOS installation from a Mac (ADR-0008) a client without value objects (ADR-0010), offline-first play and synchronization (ADR-0009), the generator's implementation as an adapter (ADR-0011) and every repository in the adapters layer (ADR-0012). All of these are binding.
 
 Four concentric layers. Source code dependencies point inward only (the Dependency Rule).
 
@@ -113,7 +113,7 @@ Why these rules and no others: the scope has no invariant that spans several obj
 | `IProgressRepository` | Repository: the port lives in layer 2, where it is used (section 3); its adapter in layer 3 |
 | DTOs, mappers, view models | Boundary types of layers 3 and 4 |
 
-No class carries an `«Entity»` stereotype: in Clean Architecture every class of layer 1 is an entity (Martin, ch. 20), and the layer already says so. `docs/domain-model.md` §1 names the classes with identity. A class with data and no behavior shows why with its stereotype (`«DTO»`, `«Request Model»`, `«Response Model»`, `«Event»`, `«Memento»`, `«Error»`); any other group of values without behavior is a named record. Undo and redo are Memento, not Command: the states are immutable and a Command's `undo` would have to keep the whole state anyway (`docs/domain-model.md` §8). The behavioral patterns of the model are Strategy, Observer, State and Memento. `node tool/class-model/generate.mjs --check` enforces these rules on the class model (`docs/diagrams/README.md`).
+No class carries an `«Entity»` stereotype: in Clean Architecture every class of layer 1 is an entity (Martin, ch. 20), and the layer already says so. `docs/domain-model.md` §1 names the classes with identity. A class with data and no behavior shows why with its stereotype (`«DTO»`, `«Request Model»`, `«Response Model»`, `«Event»`, `«Memento»`, `«Error»`); any other group of values without behavior is a named record. Undo and redo are Memento, not Command: the states are immutable and a Command's `undo` would have to keep the whole state anyway (`docs/domain-model.md` §8). The behavioral patterns of the model are Strategy, Observer, State and Memento. `node tool/class-model/generate.mjs --check` enforces these rules on the class model, and `dart run tool/model_check/bin/check.dart` fails when the model and the code differ: a change to a class changes `class-model.json` in the same PR (`docs/diagrams/README.md`).
 
 ## 5. Tests
 
@@ -173,8 +173,10 @@ flutter analyze --fatal-infos               # static analysis (CI fails on any f
 flutter test --coverage                     # tests of the current package
 node tool/check-architecture.mjs            # Clean Architecture import rules
 node tool/check-test-names.mjs              # should_<result>_when_<condition>
+node tool/check-readme.mjs                  # README excerpts, links and paths match the repository
 node tool/check-coverage.mjs                # 90% minimum in domain and use cases
-node tool/class-model/generate.mjs [--check] # class diagram views, D1 tables and explorer from class-model.json; --check also enforces the model rules
+node tool/class-model/generate.mjs [--check] # the three diagrams (SVG, PNG, .drawio), and D1 tables from class-model.json; --check also enforces the model rules
+dart run tool/model_check/bin/check.dart    # class-model.json and the Dart code say the same, both ways (after flutter pub get)
 node --test "tool/**/*.test.mjs"             # tests of the tools
 ```
 

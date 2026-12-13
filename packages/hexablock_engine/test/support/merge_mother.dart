@@ -78,6 +78,8 @@ abstract final class MergeMother {
     FakeRandomSource(),
     BoardMother.hex(),
     radius,
+    scoring(),
+    SlideMergeRule<NumberTile>(),
     target: target != null ? NumberTile(target) : null,
     fourPerHundred: fourPerHundred,
   );

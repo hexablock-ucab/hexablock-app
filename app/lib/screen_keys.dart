@@ -11,7 +11,10 @@ abstract final class ScreenKeys {
   /// The settings screen.
   static const settings = ValueKey<String>('screen.settings');
 
-  /// The screen a game card opens until the game exists.
+  /// A game being played.
+  static const game = ValueKey<String>('screen.game');
+
+  /// The entry of a game without levels.
   static const gameEntry = ValueKey<String>('screen.game-entry');
 
   /// The level select of a level game.
@@ -94,12 +97,43 @@ abstract final class ScreenKeys {
   static const continueCard = ValueKey<String>('home.continue');
 
   /// The Continue saved-level card on level select (FR-16).
-  static const levelSelectContinueCard = ValueKey<String>(
-    'level-select.continue',
-  );
+  static const levelDock = ValueKey<String>('level-select.dock');
 
-  /// The resume-or-new-game dialog when entering a variant with a save (FR-16).
-  static const resumeDialog = ValueKey<String>('dialog.resume');
+  /// The button that starts the selected level.
+  static const levelPlay = ValueKey<String>('level-select.play');
+
+  /// The screen of the open-source licenses.
+  static const licenses = ValueKey<String>('screen.licenses');
+
+  /// The podium place [place] of the ranking, 1 to 3.
+  static ValueKey<String> podiumPlace(int place) =>
+      ValueKey<String>('leaderboard.podium.$place');
+
+  /// The table row of the player ranked [rank].
+  static ValueKey<String> leaderboardRow(int rank) =>
+      ValueKey<String>('leaderboard.row.$rank');
+
+  /// The table of the ranking.
+  static const leaderboardTable = ValueKey<String>('leaderboard.table');
+
+  /// The button that loads the next page of the ranking.
+  static const leaderboardLoadMore = ValueKey<String>('leaderboard.more');
+
+  /// The button that asks for the ranking again.
+  static const leaderboardRetry = ValueKey<String>('leaderboard.retry');
+
+  /// The loading screen.
+  static const splash = ValueKey<String>('splash');
+
+  /// What a lost game says over its board.
+  static const defeatMessage = ValueKey<String>('game.defeat');
+
+  /// The row of [package] on the licenses screen.
+  static ValueKey<String> license(String package) =>
+      ValueKey<String>('licenses.$package');
+
+  /// The button that starts a game from its entry.
+  static const entryPlay = ValueKey<String>('entry.play');
 
   /// The Continue button of the resume-or-new-game dialog.
   static const resumeContinue = ValueKey<String>('dialog.resume.continue');
@@ -237,6 +271,14 @@ abstract final class ScreenKeys {
   /// The email text field on the account screen.
   static const accountEmailField = ValueKey<String>('account.field.email');
 
+  /// The button that shows or hides the password.
+  static const accountShowPassword = ValueKey<String>('account.password.show');
+
+  /// The rosette of the account, with [initial] on its centre (empty for a
+  /// guest).
+  static ValueKey<String> accountRosette(String initial) =>
+      ValueKey<String>('account.rosette.$initial');
+
   /// The password text field on the account screen.
   static const accountPasswordField = ValueKey<String>(
     'account.field.password',
@@ -278,6 +320,15 @@ abstract final class ScreenKeys {
 
   /// The offline notice on the leaderboard screen.
   static const leaderboardOfflineCard = ValueKey<String>('leaderboard.offline');
+
+  /// The note saying the ranking shown is the one loaded before.
+  static const leaderboardStaleNote = Key('leaderboard-stale-note');
+
+  /// The note that invites a guest to sign in, over a ranking.
+  static const leaderboardSignInNote = Key('leaderboard-sign-in-note');
+
+  /// The button of that note.
+  static const leaderboardSignInButton = Key('leaderboard-sign-in-button');
 
   /// The pinned row of the signed-in player on the leaderboard screen.
   static const leaderboardMyRow = ValueKey<String>('leaderboard.my-row');

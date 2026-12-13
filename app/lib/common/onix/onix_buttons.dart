@@ -114,6 +114,7 @@ class OnixButton extends StatefulWidget {
     this.kind = OnixButtonKind.primary,
     this.small = false,
     this.expand = true,
+    this.busy = false,
     super.key,
   });
 
@@ -128,6 +129,10 @@ class OnixButton extends StatefulWidget {
 
   /// Whether the text is 14 with 14 of side padding.
   final bool small;
+
+  /// Whether what it does is running: it shows a spinner instead of the
+  /// text and takes no taps.
+  final bool busy;
 
   /// Whether the button takes the whole width it gets.
   final bool expand;
@@ -148,7 +153,7 @@ class _OnixButtonState extends State<OnixButton> {
   @override
   Widget build(BuildContext context) {
     final colors = DesignColors.of(context);
-    final enabled = widget.onPressed != null;
+    final enabled = widget.onPressed != null && !widget.busy;
     final primary = widget.kind == OnixButtonKind.primary;
     final style = (widget.small ? OnixType.smallButton : OnixType.button)
         .copyWith(
@@ -161,23 +166,32 @@ class _OnixButtonState extends State<OnixButton> {
       padding: EdgeInsets.symmetric(horizontal: widget.small ? 14 : 18),
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: primary ? colors.color('primary') : const Color(0x0FFFFFFF),
+        color: colors.color(primary ? 'primary' : 'fill'),
         borderRadius: BorderRadius.circular(14),
         border: primary ? null : Border.all(color: colors.color('line')),
       ),
-      child: Text(widget.label, style: style, textAlign: TextAlign.center),
+      child: widget.busy
+          ? SizedBox.square(
+              dimension: 20,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: style.color,
+                semanticsLabel: widget.label,
+              ),
+            )
+          : Text(widget.label, style: style, textAlign: TextAlign.center),
     );
     return Semantics(
       button: true,
       enabled: enabled,
       child: Opacity(
-        opacity: enabled ? 1 : .32,
+        opacity: enabled || widget.busy ? 1 : .32,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTapDown: enabled ? (_) => _press(true) : null,
           onTapUp: enabled ? (_) => _press(false) : null,
           onTapCancel: enabled ? () => _press(false) : null,
-          onTap: context.tapped(widget.onPressed),
+          onTap: context.tapped(enabled ? widget.onPressed : null),
           child: AnimatedScale(
             scale: _pressed ? .98 : 1,
             duration: OnixMotion.buttonPress,
@@ -195,8 +209,12 @@ class _OnixButtonState extends State<OnixButton> {
 /// A gold chip (spec §2.4): 12 gold text, a 1 px `chip-border`, pill radius,
 /// padding 3/9.
 class OnixChip extends StatelessWidget {
-  /// A chip that says [label].
-  const OnixChip(this.label, {super.key});
+  /// A chip that says [label]; [quiet] writes it in gray, for what is not
+  /// an achievement.
+  const OnixChip(this.label, {this.quiet = false, super.key});
+
+  /// Whether the chip is gray.
+  final bool quiet;
 
   /// The text.
   final String label;
@@ -208,12 +226,16 @@ class OnixChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 9),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: colors.color('chip-border')),
+        border: Border.all(
+          color: colors.color(quiet ? 'line-strong' : 'chip-border'),
+        ),
       ),
       child: Text(
         label,
         maxLines: 1,
-        style: OnixType.label.copyWith(color: colors.color('primary-text')),
+        style: OnixType.label.copyWith(
+          color: colors.color(quiet ? 'text-muted' : 'primary-text'),
+        ),
       ),
     );
   }

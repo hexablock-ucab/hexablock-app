@@ -22,6 +22,8 @@ import '../screen_keys.dart';
 import '../theme/hexablock_theme.dart';
 import '../theme/onix_motion.dart';
 import '../theme/onix_type.dart';
+import 'defeat_message.dart';
+import 'defeat_motion.dart';
 import 'dragged_piece.dart';
 import 'fit_motion.dart';
 import 'game_hud.dart';
@@ -63,15 +65,18 @@ class GameScreen extends StatefulWidget {
     this.levelNumber,
     this.continueSaved = false,
     this.howTo,
+    this.defeat,
     this.showHowToFirst = false,
     this.onHowToShown,
     this.onOpenSettings,
     this.best = 0,
-    this.framesRows = false,
     this.syncLook,
     this.syncChanges,
     super.key,
   });
+
+  /// What this game says when it is lost; null for one that cannot be.
+  final DefeatWords? defeat;
 
   /// The session view model wired by the composition root.
   final GameViewModel viewModel;
@@ -121,10 +126,6 @@ class GameScreen extends StatefulWidget {
 
   /// The best score stored for this game, for the HUD's best figure.
   final int best;
-
-  /// Whether the rows a held piece would fill are framed (spec §7.1): the
-  /// games that clear whole rows.
-  final bool framesRows;
 
   /// What the sync icon of the game bar shows now; a guest's when null.
   final SyncLook Function()? syncLook;
@@ -393,12 +394,12 @@ class _GameScreenState extends State<GameScreen>
   /// Ends with the wave being played.
   Future<void> _waved = Future.value();
 
-  /// The veil that dims the stage when a game is lost (spec §7.6).
-  late final AnimationController _dimController = AnimationController(
+  /// The sequence of a lost game (spec §7.6).
+  late final AnimationController _defeatController = AnimationController(
     vsync: this,
     animationBehavior: AnimationBehavior.preserve,
-    duration: OnixMotion.loseDim,
   );
+  DefeatMotion _defeat = const DefeatMotion();
   late final AnimationController _waitController = AnimationController(
     vsync: this,
     animationBehavior: AnimationBehavior.preserve,
@@ -439,6 +440,7 @@ class _GameScreenState extends State<GameScreen>
   /// builds of the screen: a tick paints that layer, and the rest of the
   /// screen stays as it is.
   late final Listenable _motion = Listenable.merge([
+    _defeatController,
     _entryController,
     _flyController,
     _returnController,
@@ -575,7 +577,7 @@ class _GameScreenState extends State<GameScreen>
             view,
             widget.topology,
             fits: widget.viewModel.pieceFitsAt,
-            framesRows: widget.framesRows,
+            rowsFilled: widget.viewModel.rowsFilledBy,
           );
   }
 
@@ -644,7 +646,7 @@ class _GameScreenState extends State<GameScreen>
     _sheenController.dispose();
     _waveController.dispose();
     _labelController.dispose();
-    _dimController.dispose();
+    _defeatController.dispose();
     _waitController.dispose();
     _endingController.dispose();
     _entryController.dispose();
@@ -669,7 +671,9 @@ class _GameScreenState extends State<GameScreen>
     if (!mounted) {
       return;
     }
-    if (widget.viewModel.lastEffects.any((e) => e.kind == 'move-applied')) {
+    if (widget.viewModel.lastEffects.any(
+      (e) => e.kind == EffectKind.moveApplied.id,
+    )) {
       _hint.stop();
     }
     final view = widget.viewModel.view;
@@ -741,16 +745,11 @@ class _GameScreenState extends State<GameScreen>
       return;
     }
     final lost = view.phase == PhaseKind.lost;
-    if (lost) {
-      _feel(GameMoment.lost);
-    }
-    // Claimed now, so a second call while it dims does not open it twice.
+    // Claimed now, so a second call while it plays does not open it twice.
     _ending = (summary: summary, result: result, seconds: _clock.seconds);
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _dimController.value = lost ? 1 : 0;
-    } else if (lost) {
-      await _dimController.forward(from: 0).orCancel.catchError((_) {});
-    } else {
+    if (lost) {
+      await _playDefeat();
+    } else if (!MediaQuery.disableAnimationsOf(context)) {
       await _wait(OnixMotion.winDelay);
     }
     if (!lost && mounted && _ending != null) {
@@ -762,6 +761,37 @@ class _GameScreenState extends State<GameScreen>
     }
   }
 
+  /// The board goes dark and says why (spec §7.6); the sound comes with the
+  /// first tiles.
+  Future<void> _playDefeat() async {
+    final motion = DefeatMotion(
+      reduced: MediaQuery.disableAnimationsOf(context),
+    );
+    var heard = false;
+    void hear() {
+      final at = motion.length * _defeatController.value;
+      if (!heard && at >= motion.darkensAt) {
+        heard = true;
+        _feel(GameMoment.lost);
+      }
+    }
+
+    setState(() => _defeat = motion);
+    _defeatController
+      ..duration = motion.length
+      ..addListener(hear);
+    await _defeatController.forward(from: 0).orCancel.catchError((_) {});
+    _defeatController.removeListener(hear);
+  }
+
+  /// A tap on a lost board goes to its sheet at once.
+  void _skipDefeat() {
+    if (_defeatController.isAnimating &&
+        _defeat.skippableAt(_defeat.length * _defeatController.value)) {
+      _defeatController.value = 1;
+    }
+  }
+
   /// Waits [time] on the ticker, so it stops with the screen.
   Future<void> _wait(Duration time) async {
     _waitController.duration = time;
@@ -769,7 +799,7 @@ class _GameScreenState extends State<GameScreen>
   }
 
   void _closeEnding() {
-    _dimController.value = 0;
+    _defeatController.value = 0;
     if (_ending == null) {
       return;
     }
@@ -1178,9 +1208,7 @@ class _GameScreenState extends State<GameScreen>
       drag
         ..snappedTarget = target
         ..previewCells = cells
-        ..filledRows = widget.framesRows
-            ? LineClear.rowsFilledBy(cells, view.board, widget.topology)
-            : const []
+        ..filledRows = widget.viewModel.rowsFilledBy(cells)
         ..fits = true
         ..isOutsideBoard = false
         ..isSameOrigin = sameAsOrigin(target);
@@ -1590,7 +1618,7 @@ class _GameScreenState extends State<GameScreen>
   }
 
   /// The effect of a move that reaches the target of the game.
-  static const String _goalKind = 'target-reached';
+  static final String _goalKind = EffectKind.targetReached.id;
 
   void _feel(GameMoment moment, {int step = 0, int note = 0, int streak = 1}) =>
       widget.feedback.give(moment, step: step, note: note, streak: streak);
@@ -1884,7 +1912,7 @@ class _GameScreenState extends State<GameScreen>
   }
 
   /// The effect of a move the rules refuse.
-  static const String _refusedKind = 'move-rejected';
+  static final String _refusedKind = EffectKind.moveRejected.id;
 
   /// Ends the swipe that plays, if any, as if its time had passed: the next
   /// one starts at once and no gesture is lost.
@@ -2314,7 +2342,7 @@ class _GameScreenState extends State<GameScreen>
       child: Listener(
         onPointerDown: (_) => _hint.touched(),
         child: OnixScaffold(
-          key: ScreenKeys.gameEntry,
+          key: ScreenKeys.game,
           body: view == null
               ? const SizedBox.shrink()
               : IgnorePointer(
@@ -2483,18 +2511,24 @@ class _GameScreenState extends State<GameScreen>
           palette: palette,
           symbols: symbols,
         ),
-        IgnorePointer(
-          child: AnimatedBuilder(
-            animation: _dimController,
-            builder: (context, _) => ColoredBox(
-              color: _dim.withValues(
-                alpha:
-                    .55 *
-                    OnixMotion.easeInOutCubic.transform(_dimController.value),
-              ),
+        if (view.phase == PhaseKind.lost)
+          if (widget.defeat case final words?)
+            DefeatMessage(
+              words: words,
+              motion: _defeat,
+              progress: _defeatController,
+              centre: layout.board
+                  .boundsOf(view.board.cells.map((c) => c.position))
+                  .center,
+              plate: layout.board.plateOutline(view.board),
+            ),
+        if (view.phase == PhaseKind.lost)
+          Positioned.fill(
+            child: Listener(
+              behavior: HitTestBehavior.translucent,
+              onPointerDown: (_) => _skipDefeat(),
             ),
           ),
-        ),
       ],
     );
   }
@@ -2533,6 +2567,15 @@ class _GameScreenState extends State<GameScreen>
       wave: wave,
       waveAt: (wave?.duration ?? Duration.zero) * _waveController.value,
       shake: line?.shake ?? stageShakeAt(_shakeController.value),
+      spentAt: view.phase != PhaseKind.lost
+          ? null
+          : (position) => _defeat.spentAt(
+              _defeat.length * _defeatController.value,
+              position,
+            ),
+      traySpent: view.phase != PhaseKind.lost
+          ? 0
+          : _defeat.trayAt(_defeat.length * _defeatController.value),
       boardOpacity: 1 - _fadeController.value,
     );
   }
@@ -2695,6 +2738,4 @@ class _GameScreenState extends State<GameScreen>
 
   /// Where the notice goes: 124 under the safe area (spec §2.4).
   static const double _noticeTop = 124;
-
-  static const Color _dim = Color(0xFF08090A);
 }

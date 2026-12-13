@@ -9,12 +9,15 @@ import 'view_model.dart';
 class HomeViewModel extends ViewModel {
   /// A view model over [listGames], with optional background [sync] and
   /// [getAccount] use cases.
-  HomeViewModel(IListGamesUseCase listGames, {this._sync, this._getAccount})
-    : _listGames = listGames;
+  HomeViewModel(
+    IListGamesUseCase listGames, {
+    required this._sync,
+    required this._getAccount,
+  }) : _listGames = listGames;
 
   final IListGamesUseCase _listGames;
-  final ISyncWithServerUseCase? _sync;
-  final IGetAccountUseCase? _getAccount;
+  final ISyncWithServerUseCase _sync;
+  final IGetAccountUseCase _getAccount;
   List<GameSummary> _games = const [];
   AccountView _account = const AccountView.signedOut();
   SyncStatus _syncStatus = SyncStatus.synced;
@@ -58,29 +61,23 @@ class HomeViewModel extends ViewModel {
   /// background sync when wired (ADR-0009 §1).
   Future<void> load({bool triggerSync = true}) async {
     _games = await _listGames.execute();
-    if (_getAccount != null) {
-      _account = await _getAccount.execute();
-    }
+    _account = await _getAccount.execute();
     notifyListeners();
-    if (triggerSync && _sync != null && !_isSyncing) {
+    if (triggerSync && !_isSyncing) {
       unawaited(syncNow());
     }
   }
 
   /// Runs a sync cycle and refreshes game cards and account state afterwards.
   Future<SyncStatus> syncNow() async {
-    final sync = _sync;
-    if (sync == null) {
-      return _syncStatus;
-    }
     _isSyncing = true;
     notifyListeners();
     try {
-      _syncStatus = await sync.execute();
+      // Every game, not only the ones with something to send: a device
+      // without the account's progress has nothing pending (FR-12).
+      _syncStatus = await _sync.execute(includeAllGames: true);
       _games = await _listGames.execute();
-      if (_getAccount != null) {
-        _account = await _getAccount.execute();
-      }
+      _account = await _getAccount.execute();
       return _syncStatus;
     } finally {
       _isSyncing = false;

@@ -7,6 +7,7 @@ import '../screen_keys.dart';
 import '../theme/hexablock_theme.dart';
 import '../theme/onix_type.dart';
 import 'onix/onix_buttons.dart';
+import 'onix/onix_icons.dart';
 import 'onix/onix_sheet.dart';
 import 'touch_feedback.dart';
 
@@ -210,6 +211,6 @@ class HowToPlayButton extends StatelessWidget {
     onPressed: context.tapped(
       () => showHowToPlay(context, howTo, settings: settings),
     ),
-    icon: const Icon(Icons.help_outline),
+    icon: const StrokeIcon(OnixIcons.help),
   );
 }

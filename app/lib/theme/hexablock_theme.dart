@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../common/onix/onix_icons.dart';
 import 'design_tokens.g.dart';
 import 'onix_page_transitions.dart';
 import 'onix_type.dart';
@@ -81,6 +82,10 @@ abstract final class HexaBlockTheme {
           for (final platform in TargetPlatform.values)
             platform: const OnixPageTransitions(),
         },
+      ),
+      // The chevron of the interface in place of the platform's arrow.
+      actionIconTheme: ActionIconThemeData(
+        backButtonIconBuilder: (context) => const StrokeIcon(OnixIcons.back),
       ),
       appBarTheme: AppBarTheme(
         // Transparent over the Ónix background (spec §6.1), with the bar

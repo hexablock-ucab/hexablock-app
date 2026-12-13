@@ -13,10 +13,14 @@ import '../hud_figure.dart';
 /// streak as the figures of the HUD. The middle of a piece is found on the [ITopology] it
 /// receives (C-31).
 class LinesPresenter implements IVariantPresenter<LinesMove, LinesState> {
-  /// The presenter on the board geometry [topology]; it holds no state.
-  const LinesPresenter(ITopology topology) : _topology = topology;
+  /// The presenter on the board geometry [topology], which shows the rows
+  /// [clearRule] would clear; it holds no state.
+  const LinesPresenter(ITopology topology, ILineClearRule<TileColor> clearRule)
+    : _topology = topology,
+      _clearRule = clearRule;
 
   final ITopology _topology;
+  final ILineClearRule<TileColor> _clearRule;
 
   @override
   bool understands(PlayerIntent intent) => intent.gesture == Gesture.drop;
@@ -87,4 +91,16 @@ class LinesPresenter implements IVariantPresenter<LinesMove, LinesState> {
   static List<int> _numbers(Coordinate at) => [
     for (var i = 0; i < at.dimension; i++) at.component(i),
   ];
+
+  @override
+  List<List<List<int>>> rowsFilledBy(LinesState state, List<List<int>> cells) =>
+      [
+        for (final row in _clearRule.rowsFilledBy(state.board, {
+          for (final cell in cells) Coordinate(cell),
+        }))
+          [
+            for (final at in row)
+              [for (var i = 0; i < at.dimension; i++) at.component(i)],
+          ],
+      ];
 }

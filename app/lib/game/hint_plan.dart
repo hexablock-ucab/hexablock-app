@@ -6,7 +6,6 @@ import 'package:hexablock_application/hexablock_application.dart';
 import 'package:hexablock_engine/hexablock_engine.dart';
 
 import '../theme/onix_motion.dart';
-import 'line_clear.dart';
 import 'stage_layout.dart';
 
 /// The valid move the idle hint shows (FR-70): the finger goes [from] one
@@ -50,7 +49,7 @@ class HintPlan {
   }
 
   /// The first piece of the tray of [view] that [fits] somewhere, to the
-  /// place that fills the most rows when the game [framesRows], and to its
+  /// place that fills the most rows ([rowsFilled]), and to its
   /// first place otherwise; a stack goes to the middle cell if it is empty
   /// (spec §13). Null when none fits.
   static HintPlan? ofPiece(
@@ -58,7 +57,7 @@ class HintPlan {
     SessionView view,
     ITopology topology, {
     required bool Function(int slot, List<int> cell) fits,
-    required bool framesRows,
+    required List<List<List<int>>> Function(List<List<int>> cells) rowsFilled,
   }) {
     final board = layout.board;
     final cells = [for (final cell in view.board.cells) cell.position];
@@ -81,9 +80,7 @@ class HintPlan {
           continue;
         }
         final covered = dropFootprint(topology, piece.cells, cell);
-        final rows = framesRows
-            ? LineClear.rowsFilledBy(covered, view.board, topology).length
-            : 0;
+        final rows = rowsFilled(covered).length;
         if (rows > bestRows) {
           best = covered;
           bestRows = rows;

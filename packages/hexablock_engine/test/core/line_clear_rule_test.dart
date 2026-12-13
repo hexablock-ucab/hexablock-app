@@ -32,4 +32,19 @@ void main() {
     expect(result.cleared, isEmpty);
     expect(result.board.occupied, board.occupied);
   });
+
+  test('should_name_the_rows_of_a_placement_when_it_would_fill_them', () {
+    // Every cell of the board of radius 1 but the two that are placed.
+    final board = BoardMother.hexWith(1, {
+      for (final (q, r) in [(0, -1), (1, -1), (-1, 1), (0, 1), (-1, 0)])
+        BoardMother.at(q, r): 2,
+    });
+
+    final rows = BoardMother.lineClearRule().rowsFilledBy(board, {
+      BoardMother.at(0, 0),
+    });
+
+    expect(rows, hasLength(2));
+    expect(rows.map((row) => row.length), everyElement(3));
+  });
 }

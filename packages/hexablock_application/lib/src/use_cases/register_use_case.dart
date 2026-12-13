@@ -1,7 +1,7 @@
 import '../ports/input/register_use_case.dart';
-import '../ports/input/sync_with_server_use_case.dart';
 import '../ports/output/account_gateway.dart';
 import '../services/current_player.dart';
+import '../services/server_sync.dart';
 import '../session/account_view.dart';
 import '../session/credentials.dart';
 
@@ -13,20 +13,20 @@ class RegisterUseCase implements IRegisterUseCase {
   RegisterUseCase(
     IAccountGateway gateway,
     CurrentPlayer player,
-    ISyncWithServerUseCase sync,
+    ServerSync sync,
   ) : _gateway = gateway,
       _player = player,
       _sync = sync;
 
   final IAccountGateway _gateway;
   final CurrentPlayer _player;
-  final ISyncWithServerUseCase _sync;
+  final ServerSync _sync;
 
   @override
   Future<AccountView> execute(Credentials credentials) async {
     final session = await _gateway.register(credentials);
     await _player.keep(session);
-    await _sync.execute(includeAllGames: true);
+    await _sync.run(includeAllGames: true);
     return AccountView(true, session.username);
   }
 }

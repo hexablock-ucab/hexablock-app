@@ -52,6 +52,15 @@ abstract interface class ITileLook {
     bool symbols = false,
   });
 
+  /// Draws what [cell] holds as it looks in a lost game, in graphite (spec
+  /// §7.6), on a cell of [radius] centred on [centre].
+  void paintSpentCell(
+    Canvas canvas,
+    Offset centre,
+    double radius,
+    CellView cell,
+  );
+
   /// The centre of the tile at [level] (0 is the bottom) of the stack on the
   /// cell centred on [centre]; [centre] itself for a look without stacks.
   Offset tileCentre(Offset centre, double radius, int level);
@@ -184,6 +193,24 @@ class StackTileLook implements ITileLook {
   // The same image for the tile on top of a stack and for one in motion.
   static String _topKey(Color color, String size) =>
       'sort-top:${color.toARGB32()}:$size';
+
+  @override
+  void paintSpentCell(
+    Canvas canvas,
+    Offset centre,
+    double radius,
+    CellView cell,
+  ) {
+    final painter = SortTilePainter(radius * tileScale);
+    for (var i = 0; i < cell.fills.length; i++) {
+      painter.paintTile(
+        canvas,
+        painter.tileCentre(centre, i),
+        OnixColors.spentFace,
+        face: i == cell.fills.length - 1,
+      );
+    }
+  }
 
   @override
   Offset tileCentre(Offset centre, double radius, int level) =>
@@ -345,6 +372,23 @@ class NumberTileLook implements ITileLook {
   }
 
   @override
+  void paintSpentCell(
+    Canvas canvas,
+    Offset centre,
+    double radius,
+    CellView cell,
+  ) {
+    final value = int.tryParse(cell.label);
+    if (value != null && value >= 2) {
+      MergeTilePainter(
+        radius,
+        _colors,
+        squash: squash,
+      ).paintSpent(canvas, centre, value);
+    }
+  }
+
+  @override
   Offset tileCentre(Offset centre, double radius, int level) => centre;
 
   @override
@@ -474,6 +518,21 @@ class OutlineTileLook implements ITileLook {
       return;
     }
     _tile(canvas, sprites, centre, radius, cell.fills.last, palette, symbols);
+  }
+
+  @override
+  void paintSpentCell(
+    Canvas canvas,
+    Offset centre,
+    double radius,
+    CellView cell,
+  ) {
+    if (cell.fills.isNotEmpty) {
+      LineTilePainter(
+        radius * tileScale,
+        squash: squash,
+      ).paint(canvas, centre, OnixColors.spentFace);
+    }
   }
 
   @override

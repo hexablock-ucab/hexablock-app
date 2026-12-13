@@ -20,4 +20,8 @@ abstract interface class IVariantPresenter<TMove, TState> {
   /// The notice that [events] of this variant earn on [state] (an empty
   /// key for none); only this variant knows its event kinds.
   Notice noticeOf(List<GameEvent> events, TState state);
+
+  /// The rows that occupying [cells] would clear in [state], to show them
+  /// while a piece is held; none where the variant clears no rows.
+  List<List<List<int>>> rowsFilledBy(TState state, List<List<int>> cells);
 }

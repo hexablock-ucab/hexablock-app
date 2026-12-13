@@ -1,5 +1,6 @@
 import '../ports/input/leave_game_use_case.dart';
 import '../ports/output/saved_game_repository.dart';
+import '../services/game_keeper.dart';
 import '../services/session_manager.dart';
 
 /// Leaves the active game: when the player has made a move, remembers it for
@@ -8,12 +9,17 @@ import '../services/session_manager.dart';
 /// The saved game belongs to whoever opened the game (ADR-0009 §6).
 class LeaveGameUseCase implements ILeaveGameUseCase {
   /// Creates the use case.
-  LeaveGameUseCase(SessionManager sessions, ISavedGameRepository savedGames)
-    : _sessions = sessions,
-      _savedGames = savedGames;
+  LeaveGameUseCase(
+    SessionManager sessions,
+    ISavedGameRepository savedGames,
+    GameKeeper keeper,
+  ) : _sessions = sessions,
+      _savedGames = savedGames,
+      _keeper = keeper;
 
   final SessionManager _sessions;
   final ISavedGameRepository _savedGames;
+  final GameKeeper _keeper;
 
   @override
   Future<void> execute() async {
@@ -23,14 +29,8 @@ class LeaveGameUseCase implements ILeaveGameUseCase {
     final active = _sessions.active;
     if (active.isOver) {
       await _savedGames.discard(_sessions.owner, active.gameId);
-    } else if (_sessions.hasProgress) {
-      await _savedGames.rememberLastPlayed(_sessions.owner, (
-        gameId: active.gameId,
-        levelId: active.levelId,
-      ));
-      if (active.canBeSaved) {
-        await _savedGames.save(_sessions.owner, active.save());
-      }
+    } else {
+      await _keeper.keep();
     }
     _sessions.close();
   }
