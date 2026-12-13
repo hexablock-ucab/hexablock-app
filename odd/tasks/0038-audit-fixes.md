@@ -31,6 +31,8 @@ The findings of the audit of 2026-12-13 about the app are fixed without changing
 - [x] **T5** (S5) D2–D5: level catalogs, game keeping, game closing, game start and server sync as services.
 - [x] **T6** D1, D6, D7, D9–D11: required dependencies, effect names, narrower session interfaces, a stateless Fit factory, the first ranked game from the composition root.
 - [x] **T7** C1–C3: README excerpts checked in CI, ADR-0009, 0011 and 0012 accepted through the review, the layer table. C4 needed no change on this base.
+- [x] **T8** The rate limit of sign-in and registration (429) shows its own message in both languages.
+- [x] **T9** The ranking keeps the last page loaded, in memory and per account, and shows it with its time without connection.
 
 ## Verification
 
@@ -39,5 +41,5 @@ The findings of the audit of 2026-12-13 about the app are fixed without changing
 
 ## Open
 
-- B4 and B6 of the audit.
+- B6 of the audit is not done, by decision of the team. B4 goes in its own pull request on top of this one.
 - The team accepts ADR-0009, 0011 and 0012 in the review of the pull request.

@@ -1141,6 +1141,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Team modifications:** pending the review of the pull request.
 - **Errors and corrections:** the first test of the injected scoring called only the rules and failed for the wrong reason (it now plays through the engine); the architecture check refused a renderer built outside the composition root; an empty interface in the first split of the session broke the rule against empty classes.
 - **Verification:** each commit passed the model checks, format, analyze, the architecture and test-name checks and the tests; the three golden images that only match on Linux were left to CI. Not checked on a device.
+- **Added the same day:** the rate limit of sign-in and registration has its own message instead of the generic server error, and the ranking keeps what it last loaded of each game, level and account in memory, showing it with its time when the request fails and loading again when the connection returns. Test first; the class model caught a nullable record field and a connectivity test double that kept only one action was corrected.
 
 ## Critical evaluation
 
