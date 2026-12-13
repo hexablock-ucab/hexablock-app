@@ -205,6 +205,55 @@ void main() {
         );
       },
     );
+    test(
+      'should_map_payload_too_large_contract_example_when_register_returns_413',
+      () async {
+        final api = OpenApiContractTestApi.create()
+            .givenContractResponseExample(
+              path: '/auth/register',
+              method: 'post',
+              statusCode: '413',
+              exampleName: 'payloadTooLarge',
+            );
+
+        await api.whenRegistering(
+          OpenApiContractMother.registrationCredentials(),
+        );
+
+        api.thenOutboundRequestMatchesContract(
+          path: '/auth/register',
+          method: 'post',
+        );
+        api.thenRemoteErrorWasThrown(
+          kind: RemoteErrorKind.server,
+          code: 'PAYLOAD_TOO_LARGE',
+        );
+      },
+    );
+
+    test(
+      'should_map_payload_too_large_contract_example_when_login_returns_413',
+      () async {
+        final api = OpenApiContractTestApi.create()
+            .givenContractResponseExample(
+              path: '/auth/login',
+              method: 'post',
+              statusCode: '413',
+              exampleName: 'payloadTooLarge',
+            );
+
+        await api.whenSigningIn(OpenApiContractMother.signInCredentials());
+
+        api.thenOutboundRequestMatchesContract(
+          path: '/auth/login',
+          method: 'post',
+        );
+        api.thenRemoteErrorWasThrown(
+          kind: RemoteErrorKind.server,
+          code: 'PAYLOAD_TOO_LARGE',
+        );
+      },
+    );
   });
 
   group('OpenAPI 3.1 shared schema contract — HttpProgressGateway', () {
@@ -354,6 +403,53 @@ void main() {
         code: 'LEVEL_NOT_FOUND',
       );
     });
+    test('should_map_payload_too_large_contract_example_when_progress_sync_returns_413', () async {
+      final api = OpenApiContractTestApi.create().givenContractResponseExample(
+        path: '/progress/sync',
+        method: 'put',
+        statusCode: '413',
+        exampleName: 'payloadTooLarge',
+      );
+
+      await api.whenSyncingProgress(
+        'hexa-fit',
+        OpenApiContractMother.fitProgress(),
+        OpenApiContractMother.activeSession(),
+      );
+
+      api.thenOutboundRequestMatchesContract(
+        path: '/progress/sync',
+        method: 'put',
+      );
+      api.thenRemoteErrorWasThrown(
+        kind: RemoteErrorKind.server,
+        code: 'PAYLOAD_TOO_LARGE',
+      );
+    });
+
+    test('should_map_service_unavailable_contract_example_when_progress_sync_returns_503', () async {
+      final api = OpenApiContractTestApi.create().givenContractResponseExample(
+        path: '/progress/sync',
+        method: 'put',
+        statusCode: '503',
+        exampleName: 'serviceUnavailable',
+      );
+
+      await api.whenSyncingProgress(
+        'hexa-fit',
+        OpenApiContractMother.fitProgress(),
+        OpenApiContractMother.activeSession(),
+      );
+
+      api.thenOutboundRequestMatchesContract(
+        path: '/progress/sync',
+        method: 'put',
+      );
+      api.thenRemoteErrorWasThrown(
+        kind: RemoteErrorKind.server,
+        code: 'SERVICE_UNAVAILABLE',
+      );
+    });
   });
 
   group('OpenAPI 3.1 shared schema contract — HttpLeaderboardGateway', () {
@@ -491,6 +587,45 @@ void main() {
         code: 'GAME_HAS_NO_LEVELS',
       );
     });
+    test('should_map_service_unavailable_contract_example_when_global_leaderboard_returns_503', () async {
+      final api = OpenApiContractTestApi.create().givenContractResponseExample(
+        path: '/leaderboards/{gameId}',
+        method: 'get',
+        statusCode: '503',
+        exampleName: 'serviceUnavailable',
+      );
+
+      await api.whenFetchingLeaderboard('hexa-lines');
+
+      api.thenOutboundRequestMatchesContract(
+        path: '/leaderboards/{gameId}',
+        method: 'get',
+      );
+      api.thenRemoteErrorWasThrown(
+        kind: RemoteErrorKind.server,
+        code: 'SERVICE_UNAVAILABLE',
+      );
+    });
+
+    test('should_map_service_unavailable_contract_example_when_level_leaderboard_returns_503', () async {
+      final api = OpenApiContractTestApi.create().givenContractResponseExample(
+        path: '/leaderboards/{gameId}/levels/{levelId}',
+        method: 'get',
+        statusCode: '503',
+        exampleName: 'serviceUnavailable',
+      );
+
+      await api.whenFetchingLeaderboard('hexa-fit', levelId: 'hexa-fit-001');
+
+      api.thenOutboundRequestMatchesContract(
+        path: '/leaderboards/{gameId}/levels/{levelId}',
+        method: 'get',
+      );
+      api.thenRemoteErrorWasThrown(
+        kind: RemoteErrorKind.server,
+        code: 'SERVICE_UNAVAILABLE',
+      );
+    });
   });
 
   group('OpenAPI 3.1 shared schema contract — HttpLevelGateway', () {
@@ -531,6 +666,24 @@ void main() {
       api.thenRemoteErrorWasThrown(
         kind: RemoteErrorKind.validation,
         code: 'VALIDATION_ERROR',
+      );
+    });
+    test('should_map_service_unavailable_contract_example_when_list_levels_returns_503', () async {
+      final api = OpenApiContractTestApi.create().givenContractResponseExample(
+        path: '/levels',
+        method: 'get',
+        statusCode: '503',
+        exampleName: 'serviceUnavailable',
+      );
+
+      await api.whenFetchingLevels(
+        cursor: OpenApiContractMother.levelSyncCursor(),
+      );
+
+      api.thenOutboundRequestMatchesContract(path: '/levels', method: 'get');
+      api.thenRemoteErrorWasThrown(
+        kind: RemoteErrorKind.server,
+        code: 'SERVICE_UNAVAILABLE',
       );
     });
   });
