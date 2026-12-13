@@ -9,11 +9,11 @@ import 'account/account_screen.dart';
 import 'common/how_to_play.dart';
 import 'common/onix/onix_route.dart';
 import 'common/onix/sync_icon.dart';
-import 'common/pause_menu.dart';
 import 'common/touch_feedback.dart';
 import 'game/game_screen.dart';
 import 'game/level_select_screen.dart';
 import 'game/level_tile_look.dart';
+import 'home/game_entry_screen.dart';
 import 'home/home_screen.dart';
 import 'l10n/app_strings.dart';
 import 'leaderboard/leaderboard_screen.dart';
@@ -40,6 +40,7 @@ class HexaBlockApp extends StatefulWidget {
     required this.sounds,
     this.renderers = const {},
     this.previews = const {},
+    this.entryBoards = const {},
     this.levelSelects = const {},
     this.howTo = const {},
     this.timedGameIds = const {},
@@ -85,6 +86,9 @@ class HexaBlockApp extends StatefulWidget {
   /// the others use [renderer] (C-31).
   final Map<String, IBoardRenderer> renderers;
 
+  /// The sample board of each game's entry, by game id (spec §6.7).
+  final Map<String, BoardView> entryBoards;
+
   /// The geometry of the board.
   final ITopology topology;
 
@@ -122,10 +126,13 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
 
   void _redraw() => setState(() {});
 
-  Future<void> _push(Widget screen) async {
-    await _navigator.currentState?.push(
-      OnixRoute<void>(builder: (_) => screen),
-    );
+  // With [replace] the screen takes the place of the one on top.
+  Future<void> _push(Widget screen, {bool replace = false}) async {
+    final route = OnixRoute<void>(builder: (_) => screen);
+    final navigator = _navigator.currentState;
+    await (replace
+        ? navigator?.pushReplacement<void, void>(route)
+        : navigator?.push(route));
   }
 
   Future<void> _openSettings() => _push(
@@ -173,10 +180,12 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
     String levelId = '',
     int? levelNumber,
     bool continueSaved = false,
+    bool replace = false,
   }) async {
     widget.sounds.prepareFor(gameId);
     _feedback.give(GameMoment.screen);
     await _push(
+      replace: replace,
       GameScreen(
         viewModel: widget.game,
         feedback: _feedback,
@@ -216,28 +225,26 @@ class _HexaBlockAppState extends State<HexaBlockApp> {
 
   Future<void> _openGame(GameSummary game) async {
     if (!game.hasLevels) {
-      var resume = false;
-      if (game.hasSavedGame) {
-        final navContext = _navigator.currentContext;
-        if (navContext == null) {
-          return;
-        }
-        final gameName = AppStrings(widget.settings.current.language)
-            .text(game.nameKey);
-        final choice = await showResumeOrNewDialog(
-          navContext,
-          gameName: gameName,
-        );
-        if (choice == null) {
-          return;
-        }
-        resume = choice == ResumeChoice.continueSaved;
-      }
-      await _openGameSession(
-        gameId: game.gameId,
-        nameKey: game.nameKey,
-        continueSaved: resume,
+      await _push(
+        GameEntryScreen(
+          gameId: game.gameId,
+          home: widget.home,
+          board: widget.entryBoards[game.gameId] ?? BoardView(const []),
+          renderer: widget.renderers[game.gameId] ?? widget.renderer,
+          howTo: widget.howTo[game.gameId],
+          settings: widget.settings,
+          // Leaving the game goes home, so it takes the entry's place.
+          onPlay: ({required continueSaved}) => unawaited(
+            _openGameSession(
+              gameId: game.gameId,
+              nameKey: game.nameKey,
+              continueSaved: continueSaved,
+              replace: true,
+            ),
+          ),
+        ),
       );
+      await widget.home.load();
       return;
     }
     await _push(

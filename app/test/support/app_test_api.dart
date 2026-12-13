@@ -408,8 +408,30 @@ class AppTestApi {
 
   /// The player taps the card of [gameId], swiping the carousel to it.
   Future<void> whenThePlayerOpensTheGame(String gameId) async {
+    await whenThePlayerTapsTheCardOf(gameId);
+    // A game without levels asks to play first, unless one is saved.
+    if (find.byKey(ScreenKeys.entryPlay).evaluate().isNotEmpty) {
+      await whenThePlayerTapsPlayOnTheEntry();
+    }
+  }
+
+  /// The player taps the card of [gameId] on the home screen.
+  Future<void> whenThePlayerTapsTheCardOf(String gameId) async {
     await _showCard(gameId);
     await _tap(ScreenKeys.gameCard(gameId));
+  }
+
+  /// The player taps Play on the entry of a game.
+  Future<void> whenThePlayerTapsPlayOnTheEntry() => _tap(ScreenKeys.entryPlay);
+
+  /// The entry of a game is on top.
+  void thenTheGameEntryIsShown() =>
+      expect(find.byKey(ScreenKeys.gameEntry), findsOneWidget);
+
+  /// The entry offers to play and to read how to play.
+  void thenPlayAndHowToPlayAreOffered() {
+    expect(find.byKey(ScreenKeys.entryPlay), findsOneWidget);
+    expect(find.byKey(ScreenKeys.howToPlayButton), findsOneWidget);
   }
 
   /// The player taps Play on the card of [gameId].
@@ -1530,16 +1552,6 @@ class AppTestApi {
     expect(await repo.hasSaved(ProgressOwner.guest(), gameId), isTrue);
   }
 
-  /// The resume-or-new-game dialog is shown.
-  void thenTheResumeDialogIsShown() {
-    expect(find.byKey(ScreenKeys.resumeDialog), findsOneWidget);
-  }
-
-  /// The resume-or-new-game dialog is not shown.
-  void thenTheResumeDialogIsHidden() {
-    expect(find.byKey(ScreenKeys.resumeDialog), findsNothing);
-  }
-
   bool _isButtonEnabled(Key key) {
     final finder = find.byKey(key);
     if (finder.evaluate().isEmpty) {
@@ -1802,12 +1814,12 @@ class AppTestApi {
 
   /// No game screen is on top.
   void thenNoGameScreenIsShown() {
-    expect(find.byKey(ScreenKeys.gameEntry), findsNothing);
+    expect(find.byKey(ScreenKeys.game), findsNothing);
   }
 
   /// The screen of a game is on top.
   void thenTheGameScreenIsShown() {
-    expect(find.byKey(ScreenKeys.gameEntry), findsOneWidget);
+    expect(find.byKey(ScreenKeys.game), findsOneWidget);
   }
 
   /// One card per game, in [games] order, from left to right.

@@ -11,7 +11,10 @@ abstract final class ScreenKeys {
   /// The settings screen.
   static const settings = ValueKey<String>('screen.settings');
 
-  /// The screen a game card opens until the game exists.
+  /// A game being played.
+  static const game = ValueKey<String>('screen.game');
+
+  /// The entry of a game without levels.
   static const gameEntry = ValueKey<String>('screen.game-entry');
 
   /// The level select of a level game.
@@ -99,8 +102,8 @@ abstract final class ScreenKeys {
   /// The button that starts the selected level.
   static const levelPlay = ValueKey<String>('level-select.play');
 
-  /// The resume-or-new-game dialog when entering a variant with a save (FR-16).
-  static const resumeDialog = ValueKey<String>('dialog.resume');
+  /// The button that starts a game from its entry.
+  static const entryPlay = ValueKey<String>('entry.play');
 
   /// The Continue button of the resume-or-new-game dialog.
   static const resumeContinue = ValueKey<String>('dialog.resume.continue');

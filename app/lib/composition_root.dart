@@ -192,6 +192,48 @@ class CompositionRoot {
     }, label: (tiles) => tiles.single.substring('merge-'.length)),
   };
 
+  /// The sample board of the entry of each game without levels (§6.7).
+  static final Map<String, BoardView> _entryBoards = {
+    'hexa-lines': _preview(3, {
+      (-1, -2): ['red'],
+      (0, -2): ['red'],
+      (1, -3): ['cyan'],
+      (2, -3): ['cyan'],
+      (2, -2): ['cyan'],
+      (-3, 1): ['violet'],
+      (-2, 1): ['violet'],
+      (-1, 1): ['orange'],
+      (0, 0): ['yellow'],
+      (1, 0): ['yellow'],
+      (0, 1): ['yellow'],
+      (3, -2): ['orange'],
+      (2, 0): ['green'],
+      (1, 1): ['green'],
+      (-3, 3): ['cyan'],
+      (-2, 3): ['cyan'],
+      (-1, 2): ['violet'],
+      (0, 3): ['red'],
+      (-3, 0): ['orange'],
+      (3, 0): ['green'],
+    }),
+    'hexa-merge': _preview(2, {
+      (0, -2): ['merge-2'],
+      (1, -2): ['merge-16'],
+      (2, -2): ['merge-64'],
+      (-1, -1): ['merge-8'],
+      (0, -1): ['merge-32'],
+      (1, -1): ['merge-128'],
+      (-2, 0): ['merge-4'],
+      (-1, 0): ['merge-256'],
+      (0, 0): ['merge-2048'],
+      (1, 0): ['merge-512'],
+      (-2, 1): ['merge-2'],
+      (-1, 1): ['merge-1024'],
+      (0, 1): ['merge-8'],
+      (-1, 2): ['merge-4'],
+    }, label: (tiles) => tiles.single.substring('merge-'.length)),
+  };
+
   static BoardView _preview(
     int radius,
     Map<(int, int), List<String>> tiles, {
@@ -524,6 +566,7 @@ class CompositionRoot {
       },
       howTo: _howTo,
       previews: _previews,
+      entryBoards: _entryBoards,
       sounds: GameSounds(_audio, runs: soundRuns),
       timedGameIds: const {'hexa-fit'},
       rowGameIds: const {'hexa-lines'},

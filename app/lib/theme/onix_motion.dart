@@ -320,6 +320,9 @@ abstract final class OnixMotion {
   /// A tile of a secondary screen comes in, easeOutBack (220 ms).
   static const Duration tileIn = Duration(milliseconds: 220);
 
+  /// Stagger per step from the middle as an entry board comes in (60 ms).
+  static const Duration entryStep = Duration(milliseconds: 60);
+
   /// The selected level rises (150 ms).
   static const Duration levelLift = Duration(milliseconds: 150);
 

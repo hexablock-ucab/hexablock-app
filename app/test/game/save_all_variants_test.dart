@@ -53,7 +53,7 @@ void main() {
       await app.thenTheSavedBadgeIsShownFor('hexa-lines');
 
       await app.whenThePlayerOpensTheGame('hexa-lines');
-      app.thenTheResumeDialogIsShown();
+      app.thenContinueAndNewGameAreOffered();
       await app.whenThePlayerResumesTheSavedGame();
       app
         ..thenTheGameScreenIsShown()
@@ -61,7 +61,7 @@ void main() {
 
       await app.whenThePlayerPausesAndQuits();
       await app.whenThePlayerOpensTheGame('hexa-lines');
-      app.thenTheResumeDialogIsShown();
+      app.thenContinueAndNewGameAreOffered();
       await app.whenThePlayerStartsANewGame();
 
       app

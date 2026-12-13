@@ -11,8 +11,8 @@ import '../common/onix/onix_number.dart';
 import '../common/onix/sync_icon.dart';
 import '../common/touch_feedback.dart';
 import '../l10n/app_strings.dart';
-import '../rendering/board_palette.dart';
 import '../rendering/board_renderer.dart';
+import '../rendering/board_thumbnail.dart';
 import '../screen_keys.dart';
 import '../theme/hexablock_theme.dart';
 import '../theme/onix_motion.dart';
@@ -503,7 +503,7 @@ class _GameCard extends StatelessWidget {
             Expanded(
               child: board == null || painter == null
                   ? const SizedBox.shrink()
-                  : _Thumbnail(board: board, renderer: painter),
+                  : BoardThumbnail(board: board, renderer: painter),
             ),
             const SizedBox(height: 8),
             ConstrainedBox(
@@ -562,62 +562,6 @@ class _GameCard extends StatelessWidget {
         strings.text('homeStars', {'stars': game.best['stars'] ?? 0}),
     ].join(' · ');
   }
-}
-
-/// A small board with tiles, drawn by the game's own renderer, in the
-/// prototype's 280 × 230 frame of at most 260 high.
-class _Thumbnail extends StatelessWidget {
-  const _Thumbnail({required this.board, required this.renderer});
-
-  final BoardView board;
-  final IBoardRenderer renderer;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = BoardPalette.of(context);
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final scale = math.min(
-          constraints.maxWidth / 280,
-          math.min(constraints.maxHeight, 260) / 230,
-        );
-        return Center(
-          child: ExcludeSemantics(
-            child: CustomPaint(
-              size: Size(280 * scale, 230 * scale),
-              painter: _ThumbnailPainter(board, renderer, palette),
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _ThumbnailPainter extends CustomPainter {
-  _ThumbnailPainter(this.board, this.renderer, this.palette);
-
-  final BoardView board;
-  final IBoardRenderer renderer;
-  final Map<String, Color> palette;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    // The prototype's boards take about 85 % of the frame.
-    final space = size * .85;
-    canvas
-      ..save()
-      ..translate(
-        (size.width - space.width) / 2,
-        (size.height - space.height) / 2,
-      );
-    renderer.fitted(board, space).paint(canvas, board, palette, false);
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(_ThumbnailPainter old) =>
-      old.board != board || old.palette != palette;
 }
 
 /// One dot per card (spec §2.4): 6 × 6 in white at 20 %; the active one is

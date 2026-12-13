@@ -2314,7 +2314,7 @@ class _GameScreenState extends State<GameScreen>
       child: Listener(
         onPointerDown: (_) => _hint.touched(),
         child: OnixScaffold(
-          key: ScreenKeys.gameEntry,
+          key: ScreenKeys.game,
           body: view == null
               ? const SizedBox.shrink()
               : IgnorePointer(
