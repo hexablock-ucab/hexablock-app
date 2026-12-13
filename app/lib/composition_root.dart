@@ -361,6 +361,9 @@ class CompositionRoot {
   // The cell shape of every board: the rules and the screen share it (C-31).
   final ITopology _topology = HexTopology();
 
+  // Told when a sync ends; the screens subscribe to it.
+  final SyncAnnouncer _syncs = SyncAnnouncer();
+
   /// Assembles Layer 3 repositories, all four variant modules and Layer 2
   /// gameplay use cases (ADR-0012); it reads the Lines catalog asset first
   /// (LINES-5).
@@ -445,6 +448,7 @@ class CompositionRoot {
       registry,
       player,
       _connectivity,
+      _syncs,
     );
 
     return (
@@ -515,6 +519,12 @@ class CompositionRoot {
       sync: graph.syncWithServer,
       getAccount: graph.getAccount,
     );
+    final levelSelect = LevelSelectViewModel(graph.listLevels);
+    // Whatever synced, the screens that show progress read it again (FR-12).
+    _syncs.addListener(() {
+      unawaited(home.load(triggerSync: false));
+      unawaited(levelSelect.refresh());
+    });
     SyncController(
       graph.connectivity,
       graph.syncWithServer,
@@ -531,7 +541,7 @@ class CompositionRoot {
         ChangePreferencesUseCase(preferences, _audio),
       ),
       home: home,
-      levelSelect: LevelSelectViewModel(graph.listLevels),
+      levelSelect: levelSelect,
       game: GameViewModel(
         graph.startGame,
         graph.continueGame,

@@ -76,7 +76,9 @@ class HomeViewModel extends ViewModel {
     _isSyncing = true;
     notifyListeners();
     try {
-      _syncStatus = await sync.execute();
+      // Every game, not only the ones with something to send: a device
+      // without the account's progress has nothing pending (FR-12).
+      _syncStatus = await sync.execute(includeAllGames: true);
       _games = await _listGames.execute();
       if (_getAccount != null) {
         _account = await _getAccount.execute();

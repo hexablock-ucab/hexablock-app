@@ -1084,6 +1084,7 @@ Project rules for agents: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 - **Prompts:** paraphrased in the task document.
 - **Errors found and fixed:** a test with an interpolated name; license tests that hung on a real asset load; a test helper that tapped once more after the last move; a loading screen that failed to build for a color name that does not exist; a test name without its condition, stopped by the pre-push hook.
 - **Verification:** `flutter analyze --fatal-infos`, the app and package tests, the checks of `tool/`, and screenshots compared with the prototype. The golden image of the Merge tiles was rendered on a Linux runner. Not checked on a device.
+- **Found on a device afterwards:** the levels of an account did not show until a level was played. Cause, already on `main`: outside sign-in only the games with pending items were synced. Fixed with tests first.
 - **Open:** the team approves the Merge color scale in the pull request.
 
 ## Critical evaluation

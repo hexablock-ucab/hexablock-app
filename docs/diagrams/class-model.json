@@ -14853,6 +14853,12 @@
           "type": "IConnectivity",
           "visibility": "private",
           "static": false
+        },
+        {
+          "name": "listener",
+          "type": "ISyncListener",
+          "visibility": "private",
+          "static": false
         }
       ],
       "operations": [
@@ -14886,6 +14892,10 @@
             {
               "name": "connectivity",
               "type": "IConnectivity"
+            },
+            {
+              "name": "listener",
+              "type": "ISyncListener"
             }
           ],
           "returns": null,
@@ -14976,6 +14986,15 @@
           "label": null,
           "multiplicity": "1",
           "role": "connectivity",
+          "bindings": null
+        },
+        {
+          "type": "association",
+          "target": "ISyncListener",
+          "targetType": "ISyncListener",
+          "label": null,
+          "multiplicity": "1",
+          "role": "listener",
           "bindings": null
         }
       ],
@@ -17311,6 +17330,45 @@
       ],
       "invariant": null,
       "summary": "Output port of the game session (Martin, ch. 22: the use case calls an output boundary that the outer layer implements). GameSession sends it one update per change: the game screen redraws and plays its animations, whose moments reach the sound and the vibration (IMomentListener; assignment §3.3: UI and audio as observers)."
+    },
+    {
+      "name": "ISyncListener",
+      "kind": "interface",
+      "stereotypes": [
+        "interface"
+      ],
+      "layer": "application",
+      "port": "output",
+      "package": "hexablock_application",
+      "folder": "ports/output",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [],
+      "operations": [
+        {
+          "name": "onSyncEnded",
+          "parameters": [],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": true,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [],
+      "patterns": [
+        {
+          "pattern": "Observer",
+          "role": "Observer"
+        }
+      ],
+      "traces": [
+        "FR-12",
+        "ADR-0009"
+      ],
+      "invariant": null,
+      "summary": "Told when a sync ends, so that what shows the progress of the player reads it again."
     },
     {
       "name": "IVariantPresenter",
@@ -23660,6 +23718,15 @@
           "static": false,
           "abstract": false,
           "kind": "query"
+        },
+        {
+          "name": "refresh",
+          "parameters": [],
+          "returns": "Future<void>",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
         }
       ],
       "literals": [],
@@ -24918,6 +24985,83 @@
       ],
       "invariant": null,
       "summary": "A controller of layer 3 (assignment §3.4): it turns an event of the device into a use case. start, called once by the composition root, asks the connectivity port to run ISyncWithServerUseCase each time the connection returns (FR-15, ADR-0009 §1). Whether there is anything to send is the use case's rule."
+    },
+    {
+      "name": "SyncAnnouncer",
+      "kind": "class",
+      "stereotypes": [],
+      "layer": "adapters",
+      "port": null,
+      "package": "hexablock_adapters",
+      "folder": "controllers",
+      "scope": "generic",
+      "typeParameters": [],
+      "attributes": [
+        {
+          "name": "listeners",
+          "type": "List<Function>",
+          "visibility": "private",
+          "static": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "SyncAnnouncer",
+          "parameters": [],
+          "returns": null,
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "constructor"
+        },
+        {
+          "name": "addListener",
+          "parameters": [
+            {
+              "name": "listener",
+              "type": "Function"
+            }
+          ],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        },
+        {
+          "name": "onSyncEnded",
+          "parameters": [],
+          "returns": "void",
+          "visibility": "public",
+          "static": false,
+          "abstract": false,
+          "kind": "command"
+        }
+      ],
+      "literals": [],
+      "relations": [
+        {
+          "type": "realization",
+          "target": "ISyncListener",
+          "targetType": "ISyncListener",
+          "label": null,
+          "multiplicity": null,
+          "role": null,
+          "bindings": null
+        }
+      ],
+      "patterns": [
+        {
+          "pattern": "Observer",
+          "role": "ConcreteObserver"
+        }
+      ],
+      "traces": [
+        "FR-12",
+        "ADR-0009"
+      ],
+      "invariant": null,
+      "summary": "Passes the end of a sync on to the screens that show the progress of the player."
     },
     {
       "name": "ILevelPresenter",
