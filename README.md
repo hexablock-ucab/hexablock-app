@@ -106,7 +106,7 @@ Placements that are not obvious:
 
 - **`GameSession<TCell, TMove, TState>`** adapts a typed `AssembledGame` + `IVariantPresenter` + optional `IStateCodec` into the untyped `IPlayableSession` interface, translating `PlayerIntent` gestures into domain moves, projecting immutable `SessionView` snapshots, and publishing `SessionUpdate` notifications to `ISessionListener`.
 - **`SessionManager`** (single-scoped service) holds the active `IPlayableSession`, tracks the current game/level identity, and bridges `StartGameUseCase`, `ContinueGameUseCase`, `RetryGameUseCase`, `PlayNextLevelUseCase`, `LeaveGameUseCase`, `ApplyMoveUseCase`, `UndoMoveUseCase`, `RedoMoveUseCase`, `PauseGameUseCase`, and `ResumeGameUseCase`.
-- **Progress and Continue:** `ApplyMoveUseCase` evaluates end-of-game results, persists new personal bests via `IProgressRepository` (the use-case services never let a worse result replace a stored one), unlocks subsequent levels in `ListLevelsUseCase`, and clears finished saved games. `LeaveGameUseCase` and `PauseGameUseCase` save in-progress games for all four variants (Hexa Lines, Hexa Fit, Hexa Sort, Hexa Merge) via `ISavedGameRepository` — one saved game per owner (guest or account) and variant, keeping the last level left for level-based variants — so `ContinueGameUseCase` restores any variant independently on demand (`FR-16`).
+- **Progress and Continue:** `ApplyMoveUseCase` hands a finished game to `GameClosing`, which discards its saved game and keeps the result only when it is a new personal best, through `BestResults` and `IProgressRepository` (the use-case services never let a worse result replace a stored one). `ListLevelsUseCase` unlocks the next level from the stored completions. `LeaveGameUseCase` and `PauseGameUseCase` save in-progress games for all four variants (Hexa Lines, Hexa Fit, Hexa Sort, Hexa Merge) via `ISavedGameRepository` — one saved game per owner (guest or account) and variant, keeping the last level left for level-based variants — so `ContinueGameUseCase` restores any variant independently on demand (`FR-16`).
 
 ### Local Persistence (Layer 3) — Drift Repositories
 
@@ -133,7 +133,7 @@ The core of `hexablock_engine` is parameterized by cell content (`TCell`), playe
 
 | Bounded generic class | Type parameter & bound | Why the bound is needed |
 |---|---|---|
-| [`SlideMergeRule`](packages/hexablock_engine/lib/src/core/rules/slide_merge_rule.dart#L18) | `TCell extends IMergeable<TCell>` | The rule merges colliding cells during a slide, so it calls `canMergeWith` and `mergedWith` on the cell content. Hexa Merge uses [`NumberTile`](packages/hexablock_engine/lib/src/variants/hexa_merge/number_tile.dart) instead of a raw `int` because Dart's `int` cannot implement [`IMergeable`](packages/hexablock_engine/lib/src/core/rules/mergeable.dart#L7) ([ADR-0010](docs/adr/0010-client-without-value-objects.md)). |
+| [`SlideMergeRule`](packages/hexablock_engine/lib/src/core/rules/slide_merge_rule.dart#L34) | `TCell extends IMergeable<TCell>` | The rule merges colliding cells during a slide, so it calls `canMergeWith` and `mergedWith` on the cell content. Hexa Merge uses [`NumberTile`](packages/hexablock_engine/lib/src/variants/hexa_merge/number_tile.dart) instead of a raw `int` because Dart's `int` cannot implement [`IMergeable`](packages/hexablock_engine/lib/src/core/rules/mergeable.dart#L7) ([ADR-0010](docs/adr/0010-client-without-value-objects.md)). |
 | [`SnapshotHistory`](packages/hexablock_engine/lib/src/core/memento/snapshot_history.dart#L20-L23) | `TState extends ISnapshotable<TState, TSnapshot>` | The history captures a snapshot before each move via `toSnapshot()` and rebuilds the state on undo via `restoredFrom(snapshot)`; both operations require [`ISnapshotable`](packages/hexablock_engine/lib/src/core/memento/snapshotable.dart#L8). |
 | [`RedoableSnapshotHistory`](packages/hexablock_engine/lib/src/core/memento/redoable_snapshot_history.dart#L8-L13) | `TState extends ISnapshotable<TState, TSnapshot>` | Same bound as `SnapshotHistory`, which it extends to add redo support. |
 
@@ -148,8 +148,8 @@ Core generic types and how the four variants instantiate them:
 | [`Tray`](packages/hexablock_engine/lib/src/core/pieces/tray.dart#L16) | `TPiece` | none: the tray only stores and hands out pieces | `LinesPiece` (3 slots) | — | `ColorStack` (3 slots) | — |
 | [`IScoringPolicy`](packages/hexablock_engine/lib/src/core/progress/scoring_policy.dart#L7) | `TState` | none | [`LinesScoringPolicy`](packages/hexablock_engine/lib/src/variants/hexa_lines/lines_scoring_policy.dart) | — | `SortScoringPolicy` | [`MergeScoringPolicy`](packages/hexablock_engine/lib/src/variants/hexa_merge/merge_scoring_policy.dart) |
 | [`IProgressModel`](packages/hexablock_engine/lib/src/core/progress/progress_model.dart#L10) | — | — | [`HighScoreProgress`](packages/hexablock_engine/lib/src/core/progress/high_score_progress.dart#L10) | `FitLevelProgress` | `SortLevelProgress` | [`HighScoreProgress`](packages/hexablock_engine/lib/src/core/progress/high_score_progress.dart#L10) |
-| [`LineClearRule`](packages/hexablock_engine/lib/src/core/rules/line_clear_rule.dart#L19) | `TCell` | none | `TileColor` (via [`HexaLinesRules`](packages/hexablock_engine/lib/src/variants/hexa_lines/hexa_lines_rules.dart)) | — | — | — |
-| [`SlideMergeRule`](packages/hexablock_engine/lib/src/core/rules/slide_merge_rule.dart#L18) | `TCell` | `IMergeable<TCell>` | — | — | — | [`NumberTile`](packages/hexablock_engine/lib/src/variants/hexa_merge/number_tile.dart) (via [`HexaMergeRules`](packages/hexablock_engine/lib/src/variants/hexa_merge/hexa_merge_rules.dart)) |
+| [`LineClearRule`](packages/hexablock_engine/lib/src/core/rules/line_clear_rule.dart#L33) | `TCell` | none | `TileColor` (via [`HexaLinesRules`](packages/hexablock_engine/lib/src/variants/hexa_lines/hexa_lines_rules.dart)) | — | — | — |
+| [`SlideMergeRule`](packages/hexablock_engine/lib/src/core/rules/slide_merge_rule.dart#L34) | `TCell` | `IMergeable<TCell>` | — | — | — | [`NumberTile`](packages/hexablock_engine/lib/src/variants/hexa_merge/number_tile.dart) (via [`HexaMergeRules`](packages/hexablock_engine/lib/src/variants/hexa_merge/hexa_merge_rules.dart)) |
 | [`SnapshotHistory`](packages/hexablock_engine/lib/src/core/memento/snapshot_history.dart#L20) / [`RedoableSnapshotHistory`](packages/hexablock_engine/lib/src/core/memento/redoable_snapshot_history.dart#L8) | `TState, TSnapshot` | `ISnapshotable<TState, TSnapshot>` | — | `FitState, FitSnapshot` (redoable) | — | [`MergeState`](packages/hexablock_engine/lib/src/variants/hexa_merge/merge_state.dart), [`MergeSnapshot`](packages/hexablock_engine/lib/src/variants/hexa_merge/merge_snapshot.dart) (limit 1) |
 
 ### Hexa Lines and Hexa Merge — Rules, Capabilities, and Presenters
@@ -300,7 +300,7 @@ Excerpt from [`snapshot_history.dart#L86-L97`](packages/hexablock_engine/lib/src
 
 The app needs exactly one audio manager (one music player, one effects player) and one session manager, but a static `instance` would hide the dependency and make tests share state. So `CompositionRoot` creates each once and passes the same object to everyone who needs it; tests pass their own (assignment §3.3 accepts dependency injection with a single scope).
 
-Excerpt from [`composition_root.dart#L130-L134`](app/lib/composition_root.dart#L130-L134) and [`#L369`](app/lib/composition_root.dart#L369):
+Excerpt from [`composition_root.dart#L143-L147`](app/lib/composition_root.dart#L143-L147) and [`#L229`](app/lib/composition_root.dart#L229):
 
 ```dart
     return AudioManager(
@@ -460,8 +460,6 @@ The app implements no aspect: C-08 requires one only in the backend. The API wra
 
 The game is fully playable as a guest and without a network connection ([FR-11](docs/requirements.md), [FR-15](docs/requirements.md), [ADR-0009](docs/adr/0009-offline-sync.md)). All bundled levels ship inside the app (`app/assets/levels/`), local progress is stored in SQLite (`DriftProgressRepository`) keyed by `ProgressOwner` (`guest` or `userId`) with a per-`(owner, gameId)` pending-sync queue, the Bearer JWT is stored exclusively via `ISessionStore` (`SecureSessionStore` → `flutter_secure_storage`), and device preferences and saved in-progress games stay strictly local. Saved games and the last game played are keyed by the same owner, so accounts that share a phone never see each other's games ([ADR-0009 §6](docs/adr/0009-offline-sync.md)).
 
-[ADR-0009](docs/adr/0009-offline-sync.md) decides the policy.
-
 **Base URL configuration:** the app talks to the deployed API, `https://hexablock-api-200z.onrender.com/api/v1`, with no option needed. To develop against a local `hexablock-api`, run or build with `--dart-define=API_BASE_URL=http://localhost:3000/api/v1`. Every remote gateway uses a 60-second request timeout so background sync survives free-tier cold starts without blocking play.
 
 **When synchronization runs (`SyncWithServerUseCase` & `SyncController`):**
@@ -478,7 +476,7 @@ The game is fully playable as a guest and without a network connection ([FR-11](
 | The API is unreachable or returns an error | Transport timeouts and `5xx` responses keep local records and pending marks intact so the next sync retries automatically. `401 UNAUTHORIZED` clears **only** the stored session in `ISessionStore`, keeps every local record and pending mark untouched, and invites the player to sign in again. Permanent `400`/`404` rejections for a single level entry omit only the offending item from the outbound retry while keeping it on the device. |
 | The player is not signed in | Guest progress is stored under `ProgressOwner.guest()`. Public incremental level sync (`GET /levels?updatedAfter=...`) still runs when online; progress sync runs once the player registers or signs in, moving guest records into the signed-in account without touching any other account's local progress. |
 | A level is new or changed on the server | `HttpLevelGateway` downloads levels updated since the stored server `syncedAt` cursor. Each level is validated individually through its variant's domain builder (`FitLevelBuilder` / `SortLevelBuilder`) before being stored in SQLite; malformed levels are discarded individually, valid ones merge with bundled assets by highest `version`, and the server's `syncedAt` becomes the next cursor. |
-| The same progress changed on two devices | `PUT /progress/sync` delegates cross-device merge to the API (highest score / union of completed levels / best `RANK-1` result per level, commutative and idempotent). When the response returns, `SyncWithServerUseCase` reconciles it against current local storage with `IVariantModule.isBetter` so any better record achieved while the request was in flight is preserved and kept pending for the next sync — a record is never worsened ([FR-12](docs/requirements.md)). |
+| The same progress changed on two devices | `PUT /progress/sync` delegates cross-device merge to the API (highest score / union of completed levels / best `RANK-1` result per level, commutative and idempotent). When the response returns, `GameProgressSync` reconciles it against current local storage with `IVariantModule.isBetter` so any better record achieved while the request was in flight is preserved and kept pending for the next sync — a record is never worsened ([FR-12](docs/requirements.md)). |
 
 ## Levels
 
@@ -497,7 +495,7 @@ How the app reads a level ([ADR-0006](docs/adr/0006-board-and-level-builder-in-t
 2. `LevelMapper` (`hexablock_adapters`) turns the JSON into a `LevelDto` and a `LevelHeader`, which checks `L1`.
 3. `FitLevelMapper` or `SortLevelMapper` hands the raw values to `FitLevelBuilder` or `SortLevelBuilder`. The builder resolves the topology and refuses a cell outside it (`L2`); `FitLevel` and `SortLevel` check their own rules (`F1`–`F4`, `S1`, `S2`, as in the level format of the API repository) and refuse with `InvalidValueError` and the code of the failed check. A color outside the palette or an unknown topology is refused too; a field the format does not define is ignored.
 
-The same path will check every level downloaded from the API (ADR-0009). Hexa Fit has at least 15 levels and Hexa Sort at least 10, designed by hand with progressive difficulty. The tests build every bundled level, check that each invalid fixture of the API fails at the same check, play the solution of every Fit level (`F5`), and draw the shared tray vector from `hexa-sort-001`. The Sort thresholds come from a simulation tool of the API repository, which plays each level with the same generator as the app.
+The same path checks every level downloaded from the API (ADR-0009). Hexa Fit has at least 15 levels and Hexa Sort at least 10, designed by hand with progressive difficulty. The tests build every bundled level, check that each invalid fixture of the API fails at the same check, play the solution of every Fit level (`F5`), and draw the shared tray vector from `hexa-sort-001`. The Sort thresholds come from a simulation tool of the API repository, which plays each level with the same generator as the app.
 
 To add or change a level: change it in hexablock-api (with its `version` raised), merge there, then run `node tool/sync-levels.mjs` here and commit the copy.
 
@@ -537,7 +535,7 @@ flutter run          # on a connected device or emulator
 - **iOS:** installed directly from a Mac with Xcode, without TestFlight ([ADR-0008](docs/adr/0008-ios-install-from-a-mac.md)). Open `app/ios/Runner.xcworkspace`, choose your own Apple ID as the signing team, connect the iPhone and run. With a free account:
   - A bundle identifier can be registered by one Apple ID only. If `ve.edu.ucab.hexablock.hexablockApp` is taken by a teammate's account, change it locally to a unique one and do not commit that change.
   - Never commit `DEVELOPMENT_TEAM`: the signing team is personal, so `project.pbxproj` keeps none.
-  - The installation expires after a few days; repeat it just before the professor tests the app.
+  - An installation signed with a free account expires after 7 days; run it again from Xcode to renew it.
 
 ### Preview on your phone (Windows, no Mac)
 
@@ -571,6 +569,10 @@ node tool/check-coverage.mjs         # 90% line coverage minimum in the engine a
 node tool/check-architecture.mjs     # Clean Architecture import rules
 node tool/check-test-names.mjs       # should_<result>_when_<condition>
 node tool/check-readme.mjs           # README excerpts, links and paths
+node --test "tool/**/*.test.mjs"     # tests of the tools themselves
+node tool/generate-ui.mjs --check    # generated texts and colors match docs/ui
+node tool/sync-levels.mjs --check    # bundled levels match hexablock-api
+node tool/check-openapi-sync.mjs     # the contract copy matches hexablock-api
 node tool/class-model/generate.mjs --check   # the diagrams match the class model, and the model follows the UML rules
 dart run tool/model_check/bin/check.dart     # the class model and the Dart code say the same, in both directions
 ```
